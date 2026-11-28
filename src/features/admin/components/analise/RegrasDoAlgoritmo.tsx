@@ -15,8 +15,8 @@ import { Carregando, Erro, ler, quando, useApi } from "./comum";
  *   PUT  /admin/algoritmo/config              { params, motivo }
  *   POST /admin/algoritmo/config/restaurar    { versao, motivo }
  */
-type Grupo = "palpite" | "intencao" | "regras";
-type Params = { palpite: Record<string, number>; intencao: Record<string, number>; regras: Record<string, number | boolean> };
+type Grupo = "palpite" | "intencao" | "regras" | "preco";
+type Params = { palpite: Record<string, number>; intencao: Record<string, number>; regras: Record<string, number | boolean>; preco?: Record<string, number> };
 type Versao = { versao: number; params: Params; motivo: string | null; criado_por: string | null; criado_em: string | null };
 type Resposta = { ativa: Versao; padrao: Params; limites: Record<Grupo, Record<string, [number, number]>>; versoes: Versao[] };
 
@@ -60,6 +60,16 @@ const SECOES: { titulo: string; dica: string; campos: Campo[] }[] = [
     ],
   },
   {
+    titulo: "Preço (estimativa pelo SINAPI e pelo cliente)",
+    dica: "Como a ArqDoor estima o preço de cada pedido e compara com o que o profissional cobra. O profissional nunca vê valor nenhum do cliente: só o aviso \"Pode estar abaixo do valor que você costuma cobrar\".",
+    campos: [
+      { grupo: "preco", chave: "peso_cliente", rotulo: "Peso do orçamento do cliente na média", ajuda: "Quando o cliente oferece menos que o SINAPI, a estimativa é a média dos dois. 0,5 = metade de cada (cliente 300 e SINAPI 500 dá 400). Mais perto de 1, vale mais o que o cliente disse." },
+      { grupo: "preco", chave: "tolerancia", rotulo: "Tolerância do aviso (abaixo do mínimo)", ajuda: "0,15 = só avisa quando a estimativa fica mais de 15% abaixo do mínimo do profissional (mínimo 400 e estimativa 350 não avisa)." },
+      { grupo: "preco", chave: "muito_abaixo", rotulo: "Orçamento \"muito abaixo\" (fração do SINAPI)", ajuda: "Abaixo desta fração do SINAPI, a IA do pedido avisa o cliente e pergunta se quer rever. 0,33 = menos de um terço. Se ele mantiver, o valor dele continua na média." },
+      { grupo: "preco", chave: "peso_nota", rotulo: "Peso da nota de preço no encaixe", ajuda: "Quanto a nota de preço (0 a 4) mexe na ordem e no percentual. 0 = preço não conta. Nota 2 é neutra; confiança baixa também." },
+    ],
+  },
+  {
     titulo: "Intenção do cliente (só a chance do painel)",
     dica: "Vale igual para todos os profissionais do mesmo pedido: muda a chance de fechar que o painel mostra, não a ordem nem o percentual. Os sinais da conversa só entram com a chave ligada.",
     campos: [
@@ -84,13 +94,13 @@ const paraNumero = lerNumero;
 
 /** Quantos números mudaram entre duas versões. */
 const diferencas = (a: Params, b: Params) =>
-  (["palpite", "intencao", "regras"] as Grupo[]).flatMap((g) => Object.keys(a[g] || {}).filter((k) => a[g][k] !== b[g]?.[k]).map((k) => `${g}.${k}`));
+  (["palpite", "intencao", "regras", "preco"] as Grupo[]).flatMap((g) => Object.keys(a[g] || {}).filter((k) => a[g]?.[k] !== b[g]?.[k]).map((k) => `${g}.${k}`));
 
 /** O que está nos campos, com a versão de onde saiu. */
 type Rascunho = { de: Versao; campos: Record<string, string>; sinais: boolean };
 const rascunhoDe = (v: Versao): Rascunho => {
   const campos: Record<string, string> = {};
-  for (const s of SECOES) for (const c of s.campos) campos[`${c.grupo}.${c.chave}`] = fmt(v.params[c.grupo][c.chave]);
+  for (const s of SECOES) for (const c of s.campos) campos[`${c.grupo}.${c.chave}`] = fmt(v.params[c.grupo]?.[c.chave]);
   return { de: v, campos, sinais: Boolean(v.params.regras.usar_sinais_na_chance) };
 };
 
@@ -115,7 +125,7 @@ export function RegrasDoAlgoritmo() {
     const p: Params = JSON.parse(JSON.stringify(pronto.de.params));
     for (const s of SECOES) for (const c of s.campos) {
       const n = paraNumero(pronto.campos[`${c.grupo}.${c.chave}`] ?? "");
-      if (Number.isFinite(n)) (p[c.grupo] as Record<string, number | boolean>)[c.chave] = n;
+      if (Number.isFinite(n)) ((p[c.grupo] ??= {}) as Record<string, number | boolean>)[c.chave] = n;
     }
     p.regras.usar_sinais_na_chance = pronto.sinais;
     return p;
@@ -134,7 +144,10 @@ export function RegrasDoAlgoritmo() {
     const n = paraNumero(campos[`${c.grupo}.${c.chave}`] ?? "");
     return !Number.isFinite(n) || n < min || n > max ? `entre ${fmt(min)} e ${fmt(max)}` : null;
   };
-  const invalidos = SECOES.flatMap((s) => s.campos).filter(foraDoLimite);
+  // servidor sem o grupo (ex.: "preco" antes da fase 3): o campo não aparece nem trava o salvar
+  const disponivel = (c: Campo) => dado.padrao[c.grupo]?.[c.chave] !== undefined;
+  const secoes = SECOES.map((s) => ({ ...s, campos: s.campos.filter(disponivel) })).filter((s) => s.campos.length);
+  const invalidos = secoes.flatMap((s) => s.campos).filter(foraDoLimite);
 
   const salvar = async () => {
     if (!pronto || !montado) return;
@@ -186,14 +199,14 @@ export function RegrasDoAlgoritmo() {
           </div>
         ) : null}
 
-        {SECOES.map((s) => (
+        {secoes.map((s) => (
           <div key={s.titulo}>
             <p className="mb-1.5 flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide text-slate-500">{s.titulo}<Dica texto={s.dica} /></p>
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {s.campos.map((c) => {
                 const id = `${c.grupo}.${c.chave}`;
-                const fabrica = dado.padrao[c.grupo][c.chave];
-                const alterado = montado[c.grupo][c.chave] !== ativa.params[c.grupo][c.chave];
+                const fabrica = dado.padrao[c.grupo]?.[c.chave];
+                const alterado = montado[c.grupo]?.[c.chave] !== ativa.params[c.grupo]?.[c.chave];
                 const ruim = foraDoLimite(c);
                 return (
                   <label key={id} className={cn("block rounded-xl border px-3 py-2", ruim ? "border-rose-300 bg-rose-50/40" : alterado ? "border-orange-300 bg-orange-50/40" : "border-slate-200")}>
