@@ -17,12 +17,54 @@ type ItemDaLista = {
   demand_id: number; titulo: string; status: string | null; cliente: { id: number; nome: string | null } | null; criada_em: string | null;
   config_versao: number | null; candidatos: number | null; elegiveis: number | null; sugeridos: number; chamados: number; responderam: number; fecharam: number;
   primeiros: { nome: string; mostrado: number | null }[];
+  ia?: { status: string | null; ms: number | null; n: number | null } | null;
 };
+/** A conta da IA de escolha de um par (fase 4, itens 1.e e 1.g). */
+export type ContaIA = {
+  lote_id: string | null; status: string; aderencia: number | null; encaixe_obra: number | null; conflito_nao_faz: string | null; fracao_do_escopo: string | null;
+  conexoes: { campo: string; trecho_perfil: string; trecho_pedido: string }[]; motivo: string | null; pontos: number; bonus: number; selo: boolean;
+  base: number | null; final: number | null; mostrado: number | null; excluido_pela_ia: boolean; ficha: Record<string, unknown> | null; modelo: string | null; ms: number | null;
+};
+type AvaliacaoIA = ContaIA & { profissional: { id: number; nome: string | null; profissao: string | null }; na_lista: boolean; fora_porque: string | null };
+/** "92,5%" (uma casa, pt-BR). */
+export const pct = (v: number | null | undefined) => (v == null ? "—" : `${v.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`);
+const STATUS_DA_IA: Record<string, string> = {
+  ok: "a IA avaliou", nota_invalida: "nota fora de 0 a 4: vale a regra", sem_resposta: "a IA não avaliou este: vale a regra", erro: "a IA deu erro: vale a regra",
+  timeout: "a IA passou do prazo: vale a regra", teto: "teto de gasto da IA: vale a regra", desligada: "IA de escolha desligada: vale a regra", sem_chave: "sem chave de IA: vale a regra",
+};
+const FRACAO: Record<string, string> = { toda: "todo o pedido", maior_parte: "a maior parte", metade: "metade", menos_da_metade: "menos da metade" };
+
+/** A conta da IA de um par, em palavras: notas, conexões, pontos, bônus e o que todos veem. Exportada para teste. */
+export function ContaDaIA({ c }: { c: ContaIA }) {
+  const [verFicha, setVerFicha] = useState(false);
+  return (
+    <div className="mt-2 rounded-lg border border-violet-100 bg-violet-50/60 p-2 text-[11px] text-slate-600" data-testid="conta-da-ia">
+      <p className="font-semibold text-violet-900">
+        IA de escolha{c.lote_id ? ` (${c.lote_id})` : ""}: {STATUS_DA_IA[c.status] ?? c.status}
+        {c.selo ? <span className="ml-1 rounded bg-violet-200 px-1.5 text-violet-900">Combina com seu perfil</span> : null}
+        {c.excluido_pela_ia ? <span className="ml-1 rounded bg-rose-100 px-1.5 text-rose-700">tirado: conflito com o que ele não faz</span> : null}
+      </p>
+      {c.status === "ok" ? (
+        <p className="mt-0.5">aderência {c.aderencia}/4 · encaixe da obra {c.encaixe_obra}/4 · conflito com o "não faço": {c.conflito_nao_faz} · cobre {FRACAO[c.fracao_do_escopo ?? ""] ?? c.fracao_do_escopo}</p>
+      ) : null}
+      {c.conexoes?.length ? (
+        <ul className="mt-0.5">{c.conexoes.map((x, i) => <li key={i}>conexão ({x.campo}): "{x.trecho_perfil}" ↔ "{x.trecho_pedido}"</li>)}</ul>
+      ) : c.status === "ok" ? <p className="mt-0.5">sem conexão válida com o perfil (bônus 0)</p> : null}
+      {c.motivo ? <p className="mt-0.5 italic">"{c.motivo}"</p> : null}
+      <p className="mt-0.5 font-semibold text-slate-700">{c.pontos} ponto(s) · bônus +{(c.bonus ?? 0).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} · código {pct(c.base)} → final {pct(c.final)}{c.mostrado !== c.final ? ` (mostrado ${pct(c.mostrado)})` : ""}</p>
+      {c.ficha ? (
+        <button type="button" className="mt-0.5 text-violet-700 underline" onClick={() => setVerFicha((v) => !v)}>{verFicha ? "esconder a ficha" : "ver a ficha que foi à IA"}</button>
+      ) : null}
+      {verFicha && c.ficha ? <pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap rounded bg-white p-2 text-[10px]">{JSON.stringify(c.ficha, null, 2)}</pre> : null}
+    </div>
+  );
+}
 type Fator = { rotulo: string; peso: number };
 type Sugerido = {
   posicao: number; grupo: string; profissional: { id: number; nome: string | null; profissao: string | null };
   real: number | null; mostrado: number | null; chance: number | null; porque: { fatores: Fator[]; encaixe: number } | null;
   chamado_em: string | null; respondeu: boolean; oferta_compatibilidade: number | null; fechou: boolean;
+  ia?: ContaIA | null;
 };
 /** A conta de preço do pedido (fase 3, item 1.d). Só o painel vê: o profissional nunca recebe valores. */
 export type EstimativaDoPedido = {
@@ -50,6 +92,8 @@ type ListaInteira = {
   pedido: { id: number; titulo: string; resumo: string | null; status: string; profissoes: string[] | null; cliente: { id: number; nome: string | null }; criado_em: string | null };
   config_versao: number; candidatos: number | null; elegiveis: number | null; criada_em: string | null;
   sugeridos: Sugerido[]; excluidos: { user_id: number; nome: string | null; motivo: string }[]; excluidos_por_motivo: Record<string, number>;
+  ia?: { status: string; modelo: string | null; ms: number | null; n: number; em: string; erro?: string } | null;
+  avaliacoes_ia?: AvaliacaoIA[];
 };
 
 const pesoTxt = (p: number) => `×${p.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}`;
@@ -67,6 +111,7 @@ export function DetalheDaLista({ demandId, investigar }: { demandId: number; inv
   if (!dado.pedido) return <p className="text-sm text-slate-500">Lista não encontrada.</p>;
   const l = { ...dado, sugeridos: dado.sugeridos ?? [], excluidos: dado.excluidos ?? [] };
   const motivos = Object.entries(l.excluidos_por_motivo || {}).sort((a, b) => b[1] - a[1]);
+  const foraDaLista = (dado.avaliacoes_ia ?? []).filter((a) => !a.na_lista);
   return (
     <div className="space-y-4 text-sm" data-testid="detalhe-da-lista">
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
@@ -76,6 +121,11 @@ export function DetalheDaLista({ demandId, investigar }: { demandId: number; inv
         <span>Feita em {quando(l.criada_em)}</span>
       </div>
       {l.estimativa ? <ContaDoPreco e={l.estimativa} /> : null}
+      {l.ia ? (
+        <p className="rounded-xl border border-violet-100 bg-violet-50 px-3 py-2 text-xs text-violet-900" data-testid="ia-da-lista">
+          IA de escolha: {STATUS_DA_IA[l.ia.status] ?? l.ia.status} · {l.ia.n} candidato(s) · {l.ia.modelo ?? "modelo padrão"}{l.ia.ms != null ? ` · ${(l.ia.ms / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} s` : ""}{l.ia.erro ? ` · ${l.ia.erro}` : ""}
+        </p>
+      ) : null}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {([["Olhou", l.candidatos ?? "—"], ["Passaram no filtro", l.elegiveis ?? "—"], ["Sugeridos", l.sugeridos.length], ["Fecharam", l.sugeridos.filter((s) => s.fechou).length]] as [string, string | number][]).map(([k, v]) => (
           <div key={k} className="rounded-xl border border-slate-200 px-3 py-2"><p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">{k}</p><p className="text-lg font-bold text-slate-950">{v}</p></div>
@@ -93,7 +143,7 @@ export function DetalheDaLista({ demandId, investigar }: { demandId: number; inv
                 <span className="text-xs text-slate-500">{s.profissional.profissao ?? ""}</span>
                 <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">{s.grupo === "principal" ? "os que mais combinam" : "outras opções"}</span>
                 <span className="ml-auto text-right">
-                  <b className="text-base text-slate-950">{s.mostrado ?? "—"}%</b>
+                  <b className="text-base text-slate-950">{pct(s.mostrado)}</b>
                   <span className="block text-[11px] text-slate-400">real {s.real ?? "—"} · chance {s.chance != null ? `${(s.chance * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%` : "—"}</span>
                 </span>
               </div>
@@ -106,6 +156,7 @@ export function DetalheDaLista({ demandId, investigar }: { demandId: number; inv
                   <span className="text-[11px] font-bold text-slate-700">= encaixe {s.porque.encaixe.toLocaleString("pt-BR")}</span>
                 </div>
               ) : <p className="mt-1 text-[11px] text-slate-400">Lista feita antes de o porquê ser guardado.</p>}
+              {s.ia ? <ContaDaIA c={s.ia} /> : null}
               <div className="mt-2 flex flex-wrap gap-1">
                 <Sim ok={!!s.chamado_em} texto={s.chamado_em ? `chamado ${quando(s.chamado_em)}` : "não chamado"} />
                 <Sim ok={s.respondeu} texto={s.respondeu ? "respondeu" : "não respondeu"} />
@@ -115,6 +166,21 @@ export function DetalheDaLista({ demandId, investigar }: { demandId: number; inv
           ))}
         </ol>
       )}
+
+      {foraDaLista.length ? (
+        <div data-testid="cortados-pela-ia">
+          <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-slate-500">Foram à IA e ficaram fora da lista</p>
+          <ul className="space-y-1.5">
+            {foraDaLista.map((a) => (
+              <li key={a.profissional.id} className="rounded-xl border border-slate-200 p-2 text-xs">
+                <span className="font-semibold text-slate-800">{a.profissional.nome ?? "Profissional"}</span> <button type="button" onClick={() => investigar?.(a.profissional.id)}><EtiquetaPH id={a.profissional.id} leve /></button>
+                <span className="ml-1 text-slate-500">{a.fora_porque ?? ""}</span>
+                <ContaDaIA c={a} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
 
       <div>
         <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-slate-500">Quem ficou de fora</p>
@@ -140,7 +206,7 @@ export function HistoricoDeListas({ abrir, investigar }: { abrir: (c: ConteudoJa
   const [pagina, setPagina] = useState(1);
   const [busca, setBusca] = useState("");
   const [buscaFeita, setBuscaFeita] = useState("");
-  const { dado, erro } = useApi<{ total: number; por_pagina: number; listas: ItemDaLista[] }>(`/admin/algoritmo/listas?pagina=${pagina}${buscaFeita ? `&busca=${encodeURIComponent(buscaFeita)}` : ""}`);
+  const { dado, erro } = useApi<{ total: number; por_pagina: number; listas: ItemDaLista[]; ia_tempo?: { listas: number; p50_ms: number | null; p90_ms: number | null } }>(`/admin/algoritmo/listas?pagina=${pagina}${buscaFeita ? `&busca=${encodeURIComponent(buscaFeita)}` : ""}`);
   const itens = Array.isArray(dado?.listas) ? dado!.listas : [];
   const paginas = dado?.total && dado?.por_pagina ? Math.max(1, Math.ceil(dado.total / dado.por_pagina)) : 1;
   return (
@@ -151,6 +217,9 @@ export function HistoricoDeListas({ abrir, investigar }: { abrir: (c: ConteudoJa
           <Search className="h-3.5 w-3.5 text-slate-400" />
           <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar pelo pedido, pelo cliente ou pelo número" aria-label="Buscar lista" className="w-full bg-transparent text-sm outline-none" />
         </form>
+        {dado?.ia_tempo?.listas ? (
+          <p className="text-xs text-slate-500" data-testid="tempo-da-ia">Tempo da IA de escolha nas últimas {dado.ia_tempo.listas} lista(s): metade em até {((dado.ia_tempo.p50_ms ?? 0) / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} s, 90% em até {((dado.ia_tempo.p90_ms ?? 0) / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} s.</p>
+        ) : null}
         {erro ? <Erro msg={erro} /> : !dado ? <Carregando /> : !itens.length ? <p className="text-sm text-slate-500">Nenhuma lista ainda.</p> : (
           <>
             <ul className="space-y-1.5">
@@ -162,7 +231,7 @@ export function HistoricoDeListas({ abrir, investigar }: { abrir: (c: ConteudoJa
                     <span className="min-w-0">
                       <b className="block text-[13px] text-slate-900">{l.titulo} <span className="font-normal text-slate-400">· pedido {l.demand_id} · {l.cliente?.nome ?? "—"}</span></b>
                       <small className="block text-xs text-slate-500">{quando(l.criada_em)} · {l.config_versao ? `regras v${l.config_versao}` : "regras de fábrica"} · olhou {l.candidatos ?? "—"}, passaram {l.elegiveis ?? "—"}, sugeriu {l.sugeridos} · chamou {l.chamados} · responderam {l.responderam} · fecharam {l.fecharam}</small>
-                      <small className="block truncate text-xs text-slate-400">{l.primeiros.map((p) => `${p.nome} ${p.mostrado ?? "—"}%`).join(" · ") || "ninguém sugerido"}</small>
+                      <small className="block truncate text-xs text-slate-400">{l.primeiros.map((p) => `${p.nome} ${pct(p.mostrado)}`).join(" · ") || "ninguém sugerido"}{l.ia ? ` · IA: ${STATUS_DA_IA[l.ia.status ?? ""] ?? l.ia.status}` : ""}</small>
                     </span>
                     <span className="text-slate-400">›</span>
                   </button>
