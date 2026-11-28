@@ -6,6 +6,7 @@ import { Barras, Bloco, Carregando, Erro, dia, rotulo, useApi } from "./comum";
 import type { Kirios } from "./tipos";
 import { PerfisElegiveis } from "./PerfisElegiveis";
 import { RegrasDoAlgoritmo } from "./RegrasDoAlgoritmo";
+import { TabelaDoSinapi } from "./TabelaDoSinapi";
 import { HistoricoDeListas } from "./HistoricoDeListas";
 import type { ConteudoJanela } from "./comum";
 
@@ -71,6 +72,7 @@ export function AbaKirios({ abrir, investigar }: { abrir?: (c: ConteudoJanela) =
       {/* quem entra no match, as regras e o histórico das listas (19/11/2026) */}
       <PerfisElegiveis />
       <RegrasDoAlgoritmo />
+      <TabelaDoSinapi />
       {abrir && investigar ? <HistoricoDeListas abrir={abrir} investigar={investigar} /> : null}
 
       {/* acerto */}

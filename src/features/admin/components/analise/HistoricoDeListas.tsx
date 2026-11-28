@@ -24,7 +24,29 @@ type Sugerido = {
   real: number | null; mostrado: number | null; chance: number | null; porque: { fatores: Fator[]; encaixe: number } | null;
   chamado_em: string | null; respondeu: boolean; oferta_compatibilidade: number | null; fechou: boolean;
 };
+/** A conta de preço do pedido (fase 3, item 1.d). Só o painel vê: o profissional nunca recebe valores. */
+export type EstimativaDoPedido = {
+  versao_sinapi: { id: number | null; mes_referencia: string | null; desoneracao: string | null } | null; uf: string | null; uf_usada?: string;
+  composicoes: { codigo: string; descricao: string | null; quantidade: number; custo_mo_unitario: number; subtotal: number }[];
+  metragem: { min: number | null; max: number | null; usada: number | null } | null; dias: number | null;
+  valor_sinapi: number | null; orcamento_cliente: number | null; peso_cliente: number; valor: number | null; regra: string; confianca: string; calculado_em: string;
+};
+const REGRA: Record<string, string> = { sinapi: "sem orçamento do cliente: vale o SINAPI", cliente: "cliente oferece mais que o SINAPI: vale o do cliente", media: "cliente oferece menos que o SINAPI: média", so_cliente: "sem composição no SINAPI: só o valor do cliente", nenhum: "sem dado: nota neutra" };
+const rs = (v: number | null | undefined) => (v == null ? "—" : v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }));
+
+/** A conta completa de preço do pedido. Exportada para teste. */
+export function ContaDoPreco({ e }: { e: EstimativaDoPedido }) {
+  return (
+    <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600" data-testid="conta-do-preco">
+      <p className="font-bold text-slate-800">Estimativa de preço: {rs(e.valor)} <span className="font-normal text-slate-500">({REGRA[e.regra] ?? e.regra}; confiança {e.confianca})</span></p>
+      <p className="mt-0.5">SINAPI {rs(e.valor_sinapi)}{e.versao_sinapi?.mes_referencia ? ` (tabela ${e.versao_sinapi.mes_referencia}, ${e.uf_usada ?? e.uf ?? "sem UF"})` : ""} · cliente {rs(e.orcamento_cliente)} · peso do cliente {e.peso_cliente}{e.dias ? ` · ${e.dias} dia(s)` : ""}{e.metragem?.usada ? ` · ${e.metragem.usada} m²${e.metragem.min !== e.metragem.max ? ` (faixa ${e.metragem.min} a ${e.metragem.max})` : ""}` : ""}</p>
+      {e.composicoes?.length ? <ul className="mt-1 space-y-0.5">{e.composicoes.map((c) => <li key={c.codigo}>{c.codigo} · {(c.descricao ?? "").slice(0, 90)} · {c.quantidade} × {rs(c.custo_mo_unitario)} = {rs(c.subtotal)}</li>)}</ul> : null}
+    </div>
+  );
+}
+
 type ListaInteira = {
+  estimativa?: EstimativaDoPedido | null;
   pedido: { id: number; titulo: string; resumo: string | null; status: string; profissoes: string[] | null; cliente: { id: number; nome: string | null }; criado_em: string | null };
   config_versao: number; candidatos: number | null; elegiveis: number | null; criada_em: string | null;
   sugeridos: Sugerido[]; excluidos: { user_id: number; nome: string | null; motivo: string }[]; excluidos_por_motivo: Record<string, number>;
@@ -53,6 +75,7 @@ export function DetalheDaLista({ demandId, investigar }: { demandId: number; inv
         <span>Regras: <b className="text-slate-800">{l.config_versao ? `versão ${l.config_versao}` : "de fábrica"}</b></span>
         <span>Feita em {quando(l.criada_em)}</span>
       </div>
+      {l.estimativa ? <ContaDoPreco e={l.estimativa} /> : null}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {([["Olhou", l.candidatos ?? "—"], ["Passaram no filtro", l.elegiveis ?? "—"], ["Sugeridos", l.sugeridos.length], ["Fecharam", l.sugeridos.filter((s) => s.fechou).length]] as [string, string | number][]).map(([k, v]) => (
           <div key={k} className="rounded-xl border border-slate-200 px-3 py-2"><p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">{k}</p><p className="text-lg font-bold text-slate-950">{v}</p></div>
