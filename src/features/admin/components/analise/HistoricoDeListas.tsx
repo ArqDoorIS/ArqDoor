@@ -5,6 +5,7 @@ import { SectionCard } from "../AdminPrimitives";
 import { cn } from "../../utils";
 import { Carregando, Erro, EtiquetaPH, quando, useApi, type ConteudoJanela } from "./comum";
 import { BotoesDoPar, LiberacoesDoPedido, type Exibida, type Liberacao } from "./AcoesDoPar";
+import { ContaDoPar, PartesDoPedido, type ParteDaEstimativa, type RetratoDoPar } from "./ContaDoPar";
 
 /**
  * Histórico das listas de recomendação (19/11/2026). Cada pedido que recebeu lista, com a
@@ -93,6 +94,8 @@ type Sugerido = {
   // fase 6 (item 1.i): vaga de diversidade e histórico (só a nota e a contagem, nunca valores)
   diversidade?: { motivo: string | null; aparicoes_30d: number | null; empatados: number | null } | null;
   historico?: { nota: number; contratos: number; pesa: boolean } | null;
+  // conta de preço do par (unidades e preço, fase 4/7): só o painel
+  preco?: RetratoDoPar | null;
 };
 /** A conta de preço do pedido (fase 3, item 1.d). Só o painel vê: o profissional nunca recebe valores. */
 export type EstimativaDoPedido = {
@@ -100,6 +103,9 @@ export type EstimativaDoPedido = {
   composicoes: { codigo: string; descricao: string | null; quantidade: number; custo_mo_unitario: number; subtotal: number }[];
   metragem: { min: number | null; max: number | null; usada: number | null } | null; dias: number | null;
   valor_sinapi: number | null; orcamento_cliente: number | null; peso_cliente: number; valor: number | null; regra: string; confianca: string; calculado_em: string;
+  // v2 (unidades e preço, fase 3): uma parte por serviço e a cobertura do SINAPI
+  versao_estimativa?: number; partes?: ParteDaEstimativa[]; cobertura_sinapi?: { itens: number; de: number } | null;
+  orcamento_por_unidade?: { valor: number; unidade: string } | null;
 };
 const REGRA: Record<string, string> = { sinapi: "sem orçamento do cliente: vale o SINAPI", cliente: "cliente oferece mais que o SINAPI: vale o do cliente", media: "cliente oferece menos que o SINAPI: média", so_cliente: "sem composição no SINAPI: só o valor do cliente", nenhum: "sem dado: nota neutra" };
 const rs = (v: number | null | undefined) => (v == null ? "—" : v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }));
@@ -124,7 +130,9 @@ export function ContaDoPreco({ e }: { e: EstimativaDoPedido }) {
       <p className="font-bold text-slate-800">Estimativa de preço: {rs(e.valor)} <span className="font-normal text-slate-500">({REGRA[e.regra] ?? e.regra}; confiança {e.confianca})</span></p>
       <p className="mt-0.5">SINAPI {rs(e.valor_sinapi)}{e.versao_sinapi?.mes_referencia ? ` (tabela ${e.versao_sinapi.mes_referencia}, ${e.uf_usada ?? e.uf ?? "sem UF"})` : ""} · cliente {rs(e.orcamento_cliente)} · peso do cliente {e.peso_cliente}{e.dias ? ` · ${e.dias} dia(s)` : ""}{e.metragem?.usada ? ` · ${e.metragem.usada} m²${e.metragem.min !== e.metragem.max ? ` (faixa ${e.metragem.min} a ${e.metragem.max})` : ""}` : ""}</p>
       {partes.length ? <p className="mt-0.5" data-testid="cliente-por-unidade">Cliente oferece cerca de {partes.join(" · ")}</p> : null}
-      {e.composicoes?.length ? <ul className="mt-1 space-y-0.5">{e.composicoes.map((c) => <li key={c.codigo}>{c.codigo} · {(c.descricao ?? "").slice(0, 90)} · {c.quantidade} × {rs(c.custo_mo_unitario)} = {rs(c.subtotal)}</li>)}</ul> : null}
+      {e.orcamento_por_unidade ? <p className="mt-0.5">Cliente disse {rs(e.orcamento_por_unidade.valor)} por {e.orcamento_por_unidade.unidade === "m2" ? "m²" : e.orcamento_por_unidade.unidade}</p> : null}
+      {e.partes?.length ? <PartesDoPedido partes={e.partes} cobertura={e.cobertura_sinapi ?? null} /> : null}
+      {!e.partes?.length && e.composicoes?.length ? <ul className="mt-1 space-y-0.5">{e.composicoes.map((c) => <li key={c.codigo}>{c.codigo} · {(c.descricao ?? "").slice(0, 90)} · {c.quantidade} × {rs(c.custo_mo_unitario)} = {rs(c.subtotal)}</li>)}</ul> : null}
     </div>
   );
 }
@@ -206,6 +214,7 @@ export function DetalheDaLista({ demandId, investigar }: { demandId: number; inv
                   Histórico: {s.historico.contratos} {s.historico.contratos === 1 ? "contrato concluído" : "contratos concluídos"} · nota {s.historico.nota.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} de 4{s.historico.pesa ? "" : " (neutra, ainda não pesa)"}
                 </p>
               ) : null}
+              {s.preco ? <ContaDoPar r={s.preco} /> : null}
               {s.ia ? <ContaDaIA c={s.ia} /> : null}
               {!s.substituida ? (
                 <BotoesDoPar demandId={l.pedido.id} userId={s.profissional.id} selo={!!s.ia?.selo} bonus={s.ia?.bonus ?? 0} bonusTirado={!!s.ia?.bonus_removido_em}
