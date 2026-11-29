@@ -3,6 +3,7 @@ import { SectionCard } from "../AdminPrimitives";
 import { cn } from "../../utils";
 import { Carregando, Erro, EtiquetaPH, quando, useApi, type ConteudoJanela } from "./comum";
 import { DetalheDaLista } from "./HistoricoDeListas";
+import { PrecoDoProfissional } from "./ContaDoPar";
 
 /**
  * Investigar › Matchs (19/11/2026): os matchs em que a pessoa aparece, para conferir a
@@ -37,6 +38,8 @@ export function MatchsDaPessoa({ id, abrir, investigar }: { id: number; abrir: (
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {resumo.map(([k, v]) => <div key={k} className="rounded-xl border border-slate-200 bg-white px-3 py-2"><p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">{k}</p><p className="text-lg font-bold text-slate-950">{v}</p></div>)}
       </div>
+
+      {p.length ? <PrecoDoProfissional id={id} /> : null}
 
       <SectionCard title="Onde apareceu como profissional" subtitle="As listas de recomendação em que foi sugerido. Clique para ver a lista inteira."
         dica="Cada linha é um pedido em que o algoritmo sugeriu esta pessoa: a posição, o percentual que o cliente viu (e a nota real) e o que aconteceu depois.">
