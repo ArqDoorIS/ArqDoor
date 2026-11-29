@@ -57,6 +57,22 @@ export default function Admin() {
     setNavigationOpen(false);
   };
 
+  // Busca o contador de contestações ao abrir o painel (owner). Silencioso em caso de falha.
+  // Fica antes dos retornos antecipados (verificando sessão, tela de login): hook depois deles
+  // muda a contagem de hooks ao entrar e o React derruba a página no ErrorBoundary
+  // ("Rendered more hooks than during the previous render").
+  useEffect(() => {
+    if (!session.isAuthenticated || session.role !== "owner") return;
+    apiRequest("GET", "/admin/visitas?status=contestadas&pagina=1")
+      .then((r) => r.json())
+      .then((b: { contestacoes_abertas?: number }) => {
+        if (typeof b.contestacoes_abertas === "number") {
+          setContestacoesBadge(b.contestacoes_abertas);
+        }
+      })
+      .catch(() => { /* silencioso */ });
+  }, [session.isAuthenticated, session.role]);
+
   if (!session.authChecked) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-100 text-sm text-slate-600">
@@ -92,18 +108,6 @@ export default function Admin() {
   const papel = session.role;
   const abasVisiveis = TABS.filter((tab) => (papel ? tab.papeis.includes(papel) : tab.papeis.includes("reviewer")));
 
-  // Busca o contador de contestações ao abrir o painel (owner). Silencioso em caso de falha.
-  useEffect(() => {
-    if (!session.isAuthenticated || papel !== "owner") return;
-    apiRequest("GET", "/admin/visitas?status=contestadas&pagina=1")
-      .then((r) => r.json())
-      .then((b: { contestacoes_abertas?: number }) => {
-        if (typeof b.contestacoes_abertas === "number") {
-          setContestacoesBadge(b.contestacoes_abertas);
-        }
-      })
-      .catch(() => { /* silencioso */ });
-  }, [session.isAuthenticated, papel]);
   const activeTab = TABS.find((tab) => tab.key === admin.activeTab);
   const ActiveTabIcon = activeTab?.icon;
   const showPagination = Boolean(
