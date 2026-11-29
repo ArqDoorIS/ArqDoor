@@ -21,6 +21,8 @@ type Ajuste = {
   max_tokens: number | null;
   limite_por_hora: number | null;
   teto_diario_usd: number | null;
+  /** idas e voltas com a IA numa resposta (fase 5 da spec sugestoes-com-ia, item 1.l) */
+  max_rodadas?: number | null;
 };
 type Versao = { instrucoes: string | null; extra: string | null; exemplos?: string | null; em: string | null; por: string | null };
 type TipoDeIA = {
@@ -28,7 +30,7 @@ type TipoDeIA = {
   nome: string;
   onde: string;
   padrao: string;
-  padroes?: { esforco: string; max_tokens: number };
+  padroes?: { esforco: string; max_tokens: number; teto_diario_usd?: number | null; max_rodadas?: number };
   ajuste: Ajuste;
   historico?: Versao[];
 };
@@ -114,12 +116,24 @@ function CartaoDaIA({ ia, aoSalvar }: { ia: TipoDeIA; aoSalvar: (tipo: string, a
         <label className={rotulo}>
           Teto de gasto por dia (US$)
           <input
-            type="number" min={0} step={0.5} placeholder="Sem teto"
+            type="number" min={0} step={0.5} placeholder={ia.padroes?.teto_diario_usd != null ? `Padrão: US$ ${ia.padroes.teto_diario_usd}` : "Sem teto"}
             value={a.teto_diario_usd ?? ""}
             onChange={(e) => setA({ ...a, teto_diario_usd: numeroOuNulo(e.target.value) })}
             className={`${campo} h-10`}
           />
         </label>
+        {ia.padroes?.max_rodadas != null ? (
+          <label className={rotulo}>
+            Idas e voltas com a IA por resposta
+            <input
+              type="number" min={1} max={10} step={1} placeholder={`Padrão: ${ia.padroes.max_rodadas}`}
+              value={a.max_rodadas ?? ""}
+              onChange={(e) => setA({ ...a, max_rodadas: numeroOuNulo(e.target.value) })}
+              className={`${campo} h-10`}
+            />
+            <span className="mt-0.5 block text-[11px] font-normal text-slate-500">Quantas vezes a IA pode chamar uma ferramenta ou corrigir a resposta antes de desistir (1 a 10). Mais rodadas custam mais e demoram mais.</span>
+          </label>
+        ) : null}
       </div>
       <p className="mt-1 text-[11px] text-slate-500">
         O teto é em dólar porque a Anthropic cobra em dólar. Ao chegar nele, esta IA para até o dia seguinte e o app mostra um aviso.
