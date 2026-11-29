@@ -87,6 +87,8 @@ const SECOES: { titulo: string; dica: string; campos: Campo[] }[] = [
       { grupo: "preco", chave: "tolerancia", rotulo: "Tolerância do aviso (abaixo do mínimo)", ajuda: "0,15 = só avisa quando a estimativa fica mais de 15% abaixo do mínimo do profissional (mínimo 400 e estimativa 350 não avisa)." },
       { grupo: "preco", chave: "muito_abaixo", rotulo: "Orçamento \"muito abaixo\" (fração do SINAPI)", ajuda: "Abaixo desta fração do SINAPI, a IA do pedido avisa o cliente e pergunta se quer rever. 0,33 = menos de um terço. Se ele mantiver, o valor dele continua na média." },
       { grupo: "preco", chave: "peso_nota", rotulo: "Peso da nota de preço no encaixe", ajuda: "Quanto a nota de preço (0 a 4) mexe na ordem e no percentual. 0 = preço não conta. Nota 2 é neutra; confiança baixa também." },
+      { grupo: "preco", chave: "fator_servico_pequeno", rotulo: "Fator de serviço pequeno (dias da diária)", ajuda: "Para quem cobra diária: reforma pequena rende menos que obra (deslocamento, preparo, limpeza). Quando o pedido inteiro soma menos dias que o limite abaixo, os dias do SINAPI e da IA são multiplicados por este fator antes de arredondar ao meio dia. 1,5 = 1 dia vira 1,5. 1 desliga." },
+      { grupo: "preco", chave: "limite_servico_pequeno_dias", rotulo: "Limite do serviço pequeno (dias brutos)", ajuda: "Abaixo de quantos dias brutos, somando o pedido inteiro, o fator de serviço pequeno vale. 2 = pedidos de menos de 2 dias." },
     ],
   },
   {

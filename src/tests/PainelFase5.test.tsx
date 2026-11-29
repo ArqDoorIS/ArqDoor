@@ -15,7 +15,7 @@ import { TetoDeIADaConta, TetosPorConta, lerDolar } from "@/features/admin/compo
 
 const ok = (body: unknown) => ({ ok: true, json: async () => body });
 const REGRAS = { max_sugestoes: 6, por_grupo: 3, limite_chamados: 3, max_chamadas_semana: 8, piso_cliente: 55, teto_cliente: 98.5, usar_sinais_na_chance: false, exigir_selo: false, n_candidatos_ia: 20, margem_bonus_ia: 6, limiar_selo_ia: 2.5, espera_pedidos_s: 40, timeout_ia_escolha_s: 30, avisos_combina_por_dia: 3 };
-const PARAMS = { palpite: { selo: 1.5 }, intencao: {}, regras: REGRAS, preco: { peso_cliente: 0.5, tolerancia: 0.15, muito_abaixo: 0.3333, peso_nota: 0.3 } };
+const PARAMS = { palpite: { selo: 1.5 }, intencao: {}, regras: REGRAS, preco: { peso_cliente: 0.5, tolerancia: 0.15, muito_abaixo: 0.3333, peso_nota: 0.3, fator_servico_pequeno: 1.5, limite_servico_pequeno_dias: 2 } };
 const V1 = { versao: 1, params: PARAMS, motivo: "inicial", criado_por: "rafael", criado_em: "2026-11-28T10:00:00Z" };
 const CONFIG = { ativa: V1, padrao: PARAMS, limites: { palpite: { selo: [0.1, 10] }, intencao: {}, regras: { n_candidatos_ia: [5, 80], margem_bonus_ia: [0, 10], limiar_selo_ia: [0, 10], espera_pedidos_s: [0, 600], timeout_ia_escolha_s: [5, 60], avisos_combina_por_dia: [0, 20], max_sugestoes: [1, 12] }, preco: {} }, versoes: [V1] };
 
@@ -43,6 +43,17 @@ describe("regras do algoritmo (D13, D15)", () => {
     fireEvent.change(within(caixa).getByPlaceholderText(/Motivo da mudança/), { target: { value: "Só verificados no teste" } });
     fireEvent.click(within(caixa).getByRole("button", { name: /Salvar como versão 2/ }));
     await waitFor(() => expect(apiRequestMock).toHaveBeenCalledWith("PUT", "/admin/algoritmo/config", expect.objectContaining({ params: expect.objectContaining({ regras: expect.objectContaining({ exigir_selo: true, n_candidatos_ia: 30 }) }) })));
+  });
+
+  it("mostra os dias da diária no grupo de preço (spec unidades e preço, fase 2)", async () => {
+    apiRequestMock.mockImplementation((m: string, rota: string) => {
+      if (rota === "/admin/algoritmo/config" && m === "GET") return Promise.resolve(ok(CONFIG));
+      return Promise.resolve(ok({}));
+    });
+    render(<RegrasDoAlgoritmo />);
+    const caixa = await screen.findByTestId("regras-do-algoritmo");
+    expect((within(caixa).getByLabelText("Fator de serviço pequeno (dias da diária)") as HTMLInputElement).value).toMatch(/^1[,.]5$/);
+    expect((within(caixa).getByLabelText("Limite do serviço pequeno (dias brutos)") as HTMLInputElement).value).toBe("2");
   });
 
   it("número fora do limite trava o salvar", async () => {
