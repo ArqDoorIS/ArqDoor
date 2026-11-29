@@ -38,6 +38,18 @@ describe("conta da IA de escolha no painel", () => {
     expect(screen.getByTestId("conta-da-ia").textContent).not.toMatch(/aderência/);
   });
 
+  it("D35: mostra a parte do perfil e a da urgência, com o que o cliente respondeu", () => {
+    render(<ContaDaIA c={conta({ bonus: 6, final: 97, mostrado: 97, base: 91, bonus_partes: { perfil: 2, intencao: 1, urgencia: "urgente", intencao_do_cliente: "contratar" } })} />);
+    const partes = screen.getByTestId("partes-do-bonus").textContent;
+    expect(partes).toMatch(/perfil 2\/2 \+ urgência 1\/1 \(cliente: urgente, quer contratar\)/);
+    expect(screen.getByTestId("conta-da-ia").textContent).toMatch(/bônus \+6 · código 91% → final 97%/);
+  });
+
+  it("avaliação antiga, sem as partes: não mostra a linha da urgência", () => {
+    render(<ContaDaIA c={conta()} />);
+    expect(screen.queryByTestId("partes-do-bonus")).toBeNull();
+  });
+
   it("% com uma casa em pt-BR", () => {
     expect(pct(92.5)).toBe("92,5%");
     expect(pct(98)).toBe("98%");
