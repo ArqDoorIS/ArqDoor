@@ -73,6 +73,9 @@ type Sugerido = {
   ia?: ContaIA | null;
   // fase 5 (D11): % ajustada pelo admin e a calculada
   calculado?: number | null; exibida?: Exibida | null; substituida?: boolean;
+  // fase 6 (item 1.i): vaga de diversidade e histórico (só a nota e a contagem, nunca valores)
+  diversidade?: { motivo: string | null; aparicoes_30d: number | null; empatados: number | null } | null;
+  historico?: { nota: number; contratos: number; pesa: boolean } | null;
 };
 /** A conta de preço do pedido (fase 3, item 1.d). Só o painel vê: o profissional nunca recebe valores. */
 export type EstimativaDoPedido = {
@@ -151,6 +154,7 @@ export function DetalheDaLista({ demandId, investigar }: { demandId: number; inv
                 <button type="button" onClick={() => investigar?.(s.profissional.id)} className="text-left"><EtiquetaPH id={s.profissional.id} leve /></button>
                 <span className="text-xs text-slate-500">{s.profissional.profissao ?? ""}</span>
                 <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">{s.grupo === "principal" ? "os que mais combinam" : "outras opções"}</span>
+                {s.diversidade ? <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800" data-testid="vaga-de-diversidade">vaga de diversidade</span> : null}
                 <span className="ml-auto text-right">
                   <b className="text-base text-slate-950">{pct(s.mostrado)}</b>
                   <span className="block text-[11px] text-slate-400">real {s.real ?? "—"} · chance {s.chance != null ? `${(s.chance * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%` : "—"}</span>
@@ -165,6 +169,12 @@ export function DetalheDaLista({ demandId, investigar }: { demandId: number; inv
                   <span className="text-[11px] font-bold text-slate-700">= encaixe {s.porque.encaixe.toLocaleString("pt-BR")}</span>
                 </div>
               ) : <p className="mt-1 text-[11px] text-slate-400">Lista feita antes de o porquê ser guardado.</p>}
+              {s.diversidade?.motivo ? <p className="mt-1 text-[11px] text-amber-800" data-testid="motivo-da-diversidade">Por que esta vaga: {s.diversidade.motivo}. A % mostrada é a real dele.</p> : null}
+              {s.historico ? (
+                <p className="mt-1 text-[11px] text-slate-500" data-testid="historico-do-sugerido">
+                  Histórico: {s.historico.contratos} {s.historico.contratos === 1 ? "contrato concluído" : "contratos concluídos"} · nota {s.historico.nota.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} de 4{s.historico.pesa ? "" : " (neutra, ainda não pesa)"}
+                </p>
+              ) : null}
               {s.ia ? <ContaDaIA c={s.ia} /> : null}
               {!s.substituida ? (
                 <BotoesDoPar demandId={l.pedido.id} userId={s.profissional.id} selo={!!s.ia?.selo} bonus={s.ia?.bonus ?? 0} bonusTirado={!!s.ia?.bonus_removido_em}

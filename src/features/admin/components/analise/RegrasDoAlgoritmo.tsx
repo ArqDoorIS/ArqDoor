@@ -45,6 +45,15 @@ const SECOES: { titulo: string; dica: string; campos: Campo[] }[] = [
     ],
   },
   {
+    titulo: "Histórico e diversidade",
+    dica: "O histórico vira uma nota de afinidade (0 a 4, 2 é neutra) pela parte do trabalho do profissional na profissão do pedido. Ninguém vê valores faturados: o painel mostra só a nota e quantos contratos ele concluiu. A vaga de diversidade dá as últimas posições da lista a quem aparece pouco.",
+    campos: [
+      { grupo: "regras", chave: "historico_min_contratos", rotulo: "Contratos concluídos para o histórico pesar", ajuda: "Abaixo disto o histórico não conta (peso 0) e a nota fica neutra, para não punir nem premiar quem está começando. Padrão 6 (D14)." },
+      { grupo: "regras", chave: "peso_historico", rotulo: "Peso do histórico no encaixe", ajuda: "Quanto a nota de afinidade mexe na ordem e no percentual, para quem já passou do mínimo de contratos. 0 = histórico não conta. Poucos contratos puxam a nota para o neutro. Ninguém vê valores faturados: o painel mostra só a nota e a contagem de contratos." },
+      { grupo: "regras", chave: "vagas_diversidade", rotulo: "Vagas de diversidade na lista", ajuda: "Quantas das últimas posições (0 a 2, dentro de \"Profissionais na lista\") vão para quem apareceu menos em listas nos últimos 30 dias. Só entra quem passou nas regras, não está abaixo do piso de preço, teve aderência 2 ou mais na IA de escolha e nenhum conflito com o \"não faço\". Empate: sorteio fixo pelo número do pedido. Ele vê a % real dele. 0 desliga." },
+    ],
+  },
+  {
     titulo: "Percentual que o cliente vê",
     dica: "A nota real (1 a 99) é esticada para esta faixa. A ordem nunca muda: quem mais combina continua em cima.",
     campos: [
