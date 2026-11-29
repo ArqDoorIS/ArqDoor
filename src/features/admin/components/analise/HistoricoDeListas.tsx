@@ -28,6 +28,8 @@ export type ContaIA = {
   // fase 5 (D18): o admin tirou o selo ou o bônus
   selo_removido_em?: string | null; selo_removido_por?: string | null; selo_removido_motivo?: string | null;
   bonus_removido_em?: string | null; bonus_removido_por?: string | null; bonus_removido_motivo?: string | null;
+  // D35 (29/11/2026): o bônus = margem x (perfil 0 a 2 + urgência 0 a 1) / 3; null nas avaliações antigas
+  bonus_partes?: { perfil: number; intencao: number; urgencia: string | null; intencao_do_cliente: string | null } | null;
 };
 type AvaliacaoIA = ContaIA & { profissional: { id: number; nome: string | null; profissao: string | null }; na_lista: boolean; fora_porque: string | null };
 /** "92,5%" (uma casa, pt-BR). */
@@ -36,6 +38,20 @@ const STATUS_DA_IA: Record<string, string> = {
   ok: "a IA avaliou", nota_invalida: "nota fora de 0 a 4: vale a regra", sem_resposta: "a IA não avaliou este: vale a regra", erro: "a IA deu erro: vale a regra",
   timeout: "a IA passou do prazo: vale a regra", teto: "teto de gasto da IA: vale a regra", desligada: "IA de escolha desligada: vale a regra", sem_chave: "sem chave de IA: vale a regra",
 };
+const PRAZO: Record<string, string> = { urgente: "urgente", ate_30_dias: "nas próximas semanas", tempo_razoavel: "nos próximos meses", sem_pressa: "ainda sem data" };
+const INTENCAO: Record<string, string> = { contratar: "quer contratar", comparando: "está comparando", so_preco: "só quer ideia de preço", nao_sei: "não sabe" };
+const umaOuDuas = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
+
+/** As partes do bônus (D35): perfil e urgência, com o que o cliente respondeu. Exportada para teste. */
+export function PartesDoBonus({ p }: { p: NonNullable<ContaIA["bonus_partes"]> }) {
+  const cliente = [p.urgencia ? PRAZO[p.urgencia] ?? p.urgencia : "sem prazo", p.intencao_do_cliente ? INTENCAO[p.intencao_do_cliente] ?? p.intencao_do_cliente : "sem intenção"].join(", ");
+  return (
+    <p className="mt-0.5" data-testid="partes-do-bonus">
+      perfil {umaOuDuas(p.perfil)}/2 + urgência {umaOuDuas(p.intencao)}/1 (cliente: {cliente}) · bônus = margem × soma ÷ 3; o selo olha só o perfil
+    </p>
+  );
+}
+
 const FRACAO: Record<string, string> = { toda: "todo o pedido", maior_parte: "a maior parte", metade: "metade", menos_da_metade: "menos da metade" };
 
 /** A conta da IA de um par, em palavras: notas, conexões, pontos, bônus e o que todos veem. Exportada para teste. */
@@ -57,6 +73,7 @@ export function ContaDaIA({ c }: { c: ContaIA }) {
       {c.motivo ? <p className="mt-0.5 italic">"{c.motivo}"</p> : null}
       {c.bonus_removido_em ? <p className="mt-0.5 font-semibold text-rose-700" data-testid="bonus-tirado">Bônus e selo tirados pelo admin: {c.bonus_removido_por ?? "—"} · {quando(c.bonus_removido_em)}{c.bonus_removido_motivo ? ` · "${c.bonus_removido_motivo}"` : ""}</p>
         : c.selo_removido_em ? <p className="mt-0.5 font-semibold text-rose-700" data-testid="selo-tirado">Selo tirado pelo admin: {c.selo_removido_por ?? "—"} · {quando(c.selo_removido_em)}{c.selo_removido_motivo ? ` · "${c.selo_removido_motivo}"` : ""}</p> : null}
+      {c.status === "ok" && c.bonus_partes ? <PartesDoBonus p={c.bonus_partes} /> : null}
       <p className="mt-0.5 font-semibold text-slate-700">{c.pontos} ponto(s) · bônus +{(c.bonus ?? 0).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} · código {pct(c.base)} → final {pct(c.final)}{c.mostrado !== c.final ? ` (mostrado ${pct(c.mostrado)})` : ""}</p>
       {c.ficha ? (
         <button type="button" className="mt-0.5 text-violet-700 underline" onClick={() => setVerFicha((v) => !v)}>{verFicha ? "esconder a ficha" : "ver a ficha que foi à IA"}</button>
