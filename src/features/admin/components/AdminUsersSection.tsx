@@ -26,6 +26,7 @@ import {
   cn,
 } from "../utils";
 import { EmptyState, PaginationControls, SectionCard, StatusBadge } from "./AdminPrimitives";
+import { TetoDeIADaConta } from "./TetoDeIADaConta";
 import { AdminUserEditorPanel } from "./AdminUserEditorPanel";
 import { BadgeCheck, Check, Gavel, Loader2, Mail, MessageCircle, Pencil, Phone, SendHorizontal, ShieldOff, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -434,6 +435,10 @@ export function AdminUsersSection({
                   label="Pronto para repasse"
                   value={formatCurrency(operationsOverview?.summary.ready_payout_total || 0)}
                 />
+                {/* teto de gasto de IA da conta (fase 5 da spec sugestoes-com-ia, D12) */}
+                <div className="md:col-span-2 xl:col-span-4">
+                  <TetoDeIADaConta userId={selectedUser.id} />
+                </div>
               </div>
             ) : null}
 

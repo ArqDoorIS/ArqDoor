@@ -26,11 +26,22 @@ const SECOES: { titulo: string; dica: string; campos: Campo[] }[] = [
     titulo: "Quem entra e quantos",
     dica: "Os filtros e o tamanho da lista. Quem não passa no filtro nunca é sugerido nem ganha percentual.",
     campos: [
-      { grupo: "regras", chave: "raio_padrao_km", rotulo: "Raio padrão (km)", ajuda: "Até onde vai quem não definiu o próprio raio de atendimento." },
       { grupo: "regras", chave: "max_sugestoes", rotulo: "Profissionais na lista", ajuda: "Quantos aparecem para o cliente, somando os dois grupos." },
       { grupo: "regras", chave: "por_grupo", rotulo: "No grupo \"os que mais combinam\"", ajuda: "Os primeiros da lista; o resto vai para \"outras opções\"." },
       { grupo: "regras", chave: "limite_chamados", rotulo: "Chamados de uma vez", ajuda: "Quantos o cliente chama ao mesmo tempo, esperando resposta." },
       { grupo: "regras", chave: "max_chamadas_semana", rotulo: "Chamadas por semana (por profissional)", ajuda: "A partir daqui ele fica \"lotado\" e sai das listas por 7 dias." },
+    ],
+  },
+  {
+    titulo: "IA de escolha, selo e espera",
+    dica: "Depois das regras, os primeiros pelo encaixe vão à IA de escolha, que só dá bônus (nunca tira) e o selo \"Combina com seu perfil\". Mudanças valem para os pedidos publicados depois de salvar.",
+    campos: [
+      { grupo: "regras", chave: "n_candidatos_ia", rotulo: "Candidatos que vão à IA", ajuda: "Quantos candidatos vão à IA por pedido (5 a 80). Mais candidatos custam mais e demoram mais." },
+      { grupo: "regras", chave: "margem_bonus_ia", rotulo: "Bônus máximo da IA (pontos de %)", ajuda: "O máximo que a IA soma à % do código (0 a 10). 6 = 0, +2, +4 ou +6. 0 desliga o bônus e o selo." },
+      { grupo: "regras", chave: "limiar_selo_ia", rotulo: "Bônus para o selo \"Combina com seu perfil\"", ajuda: "O selo aparece quando o bônus passa deste número e há conexão com o perfil. Precisa ser menor que o bônus máximo." },
+      { grupo: "regras", chave: "espera_pedidos_s", rotulo: "Espera até a aba Pedidos (segundos)", ajuda: "O pedido só entra na aba Pedidos dos profissionais depois disto, já com a % final e o selo. Assim ninguém manda proposta com a % de antes do bônus." },
+      { grupo: "regras", chave: "timeout_ia_escolha_s", rotulo: "Prazo da IA de escolha (segundos)", ajuda: "Se a IA passar disto, a lista sai pela regra do código, sem bônus nem selo (5 a 60)." },
+      { grupo: "regras", chave: "avisos_combina_por_dia", rotulo: "Avisos \"combina com você\" por dia", ajuda: "Quantos avisos no celular cada profissional recebe por dia de pedido com o selo (0 desliga)." },
     ],
   },
   {
@@ -97,12 +108,14 @@ const diferencas = (a: Params, b: Params) =>
   (["palpite", "intencao", "regras", "preco"] as Grupo[]).flatMap((g) => Object.keys(a[g] || {}).filter((k) => a[g]?.[k] !== b[g]?.[k]).map((k) => `${g}.${k}`));
 
 /** O que está nos campos, com a versão de onde saiu. */
-type Rascunho = { de: Versao; campos: Record<string, string>; sinais: boolean };
+type Rascunho = { de: Versao; campos: Record<string, string>; sinais: boolean; exigirSelo: boolean };
 const rascunhoDe = (v: Versao): Rascunho => {
   const campos: Record<string, string> = {};
   for (const s of SECOES) for (const c of s.campos) campos[`${c.grupo}.${c.chave}`] = fmt(v.params[c.grupo]?.[c.chave]);
-  return { de: v, campos, sinais: Boolean(v.params.regras.usar_sinais_na_chance) };
+  return { de: v, campos, sinais: Boolean(v.params.regras.usar_sinais_na_chance), exigirSelo: Boolean(v.params.regras.exigir_selo) };
 };
+/** Texto de ajuda da chave do selo de verificado (D15, item 1.c). */
+export const AJUDA_EXIGIR_SELO = "Ligada, quem não tem o selo de verificado some das sugestões e da contagem que a IA do pedido faz para o cliente (\"tem N profissionais\"). Desligada, o selo só ajuda no encaixe. Vale para os pedidos publicados depois de salvar.";
 
 export function RegrasDoAlgoritmo() {
   const { dado, erro, deNovo } = useApi<Resposta>("/admin/algoritmo/config");
@@ -128,14 +141,17 @@ export function RegrasDoAlgoritmo() {
       if (Number.isFinite(n)) ((p[c.grupo] ??= {}) as Record<string, number | boolean>)[c.chave] = n;
     }
     p.regras.usar_sinais_na_chance = pronto.sinais;
+    // servidor sem a chave (antes da fase 5) não recebe o campo
+    if (dado?.padrao?.regras?.exigir_selo !== undefined) p.regras.exigir_selo = pronto.exigirSelo;
     return p;
-  }, [pronto]);
+  }, [pronto, dado]);
 
   if (erro) return <SectionCard title="Regras do algoritmo"><Erro msg={erro} /></SectionCard>;
   if (!dado || !ativa || !pronto || !montado || !dado.padrao || !dado.limites) return <SectionCard title="Regras do algoritmo"><Carregando /></SectionCard>;
   const versoes = Array.isArray(dado.versoes) ? dado.versoes : [];
   const campos = pronto.campos;
   const sinais = pronto.sinais;
+  const temExigirSelo = dado.padrao.regras?.exigir_selo !== undefined;
   const mudarCampo = (id: string, valor: string) => setRascunho((r) => (r ? { ...r, campos: { ...r.campos, [id]: valor } } : r));
 
   const mudou = diferencas(ativa.params, montado);
@@ -218,6 +234,16 @@ export function RegrasDoAlgoritmo() {
                 );
               })}
             </div>
+            {s.titulo === "Quem entra e quantos" && temExigirSelo ? (
+              <label className={cn("mt-2 flex items-start gap-2 rounded-xl border px-3 py-2 text-xs", pronto.exigirSelo !== Boolean(ativa.params.regras.exigir_selo) ? "border-orange-300 bg-orange-50/40" : "border-slate-200")}>
+                <input type="checkbox" aria-label="Só profissionais verificados recebem sugestões" checked={pronto.exigirSelo} className="mt-0.5"
+                  onChange={(e) => { const ligado = e.target.checked; setRascunho((r) => (r ? { ...r, exigirSelo: ligado } : r)); }} />
+                <span>
+                  <b className="block font-semibold text-slate-800">Só profissionais verificados recebem sugestões</b>
+                  <span className="block text-[11px] text-slate-400">{AJUDA_EXIGIR_SELO} Fábrica: desligada.</span>
+                </span>
+              </label>
+            ) : null}
             {s.titulo.startsWith("Intenção") ? (
               <label className="mt-2 flex items-center gap-2 text-xs font-semibold text-slate-700">
                 <input type="checkbox" checked={sinais} onChange={(e) => { const ligado = e.target.checked; setRascunho((r) => (r ? { ...r, sinais: ligado } : r)); }} />

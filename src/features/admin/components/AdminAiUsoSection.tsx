@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { EmptyState, SectionCard } from "./AdminPrimitives";
+import { TetosPorConta } from "./TetoDeIADaConta";
 
 /**
  * Uso e custo de cada IA (18/11/2026). Backend: GET /admin/ai-uso?dias=N.
@@ -19,6 +20,10 @@ const NOMES: Record<string, string> = {
   analise_cliente: "Analista do cliente (painel)",
   analise_profissional: "Analista do profissional (painel)",
   analise_perguntas: "Pergunte à IA (painel)",
+  classificacao: "Classificação do profissional",
+  escolha: "Escolha das sugestões",
+  revisao: "Melhorar texto",
+  resumo_pro: "Resumo para o profissional",
   teste: "Teste da chave",
 };
 const PERIODOS = [7, 30, 90];
@@ -48,6 +53,7 @@ export function AdminAiUsoSection() {
   const maiorDia = Math.max(0.0001, ...(uso?.por_dia ?? []).map((d) => d.custo_usd));
   return (
     <div className="mt-2 space-y-2">
+      <TetosPorConta />
       <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1">
         {PERIODOS.map((p) => (
           <button key={p} type="button" onClick={() => setDias(p)} className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${dias === p ? "bg-orange-600 text-white" : "text-slate-600 hover:bg-slate-50"}`}>

@@ -51,12 +51,16 @@ describe("versões e uso", () => {
   });
 
   it("mostra o gasto de cada IA no período", async () => {
-    apiRequestMock.mockResolvedValueOnce(ok({ uso: { desde: "2026-10-20", dias: 30, tipos: [{ tipo: "pedido", chamadas: 10, erros: 1, tokens_entrada: 1000, tokens_saida: 500, tokens_cache: 3000, custo_usd: 0.5, hoje_usd: 0.1 }], por_dia: [{ dia: "2026-11-18", custo_usd: 0.5 }] } }));
+    const USO = { uso: { desde: "2026-10-20", dias: 30, tipos: [{ tipo: "pedido", chamadas: 10, erros: 1, tokens_entrada: 1000, tokens_saida: 500, tokens_cache: 3000, custo_usd: 0.5, hoje_usd: 0.1 }], por_dia: [{ dia: "2026-11-18", custo_usd: 0.5 }] } };
+    // fase 5: a aba também carrega o teto de IA por conta
+    const TETOS = { padroes: { cliente: { dia: 1, mes: 10 }, profissional: { dia: 2, mes: 20 } }, fabrica: { cliente: { dia: 1, mes: 10 }, profissional: { dia: 2, mes: 20 } } };
+    apiRequestMock.mockImplementation((_m: string, rota: string) => Promise.resolve(ok(rota === "/admin/ai-tetos-por-conta" ? TETOS : USO)));
     render(<AdminAiUsoSection />);
     expect(await screen.findByText("Pedido do cliente")).toBeTruthy();
     expect(screen.getByText(/Gasto nos últimos 30 dias/)).toBeTruthy();
     expect(screen.getByText("75%")).toBeTruthy();
-    expect(apiRequestMock.mock.calls[0][1]).toBe("/admin/ai-uso?dias=30");
+    expect(apiRequestMock.mock.calls.map((c) => c[1])).toContain("/admin/ai-uso?dias=30");
+    expect(await screen.findByTestId("tetos-por-conta")).toBeTruthy();
   });
 });
 

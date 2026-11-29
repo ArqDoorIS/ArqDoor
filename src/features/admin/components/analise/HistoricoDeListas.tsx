@@ -4,6 +4,7 @@ import { contagem } from "@/lib/numeroBr";
 import { SectionCard } from "../AdminPrimitives";
 import { cn } from "../../utils";
 import { Carregando, Erro, EtiquetaPH, quando, useApi, type ConteudoJanela } from "./comum";
+import { BotoesDoPar, LiberacoesDoPedido, type Exibida, type Liberacao } from "./AcoesDoPar";
 
 /**
  * Histórico das listas de recomendação (19/11/2026). Cada pedido que recebeu lista, com a
@@ -24,6 +25,9 @@ export type ContaIA = {
   lote_id: string | null; status: string; aderencia: number | null; encaixe_obra: number | null; conflito_nao_faz: string | null; fracao_do_escopo: string | null;
   conexoes: { campo: string; trecho_perfil: string; trecho_pedido: string }[]; motivo: string | null; pontos: number; bonus: number; selo: boolean;
   base: number | null; final: number | null; mostrado: number | null; excluido_pela_ia: boolean; ficha: Record<string, unknown> | null; modelo: string | null; ms: number | null;
+  // fase 5 (D18): o admin tirou o selo ou o bônus
+  selo_removido_em?: string | null; selo_removido_por?: string | null; selo_removido_motivo?: string | null;
+  bonus_removido_em?: string | null; bonus_removido_por?: string | null; bonus_removido_motivo?: string | null;
 };
 type AvaliacaoIA = ContaIA & { profissional: { id: number; nome: string | null; profissao: string | null }; na_lista: boolean; fora_porque: string | null };
 /** "92,5%" (uma casa, pt-BR). */
@@ -51,6 +55,8 @@ export function ContaDaIA({ c }: { c: ContaIA }) {
         <ul className="mt-0.5">{c.conexoes.map((x, i) => <li key={i}>conexão ({x.campo}): "{x.trecho_perfil}" ↔ "{x.trecho_pedido}"</li>)}</ul>
       ) : c.status === "ok" ? <p className="mt-0.5">sem conexão válida com o perfil (bônus 0)</p> : null}
       {c.motivo ? <p className="mt-0.5 italic">"{c.motivo}"</p> : null}
+      {c.bonus_removido_em ? <p className="mt-0.5 font-semibold text-rose-700" data-testid="bonus-tirado">Bônus e selo tirados pelo admin: {c.bonus_removido_por ?? "—"} · {quando(c.bonus_removido_em)}{c.bonus_removido_motivo ? ` · "${c.bonus_removido_motivo}"` : ""}</p>
+        : c.selo_removido_em ? <p className="mt-0.5 font-semibold text-rose-700" data-testid="selo-tirado">Selo tirado pelo admin: {c.selo_removido_por ?? "—"} · {quando(c.selo_removido_em)}{c.selo_removido_motivo ? ` · "${c.selo_removido_motivo}"` : ""}</p> : null}
       <p className="mt-0.5 font-semibold text-slate-700">{c.pontos} ponto(s) · bônus +{(c.bonus ?? 0).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} · código {pct(c.base)} → final {pct(c.final)}{c.mostrado !== c.final ? ` (mostrado ${pct(c.mostrado)})` : ""}</p>
       {c.ficha ? (
         <button type="button" className="mt-0.5 text-violet-700 underline" onClick={() => setVerFicha((v) => !v)}>{verFicha ? "esconder a ficha" : "ver a ficha que foi à IA"}</button>
@@ -65,6 +71,8 @@ type Sugerido = {
   real: number | null; mostrado: number | null; chance: number | null; porque: { fatores: Fator[]; encaixe: number } | null;
   chamado_em: string | null; respondeu: boolean; oferta_compatibilidade: number | null; fechou: boolean;
   ia?: ContaIA | null;
+  // fase 5 (D11): % ajustada pelo admin e a calculada
+  calculado?: number | null; exibida?: Exibida | null; substituida?: boolean;
 };
 /** A conta de preço do pedido (fase 3, item 1.d). Só o painel vê: o profissional nunca recebe valores. */
 export type EstimativaDoPedido = {
@@ -94,6 +102,7 @@ type ListaInteira = {
   sugeridos: Sugerido[]; excluidos: { user_id: number; nome: string | null; motivo: string }[]; excluidos_por_motivo: Record<string, number>;
   ia?: { status: string; modelo: string | null; ms: number | null; n: number; em: string; erro?: string } | null;
   avaliacoes_ia?: AvaliacaoIA[];
+  liberacoes?: Liberacao[];
 };
 
 const pesoTxt = (p: number) => `×${p.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}`;
@@ -105,7 +114,7 @@ const Sim = ({ ok, texto }: { ok: boolean; texto: string }) => (
 
 /** A lista inteira de um pedido (usada no histórico e nos matchs da pessoa). */
 export function DetalheDaLista({ demandId, investigar }: { demandId: number; investigar?: (id: number) => void }) {
-  const { dado, erro } = useApi<ListaInteira>(`/admin/algoritmo/listas/${demandId}`);
+  const { dado, erro, deNovo } = useApi<ListaInteira>(`/admin/algoritmo/listas/${demandId}`);
   if (erro) return <Erro msg={erro} />;
   if (!dado) return <Carregando />;
   if (!dado.pedido) return <p className="text-sm text-slate-500">Lista não encontrada.</p>;
@@ -157,6 +166,10 @@ export function DetalheDaLista({ demandId, investigar }: { demandId: number; inv
                 </div>
               ) : <p className="mt-1 text-[11px] text-slate-400">Lista feita antes de o porquê ser guardado.</p>}
               {s.ia ? <ContaDaIA c={s.ia} /> : null}
+              {!s.substituida ? (
+                <BotoesDoPar demandId={l.pedido.id} userId={s.profissional.id} selo={!!s.ia?.selo} bonus={s.ia?.bonus ?? 0} bonusTirado={!!s.ia?.bonus_removido_em}
+                  mostrado={s.mostrado} exibida={s.exibida ?? null} aoMudar={deNovo} />
+              ) : <p className="mt-1 text-[11px] text-slate-400">Saiu da lista no recálculo.</p>}
               <div className="mt-2 flex flex-wrap gap-1">
                 <Sim ok={!!s.chamado_em} texto={s.chamado_em ? `chamado ${quando(s.chamado_em)}` : "não chamado"} />
                 <Sim ok={s.respondeu} texto={s.respondeu ? "respondeu" : "não respondeu"} />
@@ -166,6 +179,8 @@ export function DetalheDaLista({ demandId, investigar }: { demandId: number; inv
           ))}
         </ol>
       )}
+
+      <LiberacoesDoPedido demandId={l.pedido.id} aberto={l.pedido.status === "pendente"} liberacoes={dado.liberacoes ?? []} aoMudar={deNovo} investigar={investigar} />
 
       {foraDaLista.length ? (
         <div data-testid="cortados-pela-ia">

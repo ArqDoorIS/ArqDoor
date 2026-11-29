@@ -241,9 +241,9 @@ describe("regras do algoritmo, histórico das listas e matchs da pessoa", () => 
   const PADRAO = {
     palpite: { base: 0.03, esp1: 2.1758, esp2: 1, esp3: 0.3316, fora_area: 0.08, evita: 0.2, fora_raio: 0.3776, preco_alto: 0.4011, preco_limite: 1.4013, nota_k: 1.5, dist_k: 0.03, selo: 1.1429 },
     intencao: { estagio0: 0.5, estagio1: 1, estagio2: 1.57, so_orcando: 0.4, cartao: 1.3, data_sim: 1.3, data_nao: 0.85, limite_ok: 1.0875, limite_baixo: 0.9, corte_fraco: 0.9064 },
-    regras: { raio_padrao_km: 30, max_sugestoes: 6, por_grupo: 3, limite_chamados: 3, max_chamadas_semana: 8, piso_cliente: 80, teto_cliente: 98, usar_sinais_na_chance: false },
+    regras: { max_sugestoes: 6, por_grupo: 3, limite_chamados: 3, max_chamadas_semana: 8, piso_cliente: 80, teto_cliente: 98, usar_sinais_na_chance: false },
   };
-  const LIM = { palpite: Object.fromEntries(Object.keys(PADRAO.palpite).map((k) => [k, [0.001, 20]])), intencao: Object.fromEntries(Object.keys(PADRAO.intencao).map((k) => [k, [0.01, 10]])), regras: { raio_padrao_km: [1, 500], max_sugestoes: [1, 12], por_grupo: [1, 12], limite_chamados: [1, 12], max_chamadas_semana: [1, 200], piso_cliente: [1, 99], teto_cliente: [2, 100] } };
+  const LIM = { palpite: Object.fromEntries(Object.keys(PADRAO.palpite).map((k) => [k, [0.001, 20]])), intencao: Object.fromEntries(Object.keys(PADRAO.intencao).map((k) => [k, [0.01, 10]])), regras: { max_sugestoes: [1, 12], por_grupo: [1, 12], limite_chamados: [1, 12], max_chamadas_semana: [1, 200], piso_cliente: [1, 99], teto_cliente: [2, 100] } };
   const V1 = { versao: 1, params: { ...PADRAO, palpite: { ...PADRAO.palpite, selo: 1.5 } }, motivo: "Selo vale mais", criado_por: "rafael@arqdoor.com", criado_em: "2026-11-19T20:00:00Z" };
   const CONFIG = { ativa: V1, padrao: PADRAO, limites: LIM, versoes: [V1] };
   const LISTAS = { total: 1, por_pagina: 30, listas: [{ demand_id: 90, titulo: "Reforma do banheiro", status: "pendente", cliente: { id: 5, nome: "Ana Lima" }, criada_em: "2026-11-19T18:00:00Z", config_versao: 1, candidatos: 7, elegiveis: 3, sugeridos: 2, chamados: 1, responderam: 1, fecharam: 0, primeiros: [{ nome: "Carlos Pinto", mostrado: 95 }, { nome: "Eva Rocha", mostrado: 93 }] }] };
@@ -317,7 +317,9 @@ describe("regras do algoritmo, histórico das listas e matchs da pessoa", () => 
       soltar();
       caixa = await screen.findByTestId("regras-do-algoritmo");
       expect(within(caixa).getByLabelText("Selo de verificado")).toHaveValue("1,5");
-      expect(within(caixa).getByLabelText("Raio padrão (km)")).toHaveValue("30");
+      expect(within(caixa).getByLabelText("Profissionais na lista")).toHaveValue("6");
+      // fase 5: o raio padrão saiu (a região é a área que o profissional escolheu)
+      expect(within(caixa).queryByLabelText("Raio padrão (km)")).toBeNull();
       expect(within(caixa).getByText("Nada mudou ainda.")).toBeInTheDocument();
     } finally {
       relogio.mockRestore();
@@ -363,9 +365,9 @@ describe("regras do algoritmo, histórico das listas e matchs da pessoa", () => 
     fireEvent.click(screen.getByRole("tab", { name: /Algoritmo/ }));
     expect(await screen.findByText(/Em vigor: versão 1/)).toBeInTheDocument();
     const caixa = screen.getByTestId("regras-do-algoritmo");
-    fireEvent.change(within(caixa).getByLabelText("Raio padrão (km)"), { target: { value: "900" } });
+    fireEvent.change(within(caixa).getByLabelText("Profissionais na lista"), { target: { value: "900" } });
     fireEvent.change(within(caixa).getByPlaceholderText(/Motivo da mudança/), { target: { value: "teste" } });
-    expect(within(caixa).getByText(/Precisa ficar entre 1 e 500/)).toBeInTheDocument();
+    expect(within(caixa).getByText(/Precisa ficar entre 1 e 12/)).toBeInTheDocument();
     expect(within(caixa).getByRole("button", { name: /Salvar como versão/ })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: /Versões \(1\)/ }));
     expect(within(caixa).getByTestId("versao-do-algoritmo")).toHaveTextContent("mudou: palpite.selo");
