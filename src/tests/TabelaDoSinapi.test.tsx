@@ -10,7 +10,7 @@ const { apiRequestMock } = vi.hoisted(() => ({ apiRequestMock: vi.fn() }));
 vi.mock("@/lib/queryClient", () => ({ apiRequest: apiRequestMock, API_BASE_URL: "https://api.test" }));
 
 import { TabelaDoSinapi, podeAtivar, type VersaoSinapi } from "@/features/admin/components/analise/TabelaDoSinapi";
-import { ContaDoPreco } from "@/features/admin/components/analise/HistoricoDeListas";
+import { ContaDoPreco, porUnidadeDoCliente } from "@/features/admin/components/analise/HistoricoDeListas";
 
 const ok = (body: unknown) => ({ ok: true, json: async () => body });
 const CHECAGEM = {
@@ -104,5 +104,19 @@ describe("conta de preço do pedido no painel", () => {
     expect(screen.getByTestId("conta-do-preco")).toHaveTextContent(/Estimativa de preço: R\$\s?400,00/);
     expect(screen.getByTestId("conta-do-preco")).toHaveTextContent(/média/);
     expect(screen.getByTestId("conta-do-preco")).toHaveTextContent(/SINAPI R\$\s?500,00/);
+  });
+
+  it("mostra quanto o cliente oferece por m² e por dia (300 em 10 m² e 2 dias)", () => {
+    render(<ContaDoPreco e={{ versao_sinapi: null, uf: "SP", composicoes: [], metragem: { min: 10, max: 10, usada: 10 }, dias: 2, valor_sinapi: null, orcamento_cliente: 300, peso_cliente: 0.5, valor: 300, regra: "so_cliente", confianca: "media", calculado_em: "2026-11-29T12:00:00Z" }} />);
+    expect(screen.getByTestId("cliente-por-unidade")).toHaveTextContent(/R\$\s?30,00\/m²/);
+    expect(screen.getByTestId("cliente-por-unidade")).toHaveTextContent(/R\$\s?150,00\/dia/);
+  });
+
+  it("sem orçamento, sem metragem e sem dias não mostra a linha por unidade", () => {
+    const base = { versao_sinapi: null, uf: "SP", composicoes: [], metragem: null, dias: null, valor_sinapi: 500, orcamento_cliente: null, peso_cliente: 0.5, valor: 500, regra: "sinapi", confianca: "media", calculado_em: "2026-11-29T12:00:00Z" };
+    render(<ContaDoPreco e={base} />);
+    expect(screen.queryByTestId("cliente-por-unidade")).toBeNull();
+    expect(porUnidadeDoCliente({ ...base, orcamento_cliente: 600, metragem: { min: 18, max: 22, usada: 20 } })).toEqual({ m2: 30, dia: null });
+    expect(porUnidadeDoCliente({ ...base, orcamento_cliente: 600, dias: 0 })).toEqual({ m2: null, dia: null });
   });
 });

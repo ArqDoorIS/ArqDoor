@@ -104,12 +104,26 @@ export type EstimativaDoPedido = {
 const REGRA: Record<string, string> = { sinapi: "sem orçamento do cliente: vale o SINAPI", cliente: "cliente oferece mais que o SINAPI: vale o do cliente", media: "cliente oferece menos que o SINAPI: média", so_cliente: "sem composição no SINAPI: só o valor do cliente", nenhum: "sem dado: nota neutra" };
 const rs = (v: number | null | undefined) => (v == null ? "—" : v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }));
 
+/**
+ * Quanto o cliente oferece por unidade (spec unidades e preço, fase 1): orçamento ÷ metragem usada
+ * e orçamento ÷ dias. Só no painel; serve para ler se o orçamento faz sentido. Exportada para teste.
+ */
+export function porUnidadeDoCliente(e: EstimativaDoPedido): { m2: number | null; dia: number | null } {
+  const o = e.orcamento_cliente;
+  if (!o || o <= 0) return { m2: null, dia: null };
+  const m = e.metragem?.usada;
+  return { m2: m && m > 0 ? o / m : null, dia: e.dias && e.dias > 0 ? o / e.dias : null };
+}
+
 /** A conta completa de preço do pedido. Exportada para teste. */
 export function ContaDoPreco({ e }: { e: EstimativaDoPedido }) {
+  const pu = porUnidadeDoCliente(e);
+  const partes = [pu.m2 != null ? `${rs(pu.m2)}/m²` : null, pu.dia != null ? `${rs(pu.dia)}/dia` : null].filter(Boolean);
   return (
     <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600" data-testid="conta-do-preco">
       <p className="font-bold text-slate-800">Estimativa de preço: {rs(e.valor)} <span className="font-normal text-slate-500">({REGRA[e.regra] ?? e.regra}; confiança {e.confianca})</span></p>
       <p className="mt-0.5">SINAPI {rs(e.valor_sinapi)}{e.versao_sinapi?.mes_referencia ? ` (tabela ${e.versao_sinapi.mes_referencia}, ${e.uf_usada ?? e.uf ?? "sem UF"})` : ""} · cliente {rs(e.orcamento_cliente)} · peso do cliente {e.peso_cliente}{e.dias ? ` · ${e.dias} dia(s)` : ""}{e.metragem?.usada ? ` · ${e.metragem.usada} m²${e.metragem.min !== e.metragem.max ? ` (faixa ${e.metragem.min} a ${e.metragem.max})` : ""}` : ""}</p>
+      {partes.length ? <p className="mt-0.5" data-testid="cliente-por-unidade">Cliente oferece cerca de {partes.join(" · ")}</p> : null}
       {e.composicoes?.length ? <ul className="mt-1 space-y-0.5">{e.composicoes.map((c) => <li key={c.codigo}>{c.codigo} · {(c.descricao ?? "").slice(0, 90)} · {c.quantidade} × {rs(c.custo_mo_unitario)} = {rs(c.subtotal)}</li>)}</ul> : null}
     </div>
   );
