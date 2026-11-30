@@ -88,6 +88,8 @@ export type AdminUserRow = {
   is_hidden?: boolean;
   /** Conta de teste (30/11/2026): fica fora das métricas e some para contas reais. */
   is_test?: boolean;
+  /** Switch "Disponível para pedidos" do profissional (is_active), 30/11/2026. */
+  available_for_orders?: boolean;
   city: string | null;
   state: string | null;
   created_at: string | null;

@@ -38,6 +38,17 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
+/**
+ * Se o profissional está recebendo pedidos: o switch "Disponível para pedidos" do app
+ * (is_active). Pedido do Rafael, 30/11/2026. Só para prestador; sem o campo, nada.
+ */
+export function DisponivelParaPedidos({ user }: { user: Pick<AdminUserRow, "type" | "available_for_orders"> }) {
+  if (user.type !== "prestador" || user.available_for_orders == null) return null;
+  return user.available_for_orders
+    ? <StatusBadge label="Recebendo pedidos" tone="emerald" />
+    : <StatusBadge label="Não recebe pedidos" tone="slate" />;
+}
+
 type AdminUsersSectionProps = {
   users: AdminUserRow[];
   selectedUserId: number | null;
@@ -196,10 +207,13 @@ export function AdminUsersSection({
                     {" · #"}{user.id}
                   </p>
                 </div>
-                <StatusBadge
-                  label={user.type === "prestador" ? "Prestador" : "Cliente"}
-                  tone={user.type === "prestador" ? "emerald" : "amber"}
-                />
+                <div className="flex items-center gap-1.5">
+                  <StatusBadge
+                    label={user.type === "prestador" ? "Prestador" : "Cliente"}
+                    tone={user.type === "prestador" ? "emerald" : "amber"}
+                  />
+                  <DisponivelParaPedidos user={user} />
+                </div>
                 <span className="hidden md:inline text-[11px] text-slate-500">
                   {user.contracts_count}c / {user.running_payments_count}p
                 </span>
@@ -277,6 +291,7 @@ export function AdminUsersSection({
                   label={selectedUser.type === "prestador" ? "Prestador" : "Cliente"}
                   tone={selectedUser.type === "prestador" ? "emerald" : "amber"}
                 />
+                <DisponivelParaPedidos user={selectedUser} />
                 {selectedUser.perfil_completo ? (
                   <StatusBadge label="Perfil completo" tone="sky" />
                 ) : (
