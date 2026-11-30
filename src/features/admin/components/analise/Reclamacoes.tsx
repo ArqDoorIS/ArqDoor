@@ -11,14 +11,14 @@ import { ondeEsta } from "./ReclamacaoDoPainel";
  * ArqDoor (decidir, marcar reembolso ou repasse feito, encerrar contrato). Abrir leva ao
  * contrato, onde ficam o texto do cliente, a resposta do profissional e os botões.
  */
-type Item = ReclamacaoDeFase & {
+export type ReclamacaoNaLista = ReclamacaoDeFase & {
   fase: { id: number; titulo: string; valor: number } | null;
   cliente: { id: number; nome: string | null } | null;
   profissional: { id: number; nome: string | null } | null;
 };
 
 /** O contrato da reclamação, lido pela visão operacional do cliente. */
-function ContratoDaReclamacao({ donoId, ticketId, aoMudar }: { donoId: number; ticketId: number; aoMudar: () => void }) {
+export function ContratoDaReclamacao({ donoId, ticketId, aoMudar }: { donoId: number; ticketId: number; aoMudar: () => void }) {
   const { dado, erro } = useApi<{ data: AdminUserOperationsOverview }>(`/admin/users/${donoId}/operations`, 90000);
   if (erro) return <Erro msg={erro} />;
   if (!dado) return <Carregando />;
@@ -28,7 +28,7 @@ function ContratoDaReclamacao({ donoId, ticketId, aoMudar }: { donoId: number; t
 }
 
 export function Reclamacoes({ abrir }: { abrir: (c: ConteudoJanela) => void }) {
-  const { dado, erro, deNovo } = useApi<{ data: Item[] }>("/admin/reclamacoes?abertas=1");
+  const { dado, erro, deNovo } = useApi<{ data: ReclamacaoNaLista[] }>("/admin/reclamacoes?abertas=1");
   const lista = [...(dado?.data ?? [])].sort((a, b) => Number(ondeEsta(b).acao) - Number(ondeEsta(a).acao));
   return (
     <SectionCard title="Reclamações" subtitle="Fases recusadas pelo cliente. Em cima, as que esperam a ArqDoor."
