@@ -59,6 +59,8 @@ export type Participant = {
   is_admin: boolean;
   perfil_completo: boolean;
   is_hidden?: boolean;
+  /** Conta de teste (30/11/2026): fica fora das métricas e some para contas reais. */
+  is_test?: boolean;
   city: string | null;
   state: string | null;
   perfil: string | null;
@@ -84,6 +86,8 @@ export type AdminUserRow = {
   suspended_at?: string | null;
   suspended_reason?: string | null;
   is_hidden?: boolean;
+  /** Conta de teste (30/11/2026): fica fora das métricas e some para contas reais. */
+  is_test?: boolean;
   city: string | null;
   state: string | null;
   created_at: string | null;
@@ -577,6 +581,8 @@ export type FilterState = {
   state: string;
   city: string;
   userType: string;
+  /** Contas de teste: "" todas, "so" só as de teste, "sem" sem as de teste. */
+  contaDeTeste: string;
   contractStatus: string;
   paymentPreference: string;
   paymentBucket: string;

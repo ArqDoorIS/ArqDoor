@@ -28,6 +28,7 @@ import {
 import { EmptyState, PaginationControls, SectionCard, StatusBadge } from "./AdminPrimitives";
 import { TetoDeIADaConta } from "./TetoDeIADaConta";
 import { AdminUserEditorPanel } from "./AdminUserEditorPanel";
+import { EtiquetaDeTeste, MarcarContaDeTeste, NovaContaDeTeste } from "./ContasDeTeste";
 import { BadgeCheck, Check, Gavel, Loader2, Mail, MessageCircle, Pencil, Phone, SendHorizontal, ShieldOff, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -91,6 +92,8 @@ type AdminUsersSectionProps = {
   deleteUserError: string | null;
   /** Abre a aba Punições já com esta pessoa escolhida. */
   onOpenPunicoes?: (user: { id: number; name: string; type: "prestador" | "contratante" }) => void;
+  /** Recarrega a lista depois de criar ou marcar conta de teste. */
+  onContasDeTesteMudaram?: () => void;
 };
 
 const USER_DETAIL_TABS: Array<{ key: UserDetailTab; label: string }> = [
@@ -155,12 +158,13 @@ export function AdminUsersSection({
   deletingUserId,
   deleteUserError,
   onOpenPunicoes,
+  onContasDeTesteMudaram,
 }: AdminUsersSectionProps) {
   const [detailOpen, setDetailOpen] = useState(false);
 
   return (
     <div className="mt-2">
-      <SectionCard title="Usuários">
+      <SectionCard title="Usuários" action={<NovaContaDeTeste aoCriar={onContasDeTesteMudaram} />}>
         {users.length ? (
           <div className="divide-y divide-slate-100">
             <div className="grid grid-cols-[1fr_auto_auto_auto] gap-3 px-2 pb-1.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
@@ -184,6 +188,7 @@ export function AdminUsersSection({
                     {user.is_verified ? (
                       <Check className="h-3 w-3 shrink-0 text-emerald-600" />
                     ) : null}
+                    {user.is_test ? <EtiquetaDeTeste /> : null}
                   </div>
                   <p className="truncate text-[11px] text-slate-500">
                     {user.email || user.masked_email || "—"}
@@ -286,6 +291,12 @@ export function AdminUsersSection({
                 {selectedUser.is_hidden ? (
                   <StatusBadge label="Oculto no app" tone="slate" />
                 ) : null}
+                {selectedUser.is_test ? <EtiquetaDeTeste /> : null}
+                <MarcarContaDeTeste
+                  userId={selectedUser.id}
+                  teste={Boolean(selectedUser.is_test)}
+                  aoMudar={onContasDeTesteMudaram}
+                />
                 <Button size="sm" variant="outline" onClick={() => onDetailTabChange("cadastro")}>
                   <Pencil className="mr-1 h-3 w-3" />
                   Editar cadastro
