@@ -61,17 +61,17 @@ export function AdditionalPaymentsListDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[680px] max-h-[85vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Pagamentos Adicionais</DialogTitle>
+          <DialogTitle>Serviços Extras</DialogTitle>
           <DialogDescription>
             {isClient
               ? "Selecione a proposta para visualizar cobranças e escolher PIX ou cartão."
-              : "Selecione a proposta para visualizar e responder cobranças adicionais."}
+              : "Selecione a proposta para ver e responder os Serviços Extras."}
           </DialogDescription>
         </DialogHeader>
 
         {!hasTicketOptions ? (
           <div className="text-sm text-muted-foreground border rounded-lg p-4 bg-surface-soft">
-            Nenhuma proposta encontrada para listar cobranças adicionais.
+            Nenhuma proposta encontrada para listar os Serviços Extras.
           </div>
         ) : (
           <div className="space-y-4">

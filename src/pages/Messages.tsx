@@ -545,7 +545,7 @@ export default function Messages() {
       toast({
         title: "Sem proposta em andamento",
         description:
-          "Nenhuma proposta em andamento foi encontrada para vincular a cobrança adicional.",
+          "Nenhuma proposta em andamento foi encontrada para vincular o Serviço Extra.",
         variant: "destructive",
       });
       return;
@@ -558,7 +558,7 @@ export default function Messages() {
     if (additionalPaymentListTicketOptions.length === 0) {
       toast({
         title: "Sem propostas",
-        description: "Nenhuma proposta foi encontrada para listar cobranças adicionais.",
+        description: "Nenhuma proposta foi encontrada para listar os Serviços Extras.",
         variant: "destructive",
       });
       return;
@@ -805,12 +805,12 @@ export default function Messages() {
       const response = await apiRequest("POST", "/additional-payments", data);
       if (!response.ok) {
         const error = await response.json();
-        throw new Error(error.message || "Erro ao criar pagamento adicional");
+        throw new Error(error.message || "Erro ao criar o Serviço Extra");
       }
       const result = await response.json();
       toast({
         title: "Sucesso",
-        description: "Pagamento adicional criado com sucesso!",
+        description: "Serviço Extra criado com sucesso!",
         variant: "default",
       });
       // Recarregar pagamentos
@@ -819,7 +819,7 @@ export default function Messages() {
     } catch (error: any) {
       toast({
         title: "Erro",
-        description: error.message || "Erro ao criar pagamento adicional",
+        description: error.message || "Erro ao criar o Serviço Extra",
         variant: "destructive",
       });
       throw error;
@@ -843,7 +843,7 @@ export default function Messages() {
       });
       if (!response.ok) {
         const error = await response.json();
-        throw new Error(error.message || "Erro ao aceitar pagamento adicional");
+        throw new Error(error.message || "Erro ao aceitar o Serviço Extra");
       }
       const result = await response.json();
       const refreshedAdditionalPayment = result?.data?.additional_payment
@@ -890,7 +890,7 @@ export default function Messages() {
       
       toast({
         title: "Sucesso",
-        description: "Pagamento adicional aceito! Gerando cobrança...",
+        description: "Serviço Extra aceito! Gerando cobrança...",
         variant: "default",
       });
       
@@ -919,7 +919,7 @@ export default function Messages() {
     } catch (error: any) {
       toast({
         title: "Erro",
-        description: error.message || "Erro ao aceitar pagamento adicional",
+        description: error.message || "Erro ao aceitar o Serviço Extra",
         variant: "destructive",
       });
     } finally {
@@ -934,7 +934,7 @@ export default function Messages() {
       const response = await apiRequest("GET", `/additional-payments/${normalizedId}/refresh`);
       if (!response.ok) {
         const error = await response.json();
-        throw new Error(error.message || "Erro ao verificar pagamento adicional");
+        throw new Error(error.message || "Erro ao verificar o pagamento do Serviço Extra");
       }
       const result = await response.json();
       const refreshedAdditionalPayment = result?.data?.additional_payment
@@ -1009,7 +1009,7 @@ export default function Messages() {
       if (targetPayment.status === "PAID") {
         toast({
           title: "Pagamento já confirmado",
-          description: "Esta cobrança adicional já foi paga.",
+          description: "Este Serviço Extra já foi pago.",
         });
         return;
       }
@@ -1057,7 +1057,7 @@ export default function Messages() {
       });
       if (!response.ok) {
         const error = await response.json();
-        throw new Error(error.message || "Erro ao recusar pagamento adicional");
+        throw new Error(error.message || "Erro ao recusar o Serviço Extra");
       }
       const result = await response.json();
       setAdditionalPayments((prev) =>
@@ -1073,7 +1073,7 @@ export default function Messages() {
       );
       toast({
         title: "Sucesso",
-        description: "Pagamento adicional recusado.",
+        description: "Serviço Extra recusado.",
         variant: "default",
       });
       const resolvedTicketId = Number(
@@ -1089,7 +1089,7 @@ export default function Messages() {
     } catch (error: any) {
       toast({
         title: "Erro",
-        description: error.message || "Erro ao recusar pagamento adicional",
+        description: error.message || "Erro ao recusar o Serviço Extra",
         variant: "destructive",
       });
     } finally {
@@ -1399,7 +1399,7 @@ export default function Messages() {
         description = `Depósito em garantia do ticket #${target.step.ticket_id}`;
       } else if (target.type === "additional") {
         throw new Error(
-          "A cobrança adicional já é gerada no aceite. Atualize a lista para ver os dados."
+          "A cobrança do Serviço Extra já é gerada no aceite. Atualize a lista para ver os dados."
         );
       } else {
         endpoint = `/payments/steps/${target.step.id}`;
@@ -1482,7 +1482,7 @@ export default function Messages() {
       toast({
         title: "Cobrança já gerada",
         description:
-          "O pagamento adicional é criado no momento do aceite da cobrança.",
+          "O pagamento do Serviço Extra é criado no momento do aceite.",
       });
       return;
     }
@@ -2334,7 +2334,7 @@ export default function Messages() {
                                 disabled={additionalPaymentCreateTicketOptions.length === 0}
                               >
                                 <ReceiptText className="h-4 w-4" />
-                                Criar pagamento adicional
+                                Criar Serviço Extra
                               </DropdownMenuItem>
                             )}
                             <DropdownMenuItem
@@ -2342,7 +2342,7 @@ export default function Messages() {
                               disabled={additionalPaymentListTicketOptions.length === 0}
                             >
                               <List className="h-4 w-4" />
-                              Listar pagamentos adicionais
+                              Listar Serviços Extras
                             </DropdownMenuItem>
                             <DropdownMenuItem
                               disabled

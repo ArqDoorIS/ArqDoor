@@ -105,7 +105,7 @@ export function StepPaymentDialog({
             {dialog?.type === "deposit" 
               ? "Depósito em garantia" 
               : dialog?.type === "additional"
-              ? "Pagamento adicional"
+              ? "Serviço Extra"
               : "Pagamento da etapa"}
             {dialog?.step?.title ? ` - ${dialog.step.title}` : ""}
           </DialogTitle>
