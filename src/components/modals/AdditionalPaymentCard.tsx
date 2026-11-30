@@ -200,7 +200,7 @@ export function AdditionalPaymentCard({
       <Dialog open={showRefuseModal} onOpenChange={setShowRefuseModal}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Recusar Cobrança Adicional</DialogTitle>
+            <DialogTitle>Recusar Serviço Extra</DialogTitle>
             <DialogDescription>
               Informe o motivo da recusa desta cobrança.
             </DialogDescription>
@@ -251,7 +251,7 @@ export function AdditionalPaymentCard({
       <Dialog open={showAcceptModal} onOpenChange={setShowAcceptModal}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Aceitar Cobrança Adicional</DialogTitle>
+            <DialogTitle>Aceitar Serviço Extra</DialogTitle>
             <DialogDescription>
               Escolha a forma de pagamento para esta cobrança.
             </DialogDescription>

@@ -178,7 +178,7 @@ export function AdminFeesSection() {
 
   return (
     <div className="mt-2 space-y-2">
-      <SectionCard title="Configuração comercial" subtitle="Aplicada às novas propostas e cobranças adicionais">
+      <SectionCard title="Configuração comercial" subtitle="Aplicada às novas propostas e aos Serviços Extras">
         <div className="grid gap-3 md:grid-cols-3">
           <label className="block text-sm font-medium text-slate-700">Taxa ArqDoor (%)<input value={draft.platform_fee_percent} onChange={(event) => setDraft((prev) => ({ ...prev, platform_fee_percent: event.target.value }))} inputMode="decimal" className="mt-1 block h-10 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-100" /></label>
           <label className="block text-sm font-medium text-slate-700">Teto da taxa (R$)<input value={draft.platform_fee_cap} onChange={(event) => setDraft((prev) => ({ ...prev, platform_fee_cap: event.target.value }))} inputMode="decimal" className="mt-1 block h-10 w-full rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-100" /></label>
@@ -190,7 +190,7 @@ export function AdminFeesSection() {
       </SectionCard>
       {/* Resumo principal */}
       <div className="grid gap-2 md:grid-cols-3">
-        <SectionCard title="Total acumulado" subtitle="Taxas em etapas + adicionais">
+        <SectionCard title="Total acumulado" subtitle="Taxas em etapas + Serviços Extras">
           <p className="text-xl font-semibold tracking-tight text-slate-950">
             {formatCurrency(report.summary.total_fees)}
           </p>
@@ -203,7 +203,7 @@ export function AdminFeesSection() {
             {formatCurrency(report.summary.total_fees_steps)}
           </p>
         </SectionCard>
-        <SectionCard title="Em adicionais" subtitle="Cobranças avulsas">
+        <SectionCard title="Em Serviços Extras" subtitle="Cobranças avulsas">
           <p className="text-xl font-semibold tracking-tight text-slate-950">
             {formatCurrency(report.summary.total_fees_additional)}
           </p>
@@ -271,7 +271,7 @@ export function AdminFeesSection() {
           )}
         </SectionCard>
 
-        <SectionCard title="Pagamentos adicionais por status">
+        <SectionCard title="Serviços Extras por status">
           {Object.keys(report.additional_by_status).length ? (
             <div className="space-y-2">
               {Object.entries(report.additional_by_status).map(([status, data]) => (
