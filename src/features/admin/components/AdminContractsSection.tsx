@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { AdminTicketRow } from "../types";
 import {
   formatCurrency,
@@ -14,7 +14,10 @@ import {
 } from "../utils";
 import { apiRequest } from "@/lib/queryClient";
 import { EmptyState, SectionCard, StatusBadge } from "./AdminPrimitives";
-import { ChevronDown, ChevronUp, ExternalLink, Loader2 } from "lucide-react";
+import { ChevronDown, ChevronUp, ExternalLink, Loader2, MessageSquareWarning } from "lucide-react";
+import { Janela, useApi, type ConteudoJanela } from "./analise/comum";
+import { ContratoDaReclamacao, type ReclamacaoNaLista } from "./analise/Reclamacoes";
+import { ondeEsta } from "./analise/ReclamacaoDoPainel";
 
 type AdminContractsSectionProps = {
   tickets: AdminTicketRow[];
@@ -142,11 +145,55 @@ function ContractStepsPanel({ ticketId }: { ticketId: number }) {
   );
 }
 
+/**
+ * Reclamações de fase na aba Contratos (teste de 29/11): elas só apareciam em Análise ›
+ * Visão geral, e o admin procurava no contrato. Aqui cada contrato com reclamação aberta
+ * ganha selo e atalho para o mesmo detalhe (texto do cliente, resposta e botões de decisão),
+ * e há um filtro para ver só esses. As rotas são só da conta dona: sem o papel, o aviso
+ * diz isso em vez de esconder o problema.
+ */
+function useReclamacoesAbertas() {
+  const { dado, erro, deNovo } = useApi<{ data: ReclamacaoNaLista[] }>("/admin/reclamacoes?abertas=1");
+  const porContrato = useMemo(() => {
+    const m = new Map<number, ReclamacaoNaLista[]>();
+    for (const r of dado?.data ?? []) m.set(Number(r.ticket_id), [...(m.get(Number(r.ticket_id)) ?? []), r]);
+    return m;
+  }, [dado]);
+  return { porContrato, erro, deNovo };
+}
+
 export function AdminContractsSection({ tickets }: AdminContractsSectionProps) {
+  const { porContrato, erro: erroReclamacoes, deNovo } = useReclamacoesAbertas();
+  const [soComReclamacao, setSoComReclamacao] = useState(false);
+  const [janela, setJanela] = useState<ConteudoJanela>(null);
+  const comReclamacao = tickets.filter((t) => porContrato.has(Number(t.id)));
+  const visiveis = soComReclamacao ? comReclamacao : tickets;
+  const abrirReclamacao = (r: ReclamacaoNaLista) => r.cliente && setJanela({
+    titulo: `Contrato ${r.ticket_id} · reclamação de "${r.fase?.titulo ?? "fase"}"`,
+    sub: `${r.cliente?.nome ?? "Cliente"} com ${r.profissional?.nome ?? "profissional"}`,
+    corpo: <ContratoDaReclamacao donoId={r.cliente.id} ticketId={r.ticket_id} aoMudar={deNovo} />,
+  });
   return (
+    <>
+    <Janela conteudo={janela} fechar={() => setJanela(null)} />
+    {erroReclamacoes ? (
+      <p data-testid="reclamacoes-sem-acesso" className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
+        Não foi possível ver as reclamações de fase ({erroReclamacoes}). Elas são só da conta dona do painel.
+      </p>
+    ) : comReclamacao.length ? (
+      <div data-testid="contratos-com-reclamacao" className="mt-2 flex flex-wrap items-center gap-3 rounded-lg border border-rose-200 bg-rose-50/60 px-3 py-2 text-sm text-rose-800">
+        <MessageSquareWarning className="h-4 w-4 shrink-0" />
+        <span className="flex-1">
+          {comReclamacao.length === 1 ? "1 contrato com reclamação aberta" : `${comReclamacao.length} contratos com reclamação aberta`} nesta lista.
+        </span>
+        <button type="button" onClick={() => setSoComReclamacao((x) => !x)} className="rounded-lg border border-rose-300 bg-white px-2.5 py-1 text-xs font-semibold hover:bg-rose-50">
+          {soComReclamacao ? "Mostrar todos" : "Mostrar só esses"}
+        </button>
+      </div>
+    ) : null}
     <div className="mt-2 grid gap-2 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-      {tickets.length ? (
-        tickets.map((ticket) => (
+      {visiveis.length ? (
+        visiveis.map((ticket) => (
           <SectionCard
             key={ticket.id}
             title={`Contrato #${ticket.id}`}
@@ -171,7 +218,24 @@ export function AdminContractsSection({ tickets }: AdminContractsSectionProps) {
                 ) : (
                   <StatusBadge label="Sem assinatura" tone="amber" />
                 )}
+                {porContrato.has(Number(ticket.id)) ? <StatusBadge label="Reclamação aberta" tone="rose" /> : null}
               </div>
+
+              {(porContrato.get(Number(ticket.id)) ?? []).map((r) => {
+                const onde = ondeEsta(r);
+                return (
+                  <button key={r.id} type="button" data-testid="reclamacao-no-contrato" onClick={() => abrirReclamacao(r)}
+                    className="flex w-full items-start gap-2 rounded-xl border border-rose-200 bg-rose-50/50 px-3 py-2 text-left hover:border-rose-300">
+                    <MessageSquareWarning className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+                    <span className="min-w-0 flex-1">
+                      <b className="block text-[13px] text-slate-900">Reclamação de "{r.fase?.titulo ?? "fase"}"</b>
+                      <small className="line-clamp-1 text-xs text-slate-500">"{r.texto}"</small>
+                      <small className="block text-xs font-semibold text-rose-700">{onde.texto}</small>
+                    </span>
+                    <span className="text-xs font-semibold text-rose-700">Abrir ›</span>
+                  </button>
+                );
+              })}
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="rounded-[22px] bg-slate-50/80 p-4">
@@ -254,5 +318,6 @@ export function AdminContractsSection({ tickets }: AdminContractsSectionProps) {
         </div>
       )}
     </div>
+    </>
   );
 }
