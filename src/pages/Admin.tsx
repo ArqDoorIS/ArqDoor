@@ -173,6 +173,7 @@ export default function Admin() {
             onDeleteEarlyUser={admin.deleteEarlyUser}
             deletingUserId={admin.deletingUserId}
             deleteUserError={admin.deleteUserError}
+            onContasDeTesteMudaram={admin.refreshDashboard}
             onOpenPunicoes={(u) => {
               setPessoaDaPunicao({ id: u.id, nome: u.name, papel: u.type === "prestador" ? "profissional" : "cliente" });
               selectTab("punicoes");

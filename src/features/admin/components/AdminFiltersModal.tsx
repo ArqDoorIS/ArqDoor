@@ -5,6 +5,7 @@ import {
   FileBadge2,
   FileSignature,
   Filter,
+  FlaskConical,
   MapPin,
   MessageSquareText,
   Search,
@@ -128,6 +129,23 @@ export function AdminFiltersModal({
               </select>
             </label>
           ) : null}
+
+          <label className="space-y-2">
+            <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
+              <FlaskConical className="h-3.5 w-3.5" />
+              Contas de teste
+            </span>
+            <select
+              aria-label="Contas de teste"
+              value={draftFilters.contaDeTeste}
+              onChange={(event) => onChange("contaDeTeste", event.target.value)}
+              className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-sky-300 focus:ring-4 focus:ring-sky-50"
+            >
+              <option value="">Todas (com a etiqueta)</option>
+              <option value="so">Só as de teste</option>
+              <option value="sem">Sem as de teste</option>
+            </select>
+          </label>
 
           {(activeTab === "contratos" ||
             activeTab === "transferencias" ||

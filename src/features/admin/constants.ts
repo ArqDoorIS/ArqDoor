@@ -71,6 +71,7 @@ export const EMPTY_FILTERS: FilterState = {
   state: "",
   city: "",
   userType: "",
+  contaDeTeste: "",
   contractStatus: "",
   paymentPreference: "",
   paymentBucket: "",
