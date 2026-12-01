@@ -150,6 +150,12 @@ export function StepRevisar({ invite, provider, token, pdfUrl, total, onSuccess,
         return;
       }
 
+      // um contrato ativo por profissional e cliente (30/11/2026): o link não cria um segundo
+      if (res.status === 409 && data?.motivo === "CONTRATO_ATIVO") {
+        setErrorMsg(data?.message || "Você já tem um contrato ativo com " + providerName + ". Para incluir algo a mais, peça um Serviço Extra no contrato atual.");
+        return;
+      }
+
       if (res.status === 409) {
         setErrorMsg("Este convite já foi aceito por outra conta. Contate " + providerName + " para um novo link.");
         return;
