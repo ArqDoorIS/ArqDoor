@@ -18,6 +18,7 @@ import { AdminReferralsSection } from "@/features/admin/components/AdminReferral
 import { AdminListingsSection } from "@/features/admin/components/AdminListingsSection";
 import { AdminImpulsionamentoSection } from "@/features/admin/components/AdminImpulsionamentoSection";
 import { AdminPunicoesSection, type PessoaEscolhida } from "@/features/admin/components/AdminPunicoesSection";
+import { buscarDenunciasAbertas } from "@/features/admin/components/AdminDenuncias";
 import { AdminNotificacoesSection } from "@/features/admin/components/AdminNotificacoesSection";
 import { AdminVisitasSection } from "@/features/admin/components/AdminVisitasSection";
 import { AdminFiltersModal } from "@/features/admin/components/AdminFiltersModal";
@@ -42,6 +43,8 @@ export default function Admin() {
   const [navigationOpen, setNavigationOpen] = useState(false);
   // contador de contestacoes abertas, atualizado pela aba Visitas
   const [contestacoesAbertas, setContestacoesBadge] = useState(0);
+  // denúncias de perfil abertas, no selo do item Punições (01/12/2026)
+  const [denunciasAbertas, setDenunciasAbertas] = useState(0);
   // pessoa que o botão "Punições" da aba Usuários manda para a aba Punições
   const [pessoaDaPunicao, setPessoaDaPunicao] = useState<PessoaEscolhida | null>(null);
   // a aba Punições avisa quando já usou a pessoa: voltar pela barra lateral não reabre a antiga
@@ -71,6 +74,11 @@ export default function Admin() {
         }
       })
       .catch(() => { /* silencioso */ });
+  }, [session.isAuthenticated, session.role]);
+
+  useEffect(() => {
+    if (!session.isAuthenticated || session.role !== "owner") return;
+    void buscarDenunciasAbertas().then((t) => { if (t !== null) setDenunciasAbertas(t); });
   }, [session.isAuthenticated, session.role]);
 
   if (!session.authChecked) {
@@ -236,7 +244,7 @@ export default function Admin() {
       case "impulsionamento":
         return <AdminImpulsionamentoSection />;
       case "punicoes":
-        return <AdminPunicoesSection pessoaInicial={pessoaDaPunicao} aoUsarPessoaInicial={limparPessoaDaPunicao} />;
+        return <AdminPunicoesSection pessoaInicial={pessoaDaPunicao} aoUsarPessoaInicial={limparPessoaDaPunicao} aoContarDenuncias={setDenunciasAbertas} />;
       case "notificacoes":
         return <AdminNotificacoesSection />;
       case "visitas":
@@ -349,6 +357,11 @@ export default function Admin() {
               >
                 <Icon className="h-4 w-4 shrink-0" />
                 <span className="truncate flex-1">{label}</span>
+                {key === "punicoes" && denunciasAbertas > 0 ? (
+                  <span className="ml-auto rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold text-white" title="Denúncias abertas" data-testid="selo-denuncias">
+                    {denunciasAbertas}
+                  </span>
+                ) : null}
                 {key === "visitas" && contestacoesAbertas > 0 ? (
                   <span className="ml-auto rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
                     {contestacoesAbertas}
