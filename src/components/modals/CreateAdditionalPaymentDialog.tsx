@@ -134,9 +134,9 @@ export function CreateAdditionalPaymentDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
-          <DialogTitle>Criar Cobrança Adicional</DialogTitle>
+          <DialogTitle>Criar Serviço Extra</DialogTitle>
           <DialogDescription>
-            Crie uma cobrança adicional e vincule a uma proposta em andamento.
+            Crie um Serviço Extra e vincule a uma proposta em andamento.
           </DialogDescription>
         </DialogHeader>
 
@@ -165,7 +165,7 @@ export function CreateAdditionalPaymentDialog({
               </Label>
               <Textarea
                 id="description"
-                placeholder="Descreva o motivo da cobrança adicional..."
+                placeholder="Descreva o Serviço Extra..."
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 disabled={isCreating}

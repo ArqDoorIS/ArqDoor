@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Filter, Loader2, LogOut, Menu, RefreshCcw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TABS } from "@/features/admin/constants";
@@ -9,9 +9,17 @@ import { AdminDocumentsSection } from "@/features/admin/components/AdminDocument
 import { AdminTeamSection } from "@/features/admin/components/AdminTeamSection";
 import { AdminVerificationSection } from "@/features/admin/components/AdminVerificationSection";
 import { AdminFeesSection } from "@/features/admin/components/AdminFeesSection";
-import { AdminAiSection } from "@/features/admin/components/AdminAiSection";
+import { AdminIaPainel } from "@/features/admin/components/AdminIaPainel";
+import { AdminAnaliseSection } from "@/features/admin/components/AdminAnaliseSection";
+import { AdminErrosSection } from "@/features/admin/components/AdminErrosSection";
+import { AdminAppSection } from "@/features/admin/components/AdminAppSection";
+import { AdminTermosSection } from "@/features/admin/components/AdminTermosSection";
 import { AdminReferralsSection } from "@/features/admin/components/AdminReferralsSection";
 import { AdminListingsSection } from "@/features/admin/components/AdminListingsSection";
+import { AdminImpulsionamentoSection } from "@/features/admin/components/AdminImpulsionamentoSection";
+import { AdminPunicoesSection, type PessoaEscolhida } from "@/features/admin/components/AdminPunicoesSection";
+import { AdminNotificacoesSection } from "@/features/admin/components/AdminNotificacoesSection";
+import { AdminVisitasSection } from "@/features/admin/components/AdminVisitasSection";
 import { AdminFiltersModal } from "@/features/admin/components/AdminFiltersModal";
 import { AdminLoginView } from "@/features/admin/components/AdminLoginView";
 import { AdminDashboardView } from "@/features/admin/components/AdminOverviewSection";
@@ -25,11 +33,19 @@ import { useAdminSession } from "@/features/admin/hooks/useAdminSession";
 import type { AdminTab } from "@/features/admin/types";
 import { cn, formatRelativeTime, openSecureFile } from "@/features/admin/utils";
 import { ADMIN_TOKENS } from "@/features/admin/tokens";
+import { FaixaDoAmbiente, SeletorDeAmbiente } from "@/features/admin/components/AmbienteDoPainel";
+import { apiRequest } from "@/lib/queryClient";
 
 export default function Admin() {
   useAdminPageMeta();
 
   const [navigationOpen, setNavigationOpen] = useState(false);
+  // contador de contestacoes abertas, atualizado pela aba Visitas
+  const [contestacoesAbertas, setContestacoesBadge] = useState(0);
+  // pessoa que o botão "Punições" da aba Usuários manda para a aba Punições
+  const [pessoaDaPunicao, setPessoaDaPunicao] = useState<PessoaEscolhida | null>(null);
+  // a aba Punições avisa quando já usou a pessoa: voltar pela barra lateral não reabre a antiga
+  const limparPessoaDaPunicao = useCallback(() => setPessoaDaPunicao(null), []);
   const session = useAdminSession();
   const admin = useAdminDashboard({
     isAuthenticated: session.isAuthenticated,
@@ -40,6 +56,22 @@ export default function Admin() {
     admin.setActiveTab(tab);
     setNavigationOpen(false);
   };
+
+  // Busca o contador de contestações ao abrir o painel (owner). Silencioso em caso de falha.
+  // Fica antes dos retornos antecipados (verificando sessão, tela de login): hook depois deles
+  // muda a contagem de hooks ao entrar e o React derruba a página no ErrorBoundary
+  // ("Rendered more hooks than during the previous render").
+  useEffect(() => {
+    if (!session.isAuthenticated || session.role !== "owner") return;
+    apiRequest("GET", "/admin/visitas?status=contestadas&pagina=1")
+      .then((r) => r.json())
+      .then((b: { contestacoes_abertas?: number }) => {
+        if (typeof b.contestacoes_abertas === "number") {
+          setContestacoesBadge(b.contestacoes_abertas);
+        }
+      })
+      .catch(() => { /* silencioso */ });
+  }, [session.isAuthenticated, session.role]);
 
   if (!session.authChecked) {
     return (
@@ -75,11 +107,12 @@ export default function Admin() {
   // para nao piscar abas que vao sumir (ADR-001).
   const papel = session.role;
   const abasVisiveis = TABS.filter((tab) => (papel ? tab.papeis.includes(papel) : tab.papeis.includes("reviewer")));
+
   const activeTab = TABS.find((tab) => tab.key === admin.activeTab);
   const ActiveTabIcon = activeTab?.icon;
   const showPagination = Boolean(
     admin.activePagination &&
-      !["dashboard", "all", "taxas", "ia", "auditoria"].includes(admin.activeTab)
+      !["dashboard", "all", "taxas", "ia", "erros", "app", "termos", "auditoria", "impulsionamento", "punicoes", "notificacoes", "visitas"].includes(admin.activeTab)
   );
 
   const renderActiveSection = () => {
@@ -140,6 +173,11 @@ export default function Admin() {
             onDeleteEarlyUser={admin.deleteEarlyUser}
             deletingUserId={admin.deletingUserId}
             deleteUserError={admin.deleteUserError}
+            onContasDeTesteMudaram={admin.refreshDashboard}
+            onOpenPunicoes={(u) => {
+              setPessoaDaPunicao({ id: u.id, nome: u.name, papel: u.type === "prestador" ? "profissional" : "cliente" });
+              selectTab("punicoes");
+            }}
           />
         );
       case "contratos":
@@ -164,7 +202,15 @@ export default function Admin() {
       case "taxas":
         return <AdminFeesSection />;
       case "ia":
-        return <AdminAiSection />;
+        return <AdminIaPainel />;
+      case "analise":
+        return <AdminAnaliseSection />;
+      case "erros":
+        return <AdminErrosSection />;
+      case "app":
+        return <AdminAppSection />;
+      case "termos":
+        return <AdminTermosSection />;
       case "indicacoes":
         return <AdminReferralsSection />;
       case "publicacoes":
@@ -187,6 +233,14 @@ export default function Admin() {
         );
       case "auditoria":
         return <AdminAuditLogSection />;
+      case "impulsionamento":
+        return <AdminImpulsionamentoSection />;
+      case "punicoes":
+        return <AdminPunicoesSection pessoaInicial={pessoaDaPunicao} aoUsarPessoaInicial={limparPessoaDaPunicao} />;
+      case "notificacoes":
+        return <AdminNotificacoesSection />;
+      case "visitas":
+        return <AdminVisitasSection onContestacoes={setContestacoesBadge} />;
       default:
         return (
           <AdminDashboardView
@@ -202,7 +256,9 @@ export default function Admin() {
 
   return (
     <div className="min-h-screen bg-slate-100 text-slate-950">
-      <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
+      <div className="sticky top-0 z-40">
+      <FaixaDoAmbiente />
+      <header className="border-b border-slate-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex min-h-16 max-w-[1600px] items-center gap-3 px-4 sm:px-6">
           <button
             type="button"
@@ -223,6 +279,8 @@ export default function Admin() {
               </h1>
             </div>
           </div>
+
+          <SeletorDeAmbiente compacto />
 
           <div className="hidden text-right text-xs text-slate-500 xl:block">
             <p>Atualização automática a cada minuto</p>
@@ -267,6 +325,7 @@ export default function Admin() {
           </Button>
         </div>
       </header>
+      </div>
 
       <div className="mx-auto flex max-w-[1600px]">
         <aside
@@ -289,7 +348,12 @@ export default function Admin() {
                 )}
               >
                 <Icon className="h-4 w-4 shrink-0" />
-                <span className="truncate">{label}</span>
+                <span className="truncate flex-1">{label}</span>
+                {key === "visitas" && contestacoesAbertas > 0 ? (
+                  <span className="ml-auto rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                    {contestacoesAbertas}
+                  </span>
+                ) : null}
               </button>
             ))}
           </nav>

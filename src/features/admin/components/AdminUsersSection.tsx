@@ -26,8 +26,10 @@ import {
   cn,
 } from "../utils";
 import { EmptyState, PaginationControls, SectionCard, StatusBadge } from "./AdminPrimitives";
+import { TetoDeIADaConta } from "./TetoDeIADaConta";
 import { AdminUserEditorPanel } from "./AdminUserEditorPanel";
-import { BadgeCheck, Check, Loader2, Mail, MessageCircle, Pencil, Phone, SendHorizontal, ShieldOff, Trash2 } from "lucide-react";
+import { EtiquetaDeTeste, MarcarContaDeTeste, NovaContaDeTeste } from "./ContasDeTeste";
+import { BadgeCheck, Check, Gavel, Loader2, Mail, MessageCircle, Pencil, Phone, SendHorizontal, ShieldOff, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -35,6 +37,17 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+
+/**
+ * Se o profissional está recebendo pedidos: o switch "Disponível para pedidos" do app
+ * (is_active). Pedido do Rafael, 30/11/2026. Só para prestador; sem o campo, nada.
+ */
+export function DisponivelParaPedidos({ user }: { user: Pick<AdminUserRow, "type" | "available_for_orders"> }) {
+  if (user.type !== "prestador" || user.available_for_orders == null) return null;
+  return user.available_for_orders
+    ? <StatusBadge label="Recebendo pedidos" tone="emerald" />
+    : <StatusBadge label="Não recebe pedidos" tone="slate" />;
+}
 
 type AdminUsersSectionProps = {
   users: AdminUserRow[];
@@ -88,6 +101,10 @@ type AdminUsersSectionProps = {
   onDeleteEarlyUser: (userId: number) => Promise<boolean | void> | boolean | void;
   deletingUserId: number | null;
   deleteUserError: string | null;
+  /** Abre a aba Punições já com esta pessoa escolhida. */
+  onOpenPunicoes?: (user: { id: number; name: string; type: "prestador" | "contratante" }) => void;
+  /** Recarrega a lista depois de criar ou marcar conta de teste. */
+  onContasDeTesteMudaram?: () => void;
 };
 
 const USER_DETAIL_TABS: Array<{ key: UserDetailTab; label: string }> = [
@@ -151,12 +168,14 @@ export function AdminUsersSection({
   onDeleteEarlyUser,
   deletingUserId,
   deleteUserError,
+  onOpenPunicoes,
+  onContasDeTesteMudaram,
 }: AdminUsersSectionProps) {
   const [detailOpen, setDetailOpen] = useState(false);
 
   return (
     <div className="mt-2">
-      <SectionCard title="Usuários">
+      <SectionCard title="Usuários" action={<NovaContaDeTeste aoCriar={onContasDeTesteMudaram} />}>
         {users.length ? (
           <div className="divide-y divide-slate-100">
             <div className="grid grid-cols-[1fr_auto_auto_auto] gap-3 px-2 pb-1.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
@@ -180,6 +199,7 @@ export function AdminUsersSection({
                     {user.is_verified ? (
                       <Check className="h-3 w-3 shrink-0 text-emerald-600" />
                     ) : null}
+                    {user.is_test ? <EtiquetaDeTeste /> : null}
                   </div>
                   <p className="truncate text-[11px] text-slate-500">
                     {user.email || user.masked_email || "—"}
@@ -187,10 +207,13 @@ export function AdminUsersSection({
                     {" · #"}{user.id}
                   </p>
                 </div>
-                <StatusBadge
-                  label={user.type === "prestador" ? "Prestador" : "Cliente"}
-                  tone={user.type === "prestador" ? "emerald" : "amber"}
-                />
+                <div className="flex items-center gap-1.5">
+                  <StatusBadge
+                    label={user.type === "prestador" ? "Prestador" : "Cliente"}
+                    tone={user.type === "prestador" ? "emerald" : "amber"}
+                  />
+                  <DisponivelParaPedidos user={user} />
+                </div>
                 <span className="hidden md:inline text-[11px] text-slate-500">
                   {user.contracts_count}c / {user.running_payments_count}p
                 </span>
@@ -268,6 +291,7 @@ export function AdminUsersSection({
                   label={selectedUser.type === "prestador" ? "Prestador" : "Cliente"}
                   tone={selectedUser.type === "prestador" ? "emerald" : "amber"}
                 />
+                <DisponivelParaPedidos user={selectedUser} />
                 {selectedUser.perfil_completo ? (
                   <StatusBadge label="Perfil completo" tone="sky" />
                 ) : (
@@ -282,6 +306,12 @@ export function AdminUsersSection({
                 {selectedUser.is_hidden ? (
                   <StatusBadge label="Oculto no app" tone="slate" />
                 ) : null}
+                {selectedUser.is_test ? <EtiquetaDeTeste /> : null}
+                <MarcarContaDeTeste
+                  userId={selectedUser.id}
+                  teste={Boolean(selectedUser.is_test)}
+                  aoMudar={onContasDeTesteMudaram}
+                />
                 <Button size="sm" variant="outline" onClick={() => onDetailTabChange("cadastro")}>
                   <Pencil className="mr-1 h-3 w-3" />
                   Editar cadastro
@@ -330,6 +360,16 @@ export function AdminUsersSection({
                   ) : null}
                   {selectedUser.suspended ? "Reativar conta" : "Suspender conta"}
                 </Button>
+                {onOpenPunicoes ? (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => onOpenPunicoes({ id: selectedUser.id, name: selectedUser.name, type: selectedUser.type })}
+                  >
+                    <Gavel className="mr-1 h-3 w-3" />
+                    Punições
+                  </Button>
+                ) : null}
                 {selectedUser.deletion_eligible ? (
                   <Button
                     size="sm"
@@ -421,6 +461,10 @@ export function AdminUsersSection({
                   label="Pronto para repasse"
                   value={formatCurrency(operationsOverview?.summary.ready_payout_total || 0)}
                 />
+                {/* teto de gasto de IA da conta (fase 5 da spec sugestoes-com-ia, D12) */}
+                <div className="md:col-span-2 xl:col-span-4">
+                  <TetoDeIADaConta userId={selectedUser.id} />
+                </div>
               </div>
             ) : null}
 

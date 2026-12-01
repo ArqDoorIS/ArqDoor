@@ -62,6 +62,29 @@ describe("publicações no admin", () => {
     expect(apiRequestMock.mock.calls[0][1]).toMatch(/^\/admin\/listings\?type=demands/);
   });
 
+  it("pedido mostra pontos, faixa de preço privada e o painel de ofertas", async () => {
+    apiRequestMock.mockResolvedValue(
+      lista([demanda({ versao: 3, pontos_importantes: ["Piso porcelanato"], faixa_preco: { ideal_ate: 4000, negociavel_ate: 5500 }, endereco: { rua: "Avenida Paulista", numero: "1578", complemento: "apto 12", bairro: "Bela Vista", cidade: "São Paulo", uf: "SP", cep: "01310300", lat: -23.56, lng: -46.65 } })])
+    );
+    render(<AdminListingsSection />);
+
+    expect(await screen.findByText("Piso porcelanato")).toBeInTheDocument();
+    expect(screen.getByText(/faixa de preço \(privada\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/endereço do serviço \(privado\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/Avenida Paulista, 1578 · apto 12 · Bela Vista · São Paulo\/SP · CEP 01310-300/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "ver no mapa" })).toHaveAttribute("href", expect.stringContaining("mlat=-23.56"));
+    expect(screen.getByText("versão 3")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /ofertas e % de compatibilidade/i })).toBeInTheDocument();
+  });
+
+  it("pedido mostra todas as fotos que o cliente mandou", async () => {
+    apiRequestMock.mockResolvedValue(lista([demanda({ images: ["uploads/a.jpg", "uploads/b.jpg", "uploads/c.jpg"] })]));
+    render(<AdminListingsSection />);
+
+    expect(await screen.findByText("Fotos do pedido (3)")).toBeInTheDocument();
+    expect(screen.getByAltText("Foto 3 do pedido")).toBeInTheDocument();
+  });
+
   it("troca para ofertas de profissionais", async () => {
     apiRequestMock.mockResolvedValue(lista([]));
     render(<AdminListingsSection />);
@@ -116,5 +139,41 @@ describe("publicações no admin", () => {
     expect(await screen.findByText("Oculta")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /reexibir/i })).toBeInTheDocument();
     expect(screen.getByText(/Spam/)).toBeInTheDocument();
+  });
+
+  it("inativar sem escolher motivo vai como administração; com inatividade, vai inatividade", async () => {
+    apiRequestMock.mockImplementation((metodo: string, rota: string) =>
+      Promise.resolve(rota.startsWith("/admin/listings?") ? lista([demanda()]) : ok)
+    );
+    render(<AdminListingsSection />);
+    fireEvent.click(await screen.findByRole("button", { name: /^Inativar$/ }));
+    const caixa = screen.getByRole("group", { name: /Inativar Reforma da cozinha/ });
+    expect(caixa).toHaveTextContent("Sem escolher, fica como");
+    fireEvent.click(caixa.querySelectorAll("button")[1]);
+    await waitFor(() => expect(apiRequestMock).toHaveBeenCalledWith("POST", "/admin/listings/demands/11/inativar", { motivo: "administracao", nota: undefined }));
+
+    fireEvent.click(await screen.findByRole("button", { name: /^Inativar$/ }));
+    const caixa2 = screen.getByRole("group", { name: /Inativar Reforma da cozinha/ });
+    fireEvent.click(screen.getByText("Por inatividade"));
+    fireEvent.change(screen.getByLabelText("Nota da inativação"), { target: { value: "Parado há 40 dias" } });
+    fireEvent.click(caixa2.querySelectorAll("button")[1]);
+    await waitFor(() => expect(apiRequestMock).toHaveBeenCalledWith("POST", "/admin/listings/demands/11/inativar", { motivo: "inatividade", nota: "Parado há 40 dias" }));
+  });
+
+  it("pedido inativo mostra o ícone do motivo e oferece reativar", async () => {
+    apiRequestMock.mockImplementation((metodo: string, rota: string) =>
+      Promise.resolve(rota.startsWith("/admin/listings?")
+        ? lista([
+            demanda({ id: 11, status: "cancelada", inativado_em: "2026-11-19T10:00:00Z", inativado_motivo: "inatividade" }),
+            demanda({ id: 12, title: "Telhado", status: "cancelada", inativado_em: "2026-11-19T11:00:00Z", inativado_motivo: "administracao" }),
+          ])
+        : ok)
+    );
+    render(<AdminListingsSection />);
+    const selos = await screen.findAllByTestId("selo-inativo");
+    expect(selos.map((s) => s.textContent)).toEqual(["Inativo · inatividade", "Inativo · administração"]);
+    expect(screen.queryByRole("button", { name: /^Inativar$/ })).toBeNull();
+    fireEvent.click(screen.getAllByRole("button", { name: /Reativar/ })[0]);
+    await waitFor(() => expect(apiRequestMock).toHaveBeenCalledWith("POST", "/admin/listings/demands/11/reativar", {}));
   });
 });

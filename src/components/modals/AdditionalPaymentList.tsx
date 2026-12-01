@@ -52,7 +52,7 @@ export function AdditionalPaymentList({
   if (loading) {
     return (
       <div className="text-center py-4 text-sm text-muted-foreground">
-        Carregando pagamentos adicionais...
+        Carregando Serviços Extras...
       </div>
     );
   }
@@ -62,7 +62,7 @@ export function AdditionalPaymentList({
       {/* Header */}
       <div className="flex items-center gap-2">
         <Receipt className="h-5 w-5 text-brand-dark" />
-        <h3 className="font-semibold text-lg">Pagamentos Adicionais</h3>
+        <h3 className="font-semibold text-lg">Serviços Extras</h3>
         {payments.length > 0 && (
           <span className="text-sm text-muted-foreground">({payments.length})</span>
         )}
@@ -74,13 +74,13 @@ export function AdditionalPaymentList({
           {isProvider ? (
             <>
               <Receipt className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
-              <p>Nenhuma cobrança adicional criada ainda.</p>
+              <p>Nenhum Serviço Extra criado ainda.</p>
               {isTicketActive && <p className="text-xs mt-1">Crie uma cobrança no chat.</p>}
             </>
           ) : (
             <>
               <Receipt className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
-              <p>Nenhuma cobrança adicional pendente.</p>
+              <p>Nenhum Serviço Extra pendente.</p>
             </>
           )}
         </div>
