@@ -4,6 +4,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { SectionCard } from "./AdminPrimitives";
 import { cn } from "../utils";
 import { Carregando, Erro, ler, quando, useApi } from "./analise/comum";
+import { CartaoDeDenuncias, DenunciasDaPessoa, buscarDenunciasAbertas } from "./AdminDenuncias";
 
 /**
  * Punições de conta (20/11/2026), para profissionais e clientes. Só owner.
@@ -14,6 +15,8 @@ import { Carregando, Erro, ler, quando, useApi } from "./analise/comum";
  *   DELETE /admin/users/:userId/punicoes/:id     revoga (não apaga)
  *
  * A busca de pessoa usa a mesma lista da aba Análise (/admin/analise/pessoas?busca=).
+ * No topo fica o cartão "Denúncias" (01/12/2026, AdminDenuncias.tsx): a fila do que os
+ * clientes denunciaram, e o histórico da pessoa mostra as denúncias que ela recebeu.
  */
 export type Nivel = "aviso" | "fora_do_algoritmo" | "congelada" | "banida";
 type PapelDaPessoa = "cliente" | "profissional";
@@ -263,7 +266,7 @@ function AplicarPunicao({ pessoa, aoAplicar }: { pessoa: PessoaEscolhida; aoApli
  * `pessoaInicial` vem do botão "Punições" da aba Usuários. Depois de usada, a aba avisa por
  * `aoUsarPessoaInicial`, para quem a guardou limpar: voltar pela barra lateral abre a aba vazia.
  */
-export function AdminPunicoesSection({ pessoaInicial, aoUsarPessoaInicial }: { pessoaInicial?: PessoaEscolhida | null; aoUsarPessoaInicial?: () => void }) {
+export function AdminPunicoesSection({ pessoaInicial, aoUsarPessoaInicial, aoContarDenuncias }: { pessoaInicial?: PessoaEscolhida | null; aoUsarPessoaInicial?: () => void; aoContarDenuncias?: (total: number) => void }) {
   const [pessoa, setPessoa] = useState<PessoaEscolhida | null>(pessoaInicial ?? null);
   const [vez, setVez] = useState(0);
   useEffect(() => {
@@ -272,10 +275,21 @@ export function AdminPunicoesSection({ pessoaInicial, aoUsarPessoaInicial }: { p
     aoUsarPessoaInicial?.();
   }, [pessoaInicial, aoUsarPessoaInicial]);
   const mudou = () => setVez((v) => v + 1);
+  // o selo do menu acompanha o que muda aqui (denúncia fechada some do número)
+  useEffect(() => {
+    if (!aoContarDenuncias || !vez) return;
+    void buscarDenunciasAbertas().then((t) => { if (t !== null) aoContarDenuncias(t); });
+  }, [vez, aoContarDenuncias]);
+  const abrirPessoa = (p: PessoaEscolhida) => {
+    setPessoa(p);
+    document.querySelector('[data-testid="aplicar-punicao-cartao"]')?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+  };
 
   return (
     <div className="mt-2 space-y-4">
+      <CartaoDeDenuncias vez={vez} aoMudar={mudou} abrir={abrirPessoa} />
       <EmVigor vez={vez} aoMudar={mudou} abrir={setPessoa} />
+      <div data-testid="aplicar-punicao-cartao" />
       <SectionCard title="Aplicar punição" subtitle="Para profissionais e clientes."
         dica="Escolha a pessoa, o nível e escreva o motivo. A pessoa lê o motivo no app; a nota interna fica só aqui.">
         <div className="space-y-4">
@@ -291,6 +305,7 @@ export function AdminPunicoesSection({ pessoaInicial, aoUsarPessoaInicial }: { p
             <>
               <AplicarPunicao key={pessoa.id} pessoa={pessoa} aoAplicar={mudou} />
               <HistoricoDaPessoa key={`h-${pessoa.id}`} pessoa={pessoa} vez={vez} aoMudar={mudou} />
+              <DenunciasDaPessoa key={`d-${pessoa.id}`} pessoaId={pessoa.id} vez={vez} aoMudar={mudou} />
             </>
           ) : null}
         </div>
