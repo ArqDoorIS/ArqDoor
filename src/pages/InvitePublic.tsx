@@ -31,6 +31,7 @@ import {
   brl, comPartes, descontoPix, dia, diaMes, gruposDoContrato, gruposDosPrecos, iniciais, MEIO, precoDasOpcoes,
   primeiroNome, somarDias, totalDe, type FaseVista, type GrupoVista,
 } from "@/features/convite/web/dados";
+import { tituloDoPagamento } from "@/features/convite/tituloDoPagamento";
 
 const PLAY = "https://play.google.com/store/apps/details?id=com.arqdoor.app";
 
@@ -185,7 +186,7 @@ export default function InvitePublic() {
     setPagamentoAgora({
       modo: "protegido",
       assinado: true,
-      motivo: `${g.nome ? `Pagamento ${grupos.indexOf(g) + 1} · ${g.nome}` : "Pagamento"}: o valor fica guardado e só vai a ${nome || "o profissional"} quando você aprova cada fase.`,
+      motivo: `${g.nome ? tituloDoPagamento(grupos.indexOf(g), g.nome) : "Pagamento"}: o valor fica guardado e só vai a ${nome || "o profissional"} quando você aprova cada fase.`,
       devido: {
         ...(g.stepId ? { tipo: "etapa" as const, step_id: g.stepId } : { tipo: "grupo" as const, group_id: g.id }),
         nome: g.nome,
@@ -343,7 +344,7 @@ export default function InvitePublic() {
           <div className="cartao" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             <div className="rotulo">Resumo</div>
             {grupos.map((g, gi) => (
-              <div key={gi} style={{ display: "flex", justifyContent: "space-between", gap: 10, fontSize: 13.5 }}><span>Pagamento {gi + 1}{g.nome ? ` · ${g.nome}` : ""}</span><b>{brl(g.pago ? g.pagoValor : g.cartao)}</b></div>
+              <div key={gi} style={{ display: "flex", justifyContent: "space-between", gap: 10, fontSize: 13.5 }}><span>{tituloDoPagamento(gi, g.nome)}</span><b>{brl(g.pago ? g.pagoValor : g.cartao)}</b></div>
             ))}
             <div style={{ borderTop: "1px solid var(--linha)", paddingTop: 10, display: "flex", justifyContent: "space-between", fontWeight: 800 }}><span>Total</span><span style={{ color: "var(--acentoTexto)" }}>{brl(total.cartao)}</span></div>
           </div>
@@ -400,7 +401,7 @@ export default function InvitePublic() {
       assinar: { t: "Revise e assine", p: "Confira os pagamentos e o que está combinado. A assinatura fica registrada com a sua conta, a data e a hora.", b: "Assinar proposta", a: () => setFolha("assinar"), bt: total.cartao ? `Total ${brl(total.cartao)}` : "Revise e assine", bs: "Falta a sua assinatura" },
       pagar: {
         t: "Pague o primeiro pagamento", p: g0 ? `${brl(g0.cartao)} no cartão${g0.pix ? ` ou ${brl(g0.pix)} no Pix` : ""}${g0.fases[0]?.inicio ? `, até ${dia(g0.fases[0].inicio)}` : ""}. O valor fica guardado e só vai a ${nome || "o profissional"} quando você aprova cada fase.` : "",
-        b: "Pagar agora", a: () => g0 && abrirPagamento(g0), bt: g0 ? `Pagamento 1${g0.nome ? ` · ${g0.nome}` : ""}` : "Pagamento", bs: g0?.fases[0]?.inicio ? `Até ${dia(g0.fases[0].inicio)}` : "",
+        b: "Pagar agora", a: () => g0 && abrirPagamento(g0), bt: g0 ? tituloDoPagamento(0, g0.nome) : "Pagamento", bs: g0?.fases[0]?.inicio ? `Até ${dia(g0.fases[0].inicio)}` : "",
       },
       obra: entregue ? {
         t: `${nome || "O profissional"} entregou: ${entregue.titulo}`, p: `Confira o serviço e aprove${entregue.fim ? ` até ${dia(somarDias(entregue.fim, prazo))}` : ""}.${entregue.parte ? ` Aprovando, ${brl(entregue.parte)} são liberados a ${nome || "o profissional"}.` : ""} Se algo estiver errado, peça ajuste.`,
@@ -505,7 +506,7 @@ function BlocoDoPagamento({ g, gi, prazo, proximo, aoPagar, aoAprovar, aoAjuste 
       <div className="cab">
         <span className="ic">{g.pago ? <Check className="ico" /> : <CreditCard className="ico" />}</span>
         <div style={{ minWidth: 0 }}>
-          <div className="nome">Pagamento {gi + 1}{g.nome ? ` · ${g.nome}` : ""}</div>
+          <div className="nome">{tituloDoPagamento(gi, g.nome)}</div>
           {g.pago ? (
             <div className="quando"><Check className="ico" style={{ color: "var(--ok)" }} /><span style={{ color: "var(--okTexto)", fontWeight: 700 }}>Pago{g.pagoMeio ? ` no ${MEIO[g.pagoMeio] || g.pagoMeio}` : ""}{g.pagoEm ? ` em ${dia(g.pagoEm, false)}` : ""}</span></div>
           ) : (
