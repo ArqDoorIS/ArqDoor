@@ -45,15 +45,34 @@ export const brl = (v: number | null | undefined) =>
   v == null ? "—" : Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 /** "2026-12-01" (ou um ISO com hora em UTC) → "01/12/2026" / "01/12", sem fuso no meio. */
+/**
+ * "AAAA-MM-DD" do dia: o dia combinado (só a data, ou meia-noite UTC) fica como está; um momento
+ * gravado (pago em, vence em, declarado em) vira o dia em Brasília. Antes cortava o texto em UTC
+ * e um momento das 21h às 24h de Brasília aparecia no dia seguinte (01/12/2026).
+ */
+export const diaNoBrasil = (iso: string | null | undefined): string => {
+  const t = String(iso ?? "").trim();
+  if (!t) return "";
+  if (/^\d{4}-\d{2}-\d{2}(T00:00:00(\.0+)?Z)?$/.test(t)) return t.slice(0, 10);
+  const d = new Date(t);
+  if (Number.isNaN(d.getTime())) return t.slice(0, 10);
+  try {
+    // en-CA formata como AAAA-MM-DD
+    return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+  } catch {
+    return new Date(d.getTime() - 3 * 3600_000).toISOString().slice(0, 10);
+  }
+};
+
 export const dia = (iso: string | null | undefined, comAno = true) => {
   if (!iso) return "";
-  const [y, m, d] = String(iso).slice(0, 10).split("-");
+  const [y, m, d] = diaNoBrasil(iso).split("-");
   return comAno ? `${d}/${m}/${y}` : `${d}/${m}`;
 };
 const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 export const diaMes = (iso: string | null | undefined) => {
   if (!iso) return "";
-  const [, m, d] = String(iso).slice(0, 10).split("-");
+  const [, m, d] = diaNoBrasil(iso).split("-");
   return `${Number(d)} de ${MESES[Number(m) - 1]}`;
 };
 export const somarDias = (iso: string, n: number) => {
