@@ -11,12 +11,15 @@ import {
   receivingMethodLabel,
 } from "../utils";
 import { EmptyState, SectionCard, StatusBadge } from "./AdminPrimitives";
+import { RegistroDaFase } from "./RegistroDaFase";
 
 type AdminTransfersSectionProps = {
   transfers: DashboardData["transfers"];
   onPayTransfer: (ticketId: number) => Promise<void>;
   payingTicketId: number | null;
   payTransferError: string | null;
+  /** recarrega a lista depois de um registro de repasse ou estorno */
+  onRegistrado?: () => void;
 };
 
 const maskBankDocument = (value: string | null | undefined) => {
@@ -56,13 +59,19 @@ const bankSummary = (contract: AdminTransferRow["contracts"][number]) => {
   return lines;
 };
 
+/**
+ * Transferências: fases pagas e aprovadas esperando o repasse. Desde 01/12/2026 o painel só
+ * REGISTRA, fase a fase, o que a ArqDoor fez à mão no painel da Pagar.me (repasse, estorno ou
+ * os dois). O botão "Pagar prestador", que sacava pela API, saiu daqui; o saque está desligado
+ * no servidor (adminPayTransferController, SAQUE_PELA_API_LIGADO).
+ */
 export function AdminTransfersSection({
   transfers,
-  onPayTransfer,
-  payingTicketId,
   payTransferError,
+  onRegistrado,
 }: AdminTransfersSectionProps) {
-  const [confirming, setConfirming] = useState<number | null>(null);
+  const [registrando, setRegistrando] = useState<number | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
   return (
     <div className="mt-2 space-y-2">
       <div className="grid gap-2 grid-cols-3">
@@ -76,7 +85,7 @@ export function AdminTransfersSection({
             {transfers.reduce((sum, item) => sum + Number(item.ready_steps_count || 0), 0)}
           </p>
         </SectionCard>
-        <SectionCard title="Total para repasse" subtitle="Valor disponível agora">
+        <SectionCard title="A liberar" subtitle="Falta repassar ao profissional">
           <p className="text-xl font-semibold tracking-tight text-slate-950">
             {formatCurrency(
               transfers.reduce((sum, item) => sum + Number(item.ready_total || 0), 0)
@@ -84,6 +93,12 @@ export function AdminTransfersSection({
           </p>
         </SectionCard>
       </div>
+
+      {aviso && (
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+          {aviso}
+        </div>
+      )}
 
       {payTransferError && (
         <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
@@ -146,42 +161,8 @@ export function AdminTransfersSection({
                             {formatCurrency(contract.ready_total)}
                           </p>
                           <p className="text-sm text-slate-500">
-                            {contract.ready_steps_count} etapa(s) pronta(s)
+                            {contract.ready_steps_count} etapa(s) a registrar
                           </p>
-                          {confirming === contract.ticket_id ? (
-                            <div className="flex items-center gap-2">
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={() => setConfirming(null)}
-                                disabled={payingTicketId === contract.ticket_id}
-                              >
-                                Cancelar
-                              </Button>
-                              <Button
-                                size="sm"
-                                className="bg-emerald-600 hover:bg-emerald-700 text-white"
-                                disabled={payingTicketId === contract.ticket_id}
-                                onClick={async () => {
-                                  await onPayTransfer(contract.ticket_id);
-                                  setConfirming(null);
-                                }}
-                              >
-                                {payingTicketId === contract.ticket_id ? (
-                                  <Loader2 className="mr-1 h-3 w-3 animate-spin" />
-                                ) : null}
-                                Confirmar repasse
-                              </Button>
-                            </div>
-                          ) : (
-                            <Button
-                              size="sm"
-                              className="bg-emerald-600 hover:bg-emerald-700 text-white"
-                              onClick={() => setConfirming(contract.ticket_id)}
-                            >
-                              Pagar prestador
-                            </Button>
-                          )}
                         </div>
                       </div>
 
@@ -204,14 +185,38 @@ export function AdminTransfersSection({
                                     {step.group_label} • {step.payout_reason}
                                   </p>
                                 </div>
-                                <div className="text-right">
-                                  <p className="text-sm font-semibold text-slate-900">
-                                    {formatCurrency(step.price)}
-                                  </p>
-                                  <p className="text-xs text-slate-500" title={formatDateTime(step.updated_at)}>
-                                    {formatRelativeTime(step.updated_at)}
-                                  </p>
+                                <div className="flex items-center gap-3">
+                                  <div className="text-right">
+                                    <p className="text-sm font-semibold text-slate-900">
+                                      {formatCurrency(step.price)}
+                                    </p>
+                                    <p className="text-xs text-slate-500" title={formatDateTime(step.updated_at)}>
+                                      {step.registro_parcial
+                                        ? `já repassado ${formatCurrency(step.repassado ?? 0)} · estornado ${formatCurrency(step.estornado ?? 0)}`
+                                        : formatRelativeTime(step.updated_at)}
+                                    </p>
+                                  </div>
+                                  {registrando !== step.id ? (
+                                    <Button
+                                      size="sm"
+                                      className="bg-emerald-600 hover:bg-emerald-700 text-white"
+                                      onClick={() => { setAviso(null); setRegistrando(step.id); }}
+                                    >
+                                      Registrar
+                                    </Button>
+                                  ) : null}
                                 </div>
+                                {registrando === step.id ? (
+                                  <RegistroDaFase
+                                    step={step}
+                                    aoFechar={() => setRegistrando(null)}
+                                    aoRegistrar={(mensagem) => {
+                                      setRegistrando(null);
+                                      setAviso(mensagem);
+                                      onRegistrado?.();
+                                    }}
+                                  />
+                                ) : null}
                               </div>
                             ))}
                           </div>
@@ -250,8 +255,8 @@ export function AdminTransfersSection({
         </div>
       ) : (
         <EmptyState
-          title="Nenhum repasse pronto agora"
-          description="Quando uma etapa estiver paga pelo cliente e concluída pelo prestador, ela aparece aqui com os dados de recebimento do contrato."
+          title="Nenhum repasse a registrar agora"
+          description="Quando uma etapa estiver paga e aprovada pelo cliente, ela aparece aqui. Faça o repasse ou o estorno na Pagar.me e registre cada etapa."
         />
       )}
     </div>
