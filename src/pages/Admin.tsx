@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { Filter, Loader2, LogOut, Menu, RefreshCcw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TABS } from "@/features/admin/constants";
@@ -51,6 +51,23 @@ export default function Admin() {
     isAuthenticated: session.isAuthenticated,
     onUnauthorized: session.expireSession,
   });
+
+  // Altura do topo fixo (faixa do staging + cabeçalho). O menu lateral fica logo abaixo dele
+  // e só pode ocupar o resto da tela, com rolagem própria; com 4rem fixos o menu passava do
+  // rodapé quando a faixa do staging aparecia ou o cabeçalho quebrava em duas linhas.
+  // Fica antes dos retornos antecipados, como o efeito do contador abaixo.
+  const topoRef = useRef<HTMLDivElement>(null);
+  const [alturaDoTopo, setAlturaDoTopo] = useState(64);
+  useEffect(() => {
+    const topo = topoRef.current;
+    if (!topo) return;
+    const medir = () => setAlturaDoTopo(Math.round(topo.getBoundingClientRect().height));
+    medir();
+    if (typeof ResizeObserver === "undefined") return;
+    const observador = new ResizeObserver(medir);
+    observador.observe(topo);
+    return () => observador.disconnect();
+  }, [session.authChecked, session.isAuthenticated]);
 
   const selectTab = (tab: AdminTab) => {
     admin.setActiveTab(tab);
@@ -255,8 +272,11 @@ export default function Admin() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-100 text-slate-950">
-      <div className="sticky top-0 z-40">
+    <div
+      className="min-h-screen bg-slate-100 text-slate-950"
+      style={{ "--admin-topo": `${alturaDoTopo}px` } as CSSProperties}
+    >
+      <div ref={topoRef} className="sticky top-0 z-40">
       <FaixaDoAmbiente />
       <header className="border-b border-slate-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex min-h-16 max-w-[1600px] items-center gap-3 px-4 sm:px-6">
@@ -330,7 +350,9 @@ export default function Admin() {
       <div className="mx-auto flex max-w-[1600px]">
         <aside
           className={cn(
-            "fixed inset-x-0 top-16 z-30 border-b border-slate-200 bg-white p-3 shadow-lg lg:sticky lg:top-16 lg:block lg:h-[calc(100vh-4rem)] lg:w-56 lg:shrink-0 lg:border-b-0 lg:border-r lg:p-4 lg:shadow-none",
+            "fixed inset-x-0 top-[var(--admin-topo)] z-30 max-h-[calc(100dvh-var(--admin-topo))] overflow-y-auto overscroll-contain border-b border-slate-200 bg-white p-3 shadow-lg lg:sticky lg:top-[var(--admin-topo)] lg:block lg:h-[calc(100dvh-var(--admin-topo))] lg:w-56 lg:shrink-0 lg:border-b-0 lg:border-r lg:p-4 lg:shadow-none",
+            // barra de rolagem sempre visível (no Mac a padrão some até rolar)
+            "[&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-300 hover:[&::-webkit-scrollbar-thumb]:bg-slate-400 [&::-webkit-scrollbar-track]:bg-transparent",
             navigationOpen ? "block" : "hidden"
           )}
         >
