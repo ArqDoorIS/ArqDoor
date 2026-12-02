@@ -28,6 +28,7 @@ import {
 import { EmptyState, PaginationControls, SectionCard, StatusBadge } from "./AdminPrimitives";
 import { AdminUserEditorPanel } from "./AdminUserEditorPanel";
 import { BadgeCheck, Check, Loader2, Mail, MessageCircle, Pencil, Phone, SendHorizontal, ShieldOff, Trash2 } from "lucide-react";
+import { EtiquetaForaDosDados, TirarDosDados } from "./ForaDosDados";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -43,6 +44,8 @@ type AdminUsersSectionProps = {
   onSelectUser: (userId: number) => void | Promise<void>;
   detailTab: UserDetailTab;
   onDetailTabChange: (tab: UserDetailTab) => void;
+  /** Recarrega a lista depois de tirar ou devolver a conta aos dados (02/12/2026). */
+  onForaDosDadosMudou?: () => void;
   userProfile: AdminUserProfile | null;
   loadingUserProfile: boolean;
   userProfileError: string | null;
@@ -106,6 +109,7 @@ export function AdminUsersSection({
   onSelectUser,
   detailTab,
   onDetailTabChange,
+  onForaDosDadosMudou,
   userProfile,
   loadingUserProfile,
   userProfileError,
@@ -180,6 +184,7 @@ export function AdminUsersSection({
                     {user.is_verified ? (
                       <Check className="h-3 w-3 shrink-0 text-emerald-600" />
                     ) : null}
+                    {user.is_excluded ? <EtiquetaForaDosDados /> : null}
                   </div>
                   <p className="truncate text-[11px] text-slate-500">
                     {user.email || user.masked_email || "—"}
@@ -282,6 +287,13 @@ export function AdminUsersSection({
                 {selectedUser.is_hidden ? (
                   <StatusBadge label="Oculto no app" tone="slate" />
                 ) : null}
+                {selectedUser.is_excluded ? <EtiquetaForaDosDados /> : null}
+                <TirarDosDados
+                  userId={selectedUser.id}
+                  nome={selectedUser.name}
+                  fora={Boolean(selectedUser.is_excluded)}
+                  aoMudar={onForaDosDadosMudou}
+                />
                 <Button size="sm" variant="outline" onClick={() => onDetailTabChange("cadastro")}>
                   <Pencil className="mr-1 h-3 w-3" />
                   Editar cadastro

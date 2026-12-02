@@ -95,6 +95,7 @@ export default function Admin() {
             onSelectUser={admin.selectUser}
             detailTab={admin.userDetailTab}
             onDetailTabChange={admin.setUserDetailTab}
+            onForaDosDadosMudou={admin.refreshDashboard}
             userProfile={admin.userProfile}
             loadingUserProfile={admin.loadingUserProfile}
             userProfileError={admin.userProfileError}

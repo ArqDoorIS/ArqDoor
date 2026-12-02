@@ -2,15 +2,19 @@ import {
   BadgeDollarSign,
   BriefcaseBusiness,
   Clock3,
+  EyeOff,
+  HardHat,
   FileBadge2,
   FileSignature,
   Filter,
   MapPin,
   MessageSquareText,
   Search,
+  UserRoundSearch,
   Users,
   X,
 } from "lucide-react";
+import { PerfisDoFiltro } from "./ForaDosDados";
 import type { AdminTab, DashboardData, FilterState } from "../types";
 import { paymentBucketLabel, preferenceLabel } from "../utils";
 
@@ -36,6 +40,21 @@ export function AdminFiltersModal({
   onChange,
 }: AdminFiltersModalProps) {
   if (!open) return null;
+
+  // na aba Usuários a janela De/Até já é a data de criação do perfil
+  const datasSaoDoPerfil = activeTab === "usuarios";
+  const profissoes = dashboard?.filters.options.professions || [];
+  const escolhidas = draftFilters.professions ? draftFilters.professions.split(",") : [];
+  const trocarProfissao = (id: string) =>
+    onChange(
+      "professions",
+      (escolhidas.includes(id) ? escolhidas.filter((x) => x !== id) : [...escolhidas, id]).join(",")
+    );
+  const tiradas = dashboard?.summary.totals.excluded_accounts ?? 0;
+  const deTeste = dashboard?.summary.totals.test_accounts ?? 0;
+  const rotulo = "inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500";
+  const caixa =
+    "w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-sky-300 focus:ring-4 focus:ring-sky-50";
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center bg-slate-950/35 px-3 py-6">
@@ -269,7 +288,7 @@ export function AdminFiltersModal({
           <label className="space-y-2">
             <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
               <Clock3 className="h-3.5 w-3.5" />
-              De
+              {datasSaoDoPerfil ? "Perfil criado: de" : "Data do registro: de"}
             </span>
             <input
               type="date"
@@ -282,7 +301,7 @@ export function AdminFiltersModal({
           <label className="space-y-2">
             <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
               <Clock3 className="h-3.5 w-3.5" />
-              Até
+              {datasSaoDoPerfil ? "Perfil criado: até" : "Data do registro: até"}
             </span>
             <input
               type="date"
@@ -291,6 +310,120 @@ export function AdminFiltersModal({
               className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-sky-300 focus:ring-4 focus:ring-sky-50"
             />
           </label>
+        </div>
+
+        <div className="space-y-3 border-t border-slate-100 px-4 py-4">
+          <p className="text-sm font-semibold text-slate-900">Perfis</p>
+          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            {datasSaoDoPerfil ? (
+              <p className="rounded-2xl bg-slate-50 px-3 py-2 text-xs text-slate-600 md:col-span-2">
+                Nesta aba, De e Até acima já são a data de criação do perfil.
+              </p>
+            ) : (
+              <>
+                <label className="space-y-2">
+                  <span className={rotulo}>
+                    <Clock3 className="h-3.5 w-3.5" />
+                    Perfil criado: de
+                  </span>
+                  <input
+                    type="date"
+                    aria-label="Perfil criado de"
+                    value={draftFilters.profileFrom}
+                    onChange={(event) => onChange("profileFrom", event.target.value)}
+                    className={caixa}
+                  />
+                </label>
+                <label className="space-y-2">
+                  <span className={rotulo}>
+                    <Clock3 className="h-3.5 w-3.5" />
+                    Perfil criado: até
+                  </span>
+                  <input
+                    type="date"
+                    aria-label="Perfil criado até"
+                    value={draftFilters.profileTo}
+                    onChange={(event) => onChange("profileTo", event.target.value)}
+                    className={caixa}
+                  />
+                </label>
+              </>
+            )}
+
+            <label className="flex items-start gap-3 rounded-2xl border border-slate-200 px-4 py-3">
+              <input
+                type="checkbox"
+                aria-label="Mostrar os tirados dos dados"
+                checked={draftFilters.showExcluded === "1"}
+                onChange={(event) => onChange("showExcluded", event.target.checked ? "1" : "")}
+                className="mt-1"
+              />
+              <span className="text-sm text-slate-700">
+                <span className="inline-flex items-center gap-1.5 font-semibold text-slate-900">
+                  <EyeOff className="h-3.5 w-3.5" />
+                  Mostrar os tirados dos dados
+                </span>
+                <span className="block text-xs text-slate-500">
+                  {tiradas} {tiradas === 1 ? "conta tirada" : "contas tiradas"} e {deTeste} de teste. Voltam às
+                  listas com a etiqueta; os totais não mudam.
+                </span>
+              </span>
+            </label>
+          </div>
+
+          {profissoes.length ? (
+            <div className="space-y-2">
+              <span className={rotulo}>
+                <HardHat className="h-3.5 w-3.5" />
+                Profissão {escolhidas.length ? `(${escolhidas.length})` : ""}
+              </span>
+              <div className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto">
+                {profissoes.map((profissao) => {
+                  const marcada = escolhidas.includes(profissao.id);
+                  return (
+                    <button
+                      key={profissao.id}
+                      type="button"
+                      aria-pressed={marcada}
+                      onClick={() => trocarProfissao(profissao.id)}
+                      className={`rounded-full border px-2.5 py-1 text-xs transition ${
+                        marcada
+                          ? "border-orange-300 bg-orange-50 font-semibold text-orange-800"
+                          : "border-slate-200 text-slate-600 hover:bg-slate-50"
+                      }`}
+                    >
+                      {profissao.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
+
+          <div className="grid gap-3 md:grid-cols-[14rem_1fr]">
+            <label className="space-y-2">
+              <span className={rotulo}>
+                <UserRoundSearch className="h-3.5 w-3.5" />
+                Perfis específicos
+              </span>
+              <select
+                aria-label="Modo dos perfis específicos"
+                value={draftFilters.peopleMode}
+                onChange={(event) => onChange("peopleMode", event.target.value)}
+                className={caixa}
+              >
+                <option value="">Só estas pessoas</option>
+                <option value="tirar">Tirar estas pessoas</option>
+              </select>
+            </label>
+            <div className="space-y-2 md:pt-6">
+              <PerfisDoFiltro valor={draftFilters.people} aoMudar={(ids) => onChange("people", ids)} />
+            </div>
+          </div>
+          <p className="text-xs text-slate-500">
+            Contrato, pagamento, documento e conversa entram ou saem com as pessoas: se uma das partes sai, o item sai
+            inteiro.
+          </p>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-4 py-4">

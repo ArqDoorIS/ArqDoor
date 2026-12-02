@@ -51,6 +51,8 @@ export type Participant = {
   is_admin: boolean;
   perfil_completo: boolean;
   is_hidden?: boolean;
+  /** Tirada dos dados (02/12/2026): fora de todos os números do painel; nada muda no app. */
+  is_excluded?: boolean;
   city: string | null;
   state: string | null;
   perfil: string | null;
@@ -76,6 +78,8 @@ export type AdminUserRow = {
   suspended_at?: string | null;
   suspended_reason?: string | null;
   is_hidden?: boolean;
+  /** Tirada dos dados (02/12/2026): fora de todos os números do painel; nada muda no app. */
+  is_excluded?: boolean;
   city: string | null;
   state: string | null;
   created_at: string | null;
@@ -220,6 +224,9 @@ export type SummaryCounters = {
   running_payments: number;
   signed_documents: number;
   conversations: number;
+  /** Só em totals: contas de teste e contas tiradas dos dados (02/12/2026). */
+  test_accounts?: number;
+  excluded_accounts?: number;
 };
 
 export type FilterOptions = {
@@ -231,6 +238,8 @@ export type FilterOptions = {
   payment_preferences: string[];
   signed_filters: string[];
   conversation_kinds: string[];
+  /** Lista de profissões da plataforma (a mesma da classificação), 02/12/2026. */
+  professions?: { id: string; label: string }[];
 };
 
 export type TopLocation = {
@@ -530,6 +539,17 @@ export type FilterState = {
   maxValue: string;
   dateFrom: string;
   dateTo: string;
+  /** Filtros de perfil (02/12/2026). Datas AAAA-MM-DD; listas separadas por vírgula. */
+  profileFrom: string;
+  profileTo: string;
+  /** ids de profissão: "pintor,pedreiro". */
+  professions: string;
+  /** ids de pessoas: "12,40". */
+  people: string;
+  /** "" = só estas pessoas, "tirar" = tirar estas pessoas. */
+  peopleMode: string;
+  /** "1" = mostrar os tirados dos dados (e as contas de teste) nas listas. */
+  showExcluded: string;
 };
 
 export type ClientPagination<T> = {
