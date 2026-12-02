@@ -244,7 +244,11 @@ export function useAdminDashboard({
   }, [activeTab, dashboard]);
 
   const appliedFilterCount = useMemo(
-    () => Object.values(appliedFilters).filter((value) => Boolean(value)).length,
+    () =>
+      Object.entries(appliedFilters).filter(
+        // o modo das pessoas só conta junto com as pessoas
+        ([key, value]) => Boolean(value) && !(key === "peopleMode" && !appliedFilters.people)
+      ).length,
     [appliedFilters]
   );
 
@@ -445,6 +449,7 @@ export function useAdminDashboard({
         params.set("pageSize", String(PAGE_SIZE_BY_TAB[activeTab]));
 
         Object.entries(appliedFilters).forEach(([key, value]) => {
+          if (key === "peopleMode" && !appliedFilters.people) return;
           if (value) {
             params.set(key, value);
           }

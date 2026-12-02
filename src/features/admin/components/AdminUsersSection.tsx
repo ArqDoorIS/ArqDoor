@@ -29,6 +29,7 @@ import { EmptyState, PaginationControls, SectionCard, StatusBadge } from "./Admi
 import { TetoDeIADaConta } from "./TetoDeIADaConta";
 import { AdminUserEditorPanel } from "./AdminUserEditorPanel";
 import { EtiquetaDeTeste, MarcarContaDeTeste, NovaContaDeTeste } from "./ContasDeTeste";
+import { EtiquetaForaDosDados, TirarDosDados } from "./ForaDosDados";
 import { BadgeCheck, Check, Gavel, Loader2, Mail, MessageCircle, Pencil, Phone, SendHorizontal, ShieldOff, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -200,6 +201,7 @@ export function AdminUsersSection({
                       <Check className="h-3 w-3 shrink-0 text-emerald-600" />
                     ) : null}
                     {user.is_test ? <EtiquetaDeTeste /> : null}
+                    {user.is_excluded ? <EtiquetaForaDosDados /> : null}
                   </div>
                   <p className="truncate text-[11px] text-slate-500">
                     {user.email || user.masked_email || "—"}
@@ -307,6 +309,13 @@ export function AdminUsersSection({
                   <StatusBadge label="Oculto no app" tone="slate" />
                 ) : null}
                 {selectedUser.is_test ? <EtiquetaDeTeste /> : null}
+                {selectedUser.is_excluded ? <EtiquetaForaDosDados /> : null}
+                <TirarDosDados
+                  userId={selectedUser.id}
+                  nome={selectedUser.name}
+                  fora={Boolean(selectedUser.is_excluded)}
+                  aoMudar={onContasDeTesteMudaram}
+                />
                 <MarcarContaDeTeste
                   userId={selectedUser.id}
                   teste={Boolean(selectedUser.is_test)}
