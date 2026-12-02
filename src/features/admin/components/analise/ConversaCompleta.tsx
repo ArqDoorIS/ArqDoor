@@ -4,6 +4,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { cn } from "../../utils";
 import { baixarConversa, horaDaMensagem, type ConversaParaBaixar } from "../conversaParaBaixar";
 import { Carregando, Erro, ler, useApi } from "./comum";
+import { FalaComNegrito } from "../FalaComNegrito";
 
 /**
  * A conversa INTEIRA com a IA, numa janela (19/11/2026). A ficha só traz um trecho curto
@@ -32,7 +33,7 @@ export function ConversaCompleta({ id, nome }: { id: number; nome: string }) {
           return (
             <div key={i} data-testid="mensagem-da-conversa" className={cn("max-w-[85%] whitespace-pre-wrap rounded-xl px-3 py-1.5", ia ? "bg-slate-100" : "ml-auto bg-orange-50")}>
               <div className="text-[10px] font-semibold text-slate-500">{ia ? "IA" : primeiro}{m.em ? ` · ${horaDaMensagem(m.em)}` : ""}</div>
-              {m.texto}
+              {ia ? <FalaComNegrito texto={m.texto} /> : m.texto}
             </div>
           );
         })}
