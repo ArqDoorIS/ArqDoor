@@ -81,6 +81,12 @@ export const EMPTY_FILTERS: FilterState = {
   maxValue: "",
   dateFrom: "",
   dateTo: "",
+  profileFrom: "",
+  profileTo: "",
+  professions: "",
+  people: "",
+  peopleMode: "",
+  showExcluded: "",
 };
 
 export const INITIAL_PAGES: Record<AdminTab, number> = {
