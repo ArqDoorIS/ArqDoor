@@ -181,6 +181,13 @@ export type AdminTransferStepRow = {
   group_label: string;
   payout_reason: string;
   payout_paid_at: string | null;
+  /** registro de repasse e estorno por fase (01/12/2026); `price` é o que falta liberar */
+  do_profissional?: number;
+  pago?: number;
+  repassado?: number;
+  estornado?: number;
+  estornavel?: number;
+  registro_parcial?: boolean;
 };
 
 export type AdminTransferContractRow = {

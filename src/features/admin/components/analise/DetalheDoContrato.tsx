@@ -132,7 +132,7 @@ const acoesDaFase = (f: Fase, t: AdminOperationalTicket): Acao[] => {
   const prazoAcabou = !vence || vence.getTime() <= Date.now();
   const liberarAcordo: Acao = {
     chave: "liberar_acordo", rotulo: "Liberar: os dois concordaram", icone: <ShieldCheck className="h-3.5 w-3.5" />, jeito: "normal", status: "Concluido",
-    explica: ["A fase fica aprovada (entrega e aprovação marcadas pelo admin).", `${reais(f.price)} fica pronto para repassar ao profissional.`, "O repasse continua no botão Repassar, lá em cima."],
+    explica: ["A fase fica aprovada (entrega e aprovação marcadas pelo admin).", `${reais(f.price)} fica pronto para repassar ao profissional.`, "O repasse é feito na Pagar.me e registrado no botão lá em cima ou em Transferências."],
     aviso: avisoDoAcordo(t, f),
     para: "dois",
   };
@@ -423,9 +423,10 @@ export function DetalheDoContrato({ t: inicial, donoId, aoMudar }: { t: AdminOpe
   const abrirAcao = (chave: string, lugar: string, acao: Acao, fase: Fase | null) => { setRecado(null); setAberta(aberta?.chave === chave ? null : { chave, lugar, acao, fase }); };
 
   const repassar: Acao = {
-    chave: "repassar", rotulo: `Repassar ${reais(t.ready_payout_total)} ao profissional`, icone: <Banknote className="h-3.5 w-3.5" />, jeito: "principal", repassar: true,
-    explica: [`Repassa ao profissional as ${t.ready_payout_steps_count} fase(s) aprovadas e ainda não repassadas.`, "Cada fase só sai uma vez: se alguém apertar ao mesmo tempo, o servidor segura."],
-    aviso: `ArqDoor: repassamos ${reais(t.ready_payout_total)} do contrato ${t.id} para a sua conta.`, para: "profissional",
+    // desde 01/12/2026 só registra: a transferência é feita à mão no painel da Pagar.me
+    chave: "repassar", rotulo: `Registrar repasse de ${reais(t.ready_payout_total)}`, icone: <Banknote className="h-3.5 w-3.5" />, jeito: "principal", repassar: true,
+    explica: [`Registra o repasse total das ${t.ready_payout_steps_count} fase(s) aprovadas e ainda não repassadas. Não transfere nada: faça a transferência no painel da Pagar.me antes.`, "Repasse parcial ou estorno: registre fase a fase em Transferências.", "Cada fase só é registrada uma vez: se alguém apertar ao mesmo tempo, o servidor segura."],
+    aviso: `ArqDoor: registramos o repasse de ${reais(t.ready_payout_total)} do contrato ${t.id}. A transferência é feita pela Pagar.me para a sua conta de recebimento.`, para: "profissional",
   };
   const mensagem = (para: "cliente" | "profissional"): Acao => ({
     chave: `msg_${para}`, rotulo: `Mensagem para o ${para}`, icone: <MessageSquare className="h-3.5 w-3.5" />, jeito: "normal",

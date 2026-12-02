@@ -199,6 +199,7 @@ export default function Admin() {
             onPayTransfer={admin.payTransfer}
             payingTicketId={admin.payingTransferTicketId}
             payTransferError={admin.payTransferError}
+            onRegistrado={admin.refreshDashboard}
           />
         );
       case "documentos":
