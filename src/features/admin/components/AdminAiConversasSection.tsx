@@ -5,6 +5,7 @@ import { SectionCard, StatusBadge } from "./AdminPrimitives";
 import { SinaisConsolidados, SinaisDoTurno, type Sinal } from "./SinaisDaIA";
 import { baixarConversa } from "./conversaParaBaixar";
 import { BotaoBaixarConversa } from "./analise/ConversaCompleta";
+import { FalaComNegrito } from "./FalaComNegrito";
 
 /**
  * Cópia das conversas com a IA (15/11/2026): quem usou, qual IA, por qual botão entrou e a
@@ -105,7 +106,7 @@ function DetalheDaConversa({ id, aoVoltar }: { id: number; aoVoltar: () => void 
             return (
               <div key={i} className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-3 py-2 text-sm ${cores}`}>
                 <div className="mb-0.5 text-[10px] opacity-70">{m.de === "eu" ? "Usuário" : falhou ? "IA · falhou" : "IA"} · {quando(m.em)}</div>
-                {falhou ? m.texto.replace(/^\(erro\)\s*/, "") : m.texto}
+                {falhou ? m.texto.replace(/^\(erro\)\s*/, "") : m.de === "ia" ? <FalaComNegrito texto={m.texto} /> : m.texto}
                 {m.de === "ia" && m.bastidores ? <BastidoresDoTurno b={m.bastidores} /> : null}
                 {m.de === "ia" && m.sinais ? <SinaisDoTurno s={m.sinais} /> : null}
               </div>
