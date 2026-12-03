@@ -1,4 +1,5 @@
 import { baixarArquivo } from "./baixarArquivo";
+import { cartaoEmTexto, ehCartao } from "./CartaoNaConversa";
 
 /**
  * Conversa com a IA para baixar (19/11/2026): um .txt fácil de ler ou um .json.
@@ -9,7 +10,8 @@ import { baixarArquivo } from "./baixarArquivo";
  *
  * A conversa vem inteira de GET /admin/ai-conversas/:id (nada cortado).
  */
-export type MensagemDaConversa = { de: "eu" | "ia" | string; texto: string; em?: string | null };
+// "cartao": cartão aberto na conversa (CartaoNaConversa), com titulo, fim, resumo e ações
+export type MensagemDaConversa = { de: "eu" | "ia" | "cartao" | string; texto?: string; em?: string | null; cartao?: string; titulo?: string; fim?: string; resumo?: string; acoes?: string[] };
 export type ConversaParaBaixar = {
   id: number;
   tipo: string;
@@ -45,6 +47,7 @@ export function conversaEmTexto(c: ConversaParaBaixar): string {
   ];
   const falas = c.mensagens.map((m) => {
     const h = horaDaMensagem(m.em);
+    if (ehCartao(m)) return `${h ? `[${h}] ` : ""}${cartaoEmTexto(m as Parameters<typeof cartaoEmTexto>[0])}`;
     return `${h ? `[${h}] ` : ""}${quemFala(m.de)}: ${String(m.texto ?? "").replace(/\r\n/g, "\n")}`;
   });
   return `${[...topo, ...falas].join("\n")}\n`;
@@ -56,7 +59,9 @@ export function conversaEmJson(c: ConversaParaBaixar): string {
     id: c.id, tipo: c.tipo, origem: c.origem ?? null, publica: !!c.publica,
     pessoa: c.pessoa ? { id: c.pessoa.id, nome: c.pessoa.nome ?? null } : null,
     criada_em: c.criada_em ?? c.created_at ?? null, ultima_em: c.ultima_em ?? null,
-    mensagens: c.mensagens.map((m) => ({ de: m.de === "ia" ? "ia" : "pessoa", texto: m.texto, em: m.em ?? null })),
+    mensagens: c.mensagens.map((m) => (ehCartao(m)
+      ? { de: "cartao", cartao: m.cartao, titulo: m.titulo ?? null, fim: m.fim ?? null, resumo: m.resumo ?? null, acoes: m.acoes ?? [], em: m.em ?? null }
+      : { de: m.de === "ia" ? "ia" : "pessoa", texto: m.texto, em: m.em ?? null })),
   }, null, 2);
 }
 
