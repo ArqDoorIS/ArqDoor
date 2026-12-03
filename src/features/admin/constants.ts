@@ -32,7 +32,8 @@ export const TABS: AdminTabConfig[] = [
   { key: "transferencias", label: "Transferências", icon: Landmark, papeis: ["owner"] },
   { key: "documentos", label: "Documentos", icon: FileSignature, papeis: ["owner"] },
   // Separada de "Documentos", que e sobre PDF de CONTRATO. Esta e identidade: RG, CNH,
-  // contrato social e comprovante de endereco. Juntar as duas numa aba so misturaria
+  // contrato social e situacao cadastral (os comprovantes de endereco e bancario sairam em
+  // 03/12/2026 e nao entram mais na fila). Juntar as duas numa aba so misturaria
   // conferir um contrato com conferir o RG de alguem.
   { key: "verificacao", label: "Verificação", icon: ShieldCheck, papeis: ["owner", "reviewer"] },
   { key: "taxas", label: "Taxas", icon: Percent, papeis: ["owner"] },

@@ -67,8 +67,9 @@ export function TrustCard({ userId }: TrustCardProps) {
             </div>
             {dono ? (
               <p className="text-xs text-muted-foreground">
-                Cada item só conta quando o documento que o comprova é aprovado. Os documentos
-                são enviados pelo app ArqDoor, em Validação de dados.
+                Nome, foto, nascimento e CPF ou CNPJ contam quando o documento de identificação (RG ou CNH) é aprovado; a
+                localização conta com a cidade preenchida. Os documentos são enviados pelo app
+                ArqDoor, em Habilitação.
               </p>
             ) : null}
           </>

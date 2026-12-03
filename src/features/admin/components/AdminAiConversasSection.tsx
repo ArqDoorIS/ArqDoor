@@ -6,6 +6,7 @@ import { SinaisConsolidados, SinaisDoTurno, type Sinal } from "./SinaisDaIA";
 import { baixarConversa } from "./conversaParaBaixar";
 import { BotaoBaixarConversa } from "./analise/ConversaCompleta";
 import { FalaComNegrito } from "./FalaComNegrito";
+import { CartaoNaConversa, ehCartao, type LinhaDeCartao } from "./CartaoNaConversa";
 
 /**
  * Cópia das conversas com a IA (15/11/2026): quem usou, qual IA, por qual botão entrou e a
@@ -20,7 +21,9 @@ import { FalaComNegrito } from "./FalaComNegrito";
 type Pessoa = { id: number; nome?: string; email?: string; tipo?: string; criada_em?: string | null } | null;
 type Linha = { id: number; tipo: string; origem: string; publica: boolean; turnos: number; erros: number; ultima_em: string; criada_em: string; pessoa: Pessoa; primeira_mensagem: string | null; modo?: "roteiro" | "ia" | null; cidade?: string | null; conta?: Pessoa };
 type Bastidores = { entendi?: string | null; suposicoes?: string[]; faltando?: string[]; confianca?: string | null; calculos?: { ferramenta: string; erro?: string; resultado?: unknown }[] };
-type Conversa = Linha & { conta?: Pessoa; mensagens: { de: "eu" | "ia"; texto: string; em: string; bastidores?: Bastidores; sinais?: { aceitos?: Sinal[]; recusados?: Sinal[] } }[]; resultado: unknown; sinais?: Record<string, Sinal> | null };
+type Fala = { de: "eu" | "ia"; texto: string; em: string; bastidores?: Bastidores; sinais?: { aceitos?: Sinal[]; recusados?: Sinal[] } };
+// cartões abertos na conversa (03/12/2026): linhas "cartao" entre as falas (CartaoNaConversa)
+type Conversa = Linha & { conta?: Pessoa; mensagens: (Fala | LinhaDeCartao)[]; resultado: unknown; sinais?: Record<string, Sinal> | null };
 
 /** O que a IA entendeu, supôs, deixou faltando e calculou naquele turno (o app não mostra). */
 function BastidoresDoTurno({ b }: { b: Bastidores }) {
@@ -131,6 +134,7 @@ function DetalheDaConversa({ id, aoVoltar }: { id: number; aoVoltar: () => void 
           {c.publica ? <DetalhesSemConta l={{ modo: c.modo, cidade: c.cidade, conta: c.conta, criada_em: c.criada_em ?? (c as unknown as { created_at?: string }).created_at ?? "" }} /> : null}
           {c.sinais ? <div className="rounded-lg border border-slate-200 px-3 py-2"><SinaisConsolidados sinais={c.sinais} titulo="Sinais da conversa (privado, para o palpite)" /></div> : null}
           {c.mensagens.map((m, i) => {
+            if (ehCartao(m)) return <CartaoNaConversa key={i} m={m} quando={quando(m.em ?? "")} />;
             // o backend grava a falha da IA como "(erro) motivo" (middlewares/registrarConversaDaIA.js)
             const falhou = m.de === "ia" && m.texto.startsWith("(erro)");
             const cores = m.de === "eu" ? "ml-auto bg-slate-900 text-white" : falhou ? "border border-red-200 bg-red-50 text-red-800" : "bg-orange-50 text-slate-800";
