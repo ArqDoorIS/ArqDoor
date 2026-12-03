@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CheckCircle2, KeyRound, Loader2, Power, Save, Trash2, Zap } from "lucide-react";
+import { CheckCircle2, FlaskConical, KeyRound, Loader2, Power, Save, Trash2, Zap } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { SectionCard, StatusBadge } from "./AdminPrimitives";
 
@@ -9,6 +9,9 @@ import { SectionCard, StatusBadge } from "./AdminPrimitives";
  * Cada ambiente tem a sua: este painel grava no banco do ambiente em que está aberto
  * (staging ou produção). A chave nunca volta do servidor; só os 4 últimos caracteres.
  * Backend: GET/PUT /admin/ai-settings, POST /admin/ai-settings/test.
+ *
+ * "Teste sem conta" (03/12/2026): liga ou desliga a IA de verdade no teste da primeira entrada
+ * do app, antes do cadastro. Vem ligado; AI_TESTE_ABERTO=false no servidor força desligado.
  */
 type AiSettings = {
   enabled: boolean;
@@ -17,6 +20,10 @@ type AiSettings = {
   has_key: boolean;
   key_last4: string | null;
   ready: boolean;
+  // ausentes num backend antigo: aí o cartão do teste sem conta não aparece
+  teste_sem_conta?: boolean;
+  teste_sem_conta_forcado_desligado?: boolean;
+  teste_sem_conta_ativo?: boolean;
   updated_by: string | null;
   updated_at: string | null;
 };
@@ -190,6 +197,43 @@ export function AdminAiSection() {
           ) : null}
         </div>
       </SectionCard>
+
+      {settings && typeof settings.teste_sem_conta === "boolean" ? (
+        <SectionCard
+          title="Teste sem conta"
+          subtitle="IA de verdade no teste da primeira entrada do app, antes de criar a conta."
+          action={
+            <StatusBadge
+              label={settings.teste_sem_conta_ativo ? "Ligado no app" : settings.teste_sem_conta_forcado_desligado ? "Desligado pelo servidor" : settings.teste_sem_conta ? "Esperando a IA" : "Desligado"}
+              tone={settings.teste_sem_conta_ativo ? "emerald" : settings.teste_sem_conta ? "amber" : "slate"}
+            />
+          }
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={!!ocupado}
+              onClick={() =>
+                void salvar(
+                  { teste_sem_conta: !settings.teste_sem_conta },
+                  settings.teste_sem_conta ? "Teste sem conta desligado: o app volta ao roteiro sem IA." : "Teste sem conta ligado: a IA responde no teste antes do cadastro.",
+                )
+              }
+              className={`${botao} border ${settings.teste_sem_conta ? "border-rose-200 text-rose-700 hover:bg-rose-50" : "border-emerald-200 text-emerald-700 hover:bg-emerald-50"}`}
+            >
+              <FlaskConical className="h-4 w-4" />
+              {settings.teste_sem_conta ? "Desligar teste sem conta" : "Ligar teste sem conta"}
+            </button>
+          </div>
+          <div className="mt-3 space-y-1 rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
+            <p>Ligado, quem ainda não tem conta conversa com a IA no teste da primeira entrada. Desligado, o app mostra o roteiro pronto, sem IA.</p>
+            <p>Só funciona com a IA ligada acima e com chave. Os limites por IP e o teto do dia continuam valendo.</p>
+            {settings.teste_sem_conta_forcado_desligado ? (
+              <p className="font-semibold text-amber-700">O servidor deste ambiente está com AI_TESTE_ABERTO=false: o teste fica desligado, seja qual for este botão.</p>
+            ) : null}
+          </div>
+        </SectionCard>
+      ) : null}
     </div>
   );
 }
