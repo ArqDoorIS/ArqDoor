@@ -61,6 +61,34 @@ describe("aba IA do admin", () => {
     expect(await screen.findByText("Ligada no app")).toBeTruthy();
   });
 
+  it("teste sem conta: mostra ligado e desligar manda só teste_sem_conta", async () => {
+    const pronta = { has_key: true, key_last4: "WXYZ", enabled: true, ready: true, teste_sem_conta_forcado_desligado: false };
+    apiRequestMock
+      .mockResolvedValueOnce(resposta(estado({ ...pronta, teste_sem_conta: true, teste_sem_conta_ativo: true })))
+      .mockResolvedValueOnce(resposta(estado({ ...pronta, teste_sem_conta: false, teste_sem_conta_ativo: false })));
+    render(<AdminAiSection />);
+    expect(await screen.findByText("Teste sem conta")).toBeTruthy();
+    expect(screen.getByText("Ligado no app")).toBeTruthy();
+    fireEvent.click(screen.getByText("Desligar teste sem conta"));
+    await waitFor(() => expect(apiRequestMock).toHaveBeenLastCalledWith("PUT", "/admin/ai-settings", { teste_sem_conta: false }));
+    expect(await screen.findByText("Ligar teste sem conta")).toBeTruthy();
+    expect(screen.getByText("Desligado")).toBeTruthy();
+  });
+
+  it("teste sem conta forçado desligado pelo servidor: avisa", async () => {
+    apiRequestMock.mockResolvedValueOnce(resposta(estado({ has_key: true, enabled: true, ready: true, teste_sem_conta: true, teste_sem_conta_ativo: false, teste_sem_conta_forcado_desligado: true })));
+    render(<AdminAiSection />);
+    expect(await screen.findByText("Desligado pelo servidor")).toBeTruthy();
+    expect(screen.getByText(/AI_TESTE_ABERTO=false/)).toBeTruthy();
+  });
+
+  it("backend sem o campo: o cartão do teste sem conta não aparece", async () => {
+    apiRequestMock.mockResolvedValueOnce(resposta(estado()));
+    render(<AdminAiSection />);
+    await screen.findByText("Sem chave");
+    expect(screen.queryByText("Teste sem conta")).toBeNull();
+  });
+
   it("mostra o erro do servidor", async () => {
     apiRequestMock
       .mockResolvedValueOnce(resposta(estado()))
