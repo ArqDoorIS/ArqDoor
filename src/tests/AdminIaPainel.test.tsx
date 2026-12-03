@@ -5,7 +5,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 
 import { AdminAiAjustesSection } from "@/features/admin/components/AdminAiAjustesSection";
-import { AdminAiConversasSection } from "@/features/admin/components/AdminAiConversasSection";
+import { AdminAiConversasSection, virouConta } from "@/features/admin/components/AdminAiConversasSection";
 import { AdminAiUsoSection } from "@/features/admin/components/AdminAiUsoSection";
 
 const { apiRequestMock } = vi.hoisted(() => ({ apiRequestMock: vi.fn() }));
@@ -77,5 +77,38 @@ describe("conversas com a IA", () => {
     expect(screen.getByText(/Entrou por: Início do profissional: barra/)).toBeTruthy();
     expect(screen.getByText("Bastidores")).toBeTruthy();
     expect(screen.getByText("Quer orçar a reforma")).toBeTruthy();
+  });
+});
+
+describe("conversas com a IA: abas Com conta e Sem conta (03/12/2026)", () => {
+  const SEM = { id: 9, tipo: "proposta", origem: "onboarding_teste", publica: true, turnos: 3, erros: 0, ultima_em: "2026-12-03T15:00:00Z", criada_em: "2026-12-03T14:50:00Z", pessoa: null, primeira_mensagem: "Pintura de 70 m²", modo: "roteiro", cidade: "Salvador", conta: { id: 4, nome: "Ana Lima", email: "ana@x.com", criada_em: "2026-12-03T15:10:00Z" } };
+
+  it("começa em Com conta (publica=0) e a aba Sem conta lista o teste com roteiro, cidade e a conta criada", async () => {
+    apiRequestMock.mockImplementation((_m: string, rota: string) => Promise.resolve(ok(String(rota ?? "").includes("publica=1") ? { total: 1, origens: [], conversas: [SEM] } : { total: 0, origens: [], conversas: [] })));
+    render(<AdminAiConversasSection />);
+    await waitFor(() => expect(apiRequestMock.mock.calls[0][1]).toContain("publica=0"));
+    fireEvent.click(screen.getByRole("tab", { name: "Sem conta" }));
+    expect(await screen.findByText(/Sem conta · 03\/12\/2026/)).toBeTruthy();
+    expect(screen.getByText("Roteiro do app")).toBeTruthy();
+    expect(screen.getByText("Salvador")).toBeTruthy();
+    expect(screen.getByText("Criou a conta: Ana Lima · ana@x.com")).toBeTruthy();
+    const ultima = apiRequestMock.mock.calls.at(-1)?.[1] as string;
+    expect(ultima).toContain("publica=1");
+    // sem conta, a busca procura no que foi dito
+    expect(screen.getByPlaceholderText("Palavra da conversa")).toBeTruthy();
+  });
+
+  it("a lista dos erros continua sem abas e sem filtro de conta", async () => {
+    apiRequestMock.mockResolvedValue(ok({ total: 0, origens: [], conversas: [] }));
+    render(<AdminAiConversasSection soComErro />);
+    await waitFor(() => expect(apiRequestMock).toHaveBeenCalled());
+    expect(screen.queryByRole("tab", { name: "Sem conta" })).toBeNull();
+    expect(apiRequestMock.mock.calls[0][1]).not.toContain("publica=");
+  });
+
+  it("diz se a conta foi criada depois do teste ou se já existia", () => {
+    expect(virouConta(null, "2026-12-03T14:50:00Z")).toBeNull();
+    expect(virouConta({ id: 4, nome: "Ana", criada_em: "2026-12-03T15:10:00Z" }, "2026-12-03T14:50:00Z")).toBe("Criou a conta: Ana");
+    expect(virouConta({ id: 4, nome: "Ana", criada_em: "2025-01-01T00:00:00Z" }, "2026-12-03T14:50:00Z")).toBe("Entrou na conta: Ana");
   });
 });
