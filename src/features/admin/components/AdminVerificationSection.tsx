@@ -1,8 +1,9 @@
 /**
  * Fila de verificação de identidade.
  *
- * É o que aprova ou recusa RG, CNH, contrato social, situação cadastral e comprovante de
- * endereço de gente real. Cada decisão mexe no nível de confiança do perfil — que é o que
+ * É o que aprova ou recusa RG, CNH, contrato social e situação cadastral de gente real (o
+ * comprovante de endereço não se pede mais desde 03/12/2026: o backend o tira da fila e
+ * recusa envio novo; contrato social e situação cadastral são opcionais). Cada decisão mexe no nível de confiança do perfil — que é o que
  * um cliente olha antes de contratar —, então a tela é feita para NÃO deixar errar por
  * distração:
  *
