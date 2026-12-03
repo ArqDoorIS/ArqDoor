@@ -67,7 +67,7 @@ export function TrustCard({ userId }: TrustCardProps) {
             </div>
             {dono ? (
               <p className="text-xs text-muted-foreground">
-                Nome, foto, nascimento e CPF ou CNPJ contam quando o RG ou a CNH é aprovado; a
+                Nome, foto, nascimento e CPF ou CNPJ contam quando o documento de identificação (RG ou CNH) é aprovado; a
                 localização conta com a cidade preenchida. Os documentos são enviados pelo app
                 ArqDoor, em Habilitação.
               </p>
