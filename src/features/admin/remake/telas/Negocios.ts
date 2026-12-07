@@ -2,7 +2,7 @@
 /* Lógica da tela Negocios, portada do protótipo (rascunhos/gabinete/painel-admin-remake/Negocios.dc.html, versão 1796621586-3a5e). */
 import { DCLogic } from '../dc/runtime';
 import { comExemplo, painel, fmt } from '../ponte';
-import { negociosReais } from '../dados/negocios';
+import { negociosReais, respostaDaContestacao } from '../dados/negocios';
 import { registroDaVisita, registrarRepasseDaVisita, registrarEstornoDaVisita } from '../dados/equipe';
 import { contratoParaModal, situacaoDoExtra, mudarFase, mensagensDaConversa, pedidoDetalhe, acoesDoPedido, candidatosDaOferta, saldoDaFase, registrarRepasse, saldoDoExtra, registrarRepasseDoExtra, visitaDetalhe, acoesDaReclamacao, acoesDaContestacao } from '../dados/detalhes';
 export const definicaoDasProps = {"$preview":{"width":1440,"height":1000}};
@@ -143,8 +143,10 @@ export default class Component extends DCLogic {
     VISITAS.forEach((v) => { v.col = (v.st === 'realizada' || v.st === 'cancelada') && v.dias > 7 ? 'arquivada' : v.st; });
 
     // ---------- Disputas (base: ReclamacaoDoPainel do painel atual) ----------
-    const DS_MOT = { sem_resposta: 'O profissional não respondeu no prazo. Pelos termos de uso, o valor da fase volta ao cliente.', discordo: 'O profissional discorda da reclamação.', cliente_recusou: 'O cliente não aceitou a proposta do profissional.', cliente_sem_resposta: 'O cliente não respondeu à proposta no prazo.', visita: 'O cliente contestou a visita. O valor da visita fica parado até a ArqDoor decidir.' };
-    const DS_DEC = { refazer: 'Reaberta para o profissional refazer', reembolso_total: 'Reembolso total ao cliente', reembolso_parcial: 'Reembolso parcial ao cliente', sem_reembolso: 'Concluída sem reembolso', complete: 'Visita confirmada, valor liberado ao profissional', cancel_and_refund: 'Visita cancelada, estorno pendente' };
+    const DS_MOT = { sem_resposta: 'O profissional não respondeu no prazo. Pelos termos de uso, o valor da fase volta ao cliente.', discordo: 'O profissional discorda da reclamação.', cliente_recusou: 'O cliente não aceitou a proposta do profissional.', cliente_sem_resposta: 'O cliente não respondeu à proposta no prazo.', visita: 'O cliente contestou a visita. O valor da visita fica parado até a ArqDoor decidir.',
+      visita_profissional: 'O cliente contestou a visita e o profissional tem 3 dias para responder. A equipe pode decidir antes, se precisar.', visita_cliente: 'O profissional ofereceu devolver parte do valor e o cliente tem 3 dias para aceitar ou recusar.',
+      visita_discordo: 'O profissional discordou da contestação da visita.', visita_cliente_recusou: 'O cliente recusou a devolução parcial oferecida pelo profissional.', visita_sem_resposta: 'O profissional não respondeu à contestação no prazo de 3 dias.', visita_cliente_sem_resposta: 'O cliente não respondeu à oferta de devolução no prazo de 3 dias.' };
+    const DS_DEC = { refazer: 'Reaberta para o profissional refazer', reembolso_total: 'Reembolso total ao cliente', reembolso_parcial: 'Reembolso parcial ao cliente', sem_reembolso: 'Concluída sem reembolso', complete: 'Visita confirmada, valor liberado ao profissional', cancel_and_refund: 'Visita cancelada, estorno pendente', partial_refund: 'Visita confirmada com estorno parcial pendente' };
     const DS_BASE = !EX ? NR.disputas : [
       { id: 'ds1', contrato: 'Pintura da fachada', fase: 'Fase 2 · Pintura final', valor: 2050, cli: 'Rita Gomes', pro: 'Bruno Teixeira', aberta: '02/12', dias: 5, motivo: 'sem_resposta', rec: 'A tinta descascou em três pontos da parede da frente uma semana depois.', resp: '', sug: 'reembolso_total', naoExec: [] },
       { id: 'ds2', contrato: 'Casa e jardim', fase: 'Fase 2 · Quadro', valor: 1500, cli: 'Camila Duarte', pro: 'Marcos Lima', aberta: '04/12', dias: 3, motivo: 'discordo', rec: 'O quadro ficou sem a identificação dos circuitos e um disjuntor desarma sozinho.', resp: 'A identificação não estava na proposta. O disjuntor desarma porque o chuveiro novo é mais forte.', sug: '', naoExec: [] },
@@ -163,6 +165,8 @@ export default class Component extends DCLogic {
     const DSP = st.dsp || {};
     const dsEstado = (d) => ({ ...(d.ini || {}), ...(DSP[d.id] || {}) });
     const dsOnde = (d) => { const e = dsEstado(d);
+      // contestação de visita ainda entre as partes (07/12/2026): aparece no card, a equipe pode decidir antes
+      if (!e.decisao && d.tipo === 'visita' && (d.etapa === 'com_o_profissional' || d.etapa === 'com_o_cliente')) return { grupo: 'partes', txt: d.etapa === 'com_o_profissional' ? 'Com o profissional' : 'Com o cliente', cor: '#F5B84B', frase: DS_MOT[d.motivo] + (d.prazo ? ' Prazo: ' + d.prazo + '.' : '') };
       if (!e.decisao) return { grupo: 'decidir', txt: 'Para a ArqDoor decidir', cor: '#F87171', frase: DS_MOT[d.motivo] || 'A reclamação foi levada à ArqDoor.' };
       if (d.tipo === 'visita') return { grupo: 'resolvida', txt: 'Resolvida', cor: '#7EE0B0', frase: DS_DEC[e.decisao] + (e.decisao === 'cancel_and_refund' ? '. Faça o estorno na Pagar.me e registre no modal da visita.' : '.') };
       const reemb = e.decisao === 'reembolso_total' || e.decisao === 'reembolso_parcial';
@@ -170,7 +174,7 @@ export default class Component extends DCLogic {
       if (e.decisao === 'reembolso_parcial' && !e.rep) return { grupo: 'pagarme', txt: 'Falta o repasse na Pagar.me', cor: '#F5B84B', frase: 'Repassar ' + brl(d.valor - e.val) + ' ao profissional e marcar o repasse feito.' };
       if (e.continuar === false && !e.encerrado) return { grupo: 'pagarme', txt: 'Cliente não quer continuar', cor: '#F5B84B', frase: 'Devolver as fases pagas e não executadas e encerrar o contrato.' };
       return { grupo: 'resolvida', txt: 'Resolvida', cor: '#7EE0B0', frase: DS_DEC[e.decisao] + (e.encerrado ? '. Contrato encerrado.' : '.') }; };
-    const DS_G = [['decidir', 'Para decidir'], ['pagarme', 'Falta na Pagar.me'], ['resolvida', 'Resolvidas'], ['todas', 'Todas']];
+    const DS_G = [['decidir', 'Para decidir'], ['partes', 'Entre as partes'], ['pagarme', 'Falta na Pagar.me'], ['resolvida', 'Resolvidas'], ['todas', 'Todas']];
     const dsF = st.dsF || 'decidir';
     const dsCont = (g) => DS_BASE.filter((d) => g === 'todas' || dsOnde(d).grupo === g).length;
     const dsPara = dsCont('decidir');
@@ -189,10 +193,14 @@ export default class Component extends DCLogic {
         sem_reembolso: ['A fase fica concluída e o valor inteiro fica pronto para repassar ao profissional.', 'O cliente responde no app se quer continuar o contrato.'],
         complete: ['A visita conta como feita e os ' + brl(d.valor) + ' seguem para o profissional.', 'O cliente recebe o aviso da decisão no app.'],
         cancel_and_refund: ['A visita é cancelada e o estorno de ' + brl(d.valor) + ' fica pendente. O sistema não estorna sozinho.', 'Faça o estorno no painel da Pagar.me e registre no modal da visita. O aviso fica no sino até o registro.'],
+        partial_refund: ['A visita conta como feita e parte do valor volta ao cliente: o estorno parcial fica pendente. O sistema não estorna sozinho.', 'Faça o estorno parcial na Pagar.me e registre no modal da visita; depois registre o repasse do resto ao profissional.', 'Máximo: ' + brl((d.teto || d.valor) - 0.01) + ' (o valor da visita sem a taxa).'],
       };
       let acoes = [];
       // Contestação de visita (07/12/2026): decidida aqui. "Cancelar" só deixa o estorno pendente.
-      if (o.grupo === 'decidir' && d.tipo === 'visita') acoes = [{ ch: 'complete', label: 'Confirmar visita feita', d: D_DS.sem_reembolso, tipo: 'normal' }, { ch: 'cancel_and_refund', label: 'Cancelar visita (estorno pendente)', d: D_DS.reembolso_total, tipo: 'normal' }];
+      // Estorno parcial (07/12/2026) só em visita paga; a equipe pode decidir também com a contestação entre as partes.
+      if ((o.grupo === 'decidir' || o.grupo === 'partes') && d.tipo === 'visita') acoes = [{ ch: 'complete', label: 'Confirmar visita feita', d: D_DS.sem_reembolso, tipo: 'normal' }]
+        .concat(d.pago ? [{ ch: 'partial_refund', label: 'Estorno parcial (estorno pendente)', d: D_DS.reembolso_parcial, tipo: 'normal' }] : [])
+        .concat([{ ch: 'cancel_and_refund', label: 'Cancelar visita (estorno pendente)', d: D_DS.reembolso_total, tipo: 'normal' }]);
       else if (o.grupo === 'decidir') acoes = ['refazer', 'reembolso_total', 'reembolso_parcial', 'sem_reembolso'].map((ch) => ({ ch, label: { refazer: 'Reabrir para refazer', reembolso_total: 'Reembolso total', reembolso_parcial: 'Reembolso parcial', sem_reembolso: 'Liberar sem reembolso' }[ch] + (d.sug === ch ? ' · sugerida' : ''), d: D_DS[ch], tipo: 'normal' }));
       else if (o.grupo === 'pagarme') {
         const reemb = e.decisao === 'reembolso_total' || e.decisao === 'reembolso_parcial';
@@ -202,17 +210,18 @@ export default class Component extends DCLogic {
       }
       const EXP2 = { reemb: ['Só depois de fazer o estorno na Pagar.me.', 'O cliente recebe a pergunta se quer continuar o contrato e a nota da ArqDoor.'], rep: ['Só depois de fazer o repasse parcial na Pagar.me.', 'A fase fica como repassada.'],
         encerrar: ['O cliente não quer continuar com o profissional.', naoExecT ? 'Devolva na Pagar.me as fases pagas e não executadas: ' + d.naoExec.map((f) => f[0] + ' (' + brl(f[1]) + ')').join(', ') + '. Elas saem do repasse.' : 'Não há fase paga e não executada para devolver.', 'As fases já entregues seguem o caminho normal de pagamento.'] };
-      const decide = ac && DS_DEC[ac]; const precisaVal = ac === 'reembolso_parcial';
-      const valOk = !precisaVal || (vNum > 0 && vNum < d.valor); const motOk = !decide || mot.trim().length >= 5;
+      const decide = ac && DS_DEC[ac]; const precisaVal = ac === 'reembolso_parcial' || ac === 'partial_refund';
+      const teto = ac === 'partial_refund' ? (d.teto || d.valor) : d.valor;
+      const valOk = !precisaVal || (vNum > 0 && vNum < teto); const motOk = !decide || mot.trim().length >= 5;
       const conf = !!(st.dsConf && st.dsConf === d.id + ':' + ac); const pode = !!ac && valOk && motOk;
       const confirmar = () => { if (!pode) return; if (!conf) { this.setState({ dsConf: d.id + ':' + ac }); return; }
         const fim = { dsAc: null, dsMot: '', dsVal: '', dsConf: null };
-        const avisoFeito = decide && d.tipo === 'visita' ? 'Decisão registrada na ' + d.contrato + ': ' + DS_DEC[ac].toLowerCase() + '. As duas partes recebem o aviso no app.' + (ac === 'cancel_and_refund' ? ' O motivo aparece no app como motivo do cancelamento. Faça o estorno na Pagar.me e registre no modal da visita.' : '')
+        const avisoFeito = decide && d.tipo === 'visita' ? 'Decisão registrada na ' + d.contrato + ': ' + DS_DEC[ac].toLowerCase() + '. As duas partes recebem o aviso no app.' + (ac === 'cancel_and_refund' ? ' O motivo aparece no app como motivo do cancelamento. Faça o estorno na Pagar.me e registre no modal da visita.' : ac === 'partial_refund' ? ' Estorno parcial de ' + brl(vNum) + ' pendente: faça na Pagar.me e registre no modal da visita; o repasse do resto vem depois.' : '')
           : decide ? 'Decisão registrada em ' + d.contrato + ': ' + DS_DEC[ac].toLowerCase() + '. As duas partes recebem o aviso no app; o motivo fica só com a equipe.' : { reemb: 'Reembolso marcado como feito', rep: 'Repasse marcado como feito', encerrar: 'Contrato encerrado' }[ac] + ': ' + d.contrato + '.';
         // Contestação de visita real: POST /admin/visit-disputes/:id/resolve. Nada vai à Pagar.me.
         if (!EX && d.tipo === 'visita') {
           this.setState({ ...fim, dsAviso: 'Salvando…' });
-          acoesDaContestacao(d.real.id).decidir(ac, mot.trim()).then(() => this.setState({ dsAviso: avisoFeito }), (er) => this.setState({ dsAviso: 'Não deu para salvar: ' + errTxt(er) }));
+          acoesDaContestacao(d.real.id).decidir(ac, mot.trim(), ac === 'partial_refund' ? vNum : undefined).then(() => this.setState({ dsAviso: avisoFeito }), (er) => this.setState({ dsAviso: 'Não deu para salvar: ' + errTxt(er) }));
           return; }
         // Reclamação real: grava no servidor (POST /admin/reclamacoes/:id/...). Só marca; o dinheiro é movido à mão na Pagar.me.
         if (!EX) { const A = acoesDaReclamacao(d.real.id);
@@ -228,7 +237,7 @@ export default class Component extends DCLogic {
         acaoReal: !EX, acaoTxt: d.tipo === 'visita' ? 'Abrir a visita' : 'Abrir o contrato', acaoPick: d.tipo === 'visita' && d.real ? abrir('vs' + d.real.id) : abrir(d.id),
         acaoNota: d.tipo === 'visita' ? 'A linha do tempo e o registro do estorno ficam no modal da visita.' : 'Fases, conversa e outras ações do contrato ficam no quadro do contrato.',
         retido: d.tipo === 'visita' ? 'valor da visita' : 'retido na fase', contrato: d.contrato, fase: d.fase, valor: brl(d.valor), partes: d.cli + ' (cliente) × ' + d.pro, aberta: 'Aberta em ' + d.aberta + ' · há ' + d.dias + (d.dias === 1 ? ' dia' : ' dias'),
-        stTxt: o.txt, stEstilo: 'font-size: 12px; font-weight: 800; color: ' + o.cor, frase: o.frase, rec: d.rec, resp: d.resp || 'Sem resposta no prazo.', respEstilo: 'font-size: 12.5px; line-height: 1.45; color: ' + (d.resp ? '#D9D5CE' : '#8F8B85') + (d.resp ? '' : '; font-style: italic'),
+        stTxt: o.txt, stEstilo: 'font-size: 12px; font-weight: 800; color: ' + o.cor, frase: o.frase, rec: d.rec, resp: d.resp || (d.etapa === 'com_o_profissional' ? 'O profissional ainda não respondeu.' : 'Sem resposta no prazo.'), respEstilo: 'font-size: 12.5px; line-height: 1.45; color: ' + (d.resp ? '#D9D5CE' : '#8F8B85') + (d.resp ? '' : '; font-style: italic'),
         decisaoTxt: e.decisao ? 'Decisão: ' + DS_DEC[e.decisao].toLowerCase() + (e.decisao === 'reembolso_parcial' ? ' (' + brl(e.val) + ' ao cliente)' : '') : '', decisaoEstilo: e.decisao ? 'font-size: 12px; color: #A9A59F' : 'display: none',
         motTxt: e.mot ? 'Motivo interno: ' + e.mot : '', motEstilo: e.mot ? 'font-size: 11.5px; color: #8F8B85' : 'display: none',
         cartao: 'display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 20px; background: rgba(255,255,255,0.035); box-shadow: inset 0 0 0 1px ' + (ac ? 'rgba(232,97,26,0.45)' : 'rgba(255,255,255,0.07)') + '; min-width: 0',
@@ -237,7 +246,7 @@ export default class Component extends DCLogic {
         acoes: acoes.map((a) => ({ label: a.label, d: a.d, on: String(a.ch === ac), estilo: dsBtn(a.tipo, a.ch === ac), pick: () => this.setState({ dsAc: a.ch === ac ? null : { id: d.id, ch: a.ch }, dsMot: '', dsVal: '', dsConf: null }) })),
         aberto: !!ac, explica: ac ? (EXP[ac] || EXP2[ac] || []).map((t) => ({ t })) : [],
         pedeVal: precisaVal, val: valTxt, valDigita: (ev) => this.setState({ dsVal: ev && ev.target ? ev.target.value : '', dsConf: null }),
-        valErro: precisaVal && valTxt && !valOk ? 'Aceita de R$ 1 a ' + brl(d.valor - 1) : '', valErroEstilo: precisaVal && valTxt && !valOk ? 'font-size: 11.5px; font-weight: 700; color: #F87171' : 'display: none',
+        valErro: precisaVal && valTxt && !valOk ? 'Aceita de R$ 1 a ' + brl(teto - 1) : '', valErroEstilo: precisaVal && valTxt && !valOk ? 'font-size: 11.5px; font-weight: 700; color: #F87171' : 'display: none',
         pedeMot: !!decide, mot, motDigita: (ev) => this.setState({ dsMot: ev && ev.target ? ev.target.value : '', dsConf: null }),
         falta: !ac ? '' : !valOk ? 'Informe quanto volta ao cliente' : !motOk ? (d.tipo === 'visita' && ac === 'cancel_and_refund' ? 'Escreva o motivo (aparece no app para as duas partes)' : 'Escreva o motivo (só a equipe vê)') : conf ? 'Confere? A ação fica no histórico.' : '',
         confTxt: conf ? 'Tem certeza? Sim, confirmar' : decide ? 'Registrar decisão' : 'Confirmar', confirmar, cancelar: () => this.setState({ dsAc: null, dsMot: '', dsVal: '', dsConf: null }),
@@ -390,7 +399,7 @@ export default class Component extends DCLogic {
     if (st.aba === 'pedidos') { filtros = mkF('fPed', [['todos', 'Todos']].concat(Object.keys(PST).filter((k) => EX || !['rascunho', 'propostas'].includes(k)).map((k) => [k, PST[k][0]])), PEDIDOS, 'st'); resumo = PEDIDOS.filter((p) => p.st === 'publicado' || p.st === 'propostas').length + ' pedidos abertos esperando proposta ou escolha'; }
     if (st.aba === 'propostas') { filtros = mkF('fProp', [['todos', 'Todas'], ['Chat', 'Chat'], ['Convite', 'Convite']], PROPS, 'via'); resumo = brl(PROPS.filter((k) => k.st === 'enviada' || k.st === 'assinada').reduce((t, k) => t + k.valor, 0)) + ' em propostas esperando o cliente'; }
     if (st.aba === 'repasses') { filtros = []; resumo = repProntos.length + ' prontas para repassar (' + brl(repProntos.reduce((t, r) => t + r.valor, 0)) + ') · ' + repAbertosL.filter((r) => r.conf === 'esperando').length + ' esperando o cliente confirmar · ' + repAbertosL.filter((r) => r.conf === 'aguardando').length + ' pagas, aguardando a entrega'; }
-    if (st.aba === 'disputas') { filtros = []; resumo = dsPara + (dsPara === 1 ? ' disputa para decidir' : ' disputas para decidir') + ' · ' + dsCont('pagarme') + ' esperando a Pagar.me'; }
+    if (st.aba === 'disputas') { filtros = []; resumo = dsPara + (dsPara === 1 ? ' disputa para decidir' : ' disputas para decidir') + ' · ' + dsCont('partes') + ' entre as partes · ' + dsCont('pagarme') + ' esperando a Pagar.me'; }
     if (st.aba === 'analise') { filtros = []; resumo = 'Conversas da equipe com a IA e download dos dados do painel'; }
     if (st.aba === 'match') { filtros = []; resumo = 'Quem entra nas recomendações e o que o algoritmo fez em cada pedido'; }
     if (st.aba === 'visitas') { filtros = []; resumo = VISITAS.filter((v) => v.st === 'confirmada').length + ' visitas confirmadas · ' + VISITAS.filter((v) => v.st === 'pedida').length + ' esperando confirmação · ' + VISITAS.filter((v) => v.valor && v.st === 'realizada' && !(st.visRep || {})[v.id]).length + ' a repassar'; }
@@ -1046,7 +1055,9 @@ export default class Component extends DCLogic {
         // Repasse e estorno da visita (07/12/2026): só registro do que foi feito à mão na Pagar.me.
         const repReal = () => {
           const R = RVL && RVL.valor; const contestada = v && v.status === 'disputed';
-          const tipo = R && (R.pode_registrar_estorno || R.estorno) ? 'estorno' : 'repasse';
+          // estorno parcial da contestação (07/12/2026): primeiro o estorno, depois o repasse do resto
+          const tipo = R && (R.pode_registrar_estorno || (R.estorno && !R.estorno_parcial)) ? 'estorno' : 'repasse';
+          const parcial = !!(R && R.estorno_parcial);
           const feito = R && R[tipo]; const pode = !!(R && (tipo === 'estorno' ? R.pode_registrar_estorno : R.pode_registrar_repasse));
           const valorTxt = R ? brl(tipo === 'estorno' ? R.valor_estorno : R.valor_repasse) : brl(VS.valor);
           const F = st.visRepF && st.visRepF.id === VS.id ? st.visRepF : { id: VS.id, data: '', idOp: '', c: false };
@@ -1060,9 +1071,9 @@ export default class Component extends DCLogic {
           const aviso = st.visRepAviso || '';
           const status = feito ? (tipo === 'estorno' ? 'Estornado ' : 'Repassado ') + fmt.dataHora(feito.feito_em) + ' · ' + feito.pagarme_operacao_id
             : R && R.repasse_marcado_sem_registro && tipo === 'repasse' ? 'Marcado como repassado ' + fmt.dataHora(R.payout_paid_at) + ' (sem ID)'
-            : contestada ? 'Segurado: contestação aberta' : tipo === 'estorno' ? 'Estorno a fazer: ' + valorTxt : pode ? 'A repassar ' + valorTxt : RVL && RVL.carregando ? 'Lendo…' : 'Ainda não repassado';
+            : contestada ? 'Segurado: contestação aberta' : tipo === 'estorno' ? (parcial ? 'Estorno parcial a fazer: ' : 'Estorno a fazer: ') + valorTxt : pode ? 'A repassar ' + valorTxt : RVL && RVL.carregando ? 'Lendo…' : 'Ainda não repassado';
           return {
-            temRepasse: !!VS.valor || tipo === 'estorno', repTitulo: tipo === 'estorno' ? 'Estorno da visita ao cliente' : 'Repasse da visita',
+            temRepasse: !!VS.valor || tipo === 'estorno', repTitulo: tipo === 'estorno' ? (parcial ? 'Estorno parcial ao cliente' : 'Estorno da visita ao cliente') : 'Repasse da visita' + (parcial ? ' (o resto, depois do estorno parcial)' : ''),
             repPendente: pode, repStatus: status,
             repEstilo: 'font-size: 12.5px; font-weight: 700; color: ' + (feito ? '#7EE0B0' : contestada ? '#F59B6A' : '#F5B84B'),
             repData: F.data, repId: F.idOp, digRepData: (e) => setF({ data: e && e.target ? e.target.value : '' }), digRepId: (e) => setF({ idOp: e && e.target ? e.target.value : '' }),
@@ -1070,10 +1081,17 @@ export default class Component extends DCLogic {
             repBtTxt: F.c ? 'Tem certeza? Sim, registrar' : tipo === 'estorno' ? 'Registrar estorno' : 'Registrar repasse',
             repBtEstilo: 'height: 36px; padding: 0 16px; border: 0; border-radius: 10px; font-family: inherit; font-size: 13px; font-weight: 700; ' + (fOk ? 'cursor: pointer; background: #E8611A; color: #141413' : 'cursor: default; background: rgba(255,255,255,0.06); color: #6F6C67'),
             repSalvar: !fOk || aviso === 'Salvando…' ? () => {} : !F.c ? () => this.setState({ visRepF: { ...F, c: true } }) : salvar,
-            repNota: aviso || (feito ? 'Registrado por ' + feito.autor + ' em ' + fmt.dataHora(feito.registrado_em) + '.' : tipo === 'estorno' ? 'Estorno pendente: o sistema não estorna. Estorne no painel da Pagar.me e registre aqui.' : ''),
-            repNotaEstilo: 'font-size: 12px; color: ' + (/^Não deu/.test(aviso) ? '#F87171' : aviso ? '#7EE0B0' : '#8F8B85') + ((aviso || feito || tipo === 'estorno') ? '' : '; display: none'),
+            repNota: aviso || (feito ? 'Registrado por ' + feito.autor + ' em ' + fmt.dataHora(feito.registrado_em) + '.' : tipo === 'estorno' ? (parcial ? 'Estorno parcial pendente: o sistema não estorna. Estorne ' + valorTxt + ' no painel da Pagar.me e registre aqui; o repasse do resto vem depois.' : 'Estorno pendente: o sistema não estorna. Estorne no painel da Pagar.me e registre aqui.')
+              : parcial && R.estorno ? 'Estorno parcial de ' + brl(R.estorno.valor) + ' registrado em ' + fmt.dataHora(R.estorno.feito_em) + ' · ' + R.estorno.pagarme_operacao_id + '.' : ''),
+            repNotaEstilo: 'font-size: 12px; color: ' + (/^Não deu/.test(aviso) ? '#F87171' : aviso ? '#7EE0B0' : '#8F8B85') + ((aviso || feito || tipo === 'estorno' || (parcial && R.estorno)) ? '' : '; display: none'),
           }; };
-        return { ...gps,
+        // Contestação com motivo fixo (07/12/2026): a equipe vê tudo, inclusive o texto de "Outro motivo".
+        const C = (VSD.v && VSD.v.contestacao) || null;
+        const ct = !C ? [] : [['Motivo', C.motivo_rotulo], ['Texto do cliente (só a equipe lê)', C.texto], ['Prazo', C.prazo_ate ? fmt.dataHora(C.prazo_ate) : ''],
+          ['Resposta do profissional', respostaDaContestacao(C)], ['Por que foi à ArqDoor', C.motivo_da_disputa_rotulo],
+          ['Estorno combinado', C.estorno_valor != null ? brl(C.estorno_valor) : ''], ['Resolvida', C.resolvida_em ? fmt.dataHora(C.resolvida_em) + (C.resolvida_por ? ' por ' + C.resolvida_por : '') : '']]
+          .filter(([, t]) => t).map(([rotulo, texto]) => ({ rotulo, texto }));
+        return { ...gps, temCt: !!C, ct, ctSituacao: C ? C.situacao_rotulo : '',
           rua: VSD.carregando ? 'Lendo…' : (v && v.address) || '—', endLinhas: [], servico: (v && v.notes) || '—',
           vinculos: [], vincNota: !v ? '' : v.demand_invite_id ? 'a visita nasceu de um convite de pedido (convite #' + v.demand_invite_id + ')' : 'sem pedido: a visita foi combinada pela conversa',
           ...repReal(),
