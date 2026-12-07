@@ -280,12 +280,13 @@ export function visitaDetalhe(quem, id) {
 
 /**
  * Contestação de visita decidida no card de Disputas (07/12/2026). "complete" confirma a visita;
- * "cancel_and_refund" cancela e deixa o estorno PENDENTE: o servidor não chama a Pagar.me, a
+ * "cancel_and_refund" cancela e deixa o estorno integral PENDENTE; "partial_refund" confirma a
+ * visita com estorno parcial pendente do valor informado. O servidor não chama a Pagar.me: a
  * equipe estorna à mão e registra no modal da visita.
  */
 export const acoesDaContestacao = (id) => ({
-  decidir: async (decision, reason) => {
-    await api("POST", "/admin/visit-disputes/" + id + "/resolve", { decision, reason });
+  decidir: async (decision, reason, valor) => {
+    await api("POST", "/admin/visit-disputes/" + id + "/resolve", decision === "partial_refund" ? { decision, reason, valor } : { decision, reason });
     esquecer("/admin/visitas"); esquecer("/admin/visit-disputes"); esquecer("/admin/sino"); esquecer("/admin/pendencias-de-dinheiro");
   },
 });
