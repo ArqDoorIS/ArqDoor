@@ -87,6 +87,10 @@ export function contratoDoServidor(k, conv) {
     valor: Number(k.total_price) || 0, st, via: conv?.is_negotiation ? "Chat" : "Chat", quando: fmt.dataHora(k.created_at),
     grupos: grupos.length ? grupos : [["Obra toda", Number(k.total_price) || 0, false]],
     fases: fasesRaw.map((s) => [s.title || "Fase", Number(s.price) || 0]),
+    // dinheiro real das fases: o que o profissional recebe (original_price) e a taxa gravada (fee_amount, null antes de fechar)
+    recebeReal: fasesRaw.reduce((t, s) => t + Number(s.original_price ?? s.price ?? 0), 0),
+    taxaReal: fasesRaw.some((s) => s.fee_amount != null) ? fasesRaw.reduce((t, s) => t + Number(s.fee_amount || 0), 0) : null,
+    taxasFase: fasesRaw.map((s) => Number(s.fee_amount || 0)),
     faseSt: fasesRaw.map((s) => estadoDaFase(s, k.reclamacoes, algumPago)),
     stepIds: fasesRaw.map((s) => s.id),
     travaFase: fasesRaw.map((s) => (s.payout_status || s.payout_paid_at ? "Já repassada ao profissional: não muda mais." : (k.reclamacoes || []).some((r) => Number(r.step_id) === Number(s.id) && r.situacao !== "resolvida" && !r.decisao) ? "Tem reclamação aberta: decida em Disputas." : "")),

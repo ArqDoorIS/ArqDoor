@@ -20,7 +20,7 @@ beforeEach(() => {
   apiRequestMock.mockReset();
   apiRequestMock.mockImplementation(async (metodo: string, caminho: string) => {
     if (caminho.startsWith("/admin/dashboard?section=contratos")) return ok({ data: { tickets: [ticket] } });
-    if (caminho === "/admin/users/6/operations") return ok({ data: { conversations: [{ conversation_id: 9, participants: [], contracts: [{ ...ticket, steps: [{ id: 301, title: "Fase de teste A", price: 400, status: "Pendente", is_financially_cleared: true }, { id: 302, title: "Fase de teste B", price: 600, status: "Pendente" }], groups: [{ label: "Obra toda", total_amount: 1000, steps_count: 2, financially_cleared_steps_count: 2 }] }] }] } });
+    if (caminho === "/admin/users/6/operations") return ok({ data: { conversations: [{ conversation_id: 9, participants: [], contracts: [{ ...ticket, steps: [{ id: 301, title: "Fase de teste A", price: 420, original_price: 400, fee_amount: 20, status: "Pendente", is_financially_cleared: true }, { id: 302, title: "Fase de teste B", price: 630, original_price: 600, fee_amount: 30, status: "Pendente" }], groups: [{ label: "Obra toda", total_amount: 1050, steps_count: 2, financially_cleared_steps_count: 2 }] }] }] } });
     if (metodo === "POST" && caminho === "/admin/steps/301/status") return ok({ success: true });
     return ok({});
   });
@@ -42,6 +42,10 @@ describe("modal do contrato real em Negócios", () => {
     expect(txt).toContain("Fase de teste A");
     expect(txt).toContain("Fase de teste B");
     expect(apiRequestMock.mock.calls.some(([, c]) => c === "/admin/users/6/operations")).toBe(true);
+    // dinheiro do contrato real: taxa gravada nas fases, sem a tarifa de saque de R$ 3,67 no que o cliente paga
+    expect(txt).toContain("R$ 1.050,00");
+    expect(txt).toContain("R$ 1.000,00");
+    expect(txt).not.toContain("3,67");
     window.location.hash = "";
   });
 });
