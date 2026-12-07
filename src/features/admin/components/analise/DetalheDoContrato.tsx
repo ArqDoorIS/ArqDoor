@@ -18,10 +18,10 @@ import { acaoDeEncerrar, acoesDaReclamacao, CartaoDaReclamacao, ondeEsta, reclam
  *
  * Por baixo usa os caminhos que o painel já tinha:
  *   POST /admin/steps/:id/status     muda a fase (o servidor recusa mudar fase já repassada)
- *   POST /admin/transfers/:id/pay    repassa ao profissional as fases prontas
+ *   POST /admin/transfers/:id/registrar  registra o repasse das fases prontas (nunca chama a Pagar.me)
  *   POST /admin/message              mensagem da ArqDoor no chat de cada pessoa
  * "Liberar" aprova a fase (entrega e aprovação) e deixa o valor pronto para repasse; o
- * repasse em si continua no botão "Repassar", para o dinheiro nunca sair sem alguém ver.
+ * registro do repasse fica no botão "Registrar repasse"; a transferência é feita à mão na Pagar.me.
  */
 
 type StatusFase = "Pendente" | "Em Andamento" | "Concluido" | "Recusado";
@@ -272,7 +272,7 @@ function Confirmar({ acao, t, fase, aoTerminar, aoCancelar }: {
         mudou = true;
       }
       if (acao.repassar) {
-        await apiRequest("POST", `/admin/transfers/${t.id}/pay`).then(ler);
+        await apiRequest("POST", `/admin/transfers/${t.id}/registrar`).then(ler);
         mudou = true;
       }
       if (vaiAviso) {
@@ -473,7 +473,7 @@ export function DetalheDoContrato({ t: inicial, donoId, aoMudar }: { t: AdminOpe
       </div>
 
       <p className="-mb-2 flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Dinheiro do contrato
-        <Dica texto="Tudo passa pelo escrow. O cliente paga cada grupo inteiro de uma vez e o dinheiro fica guardado. Ele sai para o profissional fase a fase, depois da entrega e da aprovação, pelo botão Repassar. Fase com reclamação fica guardada até a ArqDoor decidir." /></p>
+        <Dica texto="Tudo passa pelo escrow. O cliente paga cada grupo inteiro de uma vez e o dinheiro fica guardado. Ele sai para o profissional fase a fase, depois da entrega e da aprovação; o repasse é registrado no botão Registrar repasse. Fase com reclamação fica guardada até a ArqDoor decidir." /></p>
       <Dinheiro fases={fases} total={t.total_price} />
 
       <div className="flex flex-col gap-2 sm:flex-row">
