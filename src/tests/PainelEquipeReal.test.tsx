@@ -151,6 +151,54 @@ describe("Negócios: linha do tempo da visita", () => {
   });
 });
 
+describe("Negócios: contestação de visita decidida no card de Disputas", () => {
+  it("cancelar só registra a decisão: estorno pendente, nada vai à Pagar.me", async () => {
+    const visita = { id: 52, status: "disputed", payment_status: "paid", total_price: 90, original_price: 80, scheduled_start: "2026-12-04T13:00:00Z", completion_disputed_at: "2026-12-05T10:00:00Z", completion_dispute_reason: "Motivo de teste da contestação", cliente: { id: 6, name: "Cli Teste" }, profissional: { id: 5, name: "Pro Teste" } };
+    apiRequestMock.mockImplementation(async (metodo: string, caminho: string) => {
+      if (metodo === "GET" && caminho.startsWith("/admin/visitas?status=contestadas")) return ok({ itens: [visita], total: 1 });
+      if (metodo === "GET") return ok({});
+      return ok({ success: true });
+    });
+    window.location.hash = "aba=disputas";
+    const r = await abrir("Negocios");
+    expect(r.container.textContent).toContain("Motivo de teste da contestação");
+    expect(r.container.textContent).not.toContain("Abrir Contestações de visita");
+    fireEvent.click(botao(r.container, "Cancelar visita (estorno pendente)"));
+    await espera();
+    expect(r.container.textContent).toContain("O sistema não estorna sozinho");
+    const motivo = r.container.querySelector("textarea") as HTMLTextAreaElement;
+    fireEvent.change(motivo, { target: { value: "Profissional não compareceu" } });
+    await espera();
+    fireEvent.click(botao(r.container, "Registrar decisão"));
+    await espera();
+    fireEvent.click(botao(r.container, "Tem certeza? Sim, confirmar"));
+    await espera(); await espera();
+    expect(apiRequestMock).toHaveBeenCalledWith("POST", "/admin/visit-disputes/52/resolve", { decision: "cancel_and_refund", reason: "Profissional não compareceu" });
+    expect(r.container.textContent).toContain("Faça o estorno na Pagar.me e registre no modal da visita");
+    const ruins = apiRequestMock.mock.calls.filter(([m, c]) => m !== "GET" && /\/pay\b|pagarme|visit-transfers/.test(String(c)));
+    expect(ruins).toEqual([]);
+  });
+});
+
+describe("Visão geral: pendências de dinheiro viram urgências", () => {
+  it("estorno de visita, chargeback e serviço extra aparecem nas urgências do sistema", async () => {
+    respostas["GET /admin/pendencias-de-dinheiro"] = { grupos: [
+      { tipo: "estorno_visita", titulo: "Estorno de visita a fazer", onde: "Negocios.dc.html#aba=visitas", nivel: 3, qtd: 1, itens: [{ chave: "estorno:41", texto: "Visita #41: R$ 120,00 a estornar na Pagar.me e registrar no painel." }] },
+      { tipo: "revertido", titulo: "Pagamento revertido na Pagar.me", onde: "Financeiro.dc.html", nivel: 3, qtd: 2, itens: [{ chave: "revertido:9", texto: "Pagamento #9: contestado pelo cartão (chargeback)." }, { chave: "revertido:10", texto: "x" }] },
+      { tipo: "servico_extra", titulo: "Serviço extra pago", onde: "Negocios.dc.html#aba=contratos", nivel: 2, qtd: 1, itens: [{ chave: "extra:3", texto: "Contrato #70: serviço extra pago." }] },
+      { tipo: "repasse_visita", titulo: "Repasse de visita a fazer", onde: "Negocios.dc.html#aba=visitas", nivel: 2, qtd: 0, itens: [] },
+    ], falhas: [] };
+    const r = await abrir("Main");
+    fireEvent.click(botao(r.container, "Ver urgências"));
+    await espera();
+    const t = r.container.textContent || "";
+    expect(t).toContain("1 estorno de visita a fazer");
+    expect(t).toContain("2 pagamentos revertidos na Pagar.me");
+    expect(t).toContain("1 serviço extra pago (repasse à parte)");
+    expect(t).not.toContain("repasse de visita a fazer");
+  });
+});
+
 describe("Sistema: convite para quem ainda não tem conta", () => {
   it("cai no convite aguardando quando o e-mail não tem conta, e cancela", async () => {
     respostas["GET /admin/members"] = { data: [{ id: 1, user_id: 10, role: "owner", active: true, last_login_at: agora, user: { id: 10, name: "Dona Teste", email: "dona@teste.com" } }] };

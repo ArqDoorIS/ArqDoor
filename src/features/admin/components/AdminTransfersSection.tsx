@@ -62,8 +62,8 @@ const bankSummary = (contract: AdminTransferRow["contracts"][number]) => {
 /**
  * Transferências: fases pagas e aprovadas esperando o repasse. Desde 01/12/2026 o painel só
  * REGISTRA, fase a fase, o que a ArqDoor fez à mão no painel da Pagar.me (repasse, estorno ou
- * os dois). O botão "Pagar prestador", que sacava pela API, saiu daqui; o saque está desligado
- * no servidor (adminPayTransferController, SAQUE_PELA_API_LIGADO).
+ * os dois). O botão "Pagar prestador", que sacava pela API, saiu daqui; desde 07/12/2026 o servidor
+ * não tem mais código de saque (adminPayTransferController só registra).
  */
 export function AdminTransfersSection({
   transfers,
