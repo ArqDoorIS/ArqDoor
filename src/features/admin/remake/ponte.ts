@@ -6,8 +6,9 @@
  *   - fala com o servidor do ambiente em que o painel está (produção ou staging), como o antigo;
  *   - em dinheiro, o painel novo faz exatamente o que o antigo faz, pelas mesmas rotas. As ações
  *     de dinheiro abrem os componentes do painel antigo (ver AcoesDoPainelAntigo.tsx);
- *   - o repasse é feito só no painel da Pagar.me: aqui ele é só leitura, sem botão. Ficam
- *     recusadas antes de sair do navegador as rotas de repasse e as que o antigo não tem.
+ *   - repasse: como no antigo, o painel só REGISTRA o que foi feito à mão no painel da Pagar.me
+ *     (o saque pela API está desligado no servidor). Ficam recusadas antes de sair do navegador
+ *     só as rotas que o antigo não usa.
  */
 import { API_BASE_URL, apiRequest } from "@/lib/queryClient";
 import { ambienteDoServidor } from "@/lib/ambienteDoPainel";
@@ -23,9 +24,7 @@ export interface Membro {
 }
 
 const ROTAS_BLOQUEADAS: { metodo: string; padrao: RegExp; motivo: string }[] = [
-  { metodo: "POST", padrao: /^\/admin\/transfers\/[^/]+\/pay/, motivo: "o repasse é feito só no painel da Pagar.me" },
-  { metodo: "POST", padrao: /^\/admin\/steps\/[^/]+\/repasse/, motivo: "o repasse é feito só no painel da Pagar.me" },
-  { metodo: "POST", padrao: /^\/admin\/visit-transfers\/[^/]+\/pay/, motivo: "o repasse é feito só no painel da Pagar.me" },
+  { metodo: "POST", padrao: /^\/admin\/visit-transfers\/[^/]+\/pay/, motivo: "o painel antigo não paga repasse de visita" },
   { metodo: "DELETE", padrao: /^\/admin\/contracts\/[^/]+$/, motivo: "o painel antigo não exclui contrato inteiro" },
 ];
 
@@ -60,7 +59,8 @@ export type PedidoDoAntigo =
   | { tipo: "contrato"; donoId: number; contratoId: number }
   | { tipo: "visitas" }
   | { tipo: "indicacoes" }
-  | { tipo: "taxa" };
+  | { tipo: "taxa" }
+  | { tipo: "transferencias" };
 
 export function rotaBloqueada(metodo: string, caminho: string): string | null {
   const m = metodo.toUpperCase();

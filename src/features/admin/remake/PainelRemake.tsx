@@ -44,8 +44,8 @@ const TELAS_EM_PARTE: Record<string, string> = {
 
 /** Quadros do painel antigo que cada tela oferece na barra de cima (só o dono vê). */
 const QUADROS_DA_TELA: Record<string, [Exclude<PedidoDoAntigo["tipo"], "contrato">, string][]> = {
-  negocios: [["visitas", "Contestações de visita"]],
-  financeiro: [["taxa", "Taxa da plataforma"], ["indicacoes", "Indicações"], ["visitas", "Contestações de visita"]],
+  negocios: [["transferencias", "Transferências"], ["visitas", "Contestações de visita"]],
+  financeiro: [["transferencias", "Transferências"], ["taxa", "Taxa da plataforma"], ["indicacoes", "Indicações"], ["visitas", "Contestações de visita"]],
 };
 
 function telaAtual(): { tela: string; id: string | null } {
