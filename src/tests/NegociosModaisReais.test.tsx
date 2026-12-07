@@ -14,7 +14,7 @@ vi.mock("@/lib/queryClient", () => ({ apiRequest: apiRequestMock, API_BASE_URL: 
 const ok = (b: unknown) => ({ ok: true, status: 200, json: async () => b });
 
 const pedido = { id: 10, title: "Pedido de teste", description: "Texto do pedido de teste", status: "pendente", price: 500, created_at: "2026-12-01T10:00:00Z", author: { user_id: 6, name: "Cli Teste" }, endereco: { cidade: "Cidade Teste" } };
-const repasses = [{ provider: { id: 5, name: "Pro Teste" }, contracts: [{ ticket_id: 77, steps: [{ id: 301, title: "Fase de teste A", price: 400, updated_at: "2026-12-02T10:00:00Z" }] }] }];
+const repasses = [{ provider: { id: 5, name: "Pro Teste" }, contracts: [{ ticket_id: 77, steps: [{ id: 301, title: "Fase de teste A", price: 400, updated_at: "2026-12-02T10:00:00Z" }], extras: [{ id: 9, title: "Extra de teste", price: 150, pago: 157.5, updated_at: "2026-12-03T10:00:00Z" }] }] }];
 const visita = { id: 40, status: "completed", total_price: 120, scheduled_start: "2026-12-03T13:00:00Z", created_at: "2026-12-01T10:00:00Z", cliente: { id: 6, name: "Cli Teste" }, profissional: { id: 5, name: "Pro Teste" } };
 const reclamacao = { id: 55, ticket_id: 77, situacao: "com_a_arqdoor", disputa: true, texto: "Reclamação de teste", created_at: "2026-12-04T10:00:00Z", fase: { titulo: "Fase de teste A", valor: 400 }, cliente: { id: 6, nome: "Cli Teste" }, profissional: { id: 5, nome: "Pro Teste" }, motivo_da_disputa: "discordo" };
 
@@ -32,6 +32,7 @@ beforeEach(() => {
     if (caminho === "/admin/demands/10/ofertas") return ok({ ofertas: [] });
     if (caminho === "/admin/demands/10/ofertas/candidatos") return ok({ profissionais: [{ user_id: 8, nome: "Outro Pro", profissao: "Pedreiro", cidades: [] }] });
     if (metodo === "GET" && caminho === "/admin/steps/301/repasse") return ok({ data: { step_id: 301, pode_registrar: true, saldo: { do_profissional: 380, pago: 400, repassado: 0, estornado: 0, a_liberar: 380, estornavel: 400, encerrada: false, registros: 0 }, registros: [] } });
+    if (metodo === "GET" && caminho === "/admin/extras/9/repasse") return ok({ data: { additional_payment_id: 9, ticket_id: 77, tipo: "extra", pode_registrar: true, saldo: { do_profissional: 150, pago: 157.5, repassado: 0, estornado: 0, a_liberar: 150, estornavel: 0, encerrada: false, registros: 0 }, registros: [] } });
     if (caminho === "/admin/visitas/40") return ok({ visita: { ...visita, address: "Rua de Teste, 1", notes: "Serviço de teste", payout_paid_at: null }, historico: [{ quando: "2026-12-03T15:00:00Z", quem: "cliente", o_que: "O cliente confirmou a realização" }], localizacoes: [] });
     return ok({ success: true });
   });
@@ -95,6 +96,28 @@ describe("modais reais de Negócios", () => {
     const call = apiRequestMock.mock.calls.find(([m, c]) => m === "POST" && c === "/admin/steps/301/repasse");
     expect(call).toBeTruthy();
     expect(call?.[2]).toMatchObject({ tipo: "repasse_parcial", valor_repasse: 200, motivo: "registro de teste", pagarme_operacao_id: "tr_teste123" });
+    semPagamento();
+  });
+
+  it("serviço extra pago entra na mesma fila e registra como extra (POST /admin/extras/:id/repasse)", async () => {
+    const r = await abrirTela("repasses");
+    expect(r.container.textContent).toContain("1 fase pronta e 1 serviço extra pago para registrar o repasse");
+    fireEvent.click(botao(r.container, "Serviço extra · Extra de teste"));
+    await espera(); await espera();
+    expect(r.container.textContent).toContain("R$ 150");
+    expect(r.container.textContent).not.toContain("Estorno parcial");
+    digitar(r.container.querySelector('input[aria-label="Data"]'), "02/12");
+    digitar(r.container.querySelector('input[aria-label="ID da operação"]'), "tr_extra123");
+    await espera();
+    fireEvent.click(botao(r.container, "Registrar repasse do extra"));
+    await espera();
+    fireEvent.click(botao(r.container, "Sim, confirmar"));
+    await espera(); await espera();
+    const call = apiRequestMock.mock.calls.find(([m, c]) => m === "POST" && c === "/admin/extras/9/repasse");
+    expect(call).toBeTruthy();
+    expect(call?.[2]).toMatchObject({ pagarme_operacao_id: "tr_extra123" });
+    expect(String(call?.[2]?.feito_em)).toMatch(/-12-02T/);
+    expect(apiRequestMock.mock.calls.some(([m, c]) => m === "POST" && String(c).startsWith("/admin/steps/"))).toBe(false);
     semPagamento();
   });
 

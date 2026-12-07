@@ -95,10 +95,39 @@ export function contratoDoServidor(k, conv) {
     stepIds: fasesRaw.map((s) => s.id),
     travaFase: fasesRaw.map((s) => (s.payout_status || s.payout_paid_at ? "Já repassada ao profissional: não muda mais." : (k.reclamacoes || []).some((r) => Number(r.step_id) === Number(s.id) && r.situacao !== "resolvida" && !r.decisao) ? "Tem reclamação aberta: decida em Disputas." : "")),
     enviadaEm: fmt.dataHora(k.created_at), assinadaEm: assinado ? fmt.dataHora(k.latest_document.date) : "", pagaEm: todosPagos && pagos.length ? fmt.dataHora(pagos[pagos.length - 1].paid_at) : "",
-    ev: ev.map(([q, t]) => [q, t]), extras: [],
+    ev: ev.map(([q, t]) => [q, t]),
+    // serviço extra (AdditionalPayment): [nome, valor do profissional, quem criou, quando, situação real]
+    extras: (k.extras || []).map((e) => [e.titulo || "Serviço extra", Number(e.valor) || 0, pro, fmt.dataHora(e.criado_em), {
+      id: e.id, descricao: e.descricao || "", total: Number(e.total) || 0, taxa: Number(e.taxa) || 0, status: e.status,
+      pago: !!e.pago, revertido: !!e.revertido, pagoEm: e.pago_em ? fmt.dataHora(e.pago_em) : "",
+      repassado: !!e.repassado, repasseEm: e.repasse ? fmt.dataHora(e.repasse.feito_em) : "",
+      repasseOp: e.repasse?.pagarme_operacao_id || "", repasseAutor: e.repasse?.autor || "",
+    }]),
     documento: k.latest_document || null, convId: k.conversation_id || conv?.conversation_id || null,
     prazoDias: Number(k.prazo_conferencia_dias || 3),
   };
+}
+
+/**
+ * Situação de um serviço extra para os modais (Negócios, Perfil e Cliente): o que é, valor, se foi pago
+ * e se foi repassado. Aceita a tupla do protótipo [nome, valor, quem, quando] sem a situação real.
+ */
+const COR_DO_EXTRA = { repassado: "#7EE0B0", pago: "#F5B84B", aguardando: "#7AA7FF", fora: "#8F8B85", revertido: "#F87171" };
+export function situacaoDoExtra(x) {
+  const [, , quem, quando, r] = x || [];
+  const selo = (c) => "align-self: flex-start; margin-top: 2px; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; color: " + c + "; background: " + c + "1F";
+  if (!r) return { sub: "Pedida por " + quem + " em " + quando + "; não estava na proposta original", st: "Extra", stEstilo: selo("#E8611A"), conta: true };
+  const criado = "Criado por " + quem + (quando ? " em " + quando : "") + (r.descricao ? ": " + String(r.descricao).slice(0, 140) : "");
+  const cliente = r.total ? " · o cliente paga " + fmt.reais(r.total) + " com a taxa" : "";
+  let st, cor, det;
+  if (r.revertido) { st = "Pagamento estornado ou contestado"; cor = COR_DO_EXTRA.revertido; det = "não há repasse a fazer"; }
+  else if (r.repassado) { st = "Pago e repassado"; cor = COR_DO_EXTRA.repassado; det = "pago " + (r.pagoEm || "") + " · repasse registrado " + r.repasseEm + (r.repasseOp ? " (" + r.repasseOp + ")" : "") + (r.repasseAutor ? " por " + r.repasseAutor : ""); }
+  else if (r.pago) { st = "Pago · repasse a registrar"; cor = COR_DO_EXTRA.pago; det = "pago " + (r.pagoEm || "") + " · falta o repasse na fila de repasses"; }
+  else if (r.status === "REFUSED") { st = "Recusado pelo cliente"; cor = COR_DO_EXTRA.fora; det = "não entra no valor do contrato"; }
+  else if (r.status === "CANCELLED") { st = "Cancelado"; cor = COR_DO_EXTRA.fora; det = "não entra no valor do contrato"; }
+  else if (r.status === "ACCEPTED") { st = "Aceito · aguardando pagamento"; cor = COR_DO_EXTRA.aguardando; det = "não pago"; }
+  else { st = "Aguardando o cliente aceitar"; cor = COR_DO_EXTRA.aguardando; det = "não pago"; }
+  return { sub: criado + cliente + " · " + det, st, stEstilo: selo(cor), conta: r.status !== "REFUSED" && r.status !== "CANCELLED" && !r.revertido };
 }
 
 /** Acha o contrato `ticketId` nas operações da pessoa `donoId`. */
@@ -204,6 +233,24 @@ export function saldoDaFase(quem, stepId) {
   if (!stepId) return { carregando: false, d: null };
   const S = ler(quem, "/admin/steps/" + stepId + "/repasse", (j) => j?.data ?? null);
   return { carregando: S.carregando, erro: S.erro ? String(S.erro) : "", d: S.ok ? S.valor : null };
+}
+
+/** Saldo e registro do repasse de um serviço extra, no mesmo formato da fase (GET /admin/extras/:id/repasse). */
+export function saldoDoExtra(quem, extraId) {
+  if (!extraId) return { carregando: false, d: null };
+  const S = ler(quem, "/admin/extras/" + extraId + "/repasse", (j) => j?.data ?? null);
+  return { carregando: S.carregando, erro: S.erro ? String(S.erro) : "", d: S.ok ? S.valor : null };
+}
+
+/** Registra o repasse de um serviço extra já feito na Pagar.me (só registro; POST /admin/extras/:id/repasse). */
+export async function registrarRepasseDoExtra(extraId, { motivo, operacao, feitoEm }) {
+  const r = await api("POST", "/admin/extras/" + extraId + "/repasse", { pagarme_operacao_id: operacao, feito_em: feitoEm, motivo: motivo || undefined });
+  esquecer("/admin/extras/" + extraId);
+  esquecer("/admin/dashboard");
+  esquecer("/admin/pendencias-de-dinheiro");
+  esquecer("/admin/sino");
+  esquecer("/admin/users/");
+  return r;
 }
 
 /** Tipos do protótipo -> tipos do servidor (services/repasse/regras.js). */

@@ -4,7 +4,7 @@ import { DCLogic } from '../dc/runtime';
 import { comExemplo, painel, fmt } from '../ponte';
 import { negociosReais } from '../dados/negocios';
 import { registroDaVisita, registrarRepasseDaVisita, registrarEstornoDaVisita } from '../dados/equipe';
-import { contratoParaModal, mudarFase, mensagensDaConversa, pedidoDetalhe, acoesDoPedido, candidatosDaOferta, saldoDaFase, registrarRepasse, visitaDetalhe, acoesDaReclamacao, acoesDaContestacao } from '../dados/detalhes';
+import { contratoParaModal, situacaoDoExtra, mudarFase, mensagensDaConversa, pedidoDetalhe, acoesDoPedido, candidatosDaOferta, saldoDaFase, registrarRepasse, saldoDoExtra, registrarRepasseDoExtra, visitaDetalhe, acoesDaReclamacao, acoesDaContestacao } from '../dados/detalhes';
 export const definicaoDasProps = {"$preview":{"width":1440,"height":1000}};
 export default class Component extends DCLogic {
   constructor(p) { super(p); this.state = { aba: 'pedidos', fPed: 'todos', fProp: 'todos', fVis: 'todas', fRep: 'todos', aberto: null, repVer: false }; this.state = { ...this.state, ...(() => { const o = {}; try { new URLSearchParams(String(window.location.hash || '').slice(1)).forEach((v, k) => { if (['aba', 'aberto'].includes(k)) o[k] = v; }); } catch (e) { /* sem endereço */ } return o; })() }; }
@@ -29,7 +29,7 @@ export default class Component extends DCLogic {
       if (r.tipo === 'repasse') { painel.abrirAntigo({ tipo: 'transferencias' }); return; }
       if ((r.tipo === 'contrato' || r.tipo === 'reclamacao') && r.donoId) painel.abrirAntigo({ tipo: 'contrato', donoId: Number(r.donoId), contratoId: Number(r.tipo === 'contrato' ? r.id : r.contratoId) }); };
     // Contrato, pedido, repasse e visita reais abrem o modal do protótipo com o detalhe do servidor; a disputa abre o quadro antigo.
-    const abrir = (id) => () => { if (!EX && !/^(ct|pd|rp|vs)\d/.test(String(id))) { abrirReal(id); return; } this.setState({ aberto: id, rmAba: null, rmConf: false, repAviso: '', vmAba: null, pdAba: null, pdAc: null, pdAviso: '' }); };
+    const abrir = (id) => () => { if (!EX && !/^(ct|pd|rp|rx|vs)\d/.test(String(id))) { abrirReal(id); return; } this.setState({ aberto: id, rmAba: null, rmConf: false, repAviso: '', vmAba: null, pdAba: null, pdAc: null, pdAviso: '' }); };
     // mensagem curta de erro do servidor
     const errTxt = (e) => String((e && e.message) || e || 'erro').replace(/^Error:\s*/, '').slice(0, 200);
 
@@ -400,7 +400,8 @@ export default class Component extends DCLogic {
       const vazia = { pedidos: PEDIDOS, propostas: PROPS, repasses: REPS, visitas: VISITAS, disputas: DS_BASE }[st.aba];
       if (st.aba === 'pedidos') resumo = PEDIDOS.filter((p) => p.st === 'publicado').length + ' pedidos publicados' + mais(PEDIDOS.length, NR.totalPedidos);
       if (st.aba === 'propostas') { filtros = []; resumo = brl(PROPS.filter((k) => k.st === 'pendente').reduce((t, k) => t + k.valor, 0)) + ' em contratos pendentes · ' + PROPS.filter((k) => k.st === 'andamento').length + ' em andamento' + mais(PROPS.length, NR.totalPropostas); }
-      if (st.aba === 'repasses') resumo = repProntos.length + (repProntos.length === 1 ? ' fase pronta' : ' fases prontas') + ' para registrar o repasse (' + brl(repProntos.reduce((t, r) => t + r.valor, 0)) + '). O repasse é feito na Pagar.me; aqui só se registra.';
+      if (st.aba === 'repasses') { const nx = repProntos.filter((r) => r.extra).length, nf = repProntos.length - nx;
+        resumo = (nf || !nx ? nf + (nf === 1 ? ' fase pronta' : ' fases prontas') : '') + (nx ? (nf ? ' e ' : '') + nx + (nx === 1 ? ' serviço extra pago' : ' serviços extras pagos') : '') + ' para registrar o repasse (' + brl(repProntos.reduce((t, r) => t + r.valor, 0)) + '). O repasse é feito na Pagar.me; aqui só se registra.'; }
       if (st.aba === 'visitas') resumo = VISITAS.filter((v) => v.st === 'confirmada').length + ' confirmadas · ' + VISITAS.filter((v) => v.st === 'pedida').length + ' esperando confirmação · ' + VISITAS.filter((v) => v.st === 'reclamacao').length + ' contestadas' + mais(VISITAS.length, NR.totalVisitas);
       if (vazia && !vazia.length && NR.carregando) resumo = 'Carregando do servidor…';
       if (NR.erro) resumo = 'Não foi possível carregar tudo do servidor: ' + NR.erro;
@@ -601,7 +602,7 @@ export default class Component extends DCLogic {
           ['Profissional recebe', brlC(total), '#7EE0B0'],
         ]).map(([l, v, c]) => ({ l, v, estilo: 'flex: none; white-space: nowrap; font-weight: 700; color: ' + c })),
         pagamentos,
-        temExtras: !!(P.extras || []).length, extras: (P.extras || []).map(([e, v, quem, q]) => ({ nome: e, sub: 'Pedida por ' + quem + ' em ' + q + '; não estava na proposta original', valor: brl0(v) })),
+        temExtras: !!(P.extras || []).length, extras: (P.extras || []).map((x) => { const S = situacaoDoExtra(x); return { nome: x[0], sub: S.sub, st: S.st, stEstilo: S.stEstilo, valor: brl0(x[1]) }; }),
         eventos: eventos.map(([quando, texto, quem], i, arr) => ({ quando, texto, quem, quemEstilo: quem ? seloP('#F5B84B') : 'display: none', linha: i === arr.length - 1 ? 'display: none' : 'flex: 1; width: 2px; margin-top: 4px; margin-bottom: -12px; background: rgba(255,255,255,0.12)' })),
         conversas: conversas.map(([tipo, titulo, sub, msgs, esquerda], i) => { const ab = st.pmConv === i; return { titulo, sub, cor: KCP[tipo][0], d: KCP[tipo][1],
           chip: 'width: 34px; height: 34px; flex: none; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: ' + rgbaP(KCP[tipo][0], 0.12),
@@ -885,14 +886,14 @@ export default class Component extends DCLogic {
       abrirProposta: PDR ? null : (pid) => this.setState({ aberto: pid, ...limpaPD, ...limpaPM }) });
     if (KP) { const cor = KST[KP.st][1]; const taxa = taxaDe(KP.valor);
       md = { ...base, titulo: KP.titulo, sub: KP.pro + ' → ' + KP.cli + ' · ' + KP.via, st: KST[KP.st][0], stEstilo: selo(cor), chip: chip(cor, 42), cor, d: KST[KP.st][2],
-        infos: [{ l: 'Valor' + ((KP.extras || []).length ? ' (com extra)' : ''), v: brl(KP.valor + (KP.extras || []).reduce((t, e) => t + e[1], 0)) }, { l: 'Taxa ArqDoor (5%, piso R$ 25)', v: brl(taxa) }, { l: 'Grupos de pagamento', v: KP.grupos.filter((g) => g[2]).length + ' de ' + KP.grupos.length + ' pagos' }],
+        infos: [{ l: 'Valor' + ((KP.extras || []).some((e) => situacaoDoExtra(e).conta) ? ' (com extra)' : ''), v: brl(KP.valor + (KP.extras || []).filter((e) => situacaoDoExtra(e).conta).reduce((t, e) => t + e[1], 0)) }, { l: 'Taxa ArqDoor (5%, piso R$ 25)', v: brl(taxa) }, { l: 'Grupos de pagamento', v: KP.grupos.filter((g) => g[2]).length + ' de ' + KP.grupos.length + ' pagos' }],
         listaTitulo: 'Fases e grupos', listaEstilo: 'display: flex; flex-direction: column; padding: 14px; border-radius: 14px; background: rgba(255,255,255,0.025); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.07)',
-        lista: (KP.extras || []).map(([e, v, quem, q]) => ({ nome: '+ Cobrança extra · ' + e, sub: 'pedida por ' + quem + ' em ' + q + '; não estava na proposta original', valor: brl(v), st: 'Extra', stEstilo: selo('#E8611A') })).concat(KP.grupos.map(([g, v, pago]) => ({ nome: 'Grupo · ' + g, sub: 'pagamento de uma vez', valor: brl(v), st: pago ? 'Pago' : 'Não pago', stEstilo: selo(pago ? '#7EE0B0' : '#8F8B85') })))
+        lista: (KP.extras || []).map((x) => { const S = situacaoDoExtra(x); return { nome: '+ Serviço extra · ' + x[0], sub: S.sub, valor: brl(x[1]), st: x[4] ? S.st : 'Extra', stEstilo: selo(x[4] ? (x[4].repassado ? '#7EE0B0' : x[4].pago ? '#F5B84B' : '#8F8B85') : '#E8611A') }; }).concat(KP.grupos.map(([g, v, pago]) => ({ nome: 'Grupo · ' + g, sub: 'pagamento de uma vez', valor: brl(v), st: pago ? 'Pago' : 'Não pago', stEstilo: selo(pago ? '#7EE0B0' : '#8F8B85') })))
           .concat(KP.fases.map(([f, v], i) => ({ nome: 'Fase ' + (i + 1) + ' · ' + f, sub: KP.st === 'finalizada' ? 'liberada' : KP.st === 'paga' ? 'em execução' : 'ainda não começou', valor: brl(v), st: KP.st === 'finalizada' ? 'Liberada' : KP.st === 'paga' ? 'Protegida' : '—', stEstilo: KP.st === 'finalizada' ? selo('#7EE0B0') : KP.st === 'paga' ? selo('#7AA7FF') : 'display: none' }))),
         eventos: linhaTempo(KP.ev, cor) }; }
     if (RP) { const f = repFmt(RP); const cor = RP.feito ? '#7EE0B0' : CONF[RP.conf][1];
       md = { ...base, titulo: RP.contrato + ' · ' + RP.fase, sub: RP.pro + ' ' + RP.ph, st: f.st, stEstilo: selo(cor), chip: chip(cor, 42), cor, d: ATALHOS[2][2],
-        infos: [{ l: 'Valor da fase', v: brl(RP.valor) }, { l: 'Prazo de confirmação', v: RP.prazoDias + ' dias' + (RP.conf === 'esperando' ? ' · vence ' + RP.vence : '') }, { l: 'Confirmação do cliente', v: RP.conf === 'cliente' ? 'sim, ' + RP.confQuando : RP.conf === 'auto' ? 'não; aprovada pelo prazo ' + RP.confQuando : 'ainda não' }],
+        infos: [{ l: RP.extra ? 'Valor do serviço extra' : 'Valor da fase', v: brl(RP.valor) }, { l: 'Prazo de confirmação', v: RP.prazoDias + ' dias' + (RP.conf === 'esperando' ? ' · vence ' + RP.vence : '') }, { l: 'Confirmação do cliente', v: RP.conf === 'cliente' ? 'sim, ' + RP.confQuando : RP.conf === 'auto' ? 'não; aprovada pelo prazo ' + RP.confQuando : 'ainda não' }],
         eventos: linhaTempo([[RP.entregue, 'Profissional declarou o fim da fase']].concat(RP.conf === 'esperando' ? [] : [[RP.confQuando, RP.conf === 'cliente' ? 'Cliente confirmou a fase' : 'Prazo venceu; fase aprovada sozinha']]).concat(RP.feito ? [[RP.feito.replace('repassado ', ''), 'Repasse registrado']] : []), cor) }; }
     if (VS) { const cor = VST[VS.st][1];
       md = { ...base, titulo: 'Visita · ' + VS.quando, sub: VS.pro + ' e ' + VS.cli, st: VST[VS.st][0] + (VS.col === 'arquivada' ? ' · arquivada' : ''), stEstilo: selo(cor), chip: chip(cor, 42), cor, d: VST[VS.st][2],
@@ -902,13 +903,16 @@ export default class Component extends DCLogic {
     const limpaRM = { rmAba: null, rmConf: false };
     const horaAgora = () => { const d = new Date(), p2 = (x) => String(x).padStart(2, '0'); return 'hoje ' + p2(d.getHours()) + ':' + p2(d.getMinutes()); };
     // Repasse real: saldo e registros da fase (GET /admin/steps/:id/repasse); registrar só grava o que já foi feito na Pagar.me.
-    const RPS = !EX && RP && RP.real ? saldoDaFase(this, RP.real.id) : null;
+    // Serviço extra pago (linha "rx"): mesma fila e mesmo formulário, registrado como extra (GET/POST /admin/extras/:id/repasse).
+    const RPX = !EX && !!(RP && RP.real && RP.real.tipo === 'extra');
+    const RPS = !EX && RP && RP.real ? (RPX ? saldoDoExtra(this, RP.real.id) : saldoDaFase(this, RP.real.id)) : null;
     const rm = RP ? (() => {
       const SR = RPS && RPS.d ? RPS.d.saldo : null, REGS = RPS && RPS.d ? RPS.d.registros || [] : [];
       const esp = !RPS && RP.conf === 'esperando', agu = !RPS && RP.conf === 'aguardando', feito = RPS ? !!(SR && SR.encerrada) : !!RP.feito, aba = st.rmAba || 'principal';
       const etapaN = feito ? 3 : agu ? 0 : esp ? 1 : 2;
       const ETAPAS = [['Fase entregue', RP.entregue, 'M5 12.5l4.5 4.5L19 7'], [RP.conf === 'auto' ? 'Aprovada pelo prazo' : 'Cliente confirmou', agu ? '' : esp ? 'vence ' + RP.vence : RP.confQuando, 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12l3 3 5-6'], ['Repassado', feito ? RP.feito.replace('repassado ', '') : '', 'M4 7h13l-3-3M20 17H7l3 3']];
       if (RPS) { ETAPAS[0][1] = ''; ETAPAS[1][0] = 'Aprovada'; ETAPAS[1][1] = ''; ETAPAS[2][1] = feito && SR ? fmt.data(SR.repassado_em || SR.estornado_em) : ''; }
+      if (RPX) { ETAPAS[0][0] = 'Extra criado'; ETAPAS[1][0] = 'Pago pelo cliente'; }
       const etapas = ETAPAS.map(([nome, quando, d], i) => { const ok = i < etapaN, vez = i === etapaN;
         return { nome, quando, d, tinta: ok ? '#FFFFFF' : vez ? '#E8611A' : '#6F6C67',
           bola: 'position: relative; z-index: 1; width: 32px; height: 32px; border-radius: 16px; display: flex; align-items: center; justify-content: center; ' + (ok ? 'background: #E8611A' : vez ? 'background: #141617; box-shadow: inset 0 0 0 2px #E8611A' : 'background: #1E2123; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.1)'),
@@ -921,7 +925,7 @@ export default class Component extends DCLogic {
         .concat(esp || agu ? [] : [[RP.confQuando, RP.conf === 'cliente' ? 'Cliente confirmou a fase' : 'Prazo de ' + RP.prazoDias + ' dias venceu; fase aprovada sozinha', '']])
         .concat(feito ? [[RP.feito.replace('repassado ', ''), 'Repasse registrado' + (RP.okEquipe && RP.okEquipe.antes ? ' antes do fim do prazo, sem confirmação do cliente' : ''), RP.okEquipe ? 'Equipe' : '']] : []);
       // Repasse por fase com 5 tipos (repasse/regras.js:13-33; POST /steps/:stepId/repasse): só registro, não chama a Pagar.me
-      const TIPOS0 = [['total', 'Repasse total', 'Todo o valor da fase foi para o profissional.'], ['parcial', 'Repasse parcial', 'Só uma parte foi para o profissional; o resto fica guardado.'], ['estorno', 'Estorno total', 'Todo o valor da fase voltou para o cliente.'], ['estornoParcial', 'Estorno parcial', 'Uma parte voltou para o cliente; o resto fica guardado.'], ['parteResto', 'Parte e resto', 'Uma parte foi para o profissional e o resto voltou para o cliente.']];
+      const TIPOS0 = RPX ? [['total', 'Repasse do serviço extra', 'Todo o valor do serviço extra foi para o profissional.']] : [['total', 'Repasse total', 'Todo o valor da fase foi para o profissional.'], ['parcial', 'Repasse parcial', 'Só uma parte foi para o profissional; o resto fica guardado.'], ['estorno', 'Estorno total', 'Todo o valor da fase voltou para o cliente.'], ['estornoParcial', 'Estorno parcial', 'Uma parte voltou para o cliente; o resto fica guardado.'], ['parteResto', 'Parte e resto', 'Uma parte foi para o profissional e o resto voltou para o cliente.']];
       // depois de um registro parcial, o servidor só aceita os tipos parciais
       const TIPOS = RPS && SR && SR.registros ? TIPOS0.filter((t) => t[0] !== 'total' && t[0] !== 'estorno') : TIPOS0;
       const F = st.rpF && st.rpF.id === RP.id ? st.rpF : { id: RP.id, tipo: TIPOS[0][0], valor: '', data: '', idOp: '', mot: '', chave: Date.now().toString(36) };
@@ -933,13 +937,15 @@ export default class Component extends DCLogic {
       const setF = (o) => this.setState({ rpF: { ...F, ...o }, rmConf: false });
       const vN = Number(String(F.valor).replace(/\./g, '').replace(',', '.')); const precisaV = F.tipo === 'parcial' || F.tipo === 'estornoParcial' || F.tipo === 'parteResto';
       const limite = F.tipo === 'parcial' ? BR : F.tipo === 'parteResto' && RPS ? Math.min(BR, BE) : BE;
-      const vOk = !precisaV || (vN > 0 && (RPS && F.tipo === 'parcial' ? vN <= BR : vN < limite)); const dOk = RPS ? !!dataDe(F.data) : /^\d{2}\/\d{2}$/.test(F.data.trim()); const idOk = F.idOp.trim().length >= 6; const mOk = (!RPS && F.tipo === 'total') || F.mot.trim().length >= 5;
+      const vOk = !precisaV || (vN > 0 && (RPS && F.tipo === 'parcial' ? vN <= BR : vN < limite)); const dOk = RPS ? !!dataDe(F.data) : /^\d{2}\/\d{2}$/.test(F.data.trim()); const idOk = F.idOp.trim().length >= 6; const mOk = (!RPS && F.tipo === 'total') || RPX || F.mot.trim().length >= 5;
       const formOk = vOk && dOk && idOk && mOk; const tipoNome = (TIPOS0.find((t) => t[0] === F.tipo) || TIPOS0[0])[1];
       const contaTxt = !precisaV || !vOk ? '' : F.tipo === 'parcial' ? brl(vN) + ' ao profissional · ' + brl(BR - vN) + ' continua guardado' : F.tipo === 'estornoParcial' ? brl(vN) + ' de volta ao cliente · ' + brl(BE - vN) + ' continua guardado' : brl(vN) + ' ao profissional · ' + brl(BE - vN) + ' de volta ao cliente';
       const registrar = (antes) => this.setState({ rmConf: false, rpF: null, repOk: { ...(st.repOk || {}), [RP.id]: { quando: horaAgora(), antes, tipo: tipoNome, id: F.idOp.trim(), data: F.data.trim(), conta: contaTxt } }, repAviso: tipoNome + ' registrado: ' + RP.fase + ' de ' + RP.pro + '.' });
       // gravação real (POST /admin/steps/:id/repasse): só o registro do que a equipe já fez na Pagar.me
       const registrarReal = () => { const quando = dataDe(F.data); if (!quando || !formOk) return;
         this.setState({ rmConf: false, repAviso: 'Salvando…' });
+        if (RPX) { registrarRepasseDoExtra(RP.real.id, { motivo: F.mot.trim(), operacao: F.idOp.trim(), feitoEm: quando.toISOString() })
+          .then(() => this.setState({ rpF: null, repAviso: 'Repasse do serviço extra registrado: ' + RP.fase.replace(/^Serviço extra · /, '') + ' de ' + RP.pro + '.' }), (er) => this.setState({ repAviso: 'Não deu para registrar: ' + errTxt(er) })); return; }
         registrarRepasse(RP.real.id, F.tipo, { valor: vN, estornoDoResto: F.tipo === 'parteResto' ? Math.round((BE - vN) * 100) / 100 : undefined, motivo: F.mot.trim(), operacao: F.idOp.trim(), feitoEm: quando.toISOString(), chave: 'rp' + RP.real.id + '-' + (F.chave || Date.now().toString(36)) })
           .then(() => this.setState({ rpF: null, repAviso: tipoNome + ' registrado: ' + RP.fase + ' de ' + RP.pro + '.' }), (er) => this.setState({ repAviso: 'Não deu para registrar: ' + errTxt(er) })); };
       const ultimo = REGS.length ? REGS[REGS.length - 1] : null;
@@ -994,7 +1000,23 @@ export default class Component extends DCLogic {
         eventos: evs.map(([quando, texto, quem], i, arr) => ({ quando, texto, quem, quemEstilo: quem ? 'flex: none; align-self: center; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; color: #F5B84B; background: rgba(245,184,75,0.12)' : 'display: none',
           linha: i === arr.length - 1 ? 'display: none' : 'flex: 1; width: 2px; margin-top: 4px; margin-bottom: -12px; background: rgba(255,255,255,0.12)' })),
       };
-      return RPS ? { ...obj, ...realOver() } : obj;
+      // serviço extra: os mesmos campos, com o texto do extra no lugar do da fase
+      const extraOver = () => ({
+        pagamento: SR ? 'parte do profissional · o cliente pagou ' + brl(SR.pago) + ' com a taxa' : 'lendo o serviço extra',
+        entregue: 'serviço extra pago', entregueSub: RP.prazoTxt || 'pago pelo cliente',
+        vence: SR ? (feito ? 'repassado' : 'falta repassar ' + brl(SR.a_liberar)) : '—', prazoTxt: SR ? brl(SR.repassado) + ' repassado' : '',
+        tipoTxt: 'Todo o valor do serviço extra foi para o profissional.' + (SR ? ' Valor: ' + brl(SR.do_profissional) + '.' : ''),
+        motDica: 'Motivo (opcional, fica no histórico)',
+        falta: formOk ? '' : !dOk ? 'Data dd/mm válida, sem ser no futuro.' : 'Cole o ID da operação na Pagar.me.',
+        btTxt: 'Registrar repasse do extra',
+        confTitulo: 'Registrar o repasse do serviço extra?',
+        confTexto: 'Confira se o repasse de ' + brl(SR ? SR.a_liberar : RP.valor) + ' para ' + RP.pro + ' já foi feito na Pagar.me (operação ' + (F.idOp.trim() || '—') + ', em ' + F.data.trim() + '). Este painel só grava o registro; não move dinheiro.',
+        feitoTxt: ultimo ? 'Repasse do serviço extra registrado ' + fmt.dataHora(ultimo.feito_em) + (ultimo.pagarme_operacao_id ? ' · ' + ultimo.pagarme_operacao_id : '') + (ultimo.autor ? ' · por ' + ultimo.autor : '') + ' · ' + brl(ultimo.valor_repasse) : '',
+        eventos: (REGS.length ? REGS.map((r) => [fmt.dataHora(r.feito_em), r.rotulo + ' · ' + brl(r.valor_repasse) + ' ao profissional' + (r.motivo ? '. Motivo: ' + r.motivo : ''), r.autor || 'Equipe']) : [['—', SR ? 'Nenhum repasse registrado neste serviço extra.' : 'Lendo o registro…', '']])
+          .map(([quando, texto, quem], i, arr) => ({ quando, texto, quem, quemEstilo: quem ? 'flex: none; align-self: center; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; color: #F5B84B; background: rgba(245,184,75,0.12)' : 'display: none',
+            linha: i === arr.length - 1 ? 'display: none' : 'flex: 1; width: 2px; margin-top: 4px; margin-bottom: -12px; background: rgba(255,255,255,0.12)' })),
+      });
+      return RPS ? { ...obj, ...realOver(), ...(RPX ? extraOver() : {}) } : obj;
     })() : { aberto: false, abas: [], etapas: [], eventos: [] };
     // ---------- Modal da visita: principal (IA, endereço, valor, serviço, vínculos) e linha do tempo ----------
     // Visita real: detalhe, histórico e localizações do servidor (GET /admin/visitas/:id). Repasse só leitura.
