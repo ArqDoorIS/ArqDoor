@@ -73,7 +73,11 @@ export async function api<T = any>(metodo: string, caminho: string, corpo?: unkn
 
 /* ---------------------------------------------------------------- cache */
 
-type Entrada = { estado: "carregando" | "ok" | "erro"; valor?: any; erro?: string; quando: number; ouvintes: Set<DCLogic> };
+type Entrada = {
+  estado: "carregando" | "ok" | "erro"; bruto?: any; erro?: string; quando: number; ouvintes: Set<DCLogic>; revalidando?: boolean;
+  /** Cada tela lê o mesmo caminho do seu jeito: o JSON fica guardado e cada forma é calculada à parte. */
+  formas: Map<string, { de: any; valor?: any; erro?: string }>;
+};
 const cache = new Map<string, Entrada>();
 
 export interface Leitura<T> {
@@ -83,6 +87,42 @@ export interface Leitura<T> {
   valor: T | undefined;
 }
 
+function buscar(ent: Entrada, caminho: string) {
+  api("GET", caminho)
+    .then((j) => {
+      ent.bruto = j;
+      ent.estado = "ok";
+      ent.erro = undefined;
+    })
+    .catch((err: unknown) => {
+      // Numa releitura, o valor anterior continua na tela.
+      if (!ent.revalidando) { ent.estado = "erro"; ent.erro = err instanceof Error ? err.message : String(err); }
+    })
+    .finally(() => {
+      ent.revalidando = false;
+      ent.quando = Date.now();
+      ent.ouvintes.forEach((o) => { if (o.__vivo) o.__redesenhar(); else ent.ouvintes.delete(o); });
+    });
+}
+
+function forma(e: Entrada, caminho: string, transformar?: (j: any) => any): { valor?: any; erro?: string } {
+  if (e.bruto === undefined && e.estado !== "ok") return {};
+  if (!transformar) return { valor: e.bruto };
+  const chave = transformar.toString();
+  let f = e.formas.get(chave);
+  if (!f || f.de !== e.bruto) {
+    f = { de: e.bruto };
+    try {
+      f.valor = transformar(e.bruto);
+    } catch (err) {
+      f.erro = "Resposta inesperada do servidor";
+      console.error("[remake] transformar", caminho, err);
+    }
+    e.formas.set(chave, f);
+  }
+  return f;
+}
+
 /**
  * Lê `caminho` (GET) uma vez e guarda. Quem chama dentro de renderVals() é redesenhado quando
  * o dado chega. `transformar` recebe o JSON e devolve o que a tela usa.
@@ -90,40 +130,32 @@ export interface Leitura<T> {
 export function ler<T = any>(quem: DCLogic | null, caminho: string, transformar?: (j: any) => T): Leitura<T> {
   let e = cache.get(caminho);
   if (!e) {
-    e = { estado: "carregando", quando: Date.now(), ouvintes: new Set() };
+    e = { estado: "carregando", quando: Date.now(), ouvintes: new Set(), formas: new Map() };
     cache.set(caminho, e);
-    const ent = e;
-    api("GET", caminho)
-      .then((j) => {
-        ent.estado = "ok";
-        try {
-          ent.valor = transformar ? transformar(j) : j;
-        } catch (err) {
-          ent.estado = "erro";
-          ent.erro = "Resposta inesperada do servidor";
-          console.error("[remake] transformar", caminho, err);
-        }
-      })
-      .catch((err: unknown) => {
-        ent.estado = "erro";
-        ent.erro = err instanceof Error ? err.message : String(err);
-      })
-      .finally(() => {
-        ent.ouvintes.forEach((o) => { if (o.__vivo) o.__redesenhar(); });
-      });
+    buscar(e, caminho);
   }
   if (quem) e.ouvintes.add(quem);
-  return { carregando: e.estado === "carregando", ok: e.estado === "ok", erro: e.erro ?? null, valor: e.valor as T | undefined };
+  if (e.estado !== "ok") return { carregando: e.estado === "carregando", ok: false, erro: e.erro ?? null, valor: undefined };
+  const f = forma(e, caminho, transformar);
+  if (f.erro) return { carregando: false, ok: false, erro: f.erro, valor: undefined };
+  return { carregando: false, ok: true, erro: null, valor: f.valor as T | undefined };
 }
 
-/** Esquece leituras (todas que começam com o prefixo) e redesenha quem as usava. */
+/**
+ * Esquece leituras (todas que começam com o prefixo) e busca de novo. O que já estava na tela
+ * continua lá até o dado novo chegar, para nada sumir e voltar (o "pisca" de 07/12).
+ */
 export function esquecer(prefixo: string) {
   const avisar = new Set<DCLogic>();
   cache.forEach((e, k) => {
-    if (k.startsWith(prefixo) && e.estado !== "carregando") {
-      e.ouvintes.forEach((o) => avisar.add(o));
-      cache.delete(k);
+    if (!k.startsWith(prefixo) || e.estado === "carregando" || e.revalidando) return;
+    if (e.estado === "ok") {
+      e.revalidando = true;
+      buscar(e, k);
+      return;
     }
+    e.ouvintes.forEach((o) => avisar.add(o));
+    cache.delete(k);
   });
   avisar.forEach((o) => { if (o.__vivo) o.__redesenhar(); });
 }

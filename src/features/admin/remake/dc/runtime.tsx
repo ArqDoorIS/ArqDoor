@@ -10,7 +10,7 @@
  * Os dados de exemplo do protótipo foram trocados pelos das rotas do backend em cada tela
  * (telas/*.ts e dados/*.ts).
  */
-import { createElement, Fragment, useEffect, useReducer, useRef, type ReactNode } from "react";
+import { createElement, Fragment, useEffect, useLayoutEffect, useReducer, useRef, type ReactNode } from "react";
 
 /* ---------------------------------------------------------------- árvore */
 
@@ -193,6 +193,23 @@ function nomeReact(nome: string): string {
   return nome.includes("-") ? nome.replace(/-([a-z])/g, (_m, l: string) => l.toUpperCase()) : nome;
 }
 
+/** Marca o fundo escuro e a caixa de cada modal para a animação de abertura (movimento.css). */
+const cacheDoFixo = new Map<string, string | null>();
+function papelDoFixo(css: string): string | null {
+  if (!css.includes("fixed")) return null;
+  let r = cacheDoFixo.get(css);
+  if (r !== undefined) return r;
+  const st = lerEstilo(css);
+  r = null;
+  if (st.position === "fixed") {
+    if (st.inset === "0" && st.backdropFilter) r = "fundo";
+    else if (st.inset !== "0" && st.boxShadow && st.zIndex && Number(st.zIndex) >= 30) r = "modal";
+  }
+  if (cacheDoFixo.size > 2000) cacheDoFixo.clear();
+  cacheDoFixo.set(css, r);
+  return r;
+}
+
 const SEM_ESPACO = new Set(["table", "thead", "tbody", "tfoot", "tr", "select", "colgroup", "svg", "g", "defs", "linearGradient", "radialGradient"]);
 
 /* ---------------------------------------------------------------- navegação */
@@ -258,7 +275,11 @@ function desenhar(nos: No[], escopo: Escopo, ctx: Contexto, chave: string, pai: 
       if (a.startsWith("hint-")) continue;
       const v = avaliar(bruto, escopo);
       if (a === "style") {
-        if (typeof v === "string" && v.trim()) props.style = lerEstilo(v);
+        if (typeof v === "string" && v.trim()) {
+          props.style = lerEstilo(v);
+          const papel = papelDoFixo(v);
+          if (papel) props["data-dc"] = papel;
+        }
         continue;
       }
       if (/^on[A-Z]/.test(a)) {
@@ -348,26 +369,20 @@ export class DCLogic<P = Record<string, unknown>, S = Record<string, unknown>> {
 
 /* ---------------------------------------------------------------- componente */
 
-const estilosAplicados = new Map<string, number>();
-
+/**
+ * Estilos do <helmet> de cada tela. Entram antes do desenho aparecer (useLayoutEffect) e ficam
+ * na página: tirar e pôr de novo a cada troca de tela fazia a tela piscar sem estilo e
+ * reiniciava as animações dos gráficos (07/12/2026).
+ */
 function usarEstilos(nome: string, css: string) {
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!css) return;
     const id = "dc-estilo-" + nome;
-    let el = document.getElementById(id) as HTMLStyleElement | null;
-    if (!el) {
-      el = document.createElement("style");
-      el.id = id;
-      // O "body{...}" de cada modelo vale só no painel, onde a página toda é do painel.
-      el.textContent = css;
-      document.head.appendChild(el);
-    }
-    estilosAplicados.set(id, (estilosAplicados.get(id) ?? 0) + 1);
-    return () => {
-      const n = (estilosAplicados.get(id) ?? 1) - 1;
-      estilosAplicados.set(id, n);
-      if (n <= 0) document.getElementById(id)?.remove();
-    };
+    if (document.getElementById(id)) return;
+    const el = document.createElement("style");
+    el.id = id;
+    el.textContent = css;
+    document.head.appendChild(el);
   }, [nome, css]);
 }
 
