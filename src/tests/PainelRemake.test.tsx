@@ -48,12 +48,13 @@ describe("motor das telas do remake", () => {
 
 describe("ponte do remake", () => {
   it("recusa só o que o painel antigo não faz e deixa as ações do antigo, registro de repasse incluído", () => {
-    expect(rotaBloqueada("POST", "/admin/transfers/12/pay")).toBeNull();
+    // pagar repasse e decidir disputa de visita chamam a Pagar.me: fora do painel novo (Rafael, 07/12/2026)
+    expect(rotaBloqueada("POST", "/admin/transfers/12/pay")).toBeTruthy();
     expect(rotaBloqueada("POST", "/admin/steps/4/repasse")).toBeNull();
     expect(rotaBloqueada("POST", "/admin/reclamacoes/3/repasse-feito")).toBeNull();
     expect(rotaBloqueada("POST", "/admin/visit-transfers/3/pay")).toBeTruthy();
     expect(rotaBloqueada("DELETE", "/admin/contracts/9")).toBeTruthy();
-    expect(rotaBloqueada("POST", "/admin/visit-disputes/3/resolve")).toBeNull();
+    expect(rotaBloqueada("POST", "/admin/visit-disputes/3/resolve")).toBeTruthy();
     expect(rotaBloqueada("POST", "/admin/reclamacoes/3/decidir")).toBeNull();
     expect(rotaBloqueada("POST", "/admin/steps/4/status")).toBeNull();
     expect(rotaBloqueada("GET", "/admin/visit-disputes")).toBeNull();

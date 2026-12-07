@@ -26,6 +26,9 @@ export interface Membro {
 const ROTAS_BLOQUEADAS: { metodo: string; padrao: RegExp; motivo: string }[] = [
   { metodo: "POST", padrao: /^\/admin\/visit-transfers\/[^/]+\/pay/, motivo: "o painel antigo não paga repasse de visita" },
   { metodo: "DELETE", padrao: /^\/admin\/contracts\/[^/]+$/, motivo: "o painel antigo não exclui contrato inteiro" },
+  // dinheiro fica fora do painel novo (ordem do Rafael, 07/12/2026): repasse só como registro interno
+  { metodo: "POST", padrao: /^\/admin\/transfers\/[^/]+\/pay/, motivo: "o painel novo não paga repasse; só registra" },
+  { metodo: "POST", padrao: /^\/admin\/visit-disputes\/[^/]+\/resolve/, motivo: "a decisão da disputa de visita pode mexer na Pagar.me; fica no painel antigo" },
 ];
 
 /** Ambiente do servidor em uso (o do seletor do painel ou o da compilação). */
