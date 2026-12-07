@@ -1,0 +1,44 @@
+// @ts-nocheck
+/* Lógica da tela Topbar, portada do protótipo (rascunhos/gabinete/painel-admin-remake/Topbar.dc.html, versão 1796621586-3a5e). */
+import { DCLogic } from '../dc/runtime';
+import { painel, fmt } from '../ponte';
+import * as V from '../dados/visao';
+export const definicaoDasProps = {"$preview":{"width":1280,"height":72}};
+export default class Component extends DCLogic {
+  renderVals() {
+    // Ícone puro na cor de cada número, sem borda nem fundo.
+    // Números reais (07/12/2026). "Em proteção": pagamentos aprovados de contratos em andamento
+    // (aproximação; o valor exato, pago menos repassado, pede rota nova).
+    const dono = !painel.revisor;
+    const ped = dono ? V.pedidos(this) : null;
+    const ativos = dono ? V.contratosAtivos(this) : null;
+    const pgs = dono ? V.pagamentos(this) : null;
+    const num = (l, f) => !dono ? 'só o dono' : !l || l.carregando ? '…' : l.erro ? '?' : f(l.valor);
+    const pilulas = [
+      ['Pedidos abertos', num(ped, (v) => String(v.itens.filter((x) => x.status === 'pendente').length)), '#F87171', 'M6 3h8l4 4v14H6zM14 3v4h4M9 13h6M9 17h4'],
+      ['Contratos ativos', num(ativos, (v) => String(v)), '#F5B84B', 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4'],
+      ['Em proteção', num(pgs, (v) => fmt.reais(v.filter((x) => x.status_bucket === 'paid' && x.ticket_status === 'em andamento').reduce((a, x) => a + Number(x.amount || 0), 0))), '#7AA7FF', 'M12 3 4.5 6v6c0 4.4 3.2 8 7.5 9 4.3-1 7.5-4.6 7.5-9V6z'],
+    ].filter(() => dono).map(([label, valor, cor, d]) => ({ label, valor, cor, d }));
+    const m = painel.membro || {};
+    const quem = { nome: m.nome || m.email || 'Equipe', sigla: fmt.sigla(m.nome || m.email || 'EQ'), papel: m.role === 'reviewer' ? 'Revisor' : 'Dono' };
+    const aberto = !!(this.state && this.state.menu);
+    // Ambiente: AmbienteDoPainel.tsx. Ir para produção pede confirmação; staging mostra faixa amarela.
+    const S = this.state || {}; const amb = 'staging'; const stg = true;
+    const ambExtra = {
+      faixaEstilo: stg ? 'flex: 1 1 100%; padding: 7px 14px; border-radius: 10px; text-align: center; font-size: 12px; font-weight: 800; letter-spacing: 0.4px; color: #141413; background: #F5B84B' : 'display: none',
+      ambNome: stg ? 'Staging' : 'Produção', ambAberto: !!S.ambMenu,
+      ambEstilo: 'display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 14px; border-radius: 999px; font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; border: 1px solid ' + (stg ? 'rgba(245,184,75,0.4); background: rgba(245,184,75,0.1); color: #F5B84B' : 'rgba(255,255,255,0.08); background: rgba(255,255,255,0.05); color: #D9D5CE'),
+      ambPonto: 'width: 8px; height: 8px; border-radius: 4px; background: ' + (stg ? '#F5B84B' : '#7EE0B0'),
+      ambAlternar: () => this.setState({ ambMenu: !S.ambMenu, ambConf: false }), ambFechar: () => this.setState({ ambMenu: false, ambConf: false }),
+      ambOpcoes: [['producao', 'Produção', 'Clientes e dinheiro de verdade'], ['staging', 'Staging', 'Dados de teste']].map(([id, label, sub]) => { const on = id === amb; const conf = id === 'producao' && !on && S.ambConf;
+        return { label: conf ? 'Tem certeza? Ir para Produção' : label + (on ? ' · atual' : ''), sub,
+          estilo: 'display: flex; align-items: center; min-height: 44px; padding: 6px 12px; border: 0; border-radius: 10px; font-family: inherit; font-size: 13px; font-weight: 700; text-align: left; cursor: pointer; ' + (conf ? 'background: #E8611A; color: #141413' : on ? 'background: rgba(255,255,255,0.08); color: #F4F2EE' : 'background: transparent; color: #EDEBE7'),
+          pick: on ? () => this.setState({ ambMenu: false }) : id === 'producao' && !S.ambConf ? () => this.setState({ ambConf: true }) : () => { this.setState({ ambMenu: false, ambConf: false }); painel.irParaProducao && painel.irParaProducao(); } }; }) };
+    return { ...ambExtra, ...quem, pilulas, aberto,
+      busca: S.busca || '', digitaBusca: (e) => this.setState({ busca: e.target.value }),
+      teclaBusca: (e) => { e.stopPropagation(); if (e.key === 'Enter' && (S.busca || '').trim()) this.ir('Pessoas.dc.html#aba=lista&busca=' + encodeURIComponent((S.busca || '').trim())); },
+      sinoRotulo: 'Notificações da equipe: falta backend', sinoBolinha: 'display: none', sinoQtd: '',
+      sair: () => { this.setState({ menu: false }); painel.sair && painel.sair(); },
+      painelAntigo: () => { try { window.location.href = '/admin?painel=antigo'; } catch (e) { /* sem navegação */ } }, menuAria: String(aberto), alternar: () => this.setState({ menu: !aberto }), fechar: () => this.setState({ menu: false }), setaEstilo: 'flex: none; transition: transform .2s; transform: rotate(' + (aberto ? '180deg' : '0deg') + ')' };
+  }
+}

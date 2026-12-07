@@ -1,0 +1,209 @@
+/**
+ * Ponte entre as telas do remake (classes do protótipo) e o painel real: sessão, papel,
+ * chamadas ao backend e um cache simples que redesenha a tela quando o dado chega.
+ *
+ * Regras de segurança que valem para TODA chamada do remake (ordem do Rafael, 07/12/2026):
+ *   - só o servidor de staging; com a API de produção a chamada é recusada aqui mesmo;
+ *   - nada que chame a Pagar.me (pagar repasse, pagar repasse de visita, resolver disputa de
+ *     visita com estorno automático, apagar contrato): recusado antes de sair do navegador.
+ */
+import { API_BASE_URL, apiRequest } from "@/lib/queryClient";
+import { ambienteDoServidor } from "@/lib/ambienteDoPainel";
+import type { DCLogic } from "./dc/runtime";
+
+export type Papel = "owner" | "reviewer";
+
+export interface Membro {
+  id: number;
+  role: Papel;
+  nome?: string | null;
+  email?: string | null;
+}
+
+const ROTAS_BLOQUEADAS: { metodo: string; padrao: RegExp; motivo: string }[] = [
+  { metodo: "POST", padrao: /^\/admin\/transfers\/[^/]+\/pay/, motivo: "pagar repasse chama a Pagar.me" },
+  { metodo: "POST", padrao: /^\/admin\/visit-transfers\/[^/]+\/pay/, motivo: "pagar repasse de visita chama a Pagar.me" },
+  { metodo: "POST", padrao: /^\/admin\/visit-disputes\/[^/]+\/resolve/, motivo: "resolver disputa de visita pede estorno à Pagar.me" },
+  { metodo: "DELETE", padrao: /^\/admin\/contracts\/[^/]+$/, motivo: "excluir contrato inteiro ficou fora do remake" },
+];
+
+export const NO_STAGING = ambienteDoServidor(API_BASE_URL) === "staging";
+
+export class ErroDaPonte extends Error {
+  status: number;
+  constructor(msg: string, status = 0) {
+    super(msg);
+    this.status = status;
+  }
+}
+
+export const painel = {
+  membro: null as Membro | null,
+  /** Quem desenha o painel liga isto: sessão expirada volta à entrada. */
+  aoExpirar: () => {},
+  get papel(): Papel | null {
+    return painel.membro?.role ?? null;
+  },
+  get revisor(): boolean {
+    return painel.membro?.role === "reviewer";
+  },
+};
+
+export function rotaBloqueada(metodo: string, caminho: string): string | null {
+  const m = metodo.toUpperCase();
+  for (const r of ROTAS_BLOQUEADAS) if (r.metodo === m && r.padrao.test(caminho)) return r.motivo;
+  return null;
+}
+
+/** Chamada ao backend; devolve o JSON. Erros viram ErroDaPonte com a mensagem do servidor. */
+export async function api<T = any>(metodo: string, caminho: string, corpo?: unknown): Promise<T> {
+  if (import.meta.env.DEV && demoLigado()) return respostaDeDemo(metodo, caminho, corpo) as Promise<T>;
+  if (!NO_STAGING) throw new ErroDaPonte("O remake só fala com o servidor de staging.");
+  const bloqueio = rotaBloqueada(metodo, caminho);
+  if (bloqueio) throw new ErroDaPonte("Bloqueado no remake: " + bloqueio + ".");
+  const r = await apiRequest(metodo, caminho, corpo);
+  const j = await r.json().catch(() => null);
+  if (r.status === 401) {
+    painel.aoExpirar();
+    throw new ErroDaPonte("Sessão expirada.", 401);
+  }
+  if (!r.ok) throw new ErroDaPonte((j && (j.message || j.erro || j.error)) || "Erro " + r.status, r.status);
+  return j as T;
+}
+
+/* ---------------------------------------------------------------- cache */
+
+type Entrada = { estado: "carregando" | "ok" | "erro"; valor?: any; erro?: string; quando: number; ouvintes: Set<DCLogic> };
+const cache = new Map<string, Entrada>();
+
+export interface Leitura<T> {
+  carregando: boolean;
+  ok: boolean;
+  erro: string | null;
+  valor: T | undefined;
+}
+
+/**
+ * Lê `caminho` (GET) uma vez e guarda. Quem chama dentro de renderVals() é redesenhado quando
+ * o dado chega. `transformar` recebe o JSON e devolve o que a tela usa.
+ */
+export function ler<T = any>(quem: DCLogic | null, caminho: string, transformar?: (j: any) => T): Leitura<T> {
+  let e = cache.get(caminho);
+  if (!e) {
+    e = { estado: "carregando", quando: Date.now(), ouvintes: new Set() };
+    cache.set(caminho, e);
+    const ent = e;
+    api("GET", caminho)
+      .then((j) => {
+        ent.estado = "ok";
+        try {
+          ent.valor = transformar ? transformar(j) : j;
+        } catch (err) {
+          ent.estado = "erro";
+          ent.erro = "Resposta inesperada do servidor";
+          console.error("[remake] transformar", caminho, err);
+        }
+      })
+      .catch((err: unknown) => {
+        ent.estado = "erro";
+        ent.erro = err instanceof Error ? err.message : String(err);
+      })
+      .finally(() => {
+        ent.ouvintes.forEach((o) => { if (o.__vivo) o.__redesenhar(); });
+      });
+  }
+  if (quem) e.ouvintes.add(quem);
+  return { carregando: e.estado === "carregando", ok: e.estado === "ok", erro: e.erro ?? null, valor: e.valor as T | undefined };
+}
+
+/** Esquece leituras (todas que começam com o prefixo) e redesenha quem as usava. */
+export function esquecer(prefixo: string) {
+  const avisar = new Set<DCLogic>();
+  cache.forEach((e, k) => {
+    if (k.startsWith(prefixo) && e.estado !== "carregando") {
+      e.ouvintes.forEach((o) => avisar.add(o));
+      cache.delete(k);
+    }
+  });
+  avisar.forEach((o) => { if (o.__vivo) o.__redesenhar(); });
+}
+
+export function esquecerTudo() {
+  cache.clear();
+}
+
+/* ---------------------------------------------------------------- formatos */
+
+export const fmt = {
+  reais(v: unknown, centavos = false): string {
+    const n = Number(v);
+    if (!Number.isFinite(n)) return "R$ 0";
+    const x = centavos ? n / 100 : n;
+    return x.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: x % 1 ? 2 : 0, maximumFractionDigits: 2 });
+  },
+  data(v: unknown): string {
+    if (!v) return "";
+    const d = new Date(String(v));
+    if (Number.isNaN(d.getTime())) return "";
+    return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });
+  },
+  dataHora(v: unknown): string {
+    if (!v) return "";
+    const d = new Date(String(v));
+    if (Number.isNaN(d.getTime())) return "";
+    return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) + " " + d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  },
+  relativo(v: unknown): string {
+    if (!v) return "nunca";
+    const d = new Date(String(v)).getTime();
+    if (!Number.isFinite(d)) return "";
+    const s = Math.round((Date.now() - d) / 1000);
+    if (s < 60) return "agora";
+    if (s < 3600) return "há " + Math.round(s / 60) + " min";
+    if (s < 86400) return "há " + Math.round(s / 3600) + " h";
+    const dias = Math.round(s / 86400);
+    if (dias < 30) return "há " + dias + (dias === 1 ? " dia" : " dias");
+    return fmt.data(v);
+  },
+  sigla(nome: unknown): string {
+    const p = String(nome || "?").trim().split(/\s+/).filter(Boolean);
+    return ((p[0]?.[0] ?? "?") + (p.length > 1 ? p[p.length - 1][0] : "")).toUpperCase();
+  },
+  /** Código PH da pessoa, como no protótipo. */
+  ph(id: unknown): string {
+    return "PH" + String(id ?? "").padStart(4, "0");
+  },
+  soDigitos(v: unknown): string {
+    return String(v ?? "").replace(/\D/g, "");
+  },
+  whats(tel: unknown): string {
+    const d = fmt.soDigitos(tel);
+    if (!d) return "";
+    return "https://wa.me/" + (d.startsWith("55") && d.length > 11 ? d : "55" + d);
+  },
+};
+
+/* ---------------------------------------------------------------- só no npm run dev */
+
+function demoLigado(): boolean {
+  return typeof window !== "undefined" && new URLSearchParams(window.location.search).has("demo");
+}
+
+/**
+ * Com ?demo=dono no `npm run dev`, as leituras vêm de dados/demo/<caminho>.json (fora do git),
+ * para conferir o desenho com dados no formato do backend sem login. Escritas só aparecem no console.
+ */
+async function respostaDeDemo(metodo: string, caminho: string, corpo?: unknown): Promise<unknown> {
+  const arquivos = import.meta.glob("./dados/demo/*.json", { import: "default" }) as Record<string, () => Promise<unknown>>;
+  if (metodo.toUpperCase() !== "GET") {
+    const bloqueio = rotaBloqueada(metodo, caminho);
+    if (bloqueio) throw new ErroDaPonte("Bloqueado no remake: " + bloqueio + ".");
+    console.info("[demo] " + metodo + " " + caminho, corpo);
+    return { ok: true, data: {} };
+  }
+  const nome = caminho.split("?")[0].replace(/^\//, "").replace(/[^a-zA-Z0-9]+/g, "_");
+  const f = arquivos["./dados/demo/" + nome + ".json"];
+  if (!f) throw new ErroDaPonte("demo: sem dados/demo/" + nome + ".json", 404);
+  await new Promise((r) => setTimeout(r, 150));
+  return f();
+}

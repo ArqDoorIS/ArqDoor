@@ -1,0 +1,161 @@
+/**
+ * Painel de admin, remake de 07/12/2026 (protótipo em rascunhos/gabinete/painel-admin-remake).
+ *
+ * Só abre com o servidor de staging (ver pages/Admin.tsx). Telas pelo endereço:
+ * /admin?tela=pessoas#aba=conversas, /admin?tela=perfil&id=12, etc.
+ */
+import { useCallback, useEffect, useState } from "react";
+import { apiRequest } from "@/lib/queryClient";
+import { trocarAmbienteDoPainel } from "@/lib/ambienteDoPainel";
+import { TelaDC, navegacao } from "./dc/runtime";
+import { carregarTela, registro } from "./registro";
+import { esquecerTudo, painel, type Membro } from "./ponte";
+
+/** Arquivo do protótipo -> tela do painel. */
+export const TELAS: Record<string, string> = {
+  "Main.dc.html": "visao",
+  "Online.dc.html": "online",
+  "Mapa.dc.html": "mapa",
+  "Pessoas.dc.html": "pessoas",
+  "Perfil.dc.html": "perfil",
+  "Cliente.dc.html": "cliente",
+  "Negocios.dc.html": "negocios",
+  "Financeiro.dc.html": "financeiro",
+  "IA.dc.html": "ia",
+  "Sistema.dc.html": "sistema",
+};
+const ARQUIVO_DA_TELA: Record<string, string> = {
+  visao: "Main", online: "Online", mapa: "Mapa", pessoas: "Pessoas", perfil: "Perfil", cliente: "Cliente",
+  negocios: "Negocios", financeiro: "Financeiro", ia: "IA", sistema: "Sistema",
+};
+/** O revisor vê o resumo inicial e as verificações; o resto do painel só lê, sem Financeiro. */
+const TELAS_DO_REVISOR = new Set(["visao", "pessoas"]);
+/** Telas já ligadas aos dados reais. As outras mostram o aviso de dados de exemplo. */
+const TELAS_LIGADAS = new Set(["visao", "entrada"]);
+
+function telaAtual(): { tela: string; id: string | null } {
+  const q = new URLSearchParams(window.location.search);
+  const tela = q.get("tela") || "visao";
+  return { tela: ARQUIVO_DA_TELA[tela] ? tela : "visao", id: q.get("id") };
+}
+
+/** "Pessoas.dc.html#aba=x" ou "Perfil.dc.html?id=3" -> endereço do painel. */
+export function enderecoDoPainel(href: string): string | null {
+  const m = /^([A-Za-z]+\.dc\.html)(\?[^#]*)?(#.*)?$/.exec(href.trim());
+  if (!m) return null;
+  const tela = TELAS[m[1]];
+  if (!tela) return null;
+  const q = new URLSearchParams((m[2] || "").slice(1));
+  q.set("tela", tela);
+  const base = window.location.pathname.startsWith("/admin") ? "/admin" : "/";
+  const demo = new URLSearchParams(window.location.search).get("demo");
+  if (demo && import.meta.env.DEV) q.set("demo", demo);
+  return base + "?" + q.toString() + (m[3] || "");
+}
+
+export default function PainelRemake() {
+  const [verificado, setVerificado] = useState(false);
+  const [membro, setMembro] = useState<Membro | null>(null);
+  const [rota, setRota] = useState(telaAtual);
+  const [versao, setVersao] = useState(0);
+  const [pronto, setPronto] = useState(false);
+  const [erroDeCarga, setErroDeCarga] = useState<string | null>(null);
+
+  // Sessão: a mesma do painel antigo (cookie admin_token + token anti-CSRF).
+  useEffect(() => {
+    let vivo = true;
+    apiRequest("GET", "/admin/auth/session")
+      .then(async (r) => {
+        if (!r.ok) return;
+        const j = await r.json().catch(() => null);
+        if (j?.data?.csrfToken) sessionStorage.setItem("csrf_token", j.data.csrfToken);
+        const m = j?.data?.member;
+        if (vivo && m) setMembro({ id: m.id, role: m.role, nome: j?.data?.user?.name ?? null, email: j?.data?.user?.email ?? null });
+      })
+      .catch(() => {})
+      .finally(() => { if (vivo) setVerificado(true); });
+    return () => { vivo = false; };
+  }, []);
+
+  // Só no `npm run dev`: ?demo=dono ou ?demo=revisor abre as telas sem login, para conferir o desenho.
+  const demo = import.meta.env.DEV ? new URLSearchParams(window.location.search).get("demo") : null;
+  const membroEfetivo: Membro | null = membro ?? (demo ? { id: 0, role: demo === "revisor" ? "reviewer" : "owner", nome: "Demo", email: "demo@exemplo.com" } : null);
+  painel.membro = membroEfetivo;
+  painel.aoExpirar = demo ? () => {} : () => { esquecerTudo(); setMembro(null); };
+
+  const entrar = useCallback((dados: { member?: { id: number; role: Membro["role"] }; user?: { name?: string; email?: string }; csrfToken?: string }) => {
+    if (dados.csrfToken) sessionStorage.setItem("csrf_token", dados.csrfToken);
+    if (dados.member) setMembro({ id: dados.member.id, role: dados.member.role, nome: dados.user?.name ?? null, email: dados.user?.email ?? null });
+  }, []);
+
+  Object.assign(painel, {
+    entrar,
+    async sair() {
+      try { await apiRequest("POST", "/admin/auth/logout"); } catch { /* segue */ }
+      sessionStorage.removeItem("csrf_token");
+      esquecerTudo();
+      setMembro(null);
+    },
+    irParaProducao() { trocarAmbienteDoPainel("producao"); },
+  });
+
+  // Fonte do protótipo.
+  useEffect(() => {
+    if (document.getElementById("fonte-do-painel")) return;
+    const l = document.createElement("link");
+    l.id = "fonte-do-painel";
+    l.rel = "stylesheet";
+    l.href = "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap";
+    document.head.appendChild(l);
+  }, []);
+
+  // Navegação entre telas sem recarregar a página.
+  useEffect(() => {
+    navegacao.ir = (href: string) => {
+      const destino = enderecoDoPainel(href);
+      if (!destino) {
+        if (/^https?:/.test(href)) window.open(href, "_blank", "noopener");
+        return;
+      }
+      window.history.pushState(null, "", destino);
+      setRota(telaAtual());
+      setVersao((v) => v + 1);
+      window.scrollTo(0, 0);
+    };
+    const voltar = () => { setRota(telaAtual()); setVersao((v) => v + 1); };
+    window.addEventListener("popstate", voltar);
+    return () => window.removeEventListener("popstate", voltar);
+  }, []);
+
+  const telaPedida = membroEfetivo ? rota.tela : "entrada";
+  const tela = membroEfetivo?.role === "reviewer" && !TELAS_DO_REVISOR.has(telaPedida) ? "visao" : telaPedida;
+  const arquivo = tela === "entrada" ? "Entrada" : ARQUIVO_DA_TELA[tela];
+
+  useEffect(() => {
+    setPronto(Boolean(registro[arquivo]));
+    setErroDeCarga(null);
+    let vivo = true;
+    carregarTela(arquivo)
+      .then(() => { if (vivo) setPronto(true); })
+      .catch((e: unknown) => { if (vivo) setErroDeCarga(e instanceof Error ? e.message : String(e)); });
+    return () => { vivo = false; };
+  }, [arquivo]);
+
+  const fundo = { minHeight: "100vh", background: "#0B0C0D", color: "#9A9792", fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" } as const;
+  if (!verificado || (!pronto && !erroDeCarga)) {
+    return <div style={{ ...fundo, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13 }}>Carregando o painel…</div>;
+  }
+  if (erroDeCarga) {
+    return <div style={{ ...fundo, padding: 40, fontSize: 13 }}>Não foi possível abrir a tela: {erroDeCarga}</div>;
+  }
+  return (
+    <div style={{ background: "#0B0C0D", minHeight: "100vh" }}>
+      {!TELAS_LIGADAS.has(tela) && (
+        <div role="status" style={{ padding: "8px 16px", textAlign: "center", fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif", fontSize: 12.5, fontWeight: 700, color: "#141413", background: "#E8611A" }}>
+          Esta tela ainda mostra os dados de exemplo do protótipo. A ligação aos dados reais está em andamento; nada aqui é salvo.
+        </div>
+      )}
+      <TelaDC key={arquivo + ":" + versao + ":" + (rota.id ?? "")} nome={arquivo} props={{ id: rota.id }} registro={registro} />
+    </div>
+  );
+}
