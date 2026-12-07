@@ -214,7 +214,7 @@ export function pedidosDaFicha(ficha) {
     const ofertas = Number((x.campos && x.campos["Ofertas"]) || 0);
     const st = sit.startsWith("cancel") ? "inativo" : sit.startsWith("conclu") || sit === "em andamento" ? "fechado" : ofertas > 0 ? "propostas" : "publicado";
     const quando = String(x.sub || "").replace(/^publicado\s*/, "").split(" · ")[0];
-    return { id: "p" + i, titulo: x.titulo || "Pedido", cliente: "", cidade: "", prof: (x.campos && x.campos["Feito com"]) === "IA" ? "Montado com a IA" : "Montado à mão",
+    return { id: "p" + i, demandId: x.id ?? null, titulo: x.titulo || "Pedido", cliente: "", cidade: "", prof: (x.campos && x.campos["Feito com"]) === "IA" ? "Montado com a IA" : "Montado à mão",
       st, props: ofertas, sug: 0, cham: Number((x.campos && x.campos["Convites"]) || 0), quando, pretende: 0,
       montadoEm: quando, publicadoEm: quando, propostaEm: "", texto: x.sub || "", ev: [[quando, "Pedido publicado"]] };
   });

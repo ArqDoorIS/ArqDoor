@@ -1,6 +1,6 @@
 // @ts-nocheck
 /* Lógica da tela Cliente, portada do protótipo (rascunhos/gabinete/painel-admin-remake/Cliente.dc.html, versão 1796621586-3a5e). */
-import { mensagensDaConversa, contratoParaModal, mudarFase } from '../dados/detalhes';
+import { mensagensDaConversa, contratoParaModal, mudarFase, pedidoDetalhe } from '../dados/detalhes';
 import { DCLogic } from '../dc/runtime';
 import { notasDaEquipe, salvarNota, contratosReais, pagamentosReais, pedidosDaFicha, perfilReal, acoesDaConta, corpoDoCadastro, conversasReais } from '../dados/perfil';
 import { painel, fmt, comExemplo } from '../ponte';
@@ -106,7 +106,11 @@ export default class Component extends DCLogic {
       const fases = P.fases.map(([n, v]) => [n, v]);
       const total = fases.reduce((t, f) => t + f[1], 0);
       const taxaDe = (v) => Math.min(1500, Math.max(25, v * 0.05));
-      const taxa = taxaDe(total), TARIFA = 3.67;
+      // contrato real: a taxa gravada nas fases (fee_amount) e o que o profissional recebe (original_price); sem a tarifa de saque, que não é do cliente
+      const real$ = P.recebeReal != null || !!P.real || !!P.ticketId;
+      const recebe = P.recebeReal != null ? P.recebeReal : total;
+      const taxa = P.taxaReal != null ? P.taxaReal : taxaDe(recebe), TARIFA = real$ ? 0 : 3.67;
+      const cliPagaV = real$ ? (P.taxaReal != null ? total : total + taxa) : total + taxa + TARIFA;
       // fases em grupos de pagamento, na ordem (soma das fases fecha o valor do grupo)
       let gi = 0, acc = 0; const grupoDa = fases.map((f) => { const g = P.grupos[gi]; const idx = gi; acc += f[1]; if (g && acc >= g[1] - 0.5 && gi < P.grupos.length - 1) { gi++; acc = 0; } return idx; });
       const convite = P.via === 'Convite';
@@ -145,16 +149,17 @@ export default class Component extends DCLogic {
       const opcoes = (fi, e) => {
         const travaPag = e === 'espera' ? 'Bloqueado: o grupo desta fase ainda não foi pago' : e === 'nada' ? 'Bloqueado: a proposta ainda não foi assinada e paga' : '';
         const sel = (tipo, para) => !!(pend && pend.fi === fi && pend.tipo === tipo && pend.para === para);
-        const lista = ORDEM_F.filter((x) => x !== e).map((x) => { const ok = !travaPag, on = sel('estado', x);
+        // contrato real: só os estados que o servidor aceita (STATUS_DA_FASE) e sem pausa de prazo, que não tem rota
+        const lista = ORDEM_F.filter((x) => x !== e && (!ctx.mudarFase || x !== 'revisao')).map((x) => { const ok = !travaPag, on = sel('estado', x);
           return { label: 'Mudar para ' + FASE[x][0].split(' · ')[0], desc: travaPag || CONSEQ[x], d: FASE[x][2], tinta: ok ? FASE[x][1] : '#55524E', on,
             estilo: 'display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 12px; border: 0; border-radius: 11px; text-align: left; font-family: inherit; ' + (ok ? 'cursor: pointer; ' : 'cursor: not-allowed; opacity: 0.55; ') + 'background: ' + (on ? rgbaP(FASE[x][1], 0.16) + '; box-shadow: inset 0 0 0 1px ' + rgbaP(FASE[x][1], 0.5) : 'rgba(255,255,255,0.03)'),
             trava: String(!ok), acao: () => { if (ok) set({ pmAcao: { prop: P.id, fi, tipo: 'estado', de: e, para: x }, pmMot: '' }); } }; });
         const pzOk = e === 'revisao' || e === 'disputa', pz = pausada(fi), onP = sel('pausa', !pz);
-        lista.push({ label: pz ? 'Retomar prazo do cliente' : 'Pausar prazo do cliente', desc: pzOk ? (pz ? 'O prazo volta a contar de onde parou.' : 'O prazo de confirmação para até alguém da equipe retomar.') : 'Só quando a fase está em revisão ou em disputa', d: pz ? 'M7 5l12 7-12 7z' : 'M8 5v14M16 5v14', tinta: pzOk ? '#A57CF0' : '#55524E', on: onP,
+        if (!ctx.mudarFase) lista.push({ label: pz ? 'Retomar prazo do cliente' : 'Pausar prazo do cliente', desc: pzOk ? (pz ? 'O prazo volta a contar de onde parou.' : 'O prazo de confirmação para até alguém da equipe retomar.') : 'Só quando a fase está em revisão ou em disputa', d: pz ? 'M7 5l12 7-12 7z' : 'M8 5v14M16 5v14', tinta: pzOk ? '#A57CF0' : '#55524E', on: onP,
           estilo: 'display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 12px; border: 0; border-radius: 11px; text-align: left; font-family: inherit; ' + (pzOk ? 'cursor: pointer; ' : 'cursor: not-allowed; opacity: 0.55; ') + 'background: ' + (onP ? 'rgba(165,124,240,0.16); box-shadow: inset 0 0 0 1px rgba(165,124,240,0.5)' : 'rgba(255,255,255,0.03)'),
           trava: String(!pzOk), acao: () => { if (pzOk) set({ pmAcao: { prop: P.id, fi, tipo: 'pausa', para: !pz }, pmMot: '' }); } });
         return lista; };
-      let resto = taxa; const taxaFase = fases.map((f, i) => { if (i === fases.length - 1) return resto; const t = Math.round(taxa * f[1] / total * 100) / 100; resto -= t; return t; });
+      let resto = taxa; const taxaFase = P.taxasFase && P.taxaReal != null ? P.taxasFase : fases.map((f, i) => { if (i === fases.length - 1) return resto; const t = Math.round(taxa * f[1] / total * 100) / 100; resto -= t; return t; });
       const pagamentos = P.grupos.map(([nome, , pago], g) => { const fs = fases.map((f, i) => [f, i]).filter(([, i]) => grupoDa[i] === g); const vg = fs.reduce((t, [f]) => t + f[1], 0);
         const gst = pago ? ['Pago', '#7EE0B0'] : P.st === 'assinada' || P.st === 'paga' ? ['Aguardando pagamento', '#F5B84B'] : ['Pagar antes de começar', '#8F8B85'];
         return { nome: P.grupos.length === 1 ? 'Pagamento único' : 'Pagamento ' + (g + 1) + ' · ' + nome, valor: brl0(vg), st: gst[0], stEstilo: 'font-size: 12.5px; font-weight: 700; color: ' + gst[1],
@@ -196,17 +201,22 @@ export default class Component extends DCLogic {
           textoEstilo: 'max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: ' + (on ? '700; color: #D4551A' : '500; color: #B5B1AA'),
           contaEstilo: n ? 'position: absolute; top: -7px; right: -11px; min-width: 17px; height: 17px; padding: 0 4px; box-sizing: border-box; border-radius: 999px; display: flex; align-items: center; justify-content: center; font-size: 10.5px; font-weight: 800; ' + (on ? 'background: #E8611A; color: #FFFFFF' : 'background: rgba(255,255,255,0.14); color: #EDEBE7') : 'display: none' }; }),
         emGeral: aba === 'geral', emTempo: aba === 'tempo', emConversas: aba === 'conversas', emMatch: aba === 'match', emAcoes: aba === 'acoes',
-        rotulo, valor: brl0(total), contagem: P.grupos.length + (P.grupos.length === 1 ? ' pagamento · ' : ' pagamentos · ') + fases.length + (fases.length === 1 ? ' fase' : ' fases'),
+        rotulo, valor: brl0(recebe), contagem: P.grupos.length + (P.grupos.length === 1 ? ' pagamento · ' : ' pagamentos · ') + fases.length + (fases.length === 1 ? ' fase' : ' fases'),
         passos: fazPassos(passoBase, feitoAte),
         taxa: brlC(taxa),
-        cliPaga: brlC(total + taxa + TARIFA), recebe: brlC(total), taxaRegra: taxa === 25 ? '5% · vale o piso de R$ 25' : taxa === 1500 ? '5% · vale o teto de R$ 1.500' : '5% de ' + brl0(total),
+        cliPaga: brlC(cliPagaV), recebe: brlC(recebe), cliPagaSub: real$ ? 'valor + taxa da ArqDoor, antes do meio de pagamento' : 'valor + taxa + R$ 3,67, antes do meio de pagamento',
+        taxaRegra: real$ && P.taxaReal != null ? 'gravada nas fases do contrato' : taxa === 25 ? '5% · vale o piso de R$ 25' : taxa === 1500 ? '5% · vale o teto de R$ 1.500' : '5% de ' + brl0(recebe) + (real$ ? ' (estimativa)' : ''),
         rotuloEstilo: 'font-size: 16px; font-weight: 800; color: ' + ({ Rascunho: '#B5B1AA', 'Aguardando cadastro': '#7AA7FF', 'Aguardando assinatura': '#7AA7FF', 'Aguardando pagamento': '#F5B84B', 'Em andamento': '#FF8A4C', 'Concluído': '#7EE0B0' }[rotulo] || '#F4F2EE'),
-        taxaLinhas: [
+        taxaLinhas: (real$ ? [
+          [P.taxaReal != null ? 'Taxa da ArqDoor gravada nas fases' : 'Taxa da ArqDoor (estimativa: 5%, piso R$ 25, teto R$ 1.500)', brlC(taxa), '#F4F2EE'],
+          ['Cliente paga (antes do meio de pagamento)', brlC(cliPagaV), '#F4F2EE'],
+          ['Profissional recebe', brlC(recebe), '#7EE0B0'],
+        ] : [
           ['5% de ' + brl0(total) + (taxa === 25 ? ' · vale o piso de R$ 25' : taxa === 1500 ? ' · vale o teto de R$ 1.500' : ''), brlC(taxa), '#F4F2EE'],
           ['Tarifa de transferência (1 vez por contrato)', brlC(TARIFA), '#F4F2EE'],
           ['Cliente paga (antes do meio de pagamento)', brlC(total + taxa + TARIFA), '#F4F2EE'],
           ['Profissional recebe', brlC(total), '#7EE0B0'],
-        ].map(([l, v, c]) => ({ l, v, estilo: 'flex: none; white-space: nowrap; font-weight: 700; color: ' + c })),
+        ]).map(([l, v, c]) => ({ l, v, estilo: 'flex: none; white-space: nowrap; font-weight: 700; color: ' + c })),
         pagamentos,
         temExtras: !!(P.extras || []).length, extras: (P.extras || []).map(([e, v, quem, q]) => ({ nome: e, sub: 'Pedida por ' + quem + ' em ' + q + '; não estava na proposta original', valor: brl0(v) })),
         eventos: eventos.map(([quando, texto, quem], i, arr) => ({ quando, texto, quem, quemEstilo: quem ? seloP('#F5B84B') : 'display: none', linha: i === arr.length - 1 ? 'display: none' : 'flex: 1; width: 2px; margin-top: 4px; margin-bottom: -12px; background: rgba(255,255,255,0.12)' })),
@@ -422,8 +432,10 @@ export default class Component extends DCLogic {
       verPedido: KP && KP.pedido ? () => this.setState({ pcAberto: null, ...limpaPM, pdAberto: KP.pedido, ...limpaPD }) : null, clienteHref: 'Cliente.dc.html',
       ...(comExemplo() ? {} : { mudarFase: (stepId, para, motivo) => mudarFase(stepId, para, motivo, this.props.id) }) });
     const PDa = PEDIDOS.find((x) => x.id === st.pdAberto);
-    const pdMatch = PDa ? matchPed(PDa.id) : { pedido: null, match: [] };
-    const pd = montaPD(PDa || null, { st, set: (x) => this.setState(x),
+    // pedido real: match e resumo do servidor (mesmas rotas do modal de Negócios)
+    const PDd = !comExemplo() && PDa && PDa.demandId ? pedidoDetalhe(this, PDa.demandId) : null;
+    const pdMatch = PDd ? { pedido: { resumo: PDd.resumo, paraOMatch: '', destaque: '' }, match: PDd.match } : PDa ? matchPed(PDa.id) : { pedido: null, match: [] };
+    const pd = montaPD(PDa ? (PDd ? { ...PDa, sug: PDd.sugeridos, cham: PDd.chamados } : PDa) : null, { st, set: (x) => this.setState(x),
       fechar: () => this.setState({ pdAberto: null, ...limpaPD }),
       conversas: PDa ? [IA_PED[PDa.id]].filter(Boolean).concat(PROPS.filter((k) => k.pedido === PDa.id).map((k) => (CONVS[k.id] || []).find((c) => c[0] === 'normal')).filter(Boolean)) : [],
       pedido: pdMatch.pedido, match: pdMatch.match, clienteHref: 'Cliente.dc.html',
