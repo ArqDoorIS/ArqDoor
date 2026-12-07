@@ -122,7 +122,7 @@ function detalhe(quem, st, h, id, resumo) {
       return { l: f.rotulo, v: "× " + num(f.peso), barra: "display: block; height: 100%; width: " + Math.round(x * 100) + "%; border-radius: 999px; background: rgba(232,97,26," + (0.35 + x * 0.55).toFixed(2) + ")" };
     });
     return {
-      pos: String(s.posicao ?? i + 1), nome: nm, ph: fmt.ph(uid), sigla: h.sig(nm), avatar: h.av(36),
+      pos: String(s.posicao ?? i + 1), nome: nm, ph: fmt.ph(uid), sigla: h.sig(nm), fotoPerfil: s.profissional?.foto || null, avatar: h.av(36),
       linha: [s.profissional?.profissao || "Profissional", s.chamado_em ? "chamado " + fmt.relativo(s.chamado_em) : "não chamado", s.respondeu ? "respondeu" : "", s.fechou ? "fechou" : ""].filter(Boolean).join(" · "),
       abrir: irPerfil(uid, false), nomeEstilo,
       selo: ia?.selo ? "Combina com seu perfil" : "", seloEstilo: seloEst(ia?.selo),
@@ -159,7 +159,7 @@ function detalhe(quem, st, h, id, resumo) {
       esquecer("/admin/algoritmo/listas/" + id);
     };
     return {
-      pos: "E", nome: nm, ph: fmt.ph(l.profissional?.id), sigla: h.sig(nm), avatar: h.av(36),
+      pos: "E", nome: nm, ph: fmt.ph(l.profissional?.id), sigla: h.sig(nm), fotoPerfil: l.profissional?.foto || null, avatar: h.av(36),
       linha: "Liberado pela equipe" + (l.liberada_por ? " · por " + l.liberada_por : "") + (l.liberada_em ? " em " + fmt.dataHora(l.liberada_em) : ""),
       abrir: irPerfil(l.profissional?.id, false), nomeEstilo,
       selo: "", seloEstilo: "display: none", recTag: "Liberado pela equipe", recEstilo: h.tagEstilo("#7AA7FF"),

@@ -37,13 +37,14 @@ export default class Component extends DCLogic {
     };
     // Dados reais: GET /admin/analise/pessoas (dados/pessoas.ts). Visitantes sem conta não têm rota: as colunas deles ficam vazias.
     const RP = painel.revisor ? { linhas: [], totais: {}, carregando: false, cortado: false, erro: '' } : linhasDePessoas(this);
-    const pessoas = RP.linhas.map(([nome, ph, papel, cidade, est, sessoes, tempo, ultimo, online, falta, id, etapaTxt]) => ({
-      id, etapaTxt,
+    const pessoas = RP.linhas.map(([nome, ph, papel, cidade, est, sessoes, tempo, ultimo, online, falta, id, etapaTxt, foto, recebimentoEm]) => ({
+      id, etapaTxt, fotoPerfil: foto, recebimentoEm,
       nome, ph, papel, cidade, est, sessoes, tempo, ultimo, falta, perfilHref: (papel === 'Cliente' ? 'Cliente.dc.html' : 'Perfil.dc.html') + '?id=' + id, linha: (ph === 'sem conta' ? 'Testou a IA de ' + (papel === 'Cliente' ? 'pedido' : 'proposta') : papel) + ' · ' + cidade, sessoesTxt: sessoes == null ? etapaTxt : sessoes + (sessoes === 1 ? ' sessão' : ' sessões'),
       sigla: ph === 'sem conta' ? '?' : nome.split(' ').map((x) => x[0]).join('').slice(0, 2),
       avatar: av(32),
       sinalClasse: online ? 'vivo' : '', sinalCor: online ? '#F87171' : '#55524E', sinalTexto: online ? 'Online agora' : 'Desconectado',
-      faltaEstilo: 'display: none',
+      // conta de recebimento (lista de pessoas do servidor): só para profissional e só se o servidor já manda o campo
+      ...(papel === 'Profissional' && recebimentoEm !== undefined ? { falta: recebimentoEm ? 'Recebimento cadastrado' : 'Sem conta de recebimento', faltaEstilo: 'align-self: flex-start; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; ' + (recebimentoEm ? 'background: rgba(126,224,176,0.12); color: #7EE0B0' : 'background: rgba(245,184,75,0.12); color: #F5B84B') } : { faltaEstilo: 'display: none' }),
       teste: !!(st.teste || {})[id],
       tarjaEstilo: (st.teste || {})[id] ? 'align-self: flex-start; display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 6px; background: repeating-linear-gradient(135deg, rgba(245,184,75,0.16) 0 6px, rgba(245,184,75,0.06) 6px 12px); border: 1px solid rgba(245,184,75,0.35); font-size: 10.5px; font-weight: 800; letter-spacing: 0.4px; text-transform: uppercase; color: #F5B84B; flex: none' : 'display: none',
       cartaoOpac: (st.teste || {})[id] ? 'opacity: 0.62' : 'opacity: 1',

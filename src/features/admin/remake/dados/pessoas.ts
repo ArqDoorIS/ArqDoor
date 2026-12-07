@@ -51,7 +51,7 @@ export function linhasDePessoas(quem) {
   [[pro, "Profissional"], [cli, "Cliente"]].forEach(([r, papel]) => {
     (r?.pessoas ?? []).forEach((p) => {
       const cidade = p.cidade ? p.cidade + (p.uf ? ", " + p.uf : "") : "sem cidade";
-      linhas.push([p.nome || "Sem nome", fmt.ph(p.id), papel, cidade, colunaDe(p), null, "", p.ultimo_acesso ? fmt.relativo(p.ultimo_acesso) : "nunca", false, "", p.id, p.etapa || ""]);
+      linhas.push([p.nome || "Sem nome", fmt.ph(p.id), papel, cidade, colunaDe(p), null, "", p.ultimo_acesso ? fmt.relativo(p.ultimo_acesso) : "nunca", false, "", p.id, p.etapa || "", p.foto || null, "recebimento_em" in p ? p.recebimento_em : undefined]);
     });
   });
   return { linhas, totais, carregando: !pro || !cli, cortado: !!(pro?.cortado || cli?.cortado), erro: pro?.erro || cli?.erro || "" };

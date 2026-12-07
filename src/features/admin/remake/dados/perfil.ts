@@ -37,7 +37,7 @@ export function perfilReal(quem, id, papel) {
   const ehPro = a.type === "prestador" || papel === "profissional";
 
   const cab = {
-    nome, sigla: fmt.sigla(nome), ph: fmt.ph(id), cidade,
+    nome, sigla: fmt.sigla(nome), fotoPerfil: a.foto || null, ph: fmt.ph(id), cidade,
     l1: (ehPro ? "Profissional" : "Cliente") + (pr.profession ? " · " + pr.profession : ""),
     l2: cidade, l3: a.created_at ? "Conta desde " + fmt.data(a.created_at) : "", l4: ficha?.ultimo_acesso ? "Último acesso " + fmt.relativo(ficha.ultimo_acesso) : "",
     selo: a.suspended ? "Suspensa" : ehPro ? (a.is_verified ? "Verificado" : a.perfil_completo ? "Perfil pronto" : "Em habilitação") : a.is_active === false ? "Inativa" : "Cliente",
@@ -77,7 +77,7 @@ export function perfilReal(quem, id, papel) {
   const docs = DOC.ok ? DOC.valor : [];
 
   return {
-    semId: false, carregando: C.carregando, cab, dd, ua, pun, den, docs, a, pr, lo, ficha, dossie, ehPro,
+    semId: false, carregando: C.carregando, fichaCarregando: F.carregando, fichaErro: F.erro ? String(F.erro?.message || F.erro) : null, cab, dd, ua, pun, den, docs, a, pr, lo, ficha, dossie, ehPro,
     punicoesCarregadas: P.ok,
   };
 }
@@ -268,3 +268,33 @@ export function notasDaEquipe(quem, id) {
   return { ok: L.ok, erro: L.erro, notas: (L.ok ? L.valor : []).map((n) => [n.autor || "Equipe", fmt.relativo(n.criada_em), n.texto, n.id]) };
 }
 export const salvarNota = (id, texto) => api("POST", "/admin/users/" + id + "/notas", { texto }).then(() => esquecer("/admin/users/" + id + "/notas"));
+
+/** Matchs do profissional: GET /admin/algoritmo/pessoa/:id (listas em que apareceu, do algoritmo). */
+export function matchsDaPessoa(quem, id) {
+  if (!id) return { carregando: false, erro: null, linhas: [] };
+  const L = ler(quem, "/admin/algoritmo/pessoa/" + id, (j) => (Array.isArray(j?.como_profissional) ? j.como_profissional : []));
+  const linhas = (L.ok ? L.valor : []).map((x) => ({
+    titulo: x.titulo || "(pedido sem título)", quando: x.quando || null, posicao: x.posicao ?? null,
+    chamado: !!x.chamado_em, fechou: !!x.fechou, respondeu: !!x.respondeu, mostrado: x.mostrado ?? null,
+  }));
+  return { carregando: L.carregando, erro: L.erro ? String(L.erro?.message || L.erro) : null, linhas };
+}
+
+/**
+ * Contas de recebimento do profissional: GET /admin/users/:id/contas-de-recebimento (só leitura,
+ * números mascarados pelo servidor; nada aqui chama a Pagar.me).
+ */
+export function recebimentoReal(quem, id) {
+  if (!id) return { carregando: false, erro: null, contas: [], ativa: null };
+  const L = ler(quem, "/admin/users/" + id + "/contas-de-recebimento", (j) => (Array.isArray(j?.contas) ? j.contas : []));
+  const contas = L.ok ? L.valor : [];
+  const ativa = contas.find((c) => c.ativa) || null;
+  const SIT = { active: "ativa na Pagar.me", registration: "em cadastro na Pagar.me", affiliation: "em afiliação na Pagar.me", refused: "recusada pela Pagar.me", suspended: "suspensa na Pagar.me", blocked: "bloqueada na Pagar.me", inactive: "inativa na Pagar.me" };
+  const resumo = (c) => [c.banco || (c.codigo_do_banco ? "Banco " + c.codigo_do_banco : null), c.agencia ? "ag. " + c.agencia : null, c.conta ? "conta " + c.conta : null, c.tem_pix ? "Pix (" + (c.tipo_do_pix || "chave") + ")" : null].filter(Boolean).join(" · ");
+  return {
+    carregando: L.carregando, erro: L.erro ? String(L.erro?.message || L.erro) : null, contas, ativa,
+    texto: ativa ? resumo(ativa) : "",
+    situacao: ativa ? (SIT[ativa.situacao_do_recebedor] || ativa.situacao_do_recebedor || "situação não informada") + (ativa.com_erro ? " · com erro na última sincronização" : "") : "",
+    desde: ativa && ativa.criada_em ? fmt.data(ativa.criada_em) : "",
+  };
+}
