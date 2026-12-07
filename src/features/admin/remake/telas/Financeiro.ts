@@ -1,6 +1,8 @@
 // @ts-nocheck
 /* Lógica da tela Financeiro, portada do protótipo (rascunhos/gabinete/painel-admin-remake/Financeiro.dc.html, versão 1796621586-3a5e). */
 import { DCLogic } from '../dc/runtime';
+import { comExemplo } from '../ponte';
+import { pagamentosReais, relatorioDeTaxas, seriePorDia, dataDoPagamento, formaDe, POR_PAGINA, MAX_PAGINAS } from '../dados/financeiro';
 export const definicaoDasProps = {"$preview":{"width":1440,"height":1000}};
 export default class Component extends DCLogic {
   constructor(p) { super(p); this.state = { aba: 'geral', per: '30d', pTipo: 'todos', pForma: 'todos', pag: null, lanc: null, est: null,
@@ -29,6 +31,9 @@ export default class Component extends DCLogic {
     const atalhos = ATALHOS.map(([id, label, d, dica]) => { const on = st.aba === id; return { label, d, dica, pick: () => this.setState({ aba: id }),
       caixa: 'position: relative; width: 74px; height: 74px; border-radius: 20px; display: flex; align-items: center; justify-content: center; transition: background .2s ease; ' + (on ? 'background: #F3EFD9' : 'background: rgba(255,255,255,0.05)'),
       tinta: on ? '#141413' : '#B5B1AA', texto: 'font-size: 12.5px; font-weight: ' + (on ? '700' : '500') + '; color: ' + (on ? '#F4F2EE' : '#8F8B85') }; });
+
+    // Fora do `npm run dev` com ?demo: só o que vem do servidor (dados/financeiro.ts).
+    if (!comExemplo()) return this.valsReais(st, { rgba, seg, conta, tagEstilo, ponto, chip, bal, brl, brl0, curto, num, pct, atalhos });
 
     // ---------- Geral (exemplo determinístico) ----------
     const PER = [['7d', '7 dias', 7], ['15d', '15 dias', 15], ['30d', '30 dias', 30], ['60d', '60 dias', 60], ['90d', '90 dias', 90]];
@@ -230,12 +235,137 @@ export default class Component extends DCLogic {
     if (st.aba === 'pagamentos') { filtros = TIPF.map(([id, label]) => ({ label, conta: String(daForma.filter((l) => id === 'todos' || l.tipo === id).length), contaEstilo: conta(st.pTipo === id), estilo: seg(st.pTipo === id), pick: () => this.setState({ pTipo: id }) }));
       const falta = PAGS.reduce((t, p, i) => t + (pago(p) ? Math.max(0, retido(p) - somaRep(i) - Math.min(somaEst(i), retido(p))) : 0), 0); resumo = PAGS.filter(pago).length + ' pagamentos aprovados · ' + brl0(falta) + ' ainda a repassar'; }
 
-    return { atalhos, filtros, resumo, verGeral: st.aba === 'geral', verPagamentos: st.aba === 'pagamentos',
+    const textosDoExemplo = { grafDica: 'Passe o mouse no gráfico para ver o volume, quantos pagamentos e quanto de taxa em cada dia.', semTipos: 'display: none', verFaixas: true,
+      mesesTitulo: 'Receita e gastos por mês', mesesSub: 'Taxa arrecadada contra o gasto total, últimos 6 meses', mesesLegenda: 'Laranja é a taxa arrecadada e azul é o gasto. Embaixo, o resultado do mês. Passe o mouse para ver os valores.',
+      taxaTitulo: 'Taxa arrecadada', taxaSub: '5% por contrato, com piso de R$ 25', topTitulo: 'Profissionais que mais geraram taxa:', semGastos: 'display: none', verGastos: true, gastoHead: 'No período. Marketing e custos fixos são lançados à mão.',
+      pagTitulo: 'Pagamentos, repasses e estornos', pagSub: 'Aqui só se lança estorno. O repasse é registrado em Negócios, na fase do contrato, e aparece aqui sozinho. Toque numa linha para ver os detalhes.', colRep: 'Repassado', semPagamentoTxt: 'Nada com esse filtro.' };
+    return { ...textosDoExemplo, atalhos, filtros, resumo, verGeral: st.aba === 'geral', verPagamentos: st.aba === 'pagamentos',
       numeros, barras, eixoY, grafTotal: brl0(totalV), grafSub: 'Por dia, últimos ' + nB + ' dias',
       aprovados: num(totalPags), tipos, faixas, linhaD, areaD, pontoFinal, taxaNums, topProf, meses,
       gastoTotal: brl0(gastoTot), gastoSub: 'sobra ' + (totalTaxa - gastoTot >= 0 ? '' : 'negativa de ') + brl0(Math.abs(totalTaxa - gastoTot)) + ' depois da taxa arrecadada', gastos, lancamentos,
       abrirLanc: () => this.setState({ lanc: { cat: 'Marketing', canal: 'Meta Ads', valor: '', desc: '' } }), fecharLanc: () => this.setState({ lanc: null }), lancAberto: !!L, lc,
       pagamentos, formas, semPagamento: pagamentos.length ? 'display: none' : 'display: block; padding: 18px 10px; font-size: 12.5px; color: #8F8B85',
       pagAberto: !!PA, pg, fecharPag: () => this.setState({ pag: null }), estAberto: !!E, es, abrirEst: () => this.setState({ est: { pag: null, valor: '', motivo: '', codigo: '' } }), fecharEst: () => this.setState({ est: null }), parar: (e) => { if (e && e.stopPropagation) e.stopPropagation(); } };
+  }
+
+  /** Financeiro com dados reais: pagamentos (dashboard) e relatório de taxas. Sem número inventado. */
+  valsReais(st, h) {
+    const { rgba, seg, conta, tagEstilo, chip, bal, brl, brl0, curto, num, pct, atalhos } = h;
+    const PG = pagamentosReais(this);
+    const TX = relatorioDeTaxas(this);
+    const tx = TX.valor || null;
+    const cinza = 'font-size: 11px; color: #8F8B85';
+    const dd = (d) => String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0');
+    const hhmm = (d) => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    const carregando = PG.carregando && !PG.itens.length;
+
+    // ---------- Geral ----------
+    const PER = [['7d', '7 dias', 7], ['15d', '15 dias', 15], ['30d', '30 dias', 30], ['60d', '60 dias', 60], ['90d', '90 dias', 90]];
+    const per = PER.find((p) => p[0] === st.per) || PER[2];
+    const nB = per[2];
+    const DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+    const serie0 = seriePorDia(PG.itens, nB);
+    const inicio = serie0[0].d.getTime();
+    const serie = serie0.map(({ d, v, pags }) => ({ v, pags, rotulo: nB <= 7 ? DIAS[d.getDay()] : dd(d), longo: DIAS[d.getDay()] + ' ' + dd(d) }));
+    const maxV = Math.max(0, ...serie.map((x) => x.v)), passo = maxV > 20000 ? 10000 : maxV > 2000 ? 1000 : 100, teto = Math.max(passo, Math.ceil(maxV / passo) * passo);
+    const totalV = serie.reduce((t, x) => t + x.v, 0);
+    const cadaRot = nB <= 15 ? 1 : nB <= 30 ? 5 : nB <= 60 ? 10 : 15;
+    const pts = serie.map((x, i) => [(i + 0.5) * 1000 / nB, 200 - x.v / teto * 200]);
+    const linhaD = pts.map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' ');
+    const areaD = linhaD + ' L' + pts[pts.length - 1][0].toFixed(1) + ' 200 L' + pts[0][0].toFixed(1) + ' 200 Z';
+    const ult = pts[pts.length - 1];
+    const pontoFinal = 'position: absolute; width: 9px; height: 9px; border-radius: 999px; background: #7AA7FF; box-shadow: 0 0 0 3px #141617, 0 0 10px rgba(122,167,255,0.7); transform: translate(-50%, 50%); pointer-events: none; left: ' + (ult[0] / 10) + '%; bottom: ' + ((200 - ult[1]) / 2) + '%';
+    const barras = serie.map((x, i) => ({ ...bal(x.longo, [['#7AA7FF', 'Volume', brl0(x.v)], ['', 'Pagamentos aprovados', String(x.pags)]]),
+      pto: 'position: absolute; left: 50%; bottom: ' + (x.v / teto * 100) + '%; width: 9px; height: 9px; border-radius: 999px; background: #7AA7FF; box-shadow: 0 0 0 3px #141617; transform: translate(-50%, 50%); pointer-events: none',
+      rotulo: x.rotulo, rotuloEstilo: 'flex: 1; min-width: 0; text-align: center; white-space: nowrap; overflow: visible; ' + (i % cadaRot === 0 || i === nB - 1 ? '' : 'visibility: hidden') }));
+    const eixoY = [curto(teto), curto(teto / 2), 'R$ 0'];
+    const noPer = PG.itens.filter((p) => dataDoPagamento(p) >= inicio);
+    const aprov = noPer.filter((p) => p.status_bucket === 'paid'), falhos = noPer.filter((p) => p.status_bucket === 'failed'), abertos = noPer.filter((p) => p.status_bucket === 'running');
+    const profs = new Set(aprov.map((p) => p.provider && p.provider.id).filter(Boolean));
+    const numeros = [
+      { l: 'Volume transacionado', v: curto(totalV), sub: 'pagamentos aprovados no período', subEstilo: cinza },
+      { l: 'Pagamentos aprovados', v: num(aprov.length), sub: num(falhos.length) + ' recusados · ' + num(abertos.length) + ' em aberto', subEstilo: cinza },
+      { l: 'Taxa nas fases', v: tx ? brl0(Number(tx.summary?.total_fees || 0)) : TX.carregando ? '…' : '—', sub: 'desde o início (relatório de taxas)', subEstilo: cinza },
+      { l: 'Profissionais com pagamento', v: num(profs.size), sub: 'aprovado no período', subEstilo: cinza },
+    ];
+    const FORMAS = [['pix', 'Pix', '#7EE0B0'], ['cartao', 'Cartão de crédito', '#7AA7FF'], ['outro', 'Outra forma', '#B5B1AA']];
+    const tipos = FORMAS.map(([id, l, cor]) => { const ps = aprov.filter((p) => formaDe(p.method) === id); const v = ps.reduce((t, p) => t + Number(p.amount || 0), 0); const fr = aprov.length ? ps.length / aprov.length : 0;
+      return { n0: ps.length, l, pct: pct(fr), n: num(ps.length) + (ps.length === 1 ? ' pagamento' : ' pagamentos'), ...bal(l, [[cor, 'Pagamentos', num(ps.length)], ['', 'Parte do total', pct(fr)], ['', 'Volume', brl0(v)]]),
+        barra: 'display: block; height: 100%; width: ' + (fr * 100) + '%; border-radius: 7px; background: ' + rgba(cor, 0.8) }; }).filter((t) => t.n0 > 0);
+    // Taxa por mês: fee_amount das fases criadas no mês (relatório de taxas). Gasto não é registrado no servidor.
+    const NOMES_MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+    const hist = (tx && Array.isArray(tx.monthly_histogram) ? tx.monthly_histogram : []).slice(-6);
+    const maxM = Math.max(1, ...hist.map((m) => Number(m.total_fee || 0)));
+    const meses = hist.map((m) => { const [a, mm] = String(m.month || '').split('-'); const rotulo = (NOMES_MES[Number(mm) - 1] || m.month) + (a ? '/' + a.slice(2) : ''); const v = Number(m.total_fee || 0);
+      return { rotulo, ...bal(rotulo, [['#E8611A', 'Taxa nas fases criadas', brl0(v)], ['', 'Fases com taxa', String(m.steps_count || 0)]]),
+        receita: 'display: block; width: 40%; max-width: 40px; height: ' + Math.max(1, v / maxM * 100) + '%; border-radius: 4px 4px 0 0; background: #E8611A', gasto: 'display: none', saldo: '', saldoEstilo: 'display: none' }; });
+    const rate = tx ? Number(tx.fee_rate) : NaN, cap = tx ? Number(tx.fee_cap) : NaN;
+    const taxaNums = tx ? [
+      { l: 'Nas fases', v: brl0(Number(tx.summary?.total_fees_steps || 0)), sub: 'desde o início' },
+      { l: 'Em pagamentos adicionais', v: brl0(Number(tx.summary?.total_fees_additional || 0)), sub: 'desde o início' },
+      { l: 'Regra atual', v: Number.isFinite(rate) ? (rate * 100).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + '%' : '—', sub: Number.isFinite(cap) && cap > 0 ? 'teto de ' + brl0(cap) + ' por fase' : 'sem teto' },
+    ] : [];
+    const TOP = (tx && Array.isArray(tx.top_providers) ? tx.top_providers : []).slice(0, 5);
+    const maxT = Math.max(1, ...TOP.map((p) => Number(p.total_fee || 0)));
+    const topProf = TOP.map((p) => ({ nome: p.name || 'Profissional #' + p.provider_id, contratos: (p.steps_count || 0) + ((p.steps_count || 0) === 1 ? ' fase' : ' fases'), v: brl0(Number(p.total_fee || 0)),
+      ...bal(p.name || 'Profissional', [['#E8611A', 'Taxa', brl0(Number(p.total_fee || 0))], ['', 'Fases', String(p.steps_count || 0)]]),
+      barra: 'display: block; height: 100%; width: ' + (Number(p.total_fee || 0) / maxT * 100) + '%; border-radius: 999px; background: #E8611A' }));
+
+    // ---------- Pagamentos ----------
+    const D_PIX = 'M12 3l4 4-4 4-4-4zM12 13l4 4-4 4-4-4zM3 12l4-4 4 4-4 4zM13 12l4-4 4 4-4 4z';
+    const D_CARD = 'M3 6h18v12H3zM3 10h18M7 15h3';
+    const FORMA = { pix: ['Pix', '#7EE0B0', D_PIX], cartao: ['Cartão de crédito', '#7AA7FF', D_CARD], outro: ['Outra forma', '#B5B1AA', D_CARD] };
+    const SIT = { paid: ['Aprovado', '#7EE0B0'], running: ['Em aberto', '#F5B84B'], failed: ['Recusado', '#F87171'] };
+    const situ = (p) => SIT[p.status_bucket] || [String(p.status || 'Outro'), '#B5B1AA'];
+    const daForma = PG.itens.filter((p) => st.pForma === 'todos' || formaDe(p.method) === st.pForma);
+    const TIPF = [['todos', 'Tudo'], ['paid', 'Aprovados'], ['running', 'Em aberto'], ['failed', 'Recusados']];
+    const pTipo = TIPF.some((t) => t[0] === st.pTipo) ? st.pTipo : 'todos';
+    const vis = daForma.filter((p) => pTipo === 'todos' || p.status_bucket === pTipo);
+    const nada = 'display: none';
+    const pagamentos = vis.map((p) => { const t = new Date(dataDoPagamento(p) || 0); const f = formaDe(p.method); const [fl, fc, fd] = FORMA[f]; const [sl, sc] = situ(p);
+      return { data: dd(t), hora: hhmm(t), titulo: (p.contractor && p.contractor.name) || 'Cliente', sub: 'Contrato #' + p.ticket_id + (p.step_id ? ' · fase #' + p.step_id : '') + ' · para ' + ((p.provider && p.provider.name) || 'profissional'),
+        forma: f === 'pix' ? 'Pix' : f === 'cartao' ? 'Cartão' : String(p.method || 'Outra'), parcelas: '', formaCor: fc, formaD: fd, formaChip: chip(fc, 28),
+        repTexto: '', repTextoEstilo: nada, repTrilho: nada, repFeito: nada, repEst: nada,
+        valor: brl(Number(p.amount || 0)), valorCor: '#F4F2EE', status: sl, statusEstilo: tagEstilo(sc), abrir: () => this.setState({ pag: p.id }) }; });
+    const formas = [['todos', 'Todas'], ['pix', 'Pix'], ['cartao', 'Cartão']].map(([id, label]) => ({ label, estilo: seg(st.pForma === id), pick: () => this.setState({ pForma: id }) }));
+    const PA = st.pag !== null && st.pag !== undefined ? PG.itens.find((p) => p.id === st.pag) : null;
+    let pg = { itens: [] };
+    if (PA) { const f = formaDe(PA.method); const [fl, fc, fd] = FORMA[f]; const [sl, sc] = situ(PA); const quando = (v) => { const d = new Date(String(v || '')); return Number.isNaN(d.getTime()) ? '—' : dd(d) + '/' + d.getFullYear() + ' ' + hhmm(d); };
+      pg = { valor: brl(Number(PA.amount || 0)), status: sl, statusEstilo: tagEstilo(sc), formaCor: fc, formaD: fd, formaChipG: chip(fc, 42),
+        linha: ((PA.contractor && PA.contractor.name) || 'Cliente') + ' → ' + ((PA.provider && PA.provider.name) || 'profissional'),
+        itens: [
+          { l: 'Forma de pagamento', v: fl + (f === 'outro' && PA.method ? ' (' + PA.method + ')' : '') },
+          { l: 'Contrato', v: '#' + PA.ticket_id + (PA.step_id ? ' · fase #' + PA.step_id : '') },
+          { l: 'Situação no servidor', v: String(PA.status || '—') },
+          { l: 'Criado em', v: quando(PA.created_at) },
+          { l: 'Pago em', v: PA.paid_at ? quando(PA.paid_at) : '—' },
+          { l: 'Vencimento', v: PA.due_date ? quando(PA.due_date) : '—' },
+          { l: 'Código do pagamento no painel', v: '#' + PA.id },
+        ] }; }
+
+    // ---------- Topo ----------
+    let filtros = [], resumo = '';
+    const aviso = PG.erro ? 'Não foi possível carregar os pagamentos: ' + PG.erro : carregando ? 'Carregando do servidor…' : '';
+    const corte = PG.cortado ? ' · mostrando os ' + num(POR_PAGINA * MAX_PAGINAS) + ' mais recentes de ' + num(PG.total) : '';
+    if (st.aba === 'geral') { filtros = PER.map(([id, label]) => ({ label, conta: '', contaEstilo: 'display: none', estilo: seg(per[0] === id), pick: () => this.setState({ per: id }) }));
+      resumo = aviso || 'Período: ' + per[1] + ' · ' + num(aprov.length) + ' pagamentos aprovados, ' + brl0(totalV) + corte; }
+    if (st.aba === 'pagamentos') { filtros = TIPF.map(([id, label]) => ({ label, conta: String(daForma.filter((p) => id === 'todos' || p.status_bucket === id).length), contaEstilo: conta(pTipo === id), estilo: seg(pTipo === id), pick: () => this.setState({ pTipo: id }) }));
+      resumo = aviso || num(PG.itens.filter((p) => p.status_bucket === 'paid').length) + ' pagamentos aprovados · ' + num(PG.itens.filter((p) => p.status_bucket === 'running').length) + ' em aberto' + corte; }
+
+    const vazio = (txt) => 'display: block; padding: 18px 10px; font-size: 12.5px; color: #8F8B85';
+    return { atalhos, filtros, resumo, verGeral: st.aba === 'geral', verPagamentos: st.aba === 'pagamentos',
+      numeros, barras, eixoY, grafTotal: brl0(totalV), grafSub: 'Por dia, últimos ' + nB + ' dias, pela data do pagamento aprovado',
+      grafDica: 'Passe o mouse no gráfico para ver o volume e quantos pagamentos foram aprovados em cada dia.',
+      aprovados: num(aprov.length), tipos, semTipos: tipos.length ? 'display: none' : vazio(), verFaixas: false, faixas: [], linhaD, areaD, pontoFinal,
+      mesesTitulo: 'Taxa por mês', mesesSub: hist.length ? 'Taxa das fases criadas em cada mês, últimos ' + hist.length + (hist.length === 1 ? ' mês' : ' meses') : TX.carregando ? 'Carregando…' : 'Sem dados ainda',
+      mesesLegenda: 'Laranja é a taxa das fases criadas no mês (relatório de taxas). O gasto operacional não é registrado no servidor.', meses,
+      taxaTitulo: 'Taxa da plataforma', taxaSub: tx ? 'Relatório de taxas, fora as contas de teste' : TX.carregando ? 'Carregando…' : 'Sem dados ainda', taxaNums,
+      topTitulo: topProf.length ? 'Profissionais que mais geraram taxa:' : 'Nenhum profissional com taxa ainda.', topProf,
+      verGastos: false, semGastos: vazio(), gastoHead: 'Marketing, servidores e ferramentas', gastoTotal: '', gastoSub: '', gastos: [], lancamentos: [],
+      abrirLanc: () => {}, fecharLanc: () => {}, lancAberto: false, lc: { cats: [], canais: [] },
+      pagTitulo: 'Pagamentos', pagSub: 'Pagamentos registrados no servidor, do mais recente ao mais antigo. Repasse e estorno são feitos na Pagar.me e registrados nos quadros do painel antigo (botões no alto).',
+      colRep: '', pagamentos, formas, semPagamento: pagamentos.length ? 'display: none' : vazio(), semPagamentoTxt: carregando ? 'Carregando…' : PG.itens.length ? 'Nada com esse filtro.' : 'Sem pagamentos ainda.',
+      pagAberto: !!PA, pg, fecharPag: () => this.setState({ pag: null }), estAberto: false, es: { opcoes: [] }, abrirEst: () => {}, fecharEst: () => {},
+      parar: (e) => { if (e && e.stopPropagation) e.stopPropagation(); } };
   }
 }

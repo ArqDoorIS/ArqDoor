@@ -9,7 +9,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { trocarAmbienteDoPainel } from "@/lib/ambienteDoPainel";
 import { TelaDC, navegacao } from "./dc/runtime";
 import { carregarTela, registro } from "./registro";
-import { esquecerTudo, painel, type Membro, type PedidoDoAntigo } from "./ponte";
+import { comExemplo, esquecerTudo, painel, type Membro, type PedidoDoAntigo } from "./ponte";
 import { AcoesDoPainelAntigo } from "./AcoesDoPainelAntigo";
 import { CSS_DO_MOVIMENTO, usarEntradaEmSequencia } from "./movimento";
 
@@ -32,14 +32,27 @@ const ARQUIVO_DA_TELA: Record<string, string> = {
 };
 /** O revisor vê o resumo inicial e as verificações; o resto do painel só lê, sem Financeiro. */
 const TELAS_DO_REVISOR = new Set(["visao", "pessoas"]);
-/** Telas já ligadas aos dados reais. As outras mostram o aviso de dados de exemplo. */
+/** Telas já ligadas aos dados reais, sem aviso. */
 const TELAS_LIGADAS = new Set(["visao", "entrada"]);
-/** Telas ligadas em parte: o aviso diz o que já é real e o que ainda é exemplo. */
+/**
+ * Aviso no alto das telas ligadas em parte: o que é real e o que ficou sem dados (escondido ou
+ * "sem dados ainda"). Fora do `npm run dev` com ?demo, nenhuma tela mostra dado de exemplo.
+ */
 const TELAS_EM_PARTE: Record<string, string> = {
-  pessoas: "Dados reais: quadro, lista, fila de atenção, verificação de documentos, Match (configurações e eventos), funil e problemas (denúncias e reclamações). Ainda exemplo: conversas, notificações, divisão por estado e ranking.",
-  perfil: "Dados reais: topo, habilitação, resumo de uso, conversas, contratos, repasses (só o que está gravado), impulsionamento, notas da equipe, punições e denúncias, dados cadastrais e histórico. Sem dado: mapa, faixas próprias e extra por contrato.",
-  cliente: "Dados reais: topo, resumo de uso, conversas, pedidos, contratos, pagamentos (só o que está gravado), notas da equipe, punições e denúncias, dados cadastrais e histórico. Sem dado: mapa e resumo da IA por pedido.",
-  negocios: "Dados reais: Match (eventos de match e liberação do pedido para o profissional). O resto desta tela ainda é exemplo; nada dele é salvo.",
+  pessoas: "Dados reais: quadro, lista, fila de atenção, verificação de documentos, Match, funil e problemas. Sem dados ainda (fora da tela): conversas, notificações, divisão por profissão, ranking e intervalo entre contratos.",
+  perfil: "Dados reais: topo, habilitação, resumo de uso, conversas, contratos, repasses (só o que está gravado), impulsionamento, notas da equipe, punições e denúncias, dados cadastrais e histórico. Sem dados ainda: mapa, faixas próprias e extra por contrato.",
+  cliente: "Dados reais: topo, resumo de uso, conversas, pedidos, contratos, pagamentos (só o que está gravado), notas da equipe, punições e denúncias, dados cadastrais e histórico. Sem dados ainda: mapa e resumo da IA por pedido.",
+  negocios: "Dados reais: pedidos, contratos, fila de repasse, visitas, disputas e Match. Abrir um item abre o quadro do painel antigo. Sem dados ainda (fora da tela): Análise com IA.",
+  financeiro: "Dados reais: pagamentos e relatório de taxas. Sem dados ainda: parcelas do cartão, gasto operacional e histórico de repasses e estornos.",
+};
+/** Aviso de todas as telas no `npm run dev` com ?demo. */
+const AVISO_DO_EXEMPLO = "Demonstração: esta tela mostra os dados de exemplo do protótipo. Nada aqui é salvo.";
+/** Telas do protótipo sem rota no backend: fora do exemplo, só "sem dados ainda" (título, item da barra lateral). */
+const TELAS_SEM_DADOS: Record<string, [string, string]> = {
+  online: ["Perfis online", "visao"],
+  mapa: ["Mapa", "mapa"],
+  ia: ["IA e regras", "ia"],
+  sistema: ["Sistema", "sistema"],
 };
 
 /** Quadros do painel antigo que cada tela oferece na barra de cima (só o dono vê). */
@@ -154,7 +167,9 @@ export default function PainelRemake() {
 
   const telaPedida = membroEfetivo ? rota.tela : "entrada";
   const tela = membroEfetivo?.role === "reviewer" && !TELAS_DO_REVISOR.has(telaPedida) ? "visao" : telaPedida;
-  const arquivo = tela === "entrada" ? "Entrada" : ARQUIVO_DA_TELA[tela];
+  const exemplo = comExemplo();
+  const semDados = !exemplo && tela !== "entrada" ? TELAS_SEM_DADOS[tela] : undefined;
+  const arquivo = tela === "entrada" ? "Entrada" : semDados ? "SemDados" : ARQUIVO_DA_TELA[tela];
 
   useEffect(() => {
     setErroDeCarga(null);
@@ -183,7 +198,7 @@ export default function PainelRemake() {
   const logado = Boolean(membroEfetivo);
   useEffect(() => {
     if (!logado) return;
-    const todas = Object.values(ARQUIVO_DA_TELA);
+    const todas = Object.values(ARQUIVO_DA_TELA).concat(comExemplo() ? [] : ["SemDados"]);
     const baixar = () => { todas.forEach((n) => { carregarTela(n).catch(() => {}); }); };
     const w = window as Window & { requestIdleCallback?: (f: () => void) => number };
     if (w.requestIdleCallback) w.requestIdleCallback(baixar);
@@ -191,7 +206,7 @@ export default function PainelRemake() {
   }, [logado]);
 
   // Enquanto a tela nova não chegou, a anterior continua na tela (nada de tela preta).
-  const chave = arquivo + ":" + versao + ":" + (rota.id ?? "");
+  const chave = arquivo + ":" + tela + ":" + versao + ":" + (rota.id ?? "");
   const mostrada = useRef<{ arquivo: string; chave: string; id: string | null; tela: string } | null>(null);
   const novaPronta = Boolean(registro[arquivo]);
   if (novaPronta) mostrada.current = { arquivo, chave, id: rota.id, tela };
@@ -215,9 +230,9 @@ export default function PainelRemake() {
         <>
           {!novaPronta && <div role="progressbar" aria-label="Abrindo a tela" style={{ position: "fixed", top: 0, left: 0, right: 0, height: 2, zIndex: 100, background: "linear-gradient(90deg, transparent, #E8611A, transparent)" }} />}
           {erroDeCarga && <div role="alert" style={{ padding: "8px 16px", textAlign: "center", fontSize: 12.5, color: "#F87171" }}>Não foi possível abrir a tela: {erroDeCarga}</div>}
-          {!TELAS_LIGADAS.has(telaVista) && !(membroEfetivo?.role === "reviewer" && telaVista === "pessoas") && (
+          {!TELAS_LIGADAS.has(telaVista) && !(membroEfetivo?.role === "reviewer" && telaVista === "pessoas") && (exemplo || TELAS_EM_PARTE[telaVista]) && (
             <div role="status" style={{ padding: "8px 16px", textAlign: "center", fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif", fontSize: 12.5, fontWeight: 700, color: "#141413", background: "#E8611A" }}>
-              {TELAS_EM_PARTE[telaVista] ?? "Esta tela ainda mostra os dados de exemplo do protótipo. A ligação aos dados reais está em andamento; nada aqui é salvo."}
+              {exemplo ? AVISO_DO_EXEMPLO : TELAS_EM_PARTE[telaVista]}
             </div>
           )}
           {membroEfetivo?.role === "owner" && QUADROS_DA_TELA[telaVista] && (
@@ -228,7 +243,7 @@ export default function PainelRemake() {
               ))}
             </div>
           )}
-          <TelaDC key={atual!.chave} nome={atual!.arquivo} props={{ id: atual!.id }} registro={registro} />
+          <TelaDC key={atual!.chave} nome={atual!.arquivo} props={atual!.arquivo === "SemDados" ? { id: atual!.id, titulo: TELAS_SEM_DADOS[atual!.tela]?.[0], ativo: TELAS_SEM_DADOS[atual!.tela]?.[1] } : { id: atual!.id }} registro={registro} />
           {antigo && <AcoesDoPainelAntigo pedido={antigo} fechar={fecharAntigo} aoMudar={() => { mudouNoAntigo.current = true; }} />}
         </>
       )}

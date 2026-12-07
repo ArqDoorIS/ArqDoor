@@ -1,11 +1,16 @@
 // @ts-nocheck
 /* Lógica da tela Negocios, portada do protótipo (rascunhos/gabinete/painel-admin-remake/Negocios.dc.html, versão 1796621586-3a5e). */
 import { DCLogic } from '../dc/runtime';
+import { comExemplo, painel } from '../ponte';
+import { negociosReais } from '../dados/negocios';
 export const definicaoDasProps = {"$preview":{"width":1440,"height":1000}};
 export default class Component extends DCLogic {
   constructor(p) { super(p); this.state = { aba: 'pedidos', fPed: 'todos', fProp: 'todos', fVis: 'todas', fRep: 'todos', aberto: null, repVer: false }; this.state = { ...this.state, ...(() => { const o = {}; try { new URLSearchParams(String(window.location.hash || '').slice(1)).forEach((v, k) => { if (['aba', 'aberto'].includes(k)) o[k] = v; }); } catch (e) { /* sem endereço */ } return o; })() }; }
   renderVals() {
-    const st = this.state;
+    // Fora do `npm run dev` com ?demo, tudo vem do backend (dados/negocios.ts); nada de exemplo.
+    const EX = comExemplo();
+    const NR = EX ? null : negociosReais(this);
+    const st = !EX && this.state.aba === 'analise' ? { ...this.state, aba: 'pedidos' } : this.state;
     const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')'; };
     const chip = (cor, t) => 'width: ' + t + 'px; height: ' + t + 'px; flex: none; border-radius: ' + Math.round(t * 0.3) + 'px; display: flex; align-items: center; justify-content: center; background: ' + rgba(cor, 0.12) + '; box-shadow: inset 0 0 0 1px ' + rgba(cor, 0.24);
     const seg = (on) => 'border: 0; cursor: pointer; padding: 6px 12px; border-radius: 7px; font-family: inherit; font-size: 12.5px; font-weight: 600; display: inline-flex; gap: 6px; align-items: center; ' + (on ? 'background: rgba(255,255,255,0.12); color: #F4F2EE' : 'background: transparent; color: #8F8B85');
@@ -15,11 +20,17 @@ export default class Component extends DCLogic {
     const brl = (v) => 'R$ ' + Math.round(v).toLocaleString('pt-BR');
     const taxaDe = (v) => Math.max(25, v * 0.05);
     const linhaTempo = (evs, cor) => evs.map(([quando, texto], i, arr) => ({ quando, texto, ponto: 'width: 9px; height: 9px; flex: none; margin-top: 4px; border-radius: 99px; background: ' + (i === arr.length - 1 ? cor : 'rgba(255,255,255,0.2)') }));
-    const abrir = (id) => () => this.setState({ aberto: id, rmAba: null, rmConf: false, repAviso: '', vmAba: null });
+    // Item real: abre o quadro do painel antigo (mesmas rotas) ou o perfil da pessoa; os modais do protótipo são só do exemplo.
+    const abrirReal = (id) => { const todos = [].concat(NR.pedidos, NR.propostas, NR.repasses, NR.visitas, NR.disputas); const x = todos.find((i) => i.id === id); const r = x && x.real; if (!r) return;
+      if (r.tipo === 'pedido') { if (r.donoId) this.ir('Cliente.dc.html?id=' + r.donoId); return; }
+      if (r.tipo === 'visita') { painel.abrirAntigo({ tipo: 'visitas' }); return; }
+      if (r.tipo === 'repasse') { painel.abrirAntigo({ tipo: 'transferencias' }); return; }
+      if ((r.tipo === 'contrato' || r.tipo === 'reclamacao') && r.donoId) painel.abrirAntigo({ tipo: 'contrato', donoId: Number(r.donoId), contratoId: Number(r.tipo === 'contrato' ? r.id : r.contratoId) }); };
+    const abrir = (id) => () => { if (!EX) { abrirReal(id); return; } this.setState({ aberto: id, rmAba: null, rmConf: false, repAviso: '', vmAba: null }); };
 
     // ---------- Pedidos ----------
     const PST = { rascunho: ['Rascunho', '#8F8B85'], publicado: ['Publicado', '#7AA7FF'], propostas: ['Com propostas', '#F5B84B'], fechado: ['Fechado', '#7EE0B0'], inativo: ['Inativado', '#F87171'] };
-    const PEDIDOS = [
+    const PEDIDOS = !EX ? NR.pedidos : [
       { id: 'd1', titulo: 'Reforma do banheiro social', cliente: 'Rita Gomes', cidade: 'São Paulo', prof: 'Pedreiro, azulejista', st: 'propostas', props: 2, sug: 6, cham: 3, quando: 'hoje 09:12', pretende: 9000,
         texto: 'Trocar piso e revestimento, box novo e louças. Banheiro de 5 m², obra liberada de segunda a sábado.', ev: [['hoje 09:12', 'Pedido publicado'], ['hoje 09:13', '6 profissionais sugeridos; a cliente chamou 3'], ['hoje 11:40', '2ª proposta recebida']] },
       { id: 'd2', titulo: 'Pintura interna do apartamento', cliente: 'Cliente exemplo', cidade: 'Osasco', prof: 'Pintor', st: 'fechado', props: 2, sug: 5, cham: 2, quando: '02/12', pretende: 3500,
@@ -34,14 +45,21 @@ export default class Component extends DCLogic {
         texto: 'Cozinha em L, 4 m lineares, com torre quente.', ev: [['05/12 10:20', 'Pedido publicado'], ['05/12 19:44', '1 proposta recebida']] },
     ];
     // ---------- Propostas ----------
-    const KST = {
+    // Colunas reais: o status do contrato no banco (pendente, em andamento, concluída, cancelada).
+    const KST_REAL = {
+      pendente: ['Pendente', '#7AA7FF', 'M22 2 11 13M22 2l-7 20-4-9-9-4z', 'Contrato criado, ainda não começou'],
+      andamento: ['Em andamento', '#E8611A', 'M3 6h18v12H3zM3 10h18', 'Contrato em execução'],
+      concluida: ['Concluída', '#7EE0B0', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12l3 3 5-6', 'Contrato terminado'],
+      cancelada: ['Cancelada', '#F87171', 'M6 6l12 12M18 6 6 18', 'Contrato cancelado'],
+    };
+    const KST = !EX ? KST_REAL : {
       gerada: ['Gerada', '#8F8B85', 'M6 3h8l4 4v14H6zM14 3v4h4', 'Criada, ainda não foi para ninguém'],
       enviada: ['Enviada', '#7AA7FF', 'M22 2 11 13M22 2l-7 20-4-9-9-4z', 'Mandada por convite, chat ou link'],
       assinada: ['Assinada', '#F5B84B', 'M3 17l4 4L21 7', 'Cliente aceitou; falta pagar'],
       paga: ['Paga', '#E8611A', 'M3 6h18v12H3zM3 10h18', 'Todos os pagamentos feitos; obra em andamento'],
       finalizada: ['Finalizada', '#7EE0B0', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12l3 3 5-6', 'Todas as fases liberadas'],
     };
-    const PROPS = [
+    const PROPS = !EX ? NR.propostas : [
       { id: 'k1', titulo: 'Reforma de banheiro 6 m²', pro: 'Diego Ramos', cli: 'Rita Gomes', valor: 9400, st: 'enviada', via: 'Chat', quando: 'hoje 11:40', pedido: 'd1', grupos: [['Obra toda', 9400, false]], fases: [['Demolição', 1400], ['Piso e revestimento', 5200], ['Louças e box', 2800]], ev: [['hoje 11:02', 'Proposta gerada com a IA'], ['hoje 11:40', 'Enviada no chat do pedido']] },
       { id: 'k2', titulo: 'Banheiro completo', pro: 'Ana Prado', cli: 'Rita Gomes', valor: 8700, st: 'enviada', via: 'Chat', quando: 'hoje 10:55', pedido: 'd1', grupos: [['Obra toda', 8700, false]], fases: [['Demolição', 1200], ['Revestimento', 5000], ['Acabamento', 2500]], ev: [['hoje 10:30', 'Proposta gerada'], ['hoje 10:55', 'Enviada no chat do pedido']] },
       { id: 'k3', titulo: 'Armário de cozinha em L', pro: 'Lucas Vieira', cli: 'Cliente exemplo', valor: 11800, st: 'gerada', via: 'Não enviada', quando: '05/12', pedido: 'd6', grupos: [['Fabricação', 7000, false], ['Instalação', 4800, false]], fases: [['Projeto', 1200], ['Fabricação', 5800], ['Instalação', 4800]], ev: [['05/12 21:10', 'Proposta gerada; travou no anexo do PDF']] },
@@ -54,7 +72,7 @@ export default class Component extends DCLogic {
     ];
     // ---------- Repasses: fase entregue → cliente confirma (ou o prazo vence) → repasse pela Pagar.me ----------
     // conf: 'cliente' confirmou | 'auto' prazo venceu | 'esperando' ainda no prazo. ord: maior = mais recente
-    const REPS0 = [
+    const REPS0 = !EX ? NR.repasses : [
       { id: 'r9', pag: 'PU', pro: 'Júlia Serra', ph: 'PH #85', contrato: 'Projeto da sala', fase: 'Fase 1 · Levantamento', valor: 1200, ord: 99, entregue: 'hoje 10:02', conf: 'esperando', prazoDias: 3, passados: 0, vence: '09/12 10:02', feito: '' },
       { id: 'r1', pag: 'PU', pro: 'Bruno Teixeira', ph: 'PH #83', contrato: 'Pintura interna', fase: 'Fase 1 · Preparação', valor: 900, ord: 98, entregue: 'ontem 16:40', conf: 'cliente', confQuando: 'hoje 08:15', prazoDias: 5, feito: '' },
       { id: 'r7', pag: 'P2', pro: 'Renata Costa', ph: 'PH #82', contrato: 'Pintura do quarto', fase: 'Fase 2 · Pintura', valor: 1600, ord: 97, entregue: 'ontem 09:30', conf: 'esperando', prazoDias: 5, passados: 1, vence: '10/12 09:30', feito: '' },
@@ -71,7 +89,7 @@ export default class Component extends DCLogic {
     ];
     // repasse registrado pela equipe nesta sessão (só registro interno; o repasse em si é feito na Pagar.me)
     // quando o pagamento do cliente foi processado: é aí que o card nasce em Repasses
-    const PAGO_EM = { r9: '02/12 14:30', r1: '04/12 10:05', r7: '28/11 09:20', r2: '18/11 11:00', r8: '01/12 16:40', r3: '22/11 10:15', r4: '20/11 10:00', r5: '20/11 10:00', r6: '25/11 09:00', r10: '04/12 10:05', r11: '03/12 08:40', r12: '03/12 08:40' };
+    const PAGO_EM = !EX ? {} : { r9: '02/12 14:30', r1: '04/12 10:05', r7: '28/11 09:20', r2: '18/11 11:00', r8: '01/12 16:40', r3: '22/11 10:15', r4: '20/11 10:00', r5: '20/11 10:00', r6: '25/11 09:00', r10: '04/12 10:05', r11: '03/12 08:40', r12: '03/12 08:40' };
     const REPS = REPS0.map((r) => { const ok = (st.repOk || {})[r.id]; return ok ? { ...r, feito: 'repassado ' + ok.quando, okEquipe: ok } : r; });
     // ---------- Visitas ----------
     const VST = {
@@ -82,7 +100,7 @@ export default class Component extends DCLogic {
       reclamacao: ['Reclamação', '#F59B6A', 'M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.4A8 8 0 1 1 21 12zM12 8v4M12 15h.01', 'O cliente reclamou da visita'],
       arquivada: ['Arquivadas', '#8F8B85', 'M3 4h18v4H3zM5 8v12h14V8M10 12h4', 'Realizadas ou canceladas há mais de 7 dias'],
     };
-    const VISITAS = [
+    const VISITAS = !EX ? NR.visitas : [
       { id: 'v1', valor: 150, st: 'pedida', quando: 'ter 09/12 · 09:00', pro: 'Diego Ramos', cli: 'Rita Gomes', local: 'Vila Mariana, São Paulo', origem: 'Pedido Reforma do banheiro social', alerta: 'Pedida há 6 h, sem resposta da cliente', ev: [['hoje 05:10', 'Diego pediu visita para ter 09/12 às 09:00']] },
       { id: 'v2', st: 'confirmada', quando: 'amanhã · 14:00', pro: 'Ana Prado', cli: 'Rita Gomes', local: 'Vila Mariana, São Paulo', origem: 'Pedido Reforma do banheiro social', alerta: '', ev: [['hoje 10:20', 'Ana pediu visita'], ['hoje 10:41', 'Rita confirmou']] },
       { id: 'v3', valor: 100, st: 'confirmada', quando: 'hoje · 16:30', pro: 'Lucas Vieira', cli: 'Cliente exemplo', local: 'Centro, Osasco', origem: 'Pedido Armário planejado da cozinha', alerta: 'É hoje', ev: [['05/12 19:50', 'Lucas pediu visita'], ['05/12 20:05', 'Cliente confirmou']] },
@@ -93,7 +111,7 @@ export default class Component extends DCLogic {
       { id: 'v8', valor: 180, st: 'reclamacao', quando: 'sex 05/12 · 11:00', pro: 'Heitor Campos', cli: 'Camila Duarte', local: 'Alphaville, Barueri', origem: 'Pedido Quadro de energia novo', alerta: 'Cobrou a visita e chegou 2 h atrasado', ev: [['03/12 09:00', 'Heitor pediu visita'], ['03/12 10:15', 'Camila confirmou'], ['05/12 13:40', 'Heitor marcou que a visita aconteceu'], ['05/12 18:02', 'Camila reclamou da visita']] },
     ];
     // detalhe da visita: endereço exato, serviço, vínculos (pedido e proposta saem sozinhos da conversa que nasceu do pedido) e o resumo da IA lido do chat
-    const VIS_DET = {
+    const VIS_DET = !EX ? {} : {
       v1: { rua: 'Rua das Acácias, 214, apto 52', end: ['Vila Mariana, São Paulo · SP', 'CEP 04101-000', 'Referência: prédio de esquina, portaria 24 h'], servico: 'Medir o banheiro social e avaliar a troca de piso, revestimento e louças antes de fechar o valor', ped: 'd1', prop: 'k1',
         ia: ['Diego quer medir antes de fechar o valor; a cliente ainda não respondeu ao pedido de visita.', false, [['O que vai ser visto', 'banheiro social de 6 m², com infiltração na parede do box'], ['Combinado no chat', 'visita de 1 h, cobrada à parte'], ['Falta', 'Rita confirmar o horário']]] },
       v2: { rua: 'Rua das Acácias, 214, apto 52', end: ['Vila Mariana, São Paulo · SP', 'CEP 04101-000', 'Referência: prédio de esquina, portaria 24 h'], servico: 'Ver o banheiro e tirar as medidas do revestimento para a proposta de banheiro completo', ped: 'd1', prop: 'k2',
@@ -112,7 +130,7 @@ export default class Component extends DCLogic {
         ia: ['Camila diz que Heitor chegou 2 h atrasado e cobrou a visita mesmo assim.', false, [['O que foi visto', 'quadro de energia antigo, disjuntores desarmando'], ['Reclamação', 'atraso e cobrança da visita'], ['Situação', 'sem proposta depois da visita']]] },
     };
     // pontos de GPS (0 a 100 nos dois eixos) guardados pelo app durante a ida
-    const GPS = {
+    const GPS = !EX ? {} : {
       v4: { km: '6,2', saiu: '09:18', chegou: '09:52', combinado: '10:00', ficou: '1 h 10 min', pts: [[8, 82], [20, 70], [33, 66], [45, 52], [58, 47], [70, 35], [84, 22]] },
       v6: { km: '3,4', saiu: '14:20', chegou: '14:51', combinado: '15:00', ficou: '45 min', pts: [[12, 30], [25, 38], [40, 45], [55, 50], [72, 60]] },
       v8: { km: '18,9', saiu: '12:05', chegou: '13:02', combinado: '11:00', ficou: '20 min', pts: [[5, 20], [15, 28], [28, 40], [40, 46], [52, 58], [66, 64], [80, 72], [92, 80]] },
@@ -122,7 +140,7 @@ export default class Component extends DCLogic {
     // ---------- Disputas (base: ReclamacaoDoPainel do painel atual) ----------
     const DS_MOT = { sem_resposta: 'O profissional não respondeu no prazo. Pelos termos de uso, o valor da fase volta ao cliente.', discordo: 'O profissional discorda da reclamação.', cliente_recusou: 'O cliente não aceitou a proposta do profissional.', cliente_sem_resposta: 'O cliente não respondeu à proposta no prazo.', visita: 'O cliente contestou a visita. O valor da visita fica parado até a ArqDoor decidir.' };
     const DS_DEC = { refazer: 'Reaberta para o profissional refazer', reembolso_total: 'Reembolso total ao cliente', reembolso_parcial: 'Reembolso parcial ao cliente', sem_reembolso: 'Concluída sem reembolso', complete: 'Visita confirmada, valor liberado ao profissional', cancel_and_refund: 'Visita cancelada com reembolso ao cliente' };
-    const DS_BASE = [
+    const DS_BASE = !EX ? NR.disputas : [
       { id: 'ds1', contrato: 'Pintura da fachada', fase: 'Fase 2 · Pintura final', valor: 2050, cli: 'Rita Gomes', pro: 'Bruno Teixeira', aberta: '02/12', dias: 5, motivo: 'sem_resposta', rec: 'A tinta descascou em três pontos da parede da frente uma semana depois.', resp: '', sug: 'reembolso_total', naoExec: [] },
       { id: 'ds2', contrato: 'Casa e jardim', fase: 'Fase 2 · Quadro', valor: 1500, cli: 'Camila Duarte', pro: 'Marcos Lima', aberta: '04/12', dias: 3, motivo: 'discordo', rec: 'O quadro ficou sem a identificação dos circuitos e um disjuntor desarma sozinho.', resp: 'A identificação não estava na proposta. O disjuntor desarma porque o chuveiro novo é mais forte.', sug: '', naoExec: [] },
       { id: 'ds3', contrato: 'Troca de fiação', fase: 'Fase 2 · Passagem de fios', valor: 1500, cli: 'Rita Gomes', pro: 'Marcos Lima', aberta: '05/12', dias: 2, motivo: 'cliente_recusou', rec: 'Duas tomadas da cozinha ficaram sem fio terra.', resp: 'Proponho desconto de R$ 300 e passo o terra nas duas tomadas.', sug: '', naoExec: [] },
@@ -140,7 +158,7 @@ export default class Component extends DCLogic {
     const DSP = st.dsp || {};
     const dsEstado = (d) => ({ ...(d.ini || {}), ...(DSP[d.id] || {}) });
     const dsOnde = (d) => { const e = dsEstado(d);
-      if (!e.decisao) return { grupo: 'decidir', txt: 'Para a ArqDoor decidir', cor: '#F87171', frase: DS_MOT[d.motivo] };
+      if (!e.decisao) return { grupo: 'decidir', txt: 'Para a ArqDoor decidir', cor: '#F87171', frase: DS_MOT[d.motivo] || 'A reclamação foi levada à ArqDoor.' };
       if (d.tipo === 'visita') return { grupo: 'resolvida', txt: 'Resolvida', cor: '#7EE0B0', frase: DS_DEC[e.decisao] + (e.decisao === 'cancel_and_refund' ? '. O próprio sistema pediu o estorno à Pagar.me.' : '.') };
       const reemb = e.decisao === 'reembolso_total' || e.decisao === 'reembolso_parcial';
       if (reemb && !e.reemb) return { grupo: 'pagarme', txt: 'Falta fazer o estorno na Pagar.me', cor: '#F5B84B', frase: DS_DEC[e.decisao] + ' de ' + brl(e.val) + '. Faça o estorno e marque o reembolso feito.' };
@@ -188,6 +206,7 @@ export default class Component extends DCLogic {
       const cTipo = d.tipo === 'visita' ? '#7AA7FF' : '#E8611A';
       return { tipoD: d.tipo === 'visita' ? 'M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z' : 'M6 3h8l4 4v14H6zM14 3v4h4M9 13h6M9 17h4', tipoCor: cTipo, tipoDica: d.tipo === 'visita' ? 'Disputa de visita' : 'Disputa de contrato',
         tipoChip: 'width: 36px; height: 36px; flex: none; border-radius: 11px; display: flex; align-items: center; justify-content: center; background: ' + rgba(cTipo, 0.14),
+        acaoReal: !EX, soExemplo: EX, acaoTxt: d.tipo === 'visita' ? 'Abrir Contestações de visita' : 'Abrir o contrato', acaoPick: abrir(d.id),
         retido: d.tipo === 'visita' ? 'valor da visita' : 'retido na fase', contrato: d.contrato, fase: d.fase, valor: brl(d.valor), partes: d.cli + ' (cliente) × ' + d.pro, aberta: 'Aberta em ' + d.aberta + ' · há ' + d.dias + (d.dias === 1 ? ' dia' : ' dias'),
         stTxt: o.txt, stEstilo: 'font-size: 12px; font-weight: 800; color: ' + o.cor, frase: o.frase, rec: d.rec, resp: d.resp || 'Sem resposta no prazo.', respEstilo: 'font-size: 12.5px; line-height: 1.45; color: ' + (d.resp ? '#D9D5CE' : '#8F8B85') + (d.resp ? '' : '; font-style: italic'),
         decisaoTxt: e.decisao ? 'Decisão: ' + DS_DEC[e.decisao].toLowerCase() + (e.decisao === 'reembolso_parcial' ? ' (' + brl(e.val) + ' ao cliente)' : '') : '', decisaoEstilo: e.decisao ? 'font-size: 12px; color: #A9A59F' : 'display: none',
@@ -330,7 +349,7 @@ export default class Component extends DCLogic {
       arquivos: expArqs.map(([nome, tam, quem, quando, exp]) => ({ nome, meta: tam + ' · gerado por ' + quem + ' ' + quando + ' · ' + exp, baixar: () => this.setState({ expAviso: 'Baixando ' + nome + '. Na versão final, o arquivo sai do armazenamento com link que vale 10 minutos.' }) })),
     };
     // ---------- Atalhos e filtros ----------
-    const repAbertosL = REPS.filter((r) => !r.feito).sort((a, b) => b.ord - a.ord); const repProntos = repAbertosL.filter((r) => r.conf === 'cliente' || r.conf === 'auto');
+    const repAbertosL = REPS.filter((r) => !r.feito).sort((a, b) => b.ord - a.ord); const repProntos = repAbertosL.filter((r) => r.conf === 'cliente' || r.conf === 'auto' || r.conf === 'pronta');
     const ATALHOS = [
       ['pedidos', 'Pedidos', 'M9 3h6v3H9zM6 5h12v16H6zM9 11h6M9 15h4', 'Todos os pedidos dos clientes'],
       ['propostas', 'Propostas', 'M6 3h8l4 4v14H6zM14 3v4h4M9 13h6M9 17h4', 'Da proposta gerada à obra finalizada'],
@@ -340,20 +359,32 @@ export default class Component extends DCLogic {
       ['analise', 'Análise com IA', 'M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z', 'Pergunte à IA sobre os dados do painel e baixe tudo'],
       ['match', 'Match', 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 12h.01', 'Quem entra nas recomendações e o que o algoritmo fez em cada pedido'],
     ];
-    const atalhos = ATALHOS.map(([id, label, d, dica]) => { const on = st.aba === id; const nb = id === 'repasses' ? repProntos.length : id === 'disputas' ? dsPara : 0;
+    // Análise com IA: conversa da equipe com a IA sobre o painel, sem rota no backend. Só no exemplo.
+    const atalhos = ATALHOS.filter((a) => EX || a[0] !== 'analise').map(([id, label, d, dica]) => { const on = st.aba === id; const nb = id === 'repasses' ? repProntos.length : id === 'disputas' ? dsPara : 0;
       return { label, d, dica, pick: () => this.setState({ aba: id }),
         badge: String(nb), badgeDica: nb + ' fases prontas para repassar', badgeEstilo: nb ? 'position: absolute; top: -7px; right: -7px; min-width: 24px; height: 24px; padding: 0 6px; box-sizing: border-box; border-radius: 999px; background: #E8611A; color: #FFFFFF; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 3px #0E0F10' : 'display: none',
         caixa: 'position: relative; width: 74px; height: 74px; border-radius: 20px; display: flex; align-items: center; justify-content: center; transition: background .2s ease; ' + (on ? 'background: #F3EFD9' : 'background: rgba(255,255,255,0.05)'),
         tinta: on ? '#141413' : '#B5B1AA', texto: 'font-size: 12.5px; font-weight: ' + (on ? '700' : '500') + '; color: ' + (on ? '#F4F2EE' : '#8F8B85') }; });
     const mkF = (chave, opcoes, lista, campo) => opcoes.map(([id, label]) => { const on = st[chave] === id; return { label, conta: String(id === 'todos' || id === 'todas' ? lista.length : lista.filter((x) => x[campo] === id).length), contaEstilo: conta(on), estilo: seg(on), pick: () => this.setState({ [chave]: id }) }; });
     let filtros = [], resumo = '';
-    if (st.aba === 'pedidos') { filtros = mkF('fPed', [['todos', 'Todos']].concat(Object.keys(PST).map((k) => [k, PST[k][0]])), PEDIDOS, 'st'); resumo = PEDIDOS.filter((p) => p.st === 'publicado' || p.st === 'propostas').length + ' pedidos abertos esperando proposta ou escolha'; }
+    if (st.aba === 'pedidos') { filtros = mkF('fPed', [['todos', 'Todos']].concat(Object.keys(PST).filter((k) => EX || !['rascunho', 'propostas'].includes(k)).map((k) => [k, PST[k][0]])), PEDIDOS, 'st'); resumo = PEDIDOS.filter((p) => p.st === 'publicado' || p.st === 'propostas').length + ' pedidos abertos esperando proposta ou escolha'; }
     if (st.aba === 'propostas') { filtros = mkF('fProp', [['todos', 'Todas'], ['Chat', 'Chat'], ['Convite', 'Convite']], PROPS, 'via'); resumo = brl(PROPS.filter((k) => k.st === 'enviada' || k.st === 'assinada').reduce((t, k) => t + k.valor, 0)) + ' em propostas esperando o cliente'; }
     if (st.aba === 'repasses') { filtros = []; resumo = repProntos.length + ' prontas para repassar (' + brl(repProntos.reduce((t, r) => t + r.valor, 0)) + ') · ' + repAbertosL.filter((r) => r.conf === 'esperando').length + ' esperando o cliente confirmar · ' + repAbertosL.filter((r) => r.conf === 'aguardando').length + ' pagas, aguardando a entrega'; }
     if (st.aba === 'disputas') { filtros = []; resumo = dsPara + (dsPara === 1 ? ' disputa para decidir' : ' disputas para decidir') + ' · ' + dsCont('pagarme') + ' esperando a Pagar.me'; }
     if (st.aba === 'analise') { filtros = []; resumo = 'Conversas da equipe com a IA e download dos dados do painel'; }
     if (st.aba === 'match') { filtros = []; resumo = 'Quem entra nas recomendações e o que o algoritmo fez em cada pedido'; }
     if (st.aba === 'visitas') { filtros = []; resumo = VISITAS.filter((v) => v.st === 'confirmada').length + ' visitas confirmadas · ' + VISITAS.filter((v) => v.st === 'pedida').length + ' esperando confirmação · ' + VISITAS.filter((v) => v.valor && v.st === 'realizada' && !(st.visRep || {})[v.id]).length + ' a repassar'; }
+    if (!EX) {
+      // Resumo só com o que veio do servidor; as listas vêm por página (os mais recentes primeiro).
+      const mais = (n, tot) => (tot > n ? ' · mostrando os ' + n + ' mais recentes de ' + tot : '');
+      const vazia = { pedidos: PEDIDOS, propostas: PROPS, repasses: REPS, visitas: VISITAS, disputas: DS_BASE }[st.aba];
+      if (st.aba === 'pedidos') resumo = PEDIDOS.filter((p) => p.st === 'publicado').length + ' pedidos publicados' + mais(PEDIDOS.length, NR.totalPedidos);
+      if (st.aba === 'propostas') { filtros = []; resumo = brl(PROPS.filter((k) => k.st === 'pendente').reduce((t, k) => t + k.valor, 0)) + ' em contratos pendentes · ' + PROPS.filter((k) => k.st === 'andamento').length + ' em andamento' + mais(PROPS.length, NR.totalPropostas); }
+      if (st.aba === 'repasses') resumo = repProntos.length + (repProntos.length === 1 ? ' fase pronta' : ' fases prontas') + ' para registrar o repasse (' + brl(repProntos.reduce((t, r) => t + r.valor, 0)) + '). O repasse é feito na Pagar.me; aqui só se registra.';
+      if (st.aba === 'visitas') resumo = VISITAS.filter((v) => v.st === 'confirmada').length + ' confirmadas · ' + VISITAS.filter((v) => v.st === 'pedida').length + ' esperando confirmação · ' + VISITAS.filter((v) => v.st === 'reclamacao').length + ' contestadas' + mais(VISITAS.length, NR.totalVisitas);
+      if (vazia && !vazia.length && NR.carregando) resumo = 'Carregando do servidor…';
+      if (NR.erro) resumo = 'Não foi possível carregar tudo do servidor: ' + NR.erro;
+    }
 
     // ---------- Menu do botão direito (dois dedos no trackpad do Mac): ações conforme o item clicado ----------
     // alerta: no protótipo só marca o item; na versão final vai para a central de notificações da equipe
@@ -365,7 +396,7 @@ export default class Component extends DCLogic {
         while (cb && getComputedStyle(cb).transform === 'none' && getComputedStyle(cb).filter === 'none') cb = cb.parentElement;
         if (cb) { const rc = cb.getBoundingClientRect(); x = (e.clientX - rc.left) / esc; y = (e.clientY - rc.top) / esc; w = cb.offsetWidth; h = cb.offsetHeight; } else { w = window.innerWidth; h = window.innerHeight; } } catch (err) { /* fica com a posição da tela */ }
       return { x, y, w, h }; };
-    const menuDe = (chave, tipo, titulo, acoes) => (e) => { if (!e) return; if (e.preventDefault) e.preventDefault(); if (e.stopPropagation) e.stopPropagation();
+    const menuDe = (chave, tipo, titulo, acoes) => !EX ? () => {} : (e) => { if (!e) return; if (e.preventDefault) e.preventDefault(); if (e.stopPropagation) e.stopPropagation();
       const tem = !!(this.state.alertas || {})[chave];
       const alerta = tem ? ['Tirar o alerta', 'some da lista de alertas', D_ALERTA, () => { const a = { ...(this.state.alertas || {}) }; delete a[chave]; this.setState({ alertas: a, cmAviso: 'Alerta tirado: ' + titulo + '.' }); }, false]
         : ['Marcar como alerta', 'vai para as notificações da equipe', D_ALERTA, () => this.setState({ alertas: { ...(this.state.alertas || {}), [chave]: true }, cmAviso: 'Marcado como alerta (' + tipo + '): ' + titulo + '. Na versão final, isso entra nas notificações da equipe.' }), true];
@@ -379,8 +410,8 @@ export default class Component extends DCLogic {
         pick: () => { this.setState({ cm: null }); if (a[3]) a[3](); } } : { divisor: 'display: block; height: 1px; margin: 5px 6px; background: rgba(255,255,255,0.08)', label: '', sub: '', d: '', tinta: 'transparent', subEstilo: 'display: none', estilo: 'display: none', pick: () => {} }) } : { aberto: false, itens: [] };
     const cmToast = { tem: !!st.cmAviso, texto: st.cmAviso || '', fechar: () => this.setState({ cmAviso: '' }) };
     const D_ABRIR = 'M14 3h7v7M10 14 21 3M21 14v7H3V3h7', D_PED = 'M6 3h8l4 4v14H6zM14 3v4h4M9 13h6M9 17h4', D_PROP = 'M4 4h16v16H4zM8 9h8M8 13h8M8 17h5', D_CONV = 'M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z', D_TEMPO = 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2', D_MATCH = 'M13 2 4 14h7l-1 8 9-12h-7z', D_COPIA = 'M8 8h12v12H8zM4 16V4h12';
-    const pedidos = PEDIDOS.filter((p) => st.fPed === 'todos' || p.st === st.fPed).map((p) => ({ titulo: p.titulo, linha: p.prof + ' · ' + p.cidade, cliente: p.cliente, st: PST[p.st][0], stEstilo: 'display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #D9D5CE', stPonto: ponto(PST[p.st][1]),
-      propTxt: p.props ? p.props + (p.props === 1 ? ' proposta' : ' propostas') : '—', quando: p.quando, abrir: abrir(p.id), alertaEstilo: alertaEstilo('ped:' + p.id),
+    const pedidos = PEDIDOS.filter((p) => st.fPed === 'todos' || p.st === st.fPed).map((p) => ({ titulo: p.titulo, linha: [p.prof, p.cidade].filter(Boolean).join(' · ') || 'Sem cidade informada', cliente: p.cliente, st: PST[p.st][0], stEstilo: 'display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #D9D5CE', stPonto: ponto(PST[p.st][1]),
+      propTxt: !EX ? (p.cham ? p.cham + (p.cham === 1 ? ' convite' : ' convites') : '—') : p.props ? p.props + (p.props === 1 ? ' proposta' : ' propostas') : '—', quando: p.quando, abrir: abrir(p.id), alertaEstilo: alertaEstilo('ped:' + p.id),
       menu: menuDe('ped:' + p.id, 'pedido', p.titulo, [['Abrir pedido', '', D_ABRIR, abrir(p.id)], ['Ver match e propostas', '', D_MATCH, () => this.setState({ aberto: p.id, pdAba: 'match' })], ['Ver conversas', '', D_CONV, () => this.setState({ aberto: p.id, pdAba: 'conversas' })], ['Ver linha do tempo', '', D_TEMPO, () => this.setState({ aberto: p.id, pdAba: 'tempo' })]]) }));
     const propsF = PROPS.filter((k) => st.fProp === 'todos' || k.via === st.fProp);
     // ícones iguais aos do app (src/components/fiel/icones.ts: convites e chat)
@@ -392,22 +423,22 @@ export default class Component extends DCLogic {
             titulo: k.titulo, valor: brl(k.valor), partes: k.pro + ' → ' + k.cli, extraEstilo: (k.extras || []).length ? 'flex: none; display: inline-flex; color: #E8611A' : 'display: none', extraDica: (k.extras || []).map((e) => 'Cobrança extra: ' + e[0] + ' · ' + brl(e[1])).join(' | '), via: k.via, viaD: VIA_D[k.via] || '', viaEstilo: !VIA_D[k.via] ? 'display: none' : 'flex: none; width: 30px; height: 26px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; ' + (k.via === 'Chat' ? 'background: rgba(126,224,176,0.16); box-shadow: inset 0 0 0 1px rgba(126,224,176,0.3); color: #8FE8BC' : 'background: rgba(122,167,255,0.16); box-shadow: inset 0 0 0 1px rgba(122,167,255,0.3); color: #9DBEFF'), quando: k.quando, abrir: abrir(k.id),
             pagoLinhaEstilo: parcial ? 'display: flex; align-items: center; gap: 8px' : 'display: none', pagoBarra: 'display: block; height: 100%; width: ' + Math.round(pago / k.valor * 100) + '%; background: #F5B84B',
             pagoTxt: k.grupos.filter((g) => g[2]).length + ' de ' + k.grupos.length + ' pagos' }; }) }; });
-    const CONF = { cliente: ['Confirmado pelo cliente', '#7EE0B0'], auto: ['Aprovado sozinho: prazo venceu', '#7AA7FF'], esperando: ['Esperando o cliente confirmar', '#F5B84B'], aguardando: ['Pago · aguardando a entrega da fase', '#9CC7F0'] };
+    const CONF = { pronta: ['Pronta para registrar o repasse', '#7EE0B0'], cliente: ['Confirmado pelo cliente', '#7EE0B0'], auto: ['Aprovado sozinho: prazo venceu', '#7AA7FF'], esperando: ['Esperando o cliente confirmar', '#F5B84B'], aguardando: ['Pago · aguardando a entrega da fase', '#9CC7F0'] };
     const repFmt = (r) => { const [stx, cor] = CONF[r.conf]; const esp = r.conf === 'esperando', agu = r.conf === 'aguardando'; const pct = agu ? 0 : esp ? Math.min(100, Math.round((r.passados / r.prazoDias) * 100)) : 100;
       return { alertaEstilo: alertaEstilo('rep:' + r.id), menu: menuDe('rep:' + r.id, 'repasse', r.fase + ' · ' + r.pro, [['Abrir repasse', '', D_ABRIR, abrir(r.id)], ['Ver linha do tempo', '', D_TEMPO, () => this.setState({ aberto: r.id, rmAba: 'tempo', rmConf: false })]]),
-        pag: r.pag, pagDica: r.pag === 'PU' ? 'Pagamento único' : 'Pagamento ' + r.pag.slice(1) + ' do contrato', pro: r.pro, ph: r.ph, contrato: r.contrato, fase: r.fase, valor: brl(r.valor), abrir: abrir(r.id), sigla: r.pro.split(' ').map((w) => w[0]).join('').slice(0, 2),
+        pag: r.pag, pagDica: r.pagDica || (r.pag === 'PU' ? 'Pagamento único' : 'Pagamento ' + r.pag.slice(1) + ' do contrato'), pro: r.pro, ph: r.ph, contrato: r.contrato, fase: r.fase, valor: brl(r.valor), abrir: abrir(r.id), sigla: r.pro.split(' ').map((w) => w[0]).join('').slice(0, 2),
         foto: 'width: 40px; height: 40px; flex: none; border-radius: 999px; background: linear-gradient(135deg, rgba(232,97,26,0.35), rgba(122,167,255,0.25)); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; color: #F4F2EE',
         valorEstilo: 'font-size: 24px; font-weight: 700; letter-spacing: -0.01em; color: ' + (r.feito ? '#A9A59F' : esp || agu ? '#D9D5CE' : '#F4F2EE'),
         st: r.feito ? 'Repassado · ' + r.feito.replace('repassado ', '') : stx, stEstilo: 'display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 700; color: ' + (r.feito ? '#7EE0B0' : cor), stIcone: (esp || agu) && !r.feito ? 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2' : 'M5 12.5l4.5 4.5L19 7',
         prazoLinhaEstilo: esp && !r.feito ? 'display: flex' : 'display: none', prazoBarra: 'display: block; height: 100%; width: ' + Math.max(4, pct) + '%; background: ' + (pct >= 100 ? '#F87171' : '#F5B84B'),
-        prazo: agu ? 'Pago ' + PAGO_EM[r.id] + ' · fase ainda não entregue; o prazo de ' + r.prazoDias + ' dias começa na entrega' : esp ? 'Entregue ' + r.entregue + ' · prazo de ' + r.prazoDias + ' dias, vence ' + r.vence : 'Entregue ' + r.entregue + ' · ' + (r.conf === 'cliente' ? 'confirmado ' : 'aprovado ') + r.confQuando + ' · prazo era de ' + r.prazoDias + ' dias',
+        prazo: r.prazoTxt ? r.prazoTxt : agu ? 'Pago ' + PAGO_EM[r.id] + ' · fase ainda não entregue; o prazo de ' + r.prazoDias + ' dias começa na entrega' : esp ? 'Entregue ' + r.entregue + ' · prazo de ' + r.prazoDias + ' dias, vence ' + r.vence : 'Entregue ' + r.entregue + ' · ' + (r.conf === 'cliente' ? 'confirmado ' : 'aprovado ') + r.confQuando + ' · prazo era de ' + r.prazoDias + ' dias',
         cardEstilo: 'display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 18px; font-family: inherit; text-align: left; cursor: pointer; color: #EDEBE7; ' + (r.feito ? 'background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); opacity: 0.8' : 'background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.08)') }; };
     const repAbertos = repAbertosL.map(repFmt), repFeitosL = REPS.filter((r) => r.feito).sort((a, b) => b.ord - a.ord);
     const visF = VISITAS;
     const visCols = Object.keys(VST).map((id) => { const [titulo, cor, d, sub] = VST[id]; const cs = visF.filter((v) => v.col === id);
       return { titulo, cor, d, sub, chip: chip(cor, 30), total: String(cs.length), vazioEstilo: cs.length ? 'display: none' : 'padding: 14px 6px; font-size: 12px; color: #6F6C67; text-align: center',
         cards: cs.map((v) => ({ marcaEstilo: alertaEstilo('vis:' + v.id), menu: menuDe('vis:' + v.id, 'visita', 'Visita · ' + v.quando, [['Abrir visita', '', D_ABRIR, abrir(v.id)]].concat((VIS_DET[v.id] || {}).ped ? [['Abrir o pedido', '', D_PED, () => this.setState({ aberto: VIS_DET[v.id].ped, pdAba: null })]] : []).concat((VIS_DET[v.id] || {}).prop ? [['Abrir a proposta', '', D_PROP, () => this.setState({ aberto: VIS_DET[v.id].prop, pmAba: null })]] : []).concat([['Ver linha do tempo', '', D_TEMPO, () => this.setState({ aberto: v.id, vmAba: 'tempo' })]])),
-          quando: v.quando, partes: v.pro + ' e ' + v.cli, local: v.local + (id === 'arquivada' ? ' · ' + VST[v.st][0].toLowerCase() : ''), valor: v.valor ? brl(v.valor) : '', valorEstilo: v.valor ? 'flex: none; font-size: 13px; font-weight: 700; color: #EDEBE7' : 'display: none', alerta: { pedida: 'Pedida', confirmada: 'Confirmada', realizada: 'Realizada', cancelada: 'Cancelada', reclamacao: 'Reclamação' }[v.st] + ' · ' + v.ev[v.ev.length - 1][0], alertaEstilo: 'font-size: 11.5px; font-weight: 600; color: #8F8B85', abrir: abrir(v.id) })) }; });
+          quando: v.quando, partes: v.pro + ' e ' + v.cli, local: v.local + (id === 'arquivada' ? ' · ' + VST[v.st][0].toLowerCase() : ''), valor: v.valor ? brl(v.valor) : '', valorEstilo: v.valor ? 'flex: none; font-size: 13px; font-weight: 700; color: #EDEBE7' : 'display: none', alerta: { pedida: 'Pedida', confirmada: 'Confirmada', realizada: 'Realizada', cancelada: 'Cancelada', reclamacao: 'Reclamação' }[v.st] + (v.ev.length ? ' · ' + v.ev[v.ev.length - 1][0] : v.alerta ? ' · ' + v.alerta : ''), alertaEstilo: 'font-size: 11.5px; font-weight: 600; color: #8F8B85', abrir: abrir(v.id) })) }; });
 
     // ---------- Modal da proposta: igual ao app (components/contrato: HeroContrato, PagamentosDaProposta, AndamentoDoCliente) ----------
     const montaPM = (P, ctx) => {
@@ -714,7 +745,7 @@ export default class Component extends DCLogic {
         infos: [{ l: 'Cliente pretende pagar', v: PD.pretende ? brl(PD.pretende) : 'não informou' }, { l: 'Sugeridos pelo match', v: PD.sug + ' · ' + PD.cham + ' chamados' }, { l: 'Propostas', v: String(PD.props) }],
         listaTitulo: 'Propostas recebidas', listaEstilo: props.length ? 'display: flex; flex-direction: column; padding: 14px; border-radius: 14px; background: rgba(255,255,255,0.025); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.07)' : 'display: none',
         lista: props.map((k) => ({ nome: k.pro, sub: k.titulo + ' · ' + k.via, valor: brl(k.valor), st: KST[k.st][0], stEstilo: selo(KST[k.st][1]) })), eventos: linhaTempo(PD.ev, cor) }; }
-    const EXTRA_P = {
+    const EXTRA_P = !EX ? {} : {
       k1: { enviadaEm: 'hoje 11:40' }, k2: { enviadaEm: 'hoje 10:55' }, k9: { enviadaEm: '29/11 16:00' },
       k4: { enviadaEm: '04/12 16:02', convite: { link: '04/12 16:02', nota: 'Ninguém abriu o link ainda. Se ninguém abrir em 15 dias, a proposta caduca.' } },
       k5: { enviadaEm: '01/12 09:05', assinadaEm: '02/12 13:20', faseSt: ['execucao', 'naoiniciada'], convite: { link: '01/12 09:05', aberto: '01/12 19:40', cadastro: '02/12 13:02', assinada: '02/12 13:20', nota: 'Casa paga em 03/12. O grupo Jardim ainda não foi pago: se passar 30 dias, o contrato entra em espera.' } },
@@ -722,7 +753,7 @@ export default class Component extends DCLogic {
       k7: { enviadaEm: '24/11', assinadaEm: '25/11', pagaEm: '25/11 09:00', faseSt: ['concluida', 'disputa', 'naoiniciada'] },
       k8: { enviadaEm: '19/11', assinadaEm: '20/11', pagaEm: '20/11 10:00' },
     };
-    const CONVS = {
+    const CONVS = !EX ? {} : {
       k1: [['ia', 'IA de proposta · Diego Ramos', 'hoje 11:02 · gerou esta proposta', [['Diego Ramos', '11:02', 'Reforma do banheiro da Rita, 6 m²: piso, revestimento, louças e box'], ['IA', '11:03', 'Entendi: reforma completa de banheiro de 6 m². Quais fases você faria, na ordem?'], ['Diego Ramos', '11:06', 'Demolição, piso e revestimento, louças e box'], ['IA', '11:08', 'Pronto: 3 fases, R$ 9.400 em um pagamento. Quer enviar no chat do pedido?']], 'Diego Ramos'],
         ['normal', 'Chat · Rita Gomes e Diego Ramos', 'hoje 13:04 · em negociação', [['Rita Gomes', '12:51', 'Oi, consegue vir ver o banheiro amanhã?'], ['Diego Ramos', '12:58', 'Consigo sim, de manhã. A proposta já está no chat.'], ['Rita Gomes', '13:04', 'Fechado, obrigada!']], 'Rita Gomes']],
       k3: [['ia', 'IA de proposta · Lucas Vieira', '05/12 21:10 · travou no anexo do PDF', [['Lucas Vieira', '21:02', 'Armário em L, 4 m, com torre quente. Fabricação e instalação separadas'], ['IA', '21:05', 'Montei 3 fases em 2 pagamentos: Fabricação R$ 7.000 e Instalação R$ 4.800'], ['Lucas Vieira', '21:09', 'Anexa o projeto em PDF'], ['IA', '21:10', 'Não consegui anexar o arquivo. Tente de novo em instantes.']], 'Lucas Vieira']],
@@ -731,7 +762,7 @@ export default class Component extends DCLogic {
     };
     CONVS.k9 = [['normal', 'Chat · Rita Gomes e Otávio Reis', '29/11 16:20 · sem resposta', [['Otávio Reis', '29/11 16:00', 'Mandei a proposta: troca das telhas quebradas e limpeza da calha'], ['Rita Gomes', '29/11 16:20', 'Vou ver com meu marido e te aviso']], 'Rita Gomes']];
     CONVS.k2 = CONVS.k2 || [['normal', 'Chat · Rita Gomes e Ana Prado', 'hoje 10:58 · em negociação', [['Ana Prado', '10:55', 'Mandei a proposta com o revestimento incluso'], ['Rita Gomes', '10:58', 'Obrigada! Vou comparar e te falo']], 'Rita Gomes']];
-    const RESUMO_IA = {
+    const RESUMO_IA = !EX ? {} : {
       d3: { resumo: [['Escopo', 'quadro de energia novo'], ['Sintoma', 'disjuntor desarma com chuveiro e forno ligados juntos'], ['Imóvel', 'casa térrea em Barueri']], paraOMatch: 'Eletricistas que atendem Barueri; a cliente chamou só o primeiro.', destaque: 'O disjuntor desarma com chuveiro e forno juntos: pode ser quadro subdimensionado, risco elétrico.' },
       d4: { resumo: [['Escopo', 'parede de drywall na sala'], ['Falta', 'medidas e tipo de placa']], paraOMatch: '', destaque: 'Ainda em rascunho: falta a medida da parede e o tipo de placa.' },
       d1: { resumo: [['Escopo', 'troca de piso e revestimento, box novo e louças'], ['Medidas', 'banheiro social de cerca de 5 m²'], ['Quando', 'obra liberada de segunda a sábado'], ['A confirmar na visita', 'estado do contrapiso e da impermeabilização']], paraOMatch: 'Pedreiros e azulejistas com obra de banheiro feita e boa nota, atendendo em São Paulo; os três primeiros têm mais encaixe por já terem fases aprovadas nesse tipo de serviço.', destaque: 'Pretende pagar cerca de R$ 9 mil e quer a obra de segunda a sábado; a impermeabilização só se confirma na visita.' },
@@ -739,9 +770,9 @@ export default class Component extends DCLogic {
       d5: { resumo: [['Escopo', 'achar e consertar a goteira em cima da cozinha'], ['Quando', 'apareceu depois da chuva de domingo'], ['A confirmar na visita', 'telhas quebradas ou calha entupida']], paraOMatch: 'Telhadistas que atendem a zona sul de São Paulo e podem ir ainda esta semana.', destaque: 'Goteira em cima da cozinha desde a chuva de domingo; ela quer alguém ainda esta semana.' },
       d6: { resumo: [['Escopo', 'armário planejado de cozinha em L com torre quente'], ['Medidas', '4 m lineares'], ['A confirmar na visita', 'medidas finais e pontos de elétrica da torre']], paraOMatch: 'Marceneiros de planejados que atendem Osasco; todos os sugeridos foram chamados.', destaque: 'Cozinha em L com torre quente: precisa conferir os pontos de elétrica antes de fabricar.' },
     };
-    const NOMES_MATCH = ['Profissional exemplo', 'Paulo Mendes', 'Sérgio Alves', 'Tatiane Luz', 'Otávio Reis', 'Vera Campos'];
+    const NOMES_MATCH = !EX ? [] : ['Profissional exemplo', 'Paulo Mendes', 'Sérgio Alves', 'Tatiane Luz', 'Otávio Reis', 'Vera Campos'];
     // Ofertas (convite do profissional ao pedido): o texto que ele manda ao cliente, de 10 a 1.000 caracteres (app: pedidos.tsx)
-    const OFERTAS = {
+    const OFERTAS = !EX ? {} : {
       'd1|Diego Ramos': ['Oi, Rita! Sou pedreiro há 12 anos e faço banheiro completo: demolição, contrapiso, impermeabilização, revestimento e louças. Posso visitar amanhã de manhã para medir e ver o contrapiso. Trabalho de segunda a sábado e deixo tudo limpo no fim do dia.', 'hoje 09:40'],
       'd1|Ana Prado': ['Olá! Sou azulejista e já reformei mais de 30 banheiros em São Paulo. Incluo o revestimento no orçamento e mostro fotos de obras parecidas. Consigo começar na semana que vem.', 'hoje 09:31'],
       'd5|Otávio Reis': ['Boa tarde! Trabalho com telhado há 15 anos. Goteira em cima da cozinha costuma ser telha quebrada ou calha entupida; levo telhas na visita e, se for simples, já resolvo no mesmo dia.', '27/11 10:05'],
@@ -760,12 +791,12 @@ export default class Component extends DCLogic {
       fechar: () => this.setState({ aberto: null, ...limpaPM }),
       conversas: KP ? (CONVS[KP.id] || []) : [], pedido: mtc.pedido, match: mtc.match,
       abrirProposta: (pid) => this.setState({ aberto: pid, ...limpaPM }), verPedido: KP && KP.pedido ? () => this.setState({ aberto: KP.pedido, ...limpaPM, pdAba: null, pdAc: null, pdAviso: '' }) : null, clienteHref: KP && KP.cli === 'Rita Gomes' ? 'Cliente.dc.html' : 'Pessoas.dc.html' });
-    const IA_PED = {
+    const IA_PED = !EX ? {} : {
       d1: ['ia', 'IA de pedido · Rita Gomes', 'hoje 08:58 · montou este pedido', [['Rita Gomes', '08:50', 'Quero reformar o banheiro social'], ['IA', '08:51', 'Vamos montar juntas. O que você quer trocar: piso, revestimento, louças, box?'], ['Rita Gomes', '08:54', 'Tudo isso. É um banheiro pequeno, uns 5 m²'], ['IA', '08:55', 'Quanto você pretende gastar? Só a equipe vê; os profissionais não.'], ['Rita Gomes', '08:56', 'Uns 9 mil'], ['IA', '08:58', 'Pronto: pedido montado. Quer publicar?']], 'Rita Gomes'],
       d5: ['ia', 'IA de pedido · Rita Gomes', '27/11 08:02 · montou este pedido', [['Rita Gomes', '27/11 07:55', 'Tem uma goteira em cima da cozinha'], ['IA', '27/11 07:56', 'Desde quando? Apareceu depois de chuva forte?'], ['Rita Gomes', '27/11 07:58', 'Desde a chuva de domingo'], ['IA', '27/11 08:02', 'Pronto: pedido para telhadista montado. Quer publicar?']], 'Rita Gomes'],
       d7: ['ia', 'IA de pedido · Rita Gomes', '04/12 19:09 · não concluiu', [['Rita Gomes', '19:00', 'Quero instalar um ar-condicionado no quarto'], ['IA', '19:01', 'Qual a potência? Se não souber, me diga o tamanho do quarto.'], ['Rita Gomes', '19:05', '12 mil BTUs, já comprei'], ['IA', '19:09', 'Já existe um ponto elétrico exclusivo para o aparelho?']], 'Rita Gomes'],
     };
-    const EXTRA_D = { d1: { montadoEm: 'hoje 08:58', publicadoEm: 'hoje 09:12', propostaEm: 'hoje 10:55' }, d2: { publicadoEm: '02/12 14:00', propostaEm: '02/12 18:22', fechadoEm: '04/12 10:05' }, d3: { publicadoEm: 'ontem 20:31' }, d5: { montadoEm: '27/11 08:02', publicadoEm: '27/11 08:10', propostaEm: '29/11 16:00' }, d6: { publicadoEm: '05/12 10:20', propostaEm: '05/12 19:44' } };
+    const EXTRA_D = !EX ? {} : { d1: { montadoEm: 'hoje 08:58', publicadoEm: 'hoje 09:12', propostaEm: 'hoje 10:55' }, d2: { publicadoEm: '02/12 14:00', propostaEm: '02/12 18:22', fechadoEm: '04/12 10:05' }, d3: { publicadoEm: 'ontem 20:31' }, d5: { montadoEm: '27/11 08:02', publicadoEm: '27/11 08:10', propostaEm: '29/11 16:00' }, d6: { publicadoEm: '05/12 10:20', propostaEm: '05/12 19:44' } };
     const matchPed = (pid) => { const ps = PROPS.filter((x) => x.pedido === pid); return ps.length ? matchDe(ps[0]) : (() => { const ped = PEDIDOS.find((d) => d.id === pid); let n = 0;
       return { pedido: { titulo: ped.titulo, cliente: ped.cliente, cidade: ped.cidade, sug: ped.sug, cham: ped.cham, props: 0, ...(RESUMO_IA[ped.id] || { resumo: [] }) }, match: Array.from({ length: ped.cham }, () => ({ nome: NOMES_MATCH[n++], escolhido: true })).concat(Array.from({ length: Math.max(0, ped.sug - ped.cham) }, () => ({ nome: NOMES_MATCH[n++], escolhido: false }))) }; })(); };
     const limpaPD = { pdAba: null, pdAc: null, pdMot: '', pdConf: false, pdAviso: '', pdConv: null };
@@ -934,10 +965,11 @@ export default class Component extends DCLogic {
             citarEstilo: 'width: 28px; height: 28px; flex: none; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 14px; cursor: pointer; ' + (citado ? 'color: #141413; background: #E8611A' : 'color: #8F8B85; background: rgba(255,255,255,0.05)'),
             marcasEstilo: marcas.length ? 'display: flex; gap: 4px' : 'display: none',
             marcas: marcas.map((j) => ({ t: 'Nota ' + (j + 1), ver: () => this.setState({ notaFoco: j, convFoco: i }) })) }; }) }; })() : { aberta: false, msgs: [], niveis: [], notas: [], citas: [] };
-    return { nc, verAnalise: st.aba === 'analise', analise, exportar, painelIA, verDisputas: st.aba === 'disputas', disputas, dsFiltros, dsAviso, verMatch: st.aba === 'match', atalhos, filtros, resumo, filtrosEstilo: filtros.length ? 'display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: rgba(255,255,255,0.04)' : 'display: none', verPedidos: st.aba === 'pedidos', verPropostas: st.aba === 'propostas', verRepasses: st.aba === 'repasses', verVisitas: st.aba === 'visitas',
+    return { nc, verAnalise: EX && st.aba === 'analise', analise, exportar, painelIA, verDisputas: st.aba === 'disputas', disputas, dsFiltros, dsAviso, verMatch: st.aba === 'match', atalhos, filtros, resumo, filtrosEstilo: filtros.length ? 'display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: rgba(255,255,255,0.04)' : 'display: none', verPedidos: st.aba === 'pedidos', verPropostas: st.aba === 'propostas', verRepasses: st.aba === 'repasses', verVisitas: st.aba === 'visitas',
       pedidos, semPedido: pedidos.length ? 'display: none' : 'display: block; padding: 18px 8px; font-size: 12.5px; color: #8F8B85', colunas,
       repAbertos, repFeitos: repFeitosL.map(repFmt), semRepasse: repAbertos.length ? 'display: none' : 'display: block; padding: 18px 8px; font-size: 12.5px; color: #8F8B85',
       repFeitosTitulo: 'Já repassados (' + repFeitosL.length + ')', repSeta: 'display: inline-block; font-size: 16px; transition: transform .2s; transform: rotate(' + (st.repVer ? '90' : '0') + 'deg)',
+      colProp: EX ? 'Propostas' : 'Convites', temRepFeitos: EX, semDisputa: disputas.length ? 'display: none' : 'display: block; padding: 18px 8px; font-size: 12.5px; color: #8F8B85',
       repFeitosEstilo: st.repVer ? 'display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px' : 'display: none', repAlternar: () => this.setState({ repVer: !st.repVer }),
       visCols, modal: false, md, vm, cm, cmToast, pm, pd, rm, parar: (e) => { if (e && e.stopPropagation) e.stopPropagation(); }, fechar: () => this.setState({ aberto: null }) };
   }
