@@ -1,0 +1,328 @@
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@600;700&amp;display=swap">
+<style>
+body{margin:0;background:#0B0C0D}
+a{color:#F3EFD9;text-decoration:none}a:hover{color:#FFFFFF}
+.fb{transition:background .15s ease}
+.fb:hover{background:rgba(255,255,255,0.09)!important}
+.vidro{background:rgba(14,16,18,0.86);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,0.09);box-shadow:0 16px 40px rgba(0,0,0,0.45)}
+.dia{transition:filter .15s ease}.dia:hover{filter:brightness(1.6)}
+.faixa{transition:left .3s ease}
+.ev{position:relative}
+.ev .dica{display:none;position:absolute;right:calc(100% + 10px);top:50%;transform:translateY(-50%);white-space:nowrap;padding:9px 11px;border-radius:10px;background:#181B1D;border:1px solid rgba(255,255,255,0.12);box-shadow:0 12px 30px rgba(0,0,0,0.5);z-index:5;pointer-events:none}
+.ev:hover .dica{display:block}
+.chega{animation:chega .45s ease-out}
+@keyframes chega{0%{opacity:0;transform:translateY(-10px) scale(.9)}100%{opacity:1;transform:none}}
+.pulsa{animation:pulsa 1.6s ease-in-out infinite}
+.marca{position:absolute;transform:translate(-50%,-50%);pointer-events:none}
+.txt{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:13px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;text-shadow:0 0 3px #0C0F11,0 0 6px #0C0F11,0 0 10px #0C0F11}
+.txt.edita{cursor:text}.txt.edita:hover{outline:1px dashed rgba(243,239,217,0.45);outline-offset:4px}
+.ferr{transition:background .15s ease}.ferr:hover{background:rgba(255,255,255,0.1)!important}
+.pro{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;padding:0;border:0;background:transparent;cursor:pointer;font-family:inherit;display:flex;flex-direction:column;align-items:center;gap:4px;transition:opacity .3s ease}
+.pro .dica{display:none;position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);white-space:nowrap;padding:9px 11px;border-radius:10px;background:#181B1D;border:1px solid rgba(255,255,255,0.12);box-shadow:0 12px 30px rgba(0,0,0,0.5);text-align:left;pointer-events:none}
+.pro:hover .dica{display:block}.pro:hover{z-index:5;opacity:1!important}
+.fator{display:flex;align-items:center;gap:10px;font-size:12.5px}
+@keyframes pulsa{0%,100%{opacity:1}50%{opacity:.35}}
+</style>
+</helmet>
+<div style="position: relative; height: 1060px; overflow: hidden; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: #EDEBE7; background: #0C0F11">
+  <div style="position: absolute; inset: 0">
+    <dc-import name="MapaBase" altura="1060" limpo="true" filtro="{{f}}" foco="{{focoId}}" hint-size="100%,1060px"></dc-import>
+  </div>
+
+  <div style="position: absolute; inset: 0; z-index: 2; pointer-events: none">
+    <svg aria-hidden="true" viewBox="0 0 1440 1060" preserveAspectRatio="none" style="position: absolute; inset: 0; width: 100%; height: 100%">
+      <path d="{{camada.polyAzul}}" fill="rgba(91,140,255,0.22)" stroke="#5B8CFF" stroke-width="2" stroke-linejoin="round"></path>
+      <path d="{{camada.polyVermelho}}" fill="rgba(248,113,113,0.2)" stroke="#F87171" stroke-width="2" stroke-linejoin="round"></path>
+      <path d="{{camada.linhaAzul}}" fill="none" stroke="#5B8CFF" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"></path>
+      <path d="{{camada.linhaVermelha}}" fill="none" stroke="#F87171" stroke-width="3" stroke-dasharray="9 7" stroke-linecap="round"></path>
+      <path d="{{camada.rascunho}}" fill="{{camada.rascunhoFill}}" stroke="#F3EFD9" stroke-width="2" stroke-dasharray="6 5"></path>
+      <path d="{{conv.linhas}}" fill="none" stroke="rgba(126,224,176,0.7)" stroke-width="2" stroke-dasharray="5 6" stroke-linecap="round"></path>
+      <path d="{{rota.d}}" fill="none" stroke="rgba(122,167,255,0.25)" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"></path>
+      <path d="{{rota.d}}" fill="none" stroke="#7AA7FF" stroke-width="3.5" stroke-dasharray="2 8" stroke-linejoin="round" stroke-linecap="round"></path>
+      <circle r="8" fill="#7AA7FF" stroke="#0C0F11" stroke-width="3" style="{{rota.bola}}"><animateMotion dur="7s" repeatCount="indefinite" path="{{rota.d}}"></animateMotion></circle>
+    </svg>
+    <sc-for list="{{marcas}}" as="m" hint-placeholder-count="4">
+      <span class="marca" style="{{m.estilo}}"><svg aria-hidden="true" width="{{m.t}}" height="{{m.t}}" viewBox="0 0 24 24" fill="none" stroke="{{m.cor}}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="{{m.svgEstilo}}"><path d="{{m.d}}"></path></svg>{{m.texto}}</span>
+    </sc-for>
+  </div>
+  <div style="position: absolute; inset: 0; z-index: 2; pointer-events: none">
+    <sc-for list="{{pros}}" as="p" hint-placeholder-count="6">
+      <button class="pro" onClick="{{p.abrir}}" aria-label="{{p.aria}}" style="{{p.pos}}">
+        <span style="{{p.bola}}">{{p.sigla}}<span style="{{p.check}}">✓</span></span>
+        <span style="{{p.pct}}">{{p.prob}}</span>
+        <span class="dica"><span style="display: block; font-size: 12.5px; font-weight: 700; color: #F4F2EE">{{p.nome}}</span><span style="display: block; margin-top: 3px; font-size: 11.5px; color: #A9A59F">{{p.linha}}</span></span>
+      </button>
+    </sc-for>
+  </div>
+  <div onClick="{{cliqueMapa}}" style="{{capturaEstilo}}"></div>
+  <div style="position: absolute; inset: 0; z-index: 2; pointer-events: none">
+    <sc-for list="{{textos}}" as="x" hint-placeholder-count="3">
+      <span class="{{x.classe}}" onClick="{{x.editar}}" title="{{x.dica}}" style="{{x.estilo}}">{{x.texto}}</span>
+    </sc-for>
+    <sc-if value="{{editando}}" hint-placeholder-val="{{ false }}">
+      <input autofocus placeholder="DIGITE O TEXTO" aria-label="Texto da marcação" value="{{edicao.valor}}" onInput="{{edicao.digitar}}" onKeyDown="{{edicao.tecla}}" onKeyUp="{{parar}}" onFocus="{{fimCursor}}" onBlur="{{edicao.salvar}}" style="{{edicao.estilo}}">
+    </sc-if>
+  </div>
+
+  <div style="position: absolute; left: 20px; top: 20px; z-index: 3">
+    <dc-import name="Sidebar" ativo="mapa" hint-size="88px,1020px"></dc-import>
+  </div>
+
+  <div role="toolbar" aria-label="Ferramentas do mapa" class="vidro" style="position: absolute; left: 50%; transform: translateX(-50%); top: 20px; z-index: 4; width: 588px; box-sizing: border-box; padding: 10px; border-radius: 22px; display: flex; flex-direction: column">
+    <div style="display: flex; align-items: flex-end; justify-content: space-between">
+      <sc-for list="{{ferramentas}}" as="t" hint-placeholder-count="7">
+        <button onClick="{{t.pick}}" title="{{t.dica}}" style="width: 76px; padding: 0; border: 0; background: transparent; cursor: pointer; font-family: inherit; display: flex; flex-direction: column; align-items: center; gap: 6px">
+          <span style="{{t.texto}}">{{t.label}}</span>
+          <span style="{{t.caixa}}"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="{{t.tinta}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{t.d}}"></path></svg><span style="{{t.badge}}">{{t.qtd}}</span></span>
+        </button>
+      </sc-for>
+    </div>
+    <div style="{{gaveta}}">
+      <sc-if value="{{painelBusca}}" hint-placeholder-val="{{ false }}">
+        <label style="display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 14px; border-radius: 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08)">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9A9792" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+          <input placeholder="Endereço, cidade, pessoa, contrato ou pedido" aria-label="Buscar no mapa" style="flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: #EDEBE7; font-family: inherit; font-size: 13px">
+          <span style="padding: 2px 7px; border-radius: 6px; background: rgba(255,255,255,0.08); font-size: 10.5px; color: #B5B1AA">esc</span>
+        </label>
+      </sc-if>
+      <sc-if value="{{painelSituacoes}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 0 4px 6px">
+          <span style="font-size: 12px; font-weight: 700">Situações</span>
+          <span style="font-size: 11px; color: #8F8B85">todo o histórico de um contrato</span>
+        </div>
+        <div style="max-height: 232px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; padding-right: 2px">
+          <sc-for list="{{situacoes}}" as="c" hint-placeholder-count="5">
+            <button class="fb" onClick="{{c.pick}}" style="flex: none; height: 54px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.06); background: rgba(255,255,255,0.025); cursor: pointer; font-family: inherit; text-align: left; color: inherit">
+              <span style="{{c.chip}}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{c.cor}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 13h6M9 17h4"></path></svg></span>
+              <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+                <span style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: #F4F2EE">{{c.id}}<span style="font-size: 12px; font-weight: 500; color: #A9A59F; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{c.pessoas}}</span></span>
+                <span style="font-size: 11.5px; color: #8F8B85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{c.ultimo}}</span>
+              </span>
+              <span style="{{c.seloEstilo}}">{{c.selo}}</span>
+            </button>
+          </sc-for>
+        </div>
+      </sc-if>
+      <sc-if value="{{painelVisitas}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 0 4px 6px">
+          <span style="font-size: 12px; font-weight: 700">Visitas de hoje e próximas</span>
+          <span style="font-size: 11px; color: #8F8B85">toque para ver no mapa</span>
+        </div>
+        <div style="max-height: 232px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; padding-right: 2px">
+          <sc-for list="{{visitas}}" as="v" hint-placeholder-count="5">
+            <button class="fb" onClick="{{v.pick}}" style="flex: none; height: 54px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.06); background: rgba(255,255,255,0.025); cursor: pointer; font-family: inherit; text-align: left; color: inherit">
+              <span style="{{v.chip}}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{v.cor}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"></path></svg></span>
+              <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+                <span style="font-size: 13px; font-weight: 700; color: #F4F2EE; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{v.quem}} <span style="font-weight: 500; color: #A9A59F">→ {{v.cliente}}</span></span>
+                <span style="font-size: 11.5px; color: #8F8B85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{v.sub}}</span>
+              </span>
+              <span style="{{v.seloEstilo}}">{{v.selo}}</span>
+            </button>
+          </sc-for>
+        </div>
+      </sc-if>
+      <sc-if value="{{painelAnalises}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 0 4px 6px">
+          <span style="font-size: 12px; font-weight: 700">Análises salvas</span>
+          <button onClick="{{novaAnalise}}" style="display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 8px; border: 0; background: #F3EFD9; color: #141413; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer">+ Nova análise</button>
+        </div>
+        <sc-if value="{{criando}}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px; padding: 8px; border-radius: 12px; background: rgba(91,140,255,0.08); border: 1px solid rgba(91,140,255,0.3)">
+            <input autofocus placeholder="Nome da análise, ex.: Demanda em Osasco" aria-label="Nome da nova análise" value="{{nomeNovo}}" onInput="{{guardaNome}}" onKeyDown="{{teclaNome}}" onKeyUp="{{parar}}" onFocus="{{fimCursor}}" style="flex: 1; min-width: 0; height: 34px; padding: 0 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); outline: 0; background: rgba(0,0,0,0.25); color: #EDEBE7; font-family: inherit; font-size: 13px">
+            <button onClick="{{cancelarCriar}}" style="height: 34px; padding: 0 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); background: transparent; color: #B5B1AA; font-family: inherit; font-size: 12px; font-weight: 600; cursor: pointer">Cancelar</button>
+            <button onClick="{{criarAnalise}}" style="height: 34px; padding: 0 14px; border-radius: 8px; border: 0; background: #F3EFD9; color: #141413; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer">Criar e abrir</button>
+          </div>
+        </sc-if>
+        <div style="max-height: 232px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; padding-right: 2px">
+          <sc-for list="{{analises}}" as="a" hint-placeholder-count="3">
+            <button class="fb" onClick="{{a.pick}}" style="flex: none; height: 54px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.06); background: rgba(255,255,255,0.025); cursor: pointer; font-family: inherit; text-align: left; color: inherit">
+              <span style="width: 32px; height: 32px; flex: none; border-radius: 9px; display: flex; align-items: center; justify-content: center; background: rgba(91,140,255,0.12); box-shadow: inset 0 0 0 1px rgba(91,140,255,0.26)"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7AA7FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7l6-3 8 4-2 9-8 3-5-6z"></path></svg></span>
+              <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+                <span style="font-size: 13px; font-weight: 700; color: #F4F2EE; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{a.nome}}</span>
+                <span style="font-size: 11.5px; color: #8F8B85">{{a.sub}}</span>
+              </span>
+              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6F6C67" stroke-width="2.2" stroke-linecap="round"><path d="m9 6 6 6-6 6"></path></svg>
+            </button>
+          </sc-for>
+        </div>
+      </sc-if>
+      <sc-if value="{{painelConvidar}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 0 4px 6px">
+          <span style="font-size: 12px; font-weight: 700">Pedidos ativos</span>
+          <span style="font-size: 11px; color: #8F8B85">{{resumoPerto}}</span>
+        </div>
+        <div style="max-height: 232px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; padding-right: 2px">
+          <sc-for list="{{pedidos}}" as="q" hint-placeholder-count="3">
+            <button class="fb" onClick="{{q.pick}}" style="flex: none; height: 54px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.06); background: rgba(255,255,255,0.025); cursor: pointer; font-family: inherit; text-align: left; color: inherit">
+              <span style="width: 32px; height: 32px; flex: none; border-radius: 9px; display: flex; align-items: center; justify-content: center; background: rgba(240,122,58,0.12); box-shadow: inset 0 0 0 1px rgba(240,122,58,0.26)"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F07A3A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21zM12 7.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4"></path></svg></span>
+              <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+                <span style="font-size: 13px; font-weight: 700; color: #F4F2EE; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{q.titulo}} <span style="font-weight: 500; color: #A9A59F">· {{q.onde}}</span></span>
+                <span style="font-size: 11.5px; color: #8F8B85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{q.sub}}</span>
+              </span>
+              <span style="flex: none; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; color: #7EE0B0; background: rgba(126,224,176,0.1)">{{q.altos}}</span>
+            </button>
+          </sc-for>
+        </div>
+      </sc-if>
+      <sc-if value="{{painelRisco}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 0 4px 6px">
+          <span style="font-size: 12px; font-weight: 700">Em risco</span>
+          <span style="font-size: 11px; color: #8F8B85">reclamação, desconfiança do sistema ou chance de problema</span>
+        </div>
+        <div style="max-height: 232px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; padding-right: 2px">
+          <sc-for list="{{riscos}}" as="k" hint-placeholder-count="4">
+            <button class="fb" onClick="{{k.pick}}" style="flex: none; height: 54px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.06); background: rgba(255,255,255,0.025); cursor: pointer; font-family: inherit; text-align: left; color: inherit">
+              <span style="{{k.chip}}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{k.cor}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{k.d}}"></path></svg></span>
+              <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+                <span style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: #F4F2EE">{{k.id}}<span style="{{k.seloEstilo}}">{{k.motivo}}</span></span>
+                <span style="font-size: 11.5px; color: #8F8B85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{k.detalhe}}</span>
+              </span>
+              <span style="{{k.pctEstilo}}">{{k.pct}}</span>
+            </button>
+          </sc-for>
+        </div>
+      </sc-if>
+    </div>
+  </div>
+
+  <div style="{{pilulaEstilo}}" class="vidro">
+    <span style="{{pilula.ponto}}"></span>
+    <span style="{{pilula.textoEstilo}}">{{pilula.pre}} <strong onClick="{{pilula.renomear}}" title="{{pilula.dicaNome}}" style="{{pilula.nomeEstilo}}">{{pilula.nome}}</strong>{{pilula.pos}}</span>
+    <sc-if value="{{renomeando}}" hint-placeholder-val="{{ false }}">
+      <span style="display: flex; align-items: center; gap: 6px">
+        <span style="font-size: 12.5px; color: #CFCAC2; white-space: nowrap">Nome da análise</span>
+        <input autofocus value="{{nomeNovo}}" aria-label="Novo nome da análise" onInput="{{guardaNome}}" onKeyDown="{{teclaRenomear}}" onKeyUp="{{parar}}" onFocus="{{fimCursor}}" style="width: 220px; height: 28px; padding: 0 10px; border-radius: 8px; border: 1px solid rgba(91,140,255,0.45); outline: 0; background: rgba(0,0,0,0.3); color: #F4F2EE; font-family: inherit; font-size: 12.5px; font-weight: 700">
+        <button onClick="{{renomear}}" style="height: 28px; padding: 0 10px; border-radius: 8px; border: 0; background: #F3EFD9; color: #141413; font-family: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer">Salvar</button>
+      </span>
+    </sc-if>
+    <span style="{{pilula.ferrEstilo}}">
+      <span style="width: 1px; height: 22px; margin: 0 4px; background: rgba(255,255,255,0.1)"></span>
+      <sc-for list="{{ferrAnalise}}" as="g" hint-placeholder-count="6">
+        <button class="ferr" onClick="{{g.pick}}" title="{{g.label}}" aria-label="{{g.label}}" style="{{g.estilo}}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{g.d}}"></path></svg></button>
+      </sc-for>
+      <button onClick="{{concluirForma}}" style="{{concluirEstilo}}">Concluir forma</button>
+    </span>
+    <button class="fb" aria-label="Sair" onClick="{{pilula.sair}}" style="width: 24px; height: 24px; border-radius: 12px; border: 0; background: rgba(255,255,255,0.06); color: #D9D5CE; cursor: pointer; font-size: 12px; padding: 0">✕</button>
+  </div>
+
+  <aside aria-label="Acontecendo no mapa" class="vidro" style="position: absolute; right: 20px; top: 20px; bottom: 20px; width: 88px; z-index: 3; box-sizing: border-box; padding: 10px 0; border-radius: 16px; display: flex; flex-direction: column; align-items: center; gap: 8px">
+    <span style="{{topo.estilo}}"><span style="{{topo.ponto}}" class="pulsa"></span>{{topo.texto}}</span>
+    <span style="font-size: 10px; color: #6F6C67">{{topo.sub}}</span>
+    <span style="width: 40px; height: 1px; background: rgba(255,255,255,0.08)"></span>
+    <sc-for list="{{feed}}" as="e" hint-placeholder-count="9">
+      <span class="{{e.classe}}" style="display: flex; flex-direction: column; align-items: center; gap: 3px">
+        <span style="{{e.quadro}}"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="{{e.cor}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{e.d}}"></path></svg></span>
+        <span style="font-size: 11px; font-variant-numeric: tabular-nums; color: #8F8B85">{{e.hora}}</span>
+        <span class="dica">
+          <span style="{{e.tipoEstilo}}">{{e.tipo}}</span>
+          <span style="display: block; margin-top: 3px; font-size: 12.5px; font-weight: 700; color: #F4F2EE">{{e.titulo}}</span>
+          <span style="display: block; margin-top: 2px; font-size: 11.5px; color: #8F8B85">{{e.quem}} · {{e.hora}}</span>
+        </span>
+      </span>
+    </sc-for>
+    <span style="flex: 1"></span>
+    <button class="fb" onClick="{{aoVivo}}" title="Voltar ao vivo" style="{{voltarEstilo}}">Ao vivo</button>
+  </aside>
+
+  <section aria-label="Linha do tempo" class="vidro" style="position: absolute; left: 128px; right: 128px; bottom: 20px; height: 92px; z-index: 3; border-radius: 16px; overflow: hidden">
+    <div onWheel="{{rolar}}" style="position: absolute; left: 44px; right: 44px; top: 0; bottom: 0; overflow: hidden">
+      <div class="faixa" style="{{faixaEstilo}}">
+        <sc-for list="{{dias}}" as="d" hint-placeholder-count="92">
+          <button class="dia" onClick="{{d.pick}}" title="{{d.dica}}" style="{{d.estilo}}"><span style="{{d.barra}}"></span><span style="{{d.pino}}"></span><span style="{{d.rotulo}}">{{d.mes}}</span></button>
+        </sc-for>
+      </div>
+      <span style="position: absolute; left: 50%; top: 26px; height: 40px; width: 2px; margin-left: -1px; border-radius: 1px; background: #F3EFD9; pointer-events: none"></span>
+      <span style="position: absolute; left: 50%; top: 6px; transform: translateX(-50%); padding: 1px 9px; border-radius: 999px; background: #F3EFD9; color: #141413; font-size: 11.5px; font-weight: 800; pointer-events: none">{{dataEscolhida}}</span>
+    </div>
+    <button class="fb" aria-label="Dia anterior" onClick="{{antes}}" style="position: absolute; left: 8px; top: 30px; width: 28px; height: 28px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.04); color: #EDEBE7; cursor: pointer; font-size: 15px">‹</button>
+    <button class="fb" aria-label="Dia seguinte" onClick="{{depois}}" style="position: absolute; right: 8px; top: 30px; width: 28px; height: 28px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.04); color: #EDEBE7; cursor: pointer; font-size: 15px">›</button>
+  </section>
+
+  <sc-if value="{{filtrosAbertos}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; inset: 0; z-index: 30; background: rgba(6,7,8,0.62); backdrop-filter: blur(6px)">
+      <div role="dialog" aria-label="Filtros do mapa" style="position: absolute; top: 70px; left: 50%; transform: translateX(-50%); width: 860px; max-width: calc(100% - 40px); box-sizing: border-box; padding: 26px; border-radius: 22px; background: #141617; border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 30px 80px rgba(0,0,0,0.55); display: flex; flex-direction: column; gap: 18px">
+        <div style="display: flex; align-items: center; gap: 12px">
+          <div style="flex: 1">
+            <h3 style="margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.3px">Filtros do mapa</h3>
+            <span style="font-size: 13px; color: #8F8B85">Combine quantos quiser. Sem nada marcado num grupo, o grupo mostra tudo.</span>
+          </div>
+          <button class="fb" aria-label="Fechar" onClick="{{fecharFiltros}}" style="width: 36px; height: 36px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.04); color: #D9D5CE; cursor: pointer; font-size: 16px">✕</button>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 26px">
+          <sc-for list="{{grupos}}" as="g" hint-placeholder-count="8">
+            <div style="display: flex; flex-direction: column; gap: 8px">
+              <span style="font-size: 11.5px; font-weight: 700; color: #8F8B85; text-transform: uppercase; letter-spacing: 0.5px">{{g.titulo}}</span>
+              <div style="display: flex; flex-wrap: wrap; gap: 6px">
+                <sc-for list="{{g.opcoes}}" as="o" hint-placeholder-count="5">
+                  <button onClick="{{o.pick}}" style="{{o.estilo}}">{{o.label}}</button>
+                </sc-for>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.06)">
+          <button class="fb" onClick="{{limpar}}" style="height: 38px; padding: 0 16px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.04); color: #EDEBE7; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer">Limpar tudo</button>
+          <span style="flex: 1; font-size: 12.5px; color: #8F8B85">{{resumoFiltros}}</span>
+          <button onClick="{{fecharFiltros}}" style="height: 38px; padding: 0 18px; border-radius: 10px; border: 0; background: #F3EFD9; color: #141413; font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer">Aplicar</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{perfilAberto}}" hint-placeholder-val="{{ false }}">
+    <div onClick="{{fecharPerfil}}" style="position: absolute; inset: 0; z-index: 30; background: rgba(6,7,8,0.62); backdrop-filter: blur(6px)"></div>
+    <div role="dialog" aria-label="Perfil do profissional" style="position: absolute; z-index: 31; top: 60px; left: 50%; transform: translateX(-50%); width: 900px; max-width: calc(100% - 40px); max-height: 940px; overflow-y: auto; box-sizing: border-box; padding: 26px; border-radius: 22px; background: #141617; border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 30px 80px rgba(0,0,0,0.55); display: flex; flex-direction: column; gap: 18px">
+      <div style="display: flex; align-items: center; gap: 16px">
+        <span style="width: 64px; height: 64px; flex: none; border-radius: 32px; background: rgba(122,167,255,0.14); box-shadow: inset 0 0 0 1px rgba(122,167,255,0.3); display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 800; color: #CFDDFF">{{perfil.sigla}}</span>
+        <div style="flex: 1; min-width: 0">
+          <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
+            <h3 style="margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.4px">{{perfil.nome}}</h3>
+            <span style="padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,0.06); font-size: 11.5px; font-weight: 600; color: #B5B1AA">{{perfil.ph}}</span>
+            <span style="{{perfil.verifEstilo}}">{{perfil.verif}}</span>
+          </div>
+          <span style="font-size: 13px; color: #9A9792">{{perfil.linha}}</span>
+        </div>
+        <button class="fb" aria-label="Fechar" onClick="{{fecharPerfil}}" style="width: 36px; height: 36px; flex: none; border-radius: 10px; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.04); color: #D9D5CE; cursor: pointer; font-size: 16px">✕</button>
+      </div>
+      <div style="{{perfil.probCaixa}}">
+        <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; width: 130px; flex: none">
+          <span style="{{perfil.probNumEstilo}}">{{perfil.prob}}</span>
+          <span style="font-size: 11.5px; color: #9A9792; text-align: center">chance de fechar<br>{{perfil.pedidoNome}}</span>
+        </div>
+        <div style="flex: 1; display: flex; flex-direction: column; gap: 8px">
+          <span style="font-size: 11.5px; font-weight: 700; color: #8F8B85; text-transform: uppercase; letter-spacing: 0.5px">O que o algoritmo pesou</span>
+          <sc-for list="{{perfil.fatores}}" as="x" hint-placeholder-count="6">
+            <div class="fator"><span style="width: 170px; flex: none; color: #CFCAC2">{{x.label}}</span><span style="flex: 1; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.06); overflow: hidden"><span style="{{x.barra}}"></span></span><span style="width: 120px; flex: none; text-align: right; color: #F4F2EE; font-weight: 600">{{x.valor}}</span></div>
+          </sc-for>
+        </div>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px">
+        <sc-for list="{{perfil.tiles}}" as="t" hint-placeholder-count="4">
+          <div style="padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07)"><span style="display: block; font-size: 11.5px; color: #8F8B85">{{t.label}}</span><span style="display: block; margin-top: 4px; font-size: 18px; font-weight: 700; color: #F4F2EE">{{t.valor}}</span></div>
+        </sc-for>
+      </div>
+      <div style="display: grid; grid-template-columns: 1.3fr 1fr; gap: 14px">
+        <div style="padding: 14px 16px; border-radius: 16px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07); display: flex; flex-direction: column; gap: 10px">
+          <span style="font-size: 13.5px; font-weight: 700">Últimas avaliações</span>
+          <sc-for list="{{perfil.avaliacoes}}" as="a" hint-placeholder-count="2">
+            <div style="display: flex; flex-direction: column; gap: 3px"><span style="font-size: 12px; color: #F5B84B">{{a.estrelas}} <span style="color: #8F8B85">· {{a.quem}}</span></span><span style="font-size: 12.5px; color: #CFCAC2">{{a.texto}}</span></div>
+          </sc-for>
+        </div>
+        <div style="padding: 14px 16px; border-radius: 16px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07); display: flex; flex-direction: column; gap: 10px">
+          <span style="font-size: 13.5px; font-weight: 700">Situação na plataforma</span>
+          <sc-for list="{{perfil.situacao}}" as="z" hint-placeholder-count="4">
+            <div style="display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px"><span style="color: #9A9792">{{z.label}}</span><span style="{{z.estilo}}">{{z.valor}}</span></div>
+          </sc-for>
+        </div>
+      </div>
+      <div style="display: flex; align-items: center; gap: 10px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.06)">
+        <a href="Perfil.dc.html" style="height: 38px; display: inline-flex; align-items: center; padding: 0 16px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.04); font-size: 13px; font-weight: 600">Abrir perfil completo</a>
+        <span style="flex: 1; font-size: 12.5px; color: #8F8B85">{{perfil.rodape}}</span>
+        <button class="fb" onClick="{{fecharPerfil}}" style="height: 38px; padding: 0 16px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.04); color: #EDEBE7; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer">Agora não</button>
+        <button onClick="{{perfil.convidar}}" style="{{perfil.botaoEstilo}}">{{perfil.botao}}</button>
+      </div>
+    </div>
+  </sc-if>
+
+</div>
