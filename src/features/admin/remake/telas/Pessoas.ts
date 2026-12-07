@@ -3,7 +3,7 @@
 import { DCLogic } from '../dc/runtime';
 import { funil as funilDaAnalise } from '../dados/visao';
 import { linhasDePessoas, colunasDosProfissionais, filaDeAtencao, todosOsDocumentos, problemasReais, decidirDenuncia } from '../dados/pessoas';
-import { painel, api, esquecer, fmt, comExemplo } from '../ponte';
+import { painel, api, esquecer, fmt, comExemplo, ler } from '../ponte';
 import { API_BASE_URL } from '@/lib/queryClient';
 export const definicaoDasProps = {"$preview":{"width":1440,"height":1000}};
 export default class Component extends DCLogic {
@@ -128,8 +128,12 @@ export default class Component extends DCLogic {
     const FUNIL = { [st.tipo]: FPASSOS.length ? FPASSOS.map((x) => [x.nome, Number(x.n || 0)]) : [[FR && FR.carregando ? 'Carregando…' : 'Sem dados no período', 0]] };
 
     // ---------- Painel de vendas (Funil) ----------
-    const UF = { BR: ['Global', 1] }; // por estado: falta backend (o funil da análise não separa por UF)
-    const fat = UF[st.uf][1];
+    // Painel de vendas real (07/12/2026): GET /admin/analise/vendas?papel=, por estado. O funil de cima é o da análise (30 dias, Brasil todo).
+    const VR = EX || painel.revisor ? null : ler(this, '/admin/analise/vendas?papel=' + (st.tipo === 'Cliente' ? 'cliente' : 'profissional'), (j) => j);
+    const VD = VR && VR.ok && VR.valor && VR.valor.por_uf ? VR.valor : null;
+    const UF = VD ? Object.fromEntries([['BR', ['Global', 1]]].concat((VD.ufs || []).map((u) => [u, [u, 1]]))) : { BR: ['Global', 1] };
+    const VU = VD ? VD.por_uf[st.uf] || VD.por_uf.BR : null;
+    const fat = (UF[st.uf] || UF.BR)[1];
     const esc = (n) => Math.round(n * fat);
     const brl = (v) => 'R$ ' + Math.round(v).toLocaleString('pt-BR');
     const regioes = Object.keys(UF).map((id) => ({ label: UF[id][0], pick: () => this.setState({ uf: id }),
@@ -137,7 +141,7 @@ export default class Component extends DCLogic {
     const CAT = ['#E0672A', '#5B8CFF', '#2FA874', '#A57CF0', '#C2861C', '#D9568F'];
     const ehCli = st.tipo === 'Cliente';
     const pz = ehCli ? (['procuradas', 'contratadas'].includes(st.pizza) ? st.pizza : 'procuradas') : (['pronto', 'todos'].includes(st.pizza) ? st.pizza : 'pronto');
-    const PROF = ehCli ? (pz === 'procuradas'
+    const PROF = !EX ? ((VU && VU.rosca && VU.rosca[pz]) || []) : ehCli ? (pz === 'procuradas'
         ? [['Pedreiro', 41], ['Eletricista', 27], ['Pintor', 22], ['Encanador', 18], ['Arquiteto e engenheiro', 9], ['Outras', 12]]
         : [['Pedreiro', 9], ['Pintor', 5], ['Eletricista', 4], ['Encanador', 2], ['Arquiteto e engenheiro', 1], ['Outras', 1]])
       : pz === 'pronto'
@@ -161,13 +165,14 @@ export default class Component extends DCLogic {
       ['Cliente exemplo', 'Osasco', 'SP', 980, 20580], ['Rita Gomes', 'São Paulo', 'SP', 610, 12810], ['Marina Lopes', 'Niterói', 'RJ', 455, 9555],
       ['Otávio Reis', 'Belo Horizonte', 'MG', 290, 6090], ['Ivone Rocha', 'Cotia', 'SP', 175, 3675], ['Sérgio Paiva', 'Curitiba', 'PR', 125, 2625], ['Camila Duarte', 'São Paulo', 'SP', 50, 1050],
     ];
-    const RANK = (ehCli ? RANK_CLI : RANK_ALL).filter((x) => st.uf === 'BR' || x[2] === st.uf).slice(0, 6);
+    const RANK = !EX ? (VU ? VU.ranking : []).map((x) => [x.nome, x.profissao || (ehCli ? 'Cliente' : 'Profissional'), x.uf || '—', x.taxa, x.total, x.id]) : (ehCli ? RANK_CLI : RANK_ALL).filter((x) => st.uf === 'BR' || x[2] === st.uf).slice(0, 6);
     const maxTaxa = RANK.length ? RANK[0][3] : 1;
-    const ranking = RANK.map(([nome, esp, uf, taxa, total], i) => ({ abrir: abrirPerfil(nome), pos: String(i + 1), nome, sub: esp + ' · ' + uf, taxa: brl(taxa), total: brl(total),
+    const irPara = (id) => () => this.ir((ehCli ? 'Cliente' : 'Perfil') + '.dc.html?id=' + id);
+    const ranking = RANK.map(([nome, esp, uf, taxa, total, idR], i) => ({ abrir: idR ? irPara(idR) : abrirPerfil(nome), pos: String(i + 1), nome, sub: esp + ' · ' + uf, taxa: brl(taxa), total: brl(total),
       sigla: nome.split(' ').map((x) => x[0]).join('').slice(0, 2), avatar: av(30),
       barra: 'display: block; height: 100%; border-radius: 3px; width: ' + Math.round((taxa / maxTaxa) * 100) + '%; background: #E0672A' }));
     const somaTaxa = RANK.reduce((a, x) => a + x[3], 0), somaTotal = RANK.reduce((a, x) => a + x[4], 0);
-    const cad = Math.max(1, esc(ehCli ? 19 : 58)), fech = esc(ehCli ? 7 : 9);
+    const cad = Math.max(1, !EX ? (VU ? VU.cadastros : 0) : esc(ehCli ? 19 : 58)), fech = !EX ? (VU ? VU.fecharam : 0) : esc(ehCli ? 7 : 9);
     const wr = fech / cad;
     const arco = 251.3;
     const winrate = { pct: Math.round(wr * 100) + '%', detalhe: fech + ' de ' + cad + (ehCli ? ' clientes cadastrados fecharam contrato' : ' cadastros fecharam o primeiro contrato'), traco: (arco * wr).toFixed(1) + ' ' + arco };
@@ -192,20 +197,20 @@ export default class Component extends DCLogic {
       'Camila Duarte': ['PH #78', 'Cliente', 'São Paulo · SP', 'atencao', 1, [3], '03/12/2026'],
     };
     const GAP_CLI = Object.keys(DADOS_CLI).map((n) => [n, DADOS_CLI[n][2].slice(-2), DADOS_CLI[n][5], DADOS_CLI[n][6]]);
-    const GAP = !EX ? [] : ehCli ? GAP_CLI.filter((x) => st.uf === 'BR' || x[1] === st.uf) : [
+    const GAP = !EX ? (VU ? VU.gaps : []).map((x) => [x.nome, x.uf || '—', x.dias, null, x.id]) : ehCli ? GAP_CLI.filter((x) => st.uf === 'BR' || x[1] === st.uf) : [
       ['Diego Ramos', 'SP', [21, 19, 22, 20, 18]], ['Bruno Teixeira', 'SP', [9, 12, 11, 13, 12, 10]], ['Renato Alves', 'RJ', [30, 27, 29]],
       ['Marcos Lima', 'SP', [26, 24]], ['Fábio Nunes', 'SP', [15, 18, 34, 62]], ['Luana Prado', 'MG', [40, 22]],
     ].filter((x) => st.uf === 'BR' || x[1] === st.uf);
     const media = (arr) => arr.length ? Math.round(arr.reduce((a, b) => a + b, 0) / arr.length) : 0;
     const medPrim = media(GAP.map((x) => x[2][0])) || 24;
-    const gaps = GAP.map(([nome, uf, g, unico]) => {
+    const gaps = GAP.map(([nome, uf, g, unico, idG]) => {
       if (unico) return { nome, abrir: abrirPerfil(nome, 'contratos'), sub: 'fechado em ' + unico, ultimo: '', status: 'Contrato único', statusEstilo: 'flex: none; width: 118px; text-align: right; font-size: 11.5px; font-weight: 700; color: #8F8B85', barras: [] };
       const atual = g[g.length - 1];
       const ref = g.length > 1 ? media(g.slice(0, -1)) : medPrim; // média do próprio profissional; no 1º, a da plataforma
       const nivel = atual > ref * 1.3 ? 'acima' : atual < ref * 0.85 ? 'abaixo' : 'media';
       const COR = { acima: '#F87171', abaixo: '#7EE0B0', media: '#5B8CFF' };
       const mx = Math.max(...g, 30);
-      return { nome, abrir: abrirPerfil(nome, 'contratos'), sub: (g.length === 1 ? 'esperando o 1º contrato' : (g.length - 1) + (g.length === 2 ? ' contrato' : ' contratos')) + ' · atual ' + atual + ' dias', ultimo: atual + ' dias',
+      return { nome, abrir: idG ? irPara(idG) : abrirPerfil(nome, 'contratos'), sub: (g.length === 1 ? 'esperando o 1º contrato' : (g.length - 1) + (g.length === 2 ? ' contrato' : ' contratos')) + ' · atual ' + atual + ' dias', ultimo: atual + ' dias',
         status: nivel === 'acima' ? 'Acima da média' : nivel === 'abaixo' ? 'Abaixo da média' : 'Na média',
         statusEstilo: 'flex: none; width: 118px; text-align: right; font-size: 11.5px; font-weight: 700; color: ' + COR[nivel],
         barras: g.map((d, k) => { const ult = k === g.length - 1; return { classe: ult ? 'atual' : '',
@@ -866,7 +871,7 @@ export default class Component extends DCLogic {
       conversas, convTipos, convPerfis, convPerfilValor: convPerfil, convPerfilMudou: (e) => this.setState({ convPerfil: e && e.target ? e.target.value : '' }),
       convResumo: conversas.length + (conversas.length === 1 ? ' conversa' : ' conversas') + (convPerfil ? ' de ' + convPerfil : '') + ' · mais recentes no topo',
       semConversa: conversas.length ? 'display: none' : 'display: block; padding: 18px 10px; font-size: 12.5px; color: #8F8B85',
-      verVendas: EX, funilSub: EX ? 'Dados de exemplo · desde o início' : 'Últimos 30 dias (análise do funil)',
+      verVendas: EX || !!VD, funilSub: EX ? 'Dados de exemplo · desde o início' : 'Últimos 30 dias (análise do funil)' + (st.uf !== 'BR' ? ' · Brasil todo: o funil não separa por estado' : ''),
       verMatch: st.aba === 'match', perfisMatch: EX ? Object.keys(DADOS_PRO).concat(Object.keys(DADOS_CLI)) : pessoas.map((x) => x.nome), abrirPerfilMatch: !EX ? (n) => { const x = pessoas.find((y) => y.nome === n); if (x && x.id) this.ir((x.papel === 'Cliente' ? 'Cliente' : 'Perfil') + '.dc.html?id=' + x.id); } : (n) => this.setState({ perfil: n, pfAba: null, pfDe: null, pfRasc: '' }),
       verProblemas: st.aba === 'problemas', probTipos, probStatus, probs, semProb: probs.length ? 'display: none' : 'display: block; padding: 18px 8px; font-size: 12.5px; color: #8F8B85',
       probStatusEstilo: st.aba === 'problemas' ? 'display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: rgba(255,255,255,0.04)' : 'display: none',
@@ -917,7 +922,7 @@ export default class Component extends DCLogic {
       verConversas: st.aba === 'conversas', conv, conversaAberta: !!CA, fecharConversa: () => this.setState({ conversa: null, convFoco: null, notaFoco: null }),
       convFiltrosEstilo: st.aba === 'conversas' ? 'display: flex; align-items: center; gap: 10px' : 'display: none',
       rodapeTeste: RP.carregando ? 'Carregando as contas…' : RP.erro ? 'Não carregou: ' + RP.erro : 'Mostrando as ' + doTipo.length + ' mais recentes de ' + (RP.totais[st.tipo] || 0) + ' contas (contas de teste ficam fora).' + (RP.cortado ? ' A lista mostra até 200 por papel.' : '') + (painel.revisor ? '' : ' Clique com o botão direito numa conta para marcar como teste.'),
-      arraste, perfil, perfilAberto: !!PD, fecharPerfil: () => this.setState({ perfil: null, pfAba: null, pfDe: null, pfRasc: '' }), regioes, rosca, ranking, somaTaxa: brl(somaTaxa), somaTotal: brl(somaTotal), winrate, gaps, gapPrimeiro: gapPrimeiro + ' dias', gapEntre: gapEntre + ' dias', semRanking: ranking.length ? 'display: none' : 'font-size: 12.5px; color: #8F8B85', semGap: gaps.length ? 'display: none' : 'font-size: 12.5px; color: #8F8B85', regiaoEstilo: st.aba === 'funil' ? 'display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: rgba(255,255,255,0.04)' : 'display: none', abasEstilo: ['funil', 'conversas', 'verificacao', 'match', 'notificacoes', 'problemas'].includes(st.aba) ? 'display: none !important' : '', resumoTipo: (RP.totais[st.tipo] || 0) + (st.tipo === 'Profissional' ? ' profissionais' : ' clientes') + ' · ' + doTipo.filter((p) => p.est === 'atencao').length + ' precisam de atenção · ' + doTipo.filter((p) => p.est === 'novo').length + ' sem começar a habilitação', abas, tipos, atalhos, funil, verFunil: st.aba === 'funil', tituloFunil: (st.uf === 'BR' ? '' : UF[st.uf][0] + ' · ') + 'Funil de ' + (st.tipo === 'Profissional' ? 'profissionais' : 'clientes'), colunas, todos, fila, rodapeLista: todos.length + ' nesta página',
+      arraste, perfil, perfilAberto: !!PD, fecharPerfil: () => this.setState({ perfil: null, pfAba: null, pfDe: null, pfRasc: '' }), regioes, rosca, ranking, somaTaxa: brl(somaTaxa), somaTotal: brl(somaTotal), winrate, gaps, gapPrimeiro: gapPrimeiro + ' dias', gapEntre: gapEntre + ' dias', semRanking: ranking.length ? 'display: none' : 'font-size: 12.5px; color: #8F8B85', semGap: gaps.length ? 'display: none' : 'font-size: 12.5px; color: #8F8B85', regiaoEstilo: st.aba === 'funil' ? 'display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: rgba(255,255,255,0.04)' : 'display: none', abasEstilo: ['funil', 'conversas', 'verificacao', 'match', 'notificacoes', 'problemas'].includes(st.aba) ? 'display: none !important' : '', resumoTipo: (RP.totais[st.tipo] || 0) + (st.tipo === 'Profissional' ? ' profissionais' : ' clientes') + ' · ' + doTipo.filter((p) => p.est === 'atencao').length + ' precisam de atenção · ' + doTipo.filter((p) => p.est === 'novo').length + ' sem começar a habilitação', abas, tipos, atalhos, funil, verFunil: st.aba === 'funil', tituloFunil: (st.uf === 'BR' || !UF[st.uf] ? '' : UF[st.uf][0] + ' · ') + 'Funil de ' + (st.tipo === 'Profissional' ? 'profissionais' : 'clientes'), colunas, todos, fila, rodapeLista: todos.length + ' nesta página',
       verQuadro: st.aba === 'quadro', verLista: st.aba === 'lista', verFila: st.aba === 'fila' };
   }
 }
