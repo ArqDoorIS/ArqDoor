@@ -1,0 +1,134 @@
+// @ts-nocheck
+/**
+ * Negócios com dados reais (07/12/2026): pedidos, propostas (contratos), repasses, visitas e disputas
+ * nas mesmas estruturas que o protótipo usava, a partir de rotas que já existem no backend:
+ *
+ *   GET /admin/listings?type=demand                 pedidos dos clientes
+ *   GET /admin/dashboard?section=contratos           contratos (propostas)
+ *   GET /admin/dashboard?section=transferencias      fases na fila de repasse (só registro; a Pagar.me fica de fora)
+ *   GET /admin/visitas                               visitas (20 mais recentes)
+ *   GET /admin/visitas?status=contestadas            visitas contestadas
+ *   GET /admin/reclamacoes                           reclamações de fase (disputas)
+ *
+ * O que o backend não guarda (linha do tempo detalhada, endereço da visita, GPS, resumo da IA,
+ * profissão do pedido) fica vazio: nada é inventado. Abrir um item abre o quadro do painel antigo
+ * (mesmas rotas e confirmações) ou o perfil da pessoa.
+ */
+import { fmt, ler } from "../ponte";
+
+const lista = (j) => (Array.isArray(j) ? j : Array.isArray(j?.data) ? j.data : Array.isArray(j?.itens) ? j.itens : []);
+const tempo = (v) => { const t = new Date(String(v || "")).getTime(); return Number.isFinite(t) ? t : 0; };
+const diasDesde = (v) => { const t = tempo(v); return t ? Math.max(0, Math.floor((Date.now() - t) / 86400000)) : 0; };
+const nome = (p, padrao) => (p && (p.name || p.nome)) || padrao;
+
+export const ROTAS = {
+  pedidos: "/admin/listings?type=demand&pageSize=100",
+  contratos: "/admin/dashboard?section=contratos&pageSize=50",
+  repasses: "/admin/dashboard?section=transferencias&pageSize=50",
+  visitas: "/admin/visitas?pagina=1",
+  contestadas: "/admin/visitas?status=contestadas&pagina=1",
+  reclamacoes: "/admin/reclamacoes",
+};
+
+/** Pedido do cliente (Demand) -> forma do protótipo. Status do banco: pendente, em andamento, concluída, cancelada. */
+export function pedidoReal(d) {
+  const st = d.inativado_em || d.status === "cancelada" ? "inativo" : d.status === "em andamento" || d.status === "concluída" ? "fechado" : "publicado";
+  const end = d.endereco || {};
+  return {
+    id: "pd" + d.id, real: { tipo: "pedido", id: d.id, donoId: d.author?.user_id ?? null },
+    titulo: d.title || "Pedido #" + d.id, cliente: nome(d.author, "Cliente sem nome"), cidade: [end.bairro, end.cidade].filter(Boolean).join(", "),
+    prof: "", st, props: null, sug: 0, cham: Number(d.invites_count || 0), quando: fmt.dataHora(d.created_at), ord: tempo(d.created_at),
+    pretende: d.price != null ? Number(d.price) : 0, texto: d.description || "", ev: [],
+  };
+}
+
+/** Contrato (TicketService) -> proposta do protótipo, com as colunas do status real. */
+export function propostaReal(t) {
+  const st = t.status === "em andamento" ? "andamento" : t.status === "concluída" ? "concluida" : t.status === "cancelada" ? "cancelada" : "pendente";
+  return {
+    id: "ct" + t.id, real: { tipo: "contrato", id: t.id, donoId: t.contractor?.id ?? t.provider?.id ?? null },
+    titulo: "Contrato #" + t.id, pro: nome(t.provider, "Profissional sem nome"), cli: nome(t.contractor, "Cliente sem nome"), valor: Number(t.total_price || 0),
+    st, via: "", quando: fmt.dataHora(t.created_at), grupos: [], fases: [], ev: [], extras: [],
+  };
+}
+
+/** Fila de repasse (dashboard, seção transferencias): uma linha por fase pronta para registrar o repasse. */
+export function repassesReais(provedores) {
+  const linhas = [];
+  (provedores || []).forEach((p) => (p.contracts || []).forEach((c) => (c.steps || []).forEach((s) => {
+    const grupo = String(s.group_label || "");
+    const n = /^Grupo (\d+)/.exec(grupo);
+    linhas.push({
+      id: "rp" + s.id, real: { tipo: "repasse", id: s.id, contratoId: c.ticket_id },
+      pag: n ? "P" + n[1] : "PU", pagDica: grupo || "Fase avulsa",
+      pro: nome(p.provider || c.provider, "Profissional sem nome"), ph: fmt.ph((p.provider || c.provider)?.id), contrato: "Contrato #" + c.ticket_id,
+      fase: s.title || "Fase #" + s.id, valor: Number(s.price || 0), ord: tempo(s.updated_at), entregue: "", conf: "pronta", prazoDias: 0, feito: "",
+      prazoTxt: (s.payout_reason || "Pronta para registrar o repasse.") + (s.updated_at ? " · atualizada " + fmt.dataHora(s.updated_at) : ""),
+    });
+  })));
+  return linhas;
+}
+
+/** Status da visita no banco -> coluna do protótipo. */
+const COL_VISITA = {
+  pending_client_acceptance: "pedida", awaiting_payment: "pedida", reschedule_requested: "pedida", cancellation_requested: "pedida",
+  confirmed: "confirmada", completion_pending: "confirmada", completed: "realizada", cancelled: "cancelada", disputed: "reclamacao",
+};
+const ALERTA_VISITA = {
+  awaiting_payment: "Esperando o pagamento da visita", reschedule_requested: "Pediram para remarcar", cancellation_requested: "Pediram para cancelar",
+  completion_pending: "Marcada como feita; esperando o cliente confirmar", disputed: "Contestada",
+};
+export function visitaReal(v) {
+  const st = COL_VISITA[v.status] || "pedida";
+  const quando = v.scheduled_start || v.created_at;
+  return {
+    id: "vs" + v.id, real: { tipo: "visita", id: v.id },
+    valor: Number(v.total_price || 0) || undefined, dias: diasDesde(quando), st, quando: fmt.dataHora(v.scheduled_start) || "sem data",
+    pro: nome(v.profissional, "Profissional"), cli: nome(v.cliente, "Cliente"), local: "", origem: "", alerta: ALERTA_VISITA[v.status] || "", ev: [],
+  };
+}
+
+/** Reclamação de fase -> disputa do protótipo (com o estado real das decisões e dos registros). */
+export function disputaReal(r) {
+  return {
+    id: "rc" + r.id, real: { tipo: "reclamacao", id: r.id, contratoId: r.ticket_id, donoId: r.cliente?.id ?? r.cliente_id ?? r.profissional?.id ?? null },
+    tipo: "contrato", contrato: "Contrato #" + r.ticket_id, fase: r.fase?.titulo || "Fase", valor: Number(r.fase?.valor || 0),
+    cli: r.cliente?.nome || "Cliente", pro: r.profissional?.nome || "Profissional", aberta: fmt.data(r.created_at), dias: diasDesde(r.created_at),
+    motivo: r.motivo_da_disputa || "", rec: r.texto || "Sem texto.", resp: r.resposta_texto || "", sug: "", naoExec: [],
+    ini: r.decisao ? {
+      decisao: r.decisao, val: Number(r.valor_reembolso || 0), mot: r.decisao_motivo || "", reemb: !!r.reembolso_feito_em, rep: !!r.repasse_feito_em,
+      continuar: r.continuar === false ? false : undefined, encerrado: !!r.contrato_encerrado_em,
+    } : {},
+  };
+}
+/** Visita contestada -> disputa de visita. O motivo fica no quadro de contestações do painel antigo. */
+export function disputaDeVisita(v) {
+  return {
+    id: "dv" + v.id, real: { tipo: "visita", id: v.id }, tipo: "visita", contrato: "Visita #" + v.id, fase: "Visita de " + (fmt.dataHora(v.scheduled_start) || "data não marcada"),
+    valor: Number(v.total_price || 0), cli: nome(v.cliente, "Cliente"), pro: nome(v.profissional, "Profissional"),
+    aberta: fmt.data(v.completion_disputed_at || v.created_at), dias: diasDesde(v.completion_disputed_at || v.created_at), motivo: "visita",
+    rec: "O motivo da contestação está no quadro Contestações de visita.", resp: "", sug: "", naoExec: [], ini: {},
+  };
+}
+/** Só vira disputa a reclamação que foi para a ArqDoor ou já tem decisão (as outras ainda estão entre as partes). */
+export const ehDisputa = (r) => !!(r && (r.disputa || r.situacao === "com_a_arqdoor" || r.decisao));
+
+/** Tudo o que a tela Negócios usa, lido das rotas reais. */
+export function negociosReais(quem) {
+  const P = ler(quem, ROTAS.pedidos, (j) => ({ itens: lista(j).map(pedidoReal), total: Number(j?.pagination?.total ?? lista(j).length) }));
+  const C = ler(quem, ROTAS.contratos, (j) => ({ itens: (j?.data?.tickets ?? []).map(propostaReal), total: Number(j?.data?.meta?.pagination?.tickets?.total ?? (j?.data?.tickets ?? []).length) }));
+  const T = ler(quem, ROTAS.repasses, (j) => repassesReais(j?.data?.transfers ?? []));
+  const V = ler(quem, ROTAS.visitas, (j) => ({ itens: (j?.itens ?? []).map(visitaReal), total: Number(j?.total ?? 0) }));
+  const VC = ler(quem, ROTAS.contestadas, (j) => (j?.itens ?? []).map(disputaDeVisita));
+  const R = ler(quem, ROTAS.reclamacoes, (j) => lista(j).filter(ehDisputa).map(disputaReal));
+  const todas = [P, C, T, V, VC, R];
+  const erro = todas.map((x) => x.erro).filter(Boolean)[0] || "";
+  return {
+    pedidos: P.valor?.itens ?? [], totalPedidos: P.valor?.total ?? 0,
+    propostas: C.valor?.itens ?? [], totalPropostas: C.valor?.total ?? 0,
+    repasses: T.valor ?? [],
+    visitas: V.valor?.itens ?? [], totalVisitas: V.valor?.total ?? 0,
+    disputas: (R.valor ?? []).concat(VC.valor ?? []),
+    carregando: todas.some((x) => x.carregando), erro: erro ? String(erro) : "",
+  };
+}

@@ -40,7 +40,7 @@ a{color:#F3EFD9;text-decoration:none}a:hover{color:#FFFFFF}
 
     <sc-if value="{{verPedidos}}" hint-placeholder-val="{{ true }}">
       <section style="border-radius: 18px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07); padding: 14px 16px; display: flex; flex-direction: column">
-        <div style="display: grid; grid-template-columns: minmax(0, 2.4fr) minmax(0, 1.3fr) 130px 120px 110px; gap: 14px; padding: 4px 8px 10px; font-size: 11.5px; font-weight: 600; color: #8F8B85"><span>Pedido</span><span>Cliente</span><span>Situação</span><span>Propostas</span><span style="text-align: right">Criado</span></div>
+        <div style="display: grid; grid-template-columns: minmax(0, 2.4fr) minmax(0, 1.3fr) 130px 120px 110px; gap: 14px; padding: 4px 8px 10px; font-size: 11.5px; font-weight: 600; color: #8F8B85"><span>Pedido</span><span>Cliente</span><span>Situação</span><span>{{colProp}}</span><span style="text-align: right">Criado</span></div>
         <sc-for list="{{pedidos}}" as="p" hint-placeholder-count="6">
           <button class="lin" onClick="{{p.abrir}}" onContextMenu="{{p.menu}}" style="display: grid; grid-template-columns: minmax(0, 2.4fr) minmax(0, 1.3fr) 130px 120px 110px; gap: 14px; align-items: center; width: 100%; padding: 12px 8px; border: 0; border-top: 1px solid rgba(255,255,255,0.05); background: transparent; color: #EDEBE7; font-family: inherit; text-align: left; cursor: pointer">
             <span style="min-width: 0; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 13.5px; font-weight: 700; color: #F4F2EE; white-space: nowrap; overflow: hidden; text-overflow: ellipsis"><span style="{{p.alertaEstilo}}">Alerta</span>{{p.titulo}}</span><span style="font-size: 12px; color: #8F8B85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{p.linha}}</span></span>
@@ -99,6 +99,7 @@ a{color:#F3EFD9;text-decoration:none}a:hover{color:#FFFFFF}
           </sc-for>
         </div>
         <span style="{{semRepasse}}">Nada esperando repasse.</span>
+        <sc-if value="{{temRepFeitos}}" hint-placeholder-val="{{ false }}">
         <button class="lin" onClick="{{repAlternar}}" style="display: flex; align-items: center; gap: 10px; padding: 12px 4px; border: 0; border-top: 1px solid rgba(255,255,255,0.08); background: transparent; color: #A9A59F; font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; text-align: left"><span style="{{repSeta}}">›</span>{{repFeitosTitulo}}</button>
         <div style="{{repFeitosEstilo}}">
           <sc-for list="{{repFeitos}}" as="r" hint-placeholder-count="3">
@@ -117,6 +118,7 @@ a{color:#F3EFD9;text-decoration:none}a:hover{color:#FFFFFF}
               </button>
           </sc-for>
         </div>
+        </sc-if>
         <p style="margin: 0; font-size: 12px; color: #6F6C67">O mais recente fica no começo, em cima à esquerda. O repasse é feito por vocês na Pagar.me; aqui fica o registro.</p>
       </div>
     </sc-if>
@@ -173,13 +175,20 @@ a{color:#F3EFD9;text-decoration:none}a:hover{color:#FFFFFF}
               </div>
               <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: #A9A59F">{{d.partes}}</span><span style="font-size: 11.5px; color: #8F8B85">{{d.aberta}}</span><span style="{{d.decisaoEstilo}}">{{d.decisaoTxt}}</span><span style="{{d.motEstilo}}">{{d.motTxt}}</span></div>
               <div style="display: flex; flex-direction: column; gap: 6px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.07)">
-                <span style="font-size: 12px; color: #8F8B85">Exemplo do protótipo. Contestação de visita se decide pelo botão "Contestações de visita", no alto; reclamação de contrato, pela proposta no perfil da pessoa.</span>
+                <sc-if value="{{d.acaoReal}}" hint-placeholder-val="{{ true }}">
+                  <button onClick="{{d.acaoPick}}" style="align-self: flex-start; height: 34px; padding: 0 14px; border: 0; border-radius: 10px; background: #F3EFD9; color: #141413; font-family: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer">{{d.acaoTxt}}</button>
+                  <span style="font-size: 12px; color: #8F8B85">Decidir e registrar reembolso ou repasse: no quadro do painel antigo, pelas mesmas rotas e confirmações.</span>
+                </sc-if>
+                <sc-if value="{{d.soExemplo}}" hint-placeholder-val="{{ false }}">
+                  <span style="font-size: 12px; color: #8F8B85">Exemplo do protótipo. Contestação de visita se decide pelo botão "Contestações de visita", no alto; reclamação de contrato, pela proposta no perfil da pessoa.</span>
+                </sc-if>
                 
                 
               </div>
             </div>
           </sc-for>
         </div>
+        <span style="{{semDisputa}}">Nenhuma disputa com esse filtro.</span>
       </div>
     </sc-if>
 

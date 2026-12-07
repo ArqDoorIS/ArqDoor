@@ -74,7 +74,7 @@ a{color:#F3EFD9;text-decoration:none}a:hover{color:#FFFFFF}
               <div style="display: flex; font-size: 10.5px; color: #6F6C67"><sc-for list="{{barras}}" as="b" hint-placeholder-count="30"><span style="{{b.rotuloEstilo}}">{{b.rotulo}}</span></sc-for></div>
             </div>
           </div>
-          <span style="font-size: 11.5px; color: #6F6C67">Passe o mouse no gráfico para ver o volume, quantos pagamentos e quanto de taxa em cada dia.</span>
+          <span style="font-size: 11.5px; color: #6F6C67">{{grafDica}}</span>
         </section>
 
         <div style="display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 16px">
@@ -87,35 +87,40 @@ a{color:#F3EFD9;text-decoration:none}a:hover{color:#FFFFFF}
                 <span style="width: 92px; flex: none; text-align: right; display: flex; flex-direction: column"><span style="font-size: 13px; font-weight: 700; color: #EDEBE7">{{r.pct}}</span><span style="font-size: 10.5px; color: #8F8B85">{{r.n}}</span></span>
               </div>
             </sc-for>
+            <span style="{{semTipos}}">Sem pagamento aprovado no período.</span>
+            <sc-if value="{{verFaixas}}" hint-placeholder-val="{{ true }}">
             <span style="font-size: 11.5px; color: #8F8B85; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.06)">Pix e cartão por número de parcelas. Passe o mouse em cada faixa.</span>
             <span style="height: 14px; display: flex; gap: 2px"><sc-for list="{{faixas}}" as="f" hint-placeholder-count="6"><span class="faixa dica" style="{{f.estilo}}"><span class="balao"><span style="font-weight: 700; color: #F4F2EE; margin-bottom: 2px">{{f.bt}}</span><sc-for list="{{f.bl}}" as="q" hint-placeholder-count="3"><span style="display: flex; align-items: center; gap: 7px"><span style="{{q.ponto}}"></span><span style="flex: 1; color: #B5B1AA">{{q.l}}</span><strong style="color: #F4F2EE; margin-left: 12px">{{q.v}}</strong></span></sc-for></span></span></sc-for></span>
             <span style="display: flex; gap: 2px; align-items: flex-start"><sc-for list="{{faixas}}" as="f" hint-placeholder-count="6"><span style="{{f.rotuloEstilo}}">{{f.rotulo}}<span style="{{f.nomeEstilo}}">{{f.nome}}</span></span></sc-for></span>
+            </sc-if>
           </section>
           <section style="border-radius: 18px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07); padding: 18px 20px; display: flex; flex-direction: column; gap: 12px">
-            <div style="display: flex; align-items: flex-start; gap: 10px"><div style="flex: 1"><h2 style="margin: 0; font-size: 15px">Receita e gastos por mês</h2><span style="font-size: 12px; color: #8F8B85">Taxa arrecadada contra o gasto total, últimos 6 meses</span></div></div>
+            <div style="display: flex; align-items: flex-start; gap: 10px"><div style="flex: 1"><h2 style="margin: 0; font-size: 15px">{{mesesTitulo}}</h2><span style="font-size: 12px; color: #8F8B85">{{mesesSub}}</span></div></div>
             <div style="height: 240px; display: flex; align-items: flex-end; gap: 18px; border-bottom: 1px solid rgba(255,255,255,0.12); padding: 0 4px">
               <sc-for list="{{meses}}" as="m" hint-placeholder-count="6">
                 <div class="dica" style="flex: 1; height: 100%; display: flex; align-items: flex-end; justify-content: center; gap: 2px"><span class="balao"><span style="font-weight: 700; color: #F4F2EE; margin-bottom: 2px">{{m.bt}}</span><sc-for list="{{m.bl}}" as="q" hint-placeholder-count="3"><span style="display: flex; align-items: center; gap: 7px"><span style="{{q.ponto}}"></span><span style="flex: 1; color: #B5B1AA">{{q.l}}</span><strong style="color: #F4F2EE; margin-left: 12px">{{q.v}}</strong></span></sc-for></span><span class="barra" style="{{m.receita}}"></span><span class="barra" style="{{m.gasto}}"></span></div>
               </sc-for>
             </div>
             <div style="display: flex; gap: 18px; padding: 0 4px"><sc-for list="{{meses}}" as="m" hint-placeholder-count="6"><span style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 1px"><span style="font-size: 10.5px; color: #8F8B85">{{m.rotulo}}</span><span style="{{m.saldoEstilo}}">{{m.saldo}}</span></span></sc-for></div>
-            <span style="font-size: 11.5px; color: #6F6C67">Laranja é a taxa arrecadada e azul é o gasto. Embaixo, o resultado do mês. Passe o mouse para ver os valores.</span>
+            <span style="font-size: 11.5px; color: #6F6C67">{{mesesLegenda}}</span>
           </section>
         </div>
         <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
           <section style="border-radius: 18px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07); padding: 18px 20px; display: flex; flex-direction: column; gap: 12px">
-            <div><h2 style="margin: 0; font-size: 15px">Taxa arrecadada</h2><span style="font-size: 12px; color: #8F8B85">5% por contrato, com piso de R$ 25</span></div>
+            <div><h2 style="margin: 0; font-size: 15px">{{taxaTitulo}}</h2><span style="font-size: 12px; color: #8F8B85">{{taxaSub}}</span></div>
             <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
               <sc-for list="{{taxaNums}}" as="x" hint-placeholder-count="3"><div style="display: flex; flex-direction: column; gap: 2px; padding: 12px; border-radius: 12px; background: rgba(255,255,255,0.035)"><span style="font-size: 11px; color: #8F8B85">{{x.l}}</span><span style="font-size: 17px; font-weight: 700; color: #EDEBE7">{{x.v}}</span><span style="font-size: 10.5px; color: #6F6C67">{{x.sub}}</span></div></sc-for>
             </div>
-            <span style="font-size: 11.5px; color: #8F8B85">Profissionais que mais geraram taxa:</span>
+            <span style="font-size: 11.5px; color: #8F8B85">{{topTitulo}}</span>
             <sc-for list="{{topProf}}" as="p" hint-placeholder-count="5">
               <div class="dica" style="display: flex; align-items: center; gap: 10px; font-size: 12.5px"><span class="balao"><span style="font-weight: 700; color: #F4F2EE; margin-bottom: 2px">{{p.bt}}</span><sc-for list="{{p.bl}}" as="q" hint-placeholder-count="3"><span style="display: flex; align-items: center; gap: 7px"><span style="{{q.ponto}}"></span><span style="flex: 1; color: #B5B1AA">{{q.l}}</span><strong style="color: #F4F2EE; margin-left: 12px">{{q.v}}</strong></span></sc-for></span><span style="flex: 1; color: #D9D5CE">{{p.nome}}</span><span style="color: #8F8B85; font-size: 11.5px">{{p.contratos}}</span><span style="width: 110px; height: 6px; border-radius: 999px; background: rgba(255,255,255,0.06); overflow: hidden; display: flex"><span style="{{p.barra}}"></span></span><span style="width: 76px; text-align: right; font-weight: 700; color: #EDEBE7">{{p.v}}</span></div>
             </sc-for>
           </section>
           <section style="border-radius: 18px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07); padding: 18px 20px; display: flex; flex-direction: column; gap: 12px">
-            <div style="display: flex; align-items: flex-start; gap: 10px"><div style="flex: 1"><h2 style="margin: 0; font-size: 15px">Gasto operacional</h2><span style="font-size: 12px; color: #8F8B85">No período. Marketing e custos fixos são lançados à mão.</span></div>
+            <div style="display: flex; align-items: flex-start; gap: 10px"><div style="flex: 1"><h2 style="margin: 0; font-size: 15px">Gasto operacional</h2><span style="font-size: 12px; color: #8F8B85">{{gastoHead}}</span></div>
               </div>
+            <span style="{{semGastos}}">Sem dados ainda: o gasto operacional não é registrado no servidor.</span>
+            <sc-if value="{{verGastos}}" hint-placeholder-val="{{ true }}">
             <div style="display: flex; align-items: baseline; gap: 8px"><span style="font-size: 28px; font-weight: 700; color: #F4F2EE">{{gastoTotal}}</span><span style="font-size: 12px; color: #8F8B85">{{gastoSub}}</span></div>
             <sc-for list="{{gastos}}" as="g" hint-placeholder-count="5">
               <div style="display: flex; align-items: center; gap: 10px; font-size: 12.5px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.05)"><span style="{{g.ponto}}"></span><span style="flex: 1; color: #D9D5CE">{{g.l}}</span><span style="{{g.origemEstilo}}">{{g.origem}}</span><span style="width: 90px; text-align: right; font-weight: 700; color: #EDEBE7">{{g.v}}</span></div>
@@ -124,6 +129,7 @@ a{color:#F3EFD9;text-decoration:none}a:hover{color:#FFFFFF}
             <sc-for list="{{lancamentos}}" as="l" hint-placeholder-count="3">
               <div style="display: flex; align-items: center; gap: 10px; font-size: 12px"><span style="width: 44px; color: #8F8B85">{{l.data}}</span><span style="{{l.catEstilo}}">{{l.cat}}</span><span style="flex: 1; min-width: 0; color: #B5B1AA; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{l.desc}}</span><span style="font-weight: 700; color: #EDEBE7">{{l.v}}</span></div>
             </sc-for>
+            </sc-if>
           </section>
         </div>
       </div>
@@ -132,14 +138,14 @@ a{color:#F3EFD9;text-decoration:none}a:hover{color:#FFFFFF}
     <sc-if value="{{verPagamentos}}" hint-placeholder-val="{{ false }}">
       <section style="border-radius: 18px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07); padding: 6px 8px">
         <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 10px 10px">
-          <div style="flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 260px"><h2 style="margin: 0; font-size: 15px">Pagamentos, repasses e estornos</h2><span style="font-size: 12px; color: #8F8B85">Aqui só se lança estorno. O repasse é registrado em Negócios, na fase do contrato, e aparece aqui sozinho. Toque numa linha para ver os detalhes.</span></div>
+          <div style="flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 260px"><h2 style="margin: 0; font-size: 15px">{{pagTitulo}}</h2><span style="font-size: 12px; color: #8F8B85">{{pagSub}}</span></div>
           <div role="group" aria-label="Forma de pagamento" style="display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: rgba(255,255,255,0.04)">
             <sc-for list="{{formas}}" as="t" hint-placeholder-count="3"><button onClick="{{t.pick}}" style="{{t.estilo}}">{{t.label}}</button></sc-for>
           </div>
           
         </div>
         <div style="display: flex; align-items: center; gap: 14px; padding: 8px 10px; font-size: 11px; font-weight: 600; color: #6F6C67; border-top: 1px solid rgba(255,255,255,0.05)">
-          <span style="width: 76px; flex: none">Data</span><span style="flex: 1">Quem e contrato</span><span style="width: 140px; flex: none">Tipo</span><span style="width: 150px; flex: none">Repassado</span><span style="width: 96px; flex: none; text-align: right">Valor</span><span style="width: 112px; flex: none; text-align: right">Situação</span>
+          <span style="width: 76px; flex: none">Data</span><span style="flex: 1">Quem e contrato</span><span style="width: 140px; flex: none">Tipo</span><span style="width: 150px; flex: none">{{colRep}}</span><span style="width: 96px; flex: none; text-align: right">Valor</span><span style="width: 112px; flex: none; text-align: right">Situação</span>
         </div>
         <sc-for list="{{pagamentos}}" as="p" hint-placeholder-count="12">
           <button class="lin" onClick="{{p.abrir}}" style="width: 100%; display: flex; align-items: center; gap: 14px; padding: 12px 10px; border: 0; border-top: 1px solid rgba(255,255,255,0.05); background: transparent; color: #EDEBE7; font-family: inherit; text-align: left; cursor: pointer">
@@ -151,7 +157,7 @@ a{color:#F3EFD9;text-decoration:none}a:hover{color:#FFFFFF}
             <span style="width: 112px; flex: none; display: flex; justify-content: flex-end"><span style="{{p.statusEstilo}}">{{p.status}}</span></span>
           </button>
         </sc-for>
-        <span style="{{semPagamento}}">Nada com esse filtro.</span>
+        <span style="{{semPagamento}}">{{semPagamentoTxt}}</span>
       </section>
     </sc-if>
   </main>
