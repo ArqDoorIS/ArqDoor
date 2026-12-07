@@ -267,7 +267,7 @@ tr.lin:hover{background:rgba(255,255,255,0.03)!important}
             </sc-for>
             <span style="{{semProb}}">Nenhum problema com esse filtro.</span>
           </div>
-          <p style="margin: 0; font-size: 12px; color: #6F6C67">Abertos em ordem de gravidade e, dentro dela, os mais antigos primeiro. Toque para ver o caso e decidir. Dados de exemplo.</p>
+          <p style="margin: 0; font-size: 12px; color: #6F6C67">Abertos em ordem de gravidade e, dentro dela, os mais antigos primeiro. Toque para ver o caso. Denúncias se decidem aqui; reclamações de fase, no painel antigo (envolvem reembolso). {{probFonte}}</p>
         </section>
         <div style="display: flex; flex-direction: column; gap: 16px; min-width: 0">
           <section style="border-radius: 18px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07); padding: 18px; display: flex; flex-direction: column; gap: 6px">
@@ -346,7 +346,7 @@ tr.lin:hover{background:rgba(255,255,255,0.03)!important}
             <label style="display: flex; flex-direction: column; gap: 7px"><span style="font-size: 12px; font-weight: 600; color: #8F8B85">{{pb.notaRotulo}}</span><textarea aria-label="Nota da decisão" rows="3" placeholder="Explique a decisão em poucas linhas" value="{{probNota}}" onInput="{{probDigita.nota}}" onKeyDown="{{parar}}" onKeyUp="{{parar}}" style="border: 0; outline: 0; width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,0.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08); color: #EDEBE7; font-family: inherit; font-size: 13.5px; resize: vertical; line-height: 1.45">{{probNota}}</textarea></label>
             <span style="{{pb.pagarmeEstilo}}">O estorno ou repasse é feito por vocês na Pagar.me. Aqui só fica registrado e as duas partes são avisadas.</span>
             <div style="display: flex; align-items: center; justify-content: flex-end; gap: 8px">
-              <span style="flex: 1; font-size: 12px; color: #8F8B85">{{pb.falta}}</span>
+              <span style="flex: 1; font-size: 12px; color: #8F8B85">{{pb.falta}}</span><span style="font-size: 12px; color: #F87171">{{pb.erro}}</span>
               <button class="lin" onClick="{{probVoltar}}" style="height: 38px; padding: 0 16px; border-radius: 10px; border: 0; background: rgba(255,255,255,0.06); color: #D9D5CE; font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer">Voltar</button>
               <button onClick="{{probConfirmar}}" style="{{pb.confirmarEstilo}}">{{pb.confirmarLabel}}</button>
             </div>

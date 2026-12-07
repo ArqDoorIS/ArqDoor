@@ -1,7 +1,7 @@
 // @ts-nocheck
 /* Lógica da tela Perfil, portada do protótipo (rascunhos/gabinete/painel-admin-remake/Perfil.dc.html, versão 1796621586-3a5e). */
 import { DCLogic } from '../dc/runtime';
-import { perfilReal, acoesDaConta, corpoDoCadastro, conversasReais } from '../dados/perfil';
+import { notasDaEquipe, salvarNota, acoesDoImpulso, contratosReais, impulsoReal, perfilReal, acoesDaConta, corpoDoCadastro, conversasReais } from '../dados/perfil';
 import { painel, fmt } from '../ponte';
 export const definicaoDasProps = {"$preview":{"width":1440,"height":1100}};
 export default class Component extends DCLogic {
@@ -339,11 +339,10 @@ export default class Component extends DCLogic {
       finalizada: ['Finalizada', '#7EE0B0', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12l3 3 5-6', 'Todas as fases liberadas'],
     };
     const VIA_D = { Convite: 'M22 12h-6l-2 3h-4l-2-3H2M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z', Chat: 'M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z' };
-    const PROPS = [
-      { id: 'k1', titulo: 'Reforma de banheiro 6 m²', pro: 'Diego Ramos', cli: 'Rita Gomes', valor: 9400, st: 'enviada', via: 'Chat', quando: 'hoje 11:40', grupos: [['Obra toda', 9400, false]], fases: [['Demolição', 1400], ['Piso e revestimento', 5200], ['Louças e box', 2800]], ev: [['hoje 11:02', 'Proposta gerada com a IA'], ['hoje 11:40', 'Enviada no chat do pedido']] },
-    ];
-    // outras propostas do mesmo pedido: só para abrir pelo mapa do match, não entram no quadro do Diego
-    const OUTRAS = [{ id: 'k2', titulo: 'Banheiro completo', pro: 'Ana Prado', cli: 'Rita Gomes', valor: 8700, st: 'enviada', via: 'Chat', quando: 'hoje 10:55', pedido: 'd1', grupos: [['Obra toda', 8700, false]], fases: [['Demolição', 1200], ['Revestimento', 5000], ['Acabamento', 2500]], ev: [['hoje 10:30', 'Proposta gerada'], ['hoje 10:55', 'Enviada no chat do pedido']] }];
+    // Contratos reais (GET /admin/users/:id/operations): só o que está gravado no nosso banco.
+    const KR = contratosReais(this, this.props.id);
+    const PROPS = KR.props;
+    const OUTRAS = [];
     const KP = PROPS.find((k) => k.id === st.pcAberto) || OUTRAS.find((k) => k.id === st.pcAberto);
     const pc = {
       resumo: PROPS.length + (PROPS.length === 1 ? ' proposta · ' : ' propostas · ') + brl(PROPS.filter((k) => k.st === 'enviada' || k.st === 'assinada').reduce((t, k) => t + k.valor, 0)) + ' esperando o cliente',
@@ -365,19 +364,11 @@ export default class Component extends DCLogic {
     const limpaPM = { pmAba: null, pmAcao: null, pmFase: null, pmMot: '', pmConf: false, pmOc: null, pmOcMot: '', pmOcConf: false, pmAviso: '', pmConv: null };
     const pm = montaPM(KP ? { ...KP, enviadaEm: KP.quando } : null, { st, set: (x) => this.setState(x),
       fechar: () => this.setState({ pcAberto: null, ...limpaPM }),
-      conversas: KP && KP.id === 'k1' ? [
-        ['ia', 'IA de proposta · Diego Ramos', 'hoje 11:02 · gerou esta proposta', [['Diego Ramos', '11:02', 'Reforma do banheiro da Rita, 6 m²: piso, revestimento, louças e box'], ['IA', '11:03', 'Entendi: reforma completa de banheiro de 6 m². Quais fases você faria, na ordem?'], ['Diego Ramos', '11:06', 'Demolição, piso e revestimento, louças e box'], ['IA', '11:08', 'Pronto: 3 fases, R$ 9.400 em um pagamento. Quer enviar no chat do pedido?']], 'Diego Ramos'],
-        ['normal', 'Chat · Rita Gomes e Diego Ramos', 'hoje 13:04 · em negociação', [['Rita Gomes', '12:51', 'Oi, consegue vir ver o banheiro amanhã?'], ['Diego Ramos', '12:58', 'Consigo sim, de manhã. A proposta já está no chat.'], ['Rita Gomes', '13:04', 'Fechado, obrigada!']], 'Rita Gomes'],
-      ] : [],
-      pedido: { titulo: 'Reforma do banheiro social', cliente: 'Rita Gomes', cidade: 'São Paulo', sug: 6, cham: 3, props: 2,
-        resumo: [['Escopo', 'troca de piso e revestimento, box novo e louças'], ['Medidas', 'banheiro social de cerca de 5 m²'], ['Quando', 'obra liberada de segunda a sábado'], ['A confirmar na visita', 'estado do contrapiso e da impermeabilização']],
-        paraOMatch: 'Pedreiros e azulejistas com obra de banheiro feita e boa nota, atendendo em São Paulo; os três primeiros têm mais encaixe por já terem fases aprovadas nesse tipo de serviço.' },
-      match: [{ nome: 'Diego Ramos', oferta: ['Oi, Rita! Sou pedreiro há 12 anos e faço banheiro completo: demolição, contrapiso, impermeabilização, revestimento e louças. Posso visitar amanhã de manhã para medir e ver o contrapiso. Trabalho de segunda a sábado e deixo tudo limpo no fim do dia.', 'hoje 09:40'], escolhido: true, propId: 'k1', valor: 'R$ 9.400', st: 'Enviada', cor: '#7AA7FF' }, { nome: 'Ana Prado', oferta: ['Olá! Sou azulejista e já reformei mais de 30 banheiros em São Paulo. Incluo o revestimento no orçamento e mostro fotos de obras parecidas. Consigo começar na semana que vem.', 'hoje 09:31'], escolhido: true, propId: 'k2', valor: 'R$ 8.700', st: 'Enviada', cor: '#7AA7FF' },
-        { nome: 'Profissional exemplo', escolhido: true }, { nome: 'Paulo Mendes', escolhido: false }, { nome: 'Sérgio Alves', escolhido: false }, { nome: 'Tatiane Luz', escolhido: false }],
+      conversas: [], pedido: null, match: [],
       abrirProposta: (pid) => this.setState({ pcAberto: pid, ...limpaPM }), clienteHref: 'Cliente.dc.html', pedidoHref: 'Negocios.dc.html' });
 
     // ---------- Repasses: o mesmo funcionamento de Negócios › Repasses, só os dele ----------
-    const REPS = []; // nenhum contrato ainda, então nada a repassar
+    const REPS = KR.reps; // fases com repasse a fazer ou já registrado (nosso banco; nada chama a Pagar.me)
     const repFmt = (r) => ({ valor: brl(r.valor), contrato: r.contrato, fase: r.fase, st: r.feito ? 'Repassado · ' + r.feito : r.st, stEstilo: 'font-size: 12px; font-weight: 700; color: ' + (r.feito ? '#7EE0B0' : '#F5B84B'), valorEstilo: 'font-size: 24px; font-weight: 700; color: #F4F2EE', cardEstilo: 'display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 18px; background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.08)' });
     const repAb = REPS.filter((r) => !r.feito), repFt = REPS.filter((r) => r.feito);
     const rp = {
@@ -453,8 +444,11 @@ export default class Component extends DCLogic {
 
     // ---------- Impulsionamento: regras do backend (services/impulsionamento/regras.js, PADRAO) ----------
     // O padrão vem de Sistema › Impulsionamento. Faixa: [limite em R$ (null = acima da anterior), pontos].
-    const IMP = { base: 50, teto: 100, faixas: [[1000, 0.5], [2500, 1], [5000, 2], [10000, 3], [20000, 4], [null, 5]], porReclamacao: 1, porReembolso: 3, lanc: { ate: '30/04/2027', porCliente: 2, max: 20 } };
-    const proprio = !!st.imProprio;
+    // Regras ativas (GET /admin/impulsionamento/config) e a conta dele (GET /admin/impulsionamento/profissionais/:id).
+    const IMR = impulsoReal(this, this.props.id), IMC = IMR.cfg, IMPC = (IMR.p && IMR.p.conta) || null, IMA = acoesDoImpulso(this.props.id);
+    const IMP = IMC ? { base: IMC.base.inicial, teto: IMC.base.teto, faixas: IMC.faixas.map((f) => [f.ate, f.pontos]), porReclamacao: IMC.punicoes.por_reclamacao, porReembolso: IMC.punicoes.por_reembolso, lanc: { ate: fmt.data(IMC.lancamento.previsto_para), porCliente: IMC.lancamento.bonus_por_cliente, max: IMC.lancamento.bonus_maximo } }
+      : { base: 50, teto: 100, faixas: [[1000, 0.5], [2500, 1], [5000, 2], [10000, 3], [20000, 4], [null, 5]], porReclamacao: 1, porReembolso: 3, lanc: { ate: '30/04/2027', porCliente: 2, max: 20 } };
+    const proprio = false; // faixas próprias por profissional: falta backend (o backend tem o multiplicador individual)
     const fxAtual = proprio && st.imFx ? st.imFx : IMP.faixas;
     const lerNum = (s) => { const t = String(s == null ? '' : s).trim().replace(/\./g, '').replace(',', '.'); return t === '' ? NaN : Number(t); };
     const ptsDe = (fx, v) => fx.find((f) => f[0] == null || v <= f[0])[1];
@@ -464,19 +458,20 @@ export default class Component extends DCLogic {
     const edValido = edFx.every(([l, p], i) => !isNaN(p) && p >= 0 && p <= 100 && (l == null || (l > 0 && Number.isInteger(l) && (i === 0 || l > edFx[i - 1][0]))));
     const edMudou = JSON.stringify(edFx) !== JSON.stringify(fxAtual);
     const fxOk = edValido && edMudou && (st.imFxMot || '').trim().length >= 5;
-    const clientes = 0, reclam = 0, reemb = 0, fasesPts = 0;
+    const PT = (IMPC && IMPC.partes) || null;
+    const clientes = PT ? PT.lancamento.clientes : 0, reclam = PT ? PT.punicoes.reclamacoes : 0, reemb = PT ? PT.punicoes.reembolsos : 0, fasesPts = PT ? PT.fases.total : 0;
     const bonusLanc = Math.min(IMP.lanc.max, clientes * IMP.lanc.porCliente);
-    const ajustes = st.imAjustes || [];
+    const ajustes = []; // extra por contrato: falta backend
     // Extra por contrato: soma (ou tira) a cada contrato fechado enquanto estiver ativo
     const porContrato = ajustes.filter((a) => !a.revogado).reduce((t, a) => t + (a.tipo === 'bonus' ? 1 : -1) * a.pontos, 0);
     const somaAj = clientes * porContrato;
     // Pontos diretos: bônus ou punição aplicados uma vez no total
-    const diretos = st.imDir || [];
+    const diretos = ((IMR.p && IMR.p.ajustes) || []).map((a) => ({ id: a.id, tipo: a.tipo, pontos: Number(a.pontos) || 0, motivo: a.motivo || '', quando: fmt.dataHora(a.created_at), revogado: a.revogado_em ? fmt.data(a.revogado_em) : null, val: a.valido_ate ? fmt.data(a.valido_ate) : '' }));
     const somaDir = diretos.filter((a) => !a.revogado).reduce((t, a) => t + (a.tipo === 'bonus' ? 1 : -1) * a.pontos, 0);
     const drPts = parseInt(st.imDrPts || '', 10); const drTipo = st.imDrTipo || 'bonus';
     const drOk = drPts >= 1 && drPts <= 50 && (st.imDrMot || '').trim().length >= 5;
     const punAuto = reclam * IMP.porReclamacao + reemb * IMP.porReembolso;
-    const pontos = Math.max(0, Math.min(IMP.teto, IMP.base + fasesPts + bonusLanc + somaAj + somaDir - punAuto));
+    const pontos = IMPC ? Number(IMPC.valor) || 0 : Math.max(0, Math.min(IMP.teto, IMP.base + fasesPts + bonusLanc + somaAj + somaDir - punAuto));
     const sinal = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + num(Math.abs(n));
     const corSinal = (n) => 'flex: none; font-size: 14px; font-weight: 700; color: ' + (n > 0 ? '#7EE0B0' : n < 0 ? '#F87171' : '#D9D5CE');
     const proj = PROPS[0] ? PROPS[0].fases.reduce((t, f) => t + ptsDe(fxAtual, f[1]), 0) : 0;
@@ -485,7 +480,7 @@ export default class Component extends DCLogic {
     const ajTipo = st.imAjTipo || 'bonus', ajVal = st.imAjVal || '';
     const VALS = [['', 'Até revogar'], ['7', '7 dias'], ['30', '30 dias'], ['90', '90 dias']];
     const log = (q, texto, p) => (st.imLog || []).concat([[q, texto, p]]);
-    const extrato = [['03/12 16:29', 'Base inicial de quem entra', IMP.base]].concat(st.imLog || []).reverse();
+    const extrato = [['', 'Base inicial de quem entra', IMP.base]].concat(diretos.slice().reverse().map((a) => [a.quando, (a.tipo === 'bonus' ? 'Bônus: ' : 'Punição: ') + a.motivo + (a.revogado ? ' (revogado ' + a.revogado + ')' : ''), a.revogado ? 0 : (a.tipo === 'bonus' ? 1 : -1) * a.pontos])).reverse();
     const inBase = 'height: 32px; box-sizing: border-box; padding: 0 10px; border: 0; outline: 0; border-radius: 9px; background: rgba(255,255,255,0.05); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12); color: #F4F2EE; font-family: inherit; font-size: 13px; font-weight: 700';
     const setEd = (i, k) => (e) => { const n = ed.map((r) => r.slice()); n[i][k] = e.target.value; this.setState({ imFxEd: n, imFxConf: false }); };
     const barraO = (pct, cor) => 'display: block; height: 100%; border-radius: 3px; background: ' + cor + '; width: ' + Math.max(0, Math.min(100, pct)) + '%';
@@ -505,8 +500,7 @@ export default class Component extends DCLogic {
       padraoOn: String(!proprio),
       swTrilho: 'width: 40px; height: 24px; border-radius: 12px; position: relative; display: inline-block; background: ' + (!proprio ? '#E8611A' : 'rgba(255,255,255,0.12)'),
       swBola: 'position: absolute; top: 3px; left: ' + (!proprio ? '19px' : '3px') + '; width: 18px; height: 18px; border-radius: 9px; background: #FFFFFF',
-      alternarPadrao: () => { const q = agora(); if (proprio) this.setState({ imProprio: false, imFx: null, imFxEd: null, imFxMot: '', imFxConf: false, imAviso: 'Voltou a seguir o padrão do sistema.', imLog: log(q, 'Voltou a seguir as faixas padrão', 0) });
-        else this.setState({ imProprio: true, imFxEd: null, imFxMot: '', imFxConf: false, imAviso: 'Faixas dele liberadas para edição. Ainda iguais ao padrão até salvar.' }); },
+      alternarPadrao: () => this.setState({ imAviso: 'Faixas próprias por profissional: falta backend. Hoje ele segue as faixas de Sistema › Impulsionamento.' }),
       editando: proprio, colAcao: proprio ? 'width: 30px; flex: none; display: flex; justify-content: flex-end' : 'display: none',
       faixas: (proprio ? ed : fxAtual).map((r, i, arr) => { const ult = i === arr.length - 1;
         if (!proprio) return { prefixo: '', editaLimite: false, texto: rotFx(fxAtual, i), textoEstilo: 'color: #D9D5CE', editaPts: false, lePts: true, pts: num(r[1]), tirarEstilo: 'display: none' };
@@ -524,7 +518,7 @@ export default class Component extends DCLogic {
         this.setState({ imFx: edFx, imFxEd: null, imFxMot: '', imFxConf: false, imAviso: 'Faixas dele salvas.', imLog: log(agora(), 'Faixas próprias: ' + st.imFxMot.trim(), 0) }); },
       projecao: PROPS[0] ? 'Se a "' + PROPS[0].titulo + '" fechar e as ' + PROPS[0].fases.length + ' fases forem aprovadas: ' + PROPS[0].fases.map((f) => brl(f[1]) + ' = ' + sinal(ptsDe(fxAtual, f[1]))).join(' · ') + ' → ' + sinal(proj) + ' pontos.' : 'Nenhuma proposta para projetar.',
       ajFechado: !st.imAjAberto, ajAberto: !!st.imAjAberto,
-      ajAbrir: () => this.setState({ imAjAberto: true, imAjTipo: 'bonus', imAjPts: '', imAjMot: '', imAjVal: '', imAjConf: false }),
+      ajAbrir: () => this.setState({ imAviso: 'Extra por contrato: falta backend. Use os pontos diretos ao lado.' }),
       ajCancelar: () => this.setState({ imAjAberto: false, imAjConf: false }),
       ajTipos: [['bonus', 'Bônus'], ['punicao', 'Punição']].map(([id, label]) => ({ label, pick: () => this.setState({ imAjTipo: id, imAjConf: false }), estilo: seg(id === ajTipo) })),
       ajVals: VALS.map(([id, label]) => ({ label, pick: () => this.setState({ imAjVal: id, imAjConf: false }), estilo: seg(id === ajVal) })),
@@ -548,16 +542,16 @@ export default class Component extends DCLogic {
       drPtsDigita: (e) => this.setState({ imDrPts: e.target.value, imDrConf: false }), drMotDigita: (e) => this.setState({ imDrMot: e.target.value, imDrConf: false }),
       drFalta: drOk ? (st.imDrConf ? (drTipo === 'bonus' ? '+' : '−') + drPts + ' pontos agora: vai de ' + num(pontos) + ' para ' + num(Math.max(0, Math.min(IMP.teto, pontos + (drTipo === 'bonus' ? 1 : -1) * drPts))) : '') : 'Pontos de 1 a 50 e o motivo',
       drTrava: String(!drOk), drSalvarEstilo: botaoOk(drOk, drTipo === 'punicao' && st.imDrConf), drSalvarTxt: st.imDrConf ? 'Tem certeza? Sim, aplicar' : 'Aplicar',
-      drSalvar: () => { if (!drOk) return; if (!st.imDrConf) return this.setState({ imDrConf: true }); const q = agora(); const v = (drTipo === 'bonus' ? 1 : -1) * drPts;
-        this.setState({ imDrAberto: false, imDrConf: false, imAviso: drTipo === 'bonus' ? 'Bônus de ' + drPts + ' pontos aplicado.' : 'Punição de ' + drPts + ' pontos aplicada.',
-          imDir: [{ tipo: drTipo, pontos: drPts, motivo: st.imDrMot.trim(), quando: q }].concat(diretos),
-          imLog: log(q, (drTipo === 'bonus' ? 'Bônus direto: ' : 'Punição direta: ') + st.imDrMot.trim(), v) }); },
+      drSalvar: () => { if (!drOk) return; if (!st.imDrConf) return this.setState({ imDrConf: true });
+        IMA.lancar(drTipo, drPts, st.imDrMot.trim(), null)
+          .then(() => this.setState({ imDrAberto: false, imDrConf: false, imAviso: drTipo === 'bonus' ? 'Bônus de ' + drPts + ' pontos aplicado.' : 'Punição de ' + drPts + ' pontos aplicada.' }))
+          .catch((e) => this.setState({ imDrConf: false, imAviso: 'Não deu certo: ' + e.message })); },
       diretos: diretos.map((a, i) => { const conf = st.imDrRev === i; return { pts: (a.tipo === 'bonus' ? '+' : '−') + a.pontos, motivo: a.motivo, ativo: !a.revogado,
         sub: a.quando + (a.revogado ? ' · revogado ' + a.revogado : ''),
         ptsEstilo: 'width: 44px; flex: none; text-align: center; padding: 4px 0; border-radius: 8px; font-size: 13px; font-weight: 800; ' + (a.revogado ? 'color: #6F6C67; background: rgba(255,255,255,0.04); text-decoration: line-through' : a.tipo === 'bonus' ? 'color: #7EE0B0; background: rgba(126,224,176,0.12)' : 'color: #F87171; background: rgba(248,113,113,0.12)'),
         revTxt: conf ? 'Tem certeza? Sim, revogar' : 'Revogar',
         revEstilo: 'height: 30px; padding: 0 12px; border-radius: 8px; border: 0; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; ' + (conf ? 'background: rgba(248,113,113,0.16); color: #F87171' : 'background: rgba(255,255,255,0.06); color: #D9D5CE'),
-        revogar: conf ? () => { const q = agora(); this.setState({ imDrRev: null, imDir: diretos.map((x, j) => (j === i ? { ...x, revogado: q } : x)), imAviso: 'Pontos diretos revogados.', imLog: log(q, 'Revogou pontos diretos: ' + a.motivo, (a.tipo === 'bonus' ? -1 : 1) * a.pontos) }); } : () => this.setState({ imDrRev: i }) }; }),
+        revogar: a.revogado ? () => {} : conf ? () => { IMA.revogar(a.id).then(() => this.setState({ imDrRev: null, imAviso: 'Pontos diretos revogados.' })).catch((e) => this.setState({ imDrRev: null, imAviso: 'Não deu certo: ' + e.message })); } : () => this.setState({ imDrRev: i }) }; }),
       semDrEstilo: diretos.length ? 'display: none' : 'display: block; padding: 6px 2px; font-size: 13px; color: #8F8B85',
       semAjEstilo: ajustes.length ? 'display: none' : 'display: block; padding: 6px 2px; font-size: 13px; color: #8F8B85',
       extrato: extrato.map(([quando, texto, p]) => ({ quando, texto, pts: p ? sinal(p) : '·', ptsEstilo: 'width: 54px; flex: none; text-align: right; font-weight: 700; color: ' + (p > 0 ? '#7EE0B0' : p < 0 ? '#F87171' : '#8F8B85') })),
@@ -636,17 +630,18 @@ export default class Component extends DCLogic {
     }; });
     const tipo = (c) => 'width: 70px; flex: none; font-size: 11.5px; font-weight: 700; color: ' + c;
     const historico = ((R.ficha && R.ficha.trajetoria) || []).filter((x) => x.titulo).slice().reverse().map((x) => [x.em ? fmt.dataHora(x.em) : '', x.tipo === 'ruim' ? 'Alerta' : x.tipo === 'marco' ? 'Marco' : 'App', x.titulo + (x.detalhe ? ': ' + x.detalhe : ''), x.tipo === 'ruim' ? '#F87171' : x.tipo === 'marco' ? '#7EE0B0' : '#7AA7FF']).map(([quando, t, texto, c]) => ({ quando, tipo: t, texto, tipoEstilo: tipo(c) }));
-    const NOTA0 = []; // falta backend: notas da equipe sobre a pessoa não têm rota
+    const NT = notasDaEquipe(this, this.props.id); // GET /admin/users/:id/notas
+    const NOTA0 = NT.notas;
     // ---------- Notas da equipe sobre o perfil: botão abre modal; cada nota mostra quem escreveu ----------
     const EQUIPE = { Rafael: '#2D6E62', Vitor: '#5B6FD8' };
-    const notasEq = (st.notasEq || NOTA0).map(([autor, quando, texto]) => ({ autor, quando, texto, sigla: ((autor.includes(' ') ? autor.split(' ').map((w) => w[0]).join('') : autor).slice(0, 2).toUpperCase()),
+    const notasEq = NOTA0.map(([autor, quando, texto]) => ({ autor, quando, texto, sigla: ((autor.includes(' ') ? autor.split(' ').map((w) => w[0]).join('') : autor).slice(0, 2).toUpperCase()),
       avatar: 'width: 30px; height: 30px; flex: none; border-radius: 15px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; color: #E8F2EE; background: ' + (EQUIPE[autor] || '#5B5753') }));
-    const nnTexto = st.nnTexto || '', nnPode = nnTexto.trim().length > 0;
+    const nnTexto = st.nnTexto || '', nnPode = nnTexto.trim().length >= 3 && !!this.props.id;
     const nn = { notas: notasEq, abrir: () => this.setState({ nnAberto: true, nnTexto: '' }), aberto: !!st.nnAberto, fechar: () => this.setState({ nnAberto: false }),
       texto: nnTexto, digita: (e) => this.setState({ nnTexto: e && e.target ? e.target.value : '' }),
       salvarEstilo: 'height: 38px; padding: 0 18px; border-radius: 10px; border: 0; font-family: inherit; font-size: 13px; font-weight: 700; ' + (nnPode ? 'background: #F3EFD9; color: #141413; cursor: pointer' : 'background: rgba(255,255,255,0.06); color: #6F6C67; cursor: default'),
-      salvar: () => { if (!nnPode) return; this.setState({ nnAberto: false, nnTexto: '', notasEq: [['Rafael', 'agora', nnTexto.trim()]].concat((st.notasEq || NOTA0)) }); },
-      semEstilo: notasEq.length ? 'display: none' : 'font-size: 12.5px; color: #8F8B85' };
+      salvar: () => { if (!nnPode || st.nnSalvando) return; this.setState({ nnSalvando: true, nnErro: '' }); salvarNota(this.props.id, nnTexto.trim()).then(() => this.setState({ nnAberto: false, nnTexto: '', nnSalvando: false }), (e) => this.setState({ nnSalvando: false, nnErro: String((e && e.message) || e) })); },
+      semEstilo: notasEq.length ? 'display: none' : 'font-size: 12.5px; color: #8F8B85', erro: st.nnErro ? 'Não salvou: ' + st.nnErro : (NT.erro ? 'Notas: ' + NT.erro : '') };
     // ---------- Histórico inteiro em modal ----------
     const hsTipo = st.hsTipo || 'todos';
     const histTodo = historico;
@@ -786,14 +781,15 @@ export default class Component extends DCLogic {
         suspEstilo = btE(true, false);
         suspAcao = () => { if (pend !== 'reat') { this.setState({ mxPend: 'reat' }); return; } AC.suspender(false, '').then(() => this.setState({ mxPend: null }), (e) => this.setState({ mxPend: null, mxAvisoErro: String((e && e.message) || e) })); };
       }
-      const travas = [{ st: 'Painel antigo', cor: '#F5B84B', txt: 'Excluir conta continua no painel antigo, que confere contratos e visitas antes.' }];
+      // Travas reais: contrato que não terminou. O backend ainda confere visita ativa e histórico financeiro.
+      const travas = PROPS.filter((k) => k.st !== 'finalizada').map((k) => ({ st: KST[k.st][0], cor: KST[k.st][1], txt: k.titulo + ' ainda não terminou.' }));
       const livre = travas.length === 0;
       return { aberto: ab, alternar: () => this.setState({ mxAb: !ab, mxPend: null }), abas, emSusp: aba === 'susp', emExcl: aba === 'excl',
         suspensa: !!susp, suspTxt: susp ? 'desde ' + susp.data + ' · ' + susp.motivo : '', podeSuspender: !susp, motivo: mot,
         digMotivo: (e) => this.setState({ mxMot: e.target.value, mxPend: null }), suspDica, suspFalta, suspBt, suspEstilo, suspAcao,
-        travas, exclFalta: livre ? (pend === 'excl' ? 'Isto não tem volta.' : '') : 'Só dá para excluir depois que o contrato terminar e a visita passar.',
+        travas, exclFalta: (st.mxAvisoErro && aba === 'excl' ? 'Não excluiu: ' + st.mxAvisoErro + ' ' : '') + (livre ? (pend === 'excl' ? 'Isto não tem volta. O servidor ainda confere visitas e pagamentos.' : '') : 'Só dá para excluir depois que o contrato terminar e a visita passar.'),
         exclBt: excl ? 'Conta excluída' : (pend === 'excl' ? 'Tem certeza? Sim, excluir' : 'Excluir conta'), exclEstilo: btE(livre && !excl, true),
-        exclAcao: () => { if (!livre || excl) return; if (pend !== 'excl') { this.setState({ mxPend: 'excl' }); return; } this.setState({ mxExcl: true, mxPend: null }); } };
+        exclAcao: () => { if (!livre || excl) return; if (pend !== 'excl') { this.setState({ mxPend: 'excl' }); return; } AC.excluir().then(() => { this.setState({ mxExcl: true, mxPend: null }); this.ir('Pessoas.dc.html'); }, (e) => this.setState({ mxPend: null, mxAvisoErro: String((e && e.message) || e) })); } };
     })();
     const mp = (() => {
       const M = [['Muro de 12 metros', '06/12', '1º de 5', 1, 0, 'R$ 4.800 · estimativa R$ 4.200 a 5.100'], ['Reforma do banheiro', '28/11', '2º de 4', 1, 1, 'R$ 9.600 · estimativa R$ 8.900 a 11.000'], ['Contrapiso da garagem', '25/11', '3º de 6', 0, 0, 'sem proposta'], ['Calçada e rampa', '19/11', '1º de 3', 1, 1, 'R$ 3.100 · estimativa R$ 2.600 a 3.000'], ['Ampliação de quarto', '14/11', '4º de 5', 0, 0, 'sem proposta'], ['Troca de telhado', '10/11', '2º de 5', 1, 0, 'R$ 7.400 · estimativa R$ 6.800 a 8.000']];

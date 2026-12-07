@@ -35,9 +35,9 @@ const TELAS_DO_REVISOR = new Set(["visao", "pessoas"]);
 const TELAS_LIGADAS = new Set(["visao", "entrada"]);
 /** Telas ligadas em parte: o aviso diz o que já é real e o que ainda é exemplo. */
 const TELAS_EM_PARTE: Record<string, string> = {
-  pessoas: "Dados reais: quadro, lista, fila de atenção, verificação de documentos e o Match. Ainda exemplo: funil, conversas, notificações e problemas.",
-  perfil: "Dados reais: topo, habilitação, resumo de uso, conversas, punições e denúncias, dados cadastrais e histórico. Ainda exemplo: pedidos e contratos, repasses, impulsionamento e mapa.",
-  cliente: "Dados reais: topo, resumo de uso, conversas, punições e denúncias, dados cadastrais e histórico. Ainda exemplo: pedidos, contratos, pagamentos e mapa.",
+  pessoas: "Dados reais: quadro, lista, fila de atenção, verificação de documentos, Match (configurações e eventos), funil e problemas (denúncias e reclamações). Ainda exemplo: conversas, notificações, divisão por estado e ranking.",
+  perfil: "Dados reais: topo, habilitação, resumo de uso, conversas, contratos, repasses (só o que está gravado), impulsionamento, notas da equipe, punições e denúncias, dados cadastrais e histórico. Sem dado: mapa, faixas próprias e extra por contrato.",
+  cliente: "Dados reais: topo, resumo de uso, conversas, pedidos, contratos, pagamentos (só o que está gravado), notas da equipe, punições e denúncias, dados cadastrais e histórico. Sem dado: mapa e resumo da IA por pedido.",
   negocios: "Dados reais: Match (eventos de match e liberação do pedido para o profissional). O resto desta tela ainda é exemplo; nada dele é salvo.",
 };
 

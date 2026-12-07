@@ -1,7 +1,8 @@
 // @ts-nocheck
 /* Lógica da tela Pessoas, portada do protótipo (rascunhos/gabinete/painel-admin-remake/Pessoas.dc.html, versão 1796621586-3a5e). */
 import { DCLogic } from '../dc/runtime';
-import { linhasDePessoas, filaDeAtencao, todosOsDocumentos } from '../dados/pessoas';
+import { funil as funilDaAnalise } from '../dados/visao';
+import { linhasDePessoas, filaDeAtencao, todosOsDocumentos, problemasReais, decidirDenuncia } from '../dados/pessoas';
 import { painel, api, esquecer, fmt } from '../ponte';
 import { API_BASE_URL } from '@/lib/queryClient';
 export const definicaoDasProps = {"$preview":{"width":1440,"height":1000}};
@@ -91,32 +92,9 @@ export default class Component extends DCLogic {
       pagamento: ['Erros de pagamento', '#7AA7FF', 'M3 6h18v12H3zM3 10h18M7 15h3'],
     };
     const GRAV = { critica: ['Crítica', '#F87171', 3], alta: ['Alta', '#F59B6A', 2], media: ['Média', '#B5B1AA', 1] };
-    const PROBS = [
-      { id: 'p1', tipo: 'disputa', grav: 'critica', titulo: 'Profissional não respondeu à reclamação', env: [['Rita Gomes', 'Cliente · reclamou'], ['Bruno Teixeira', 'Profissional · não respondeu']], origem: 'Prazo de resposta venceu', aberto: 'hoje 06:00', min: 420, valor: 1150, contrato: 'Pintura · fase 2 de 3',
-        prazo: 'Decisão da ArqDoor', prazoTxt: 'vencido', prazoMin: -1,
-        resumo: 'Rita recusou a fase Pintura dizendo que a tinta manchou o teto. Bruno não respondeu em 3 dias. Pelos termos, o valor da fase volta para a cliente, salvo decisão diferente da ArqDoor.',
-        eventos: [['03/12 14:10', 'fase.fim_declarado · fase=Pintura · por=Bruno Teixeira'], ['03/12 20:42', 'fase.recusada · fase=Pintura · por=Rita Gomes · texto="a tinta manchou o teto e a parede ficou com falhas"'], ['06/12 06:00', 'reclamacao.prazo_vencido · prazo=3d · status=disputa']] },
-      { id: 'p2', tipo: 'suspeito', grav: 'critica', titulo: 'Combinou pagamento por fora no chat', env: [['Profissional exemplo', 'Profissional'], ['Cliente exemplo', 'Cliente']], origem: 'Sistema · leitura do chat (EX-0004)', aberto: 'ontem 19:10', min: 1100, valor: 0,
-        resumo: 'O profissional marcou visita e pediu Pix direto antes de qualquer pagamento pela plataforma. Fora da plataforma o cliente perde o pagamento protegido.',
-        eventos: [['ontem 19:10', 'alerta.pagamento_fora · conversa=EX-0004 · gatilho=pix']] },
-      { id: 'p3', tipo: 'suspeito', grav: 'alta', titulo: '41 pedidos iniciados em 7 minutos', env: [['Camila Duarte', 'Cliente']], origem: 'Sistema · volume fora do normal', aberto: 'hoje 03:21', min: 580, valor: 0,
-        resumo: 'A conta abriu 41 pedidos em 7 minutos e não concluiu nenhum. Pode ser teste, robô ou erro no app.',
-        eventos: [['hoje 03:21', 'alerta.volume_pedidos · conta=Camila Duarte · pedidos=41 · janela=7min']] },
-      { id: 'p4', tipo: 'denuncia', grav: 'alta', titulo: 'Cliente denunciada por ofensa no chat', env: [['Ivone Rocha', 'Cliente · denunciada'], ['Diego Ramos', 'Profissional · denunciou']], origem: 'Denúncia de Diego Ramos', aberto: 'ontem 11:13', min: 1480, valor: 0,
-        resumo: 'Diego diz que a cliente o ofendeu depois que ele recusou baixar o preço. A conversa está anexada à denúncia.',
-        eventos: [['ontem 11:13', 'denuncia.criada · por=Diego Ramos · contra=Ivone Rocha · motivo=ofensa · texto="me xingou depois que recusei o desconto" · anexo=conversa']] },
-      { id: 'p5', tipo: 'reclamacao', grav: 'media', titulo: 'Reclamação na fase Alvenaria', env: [['Cliente exemplo', 'Cliente · reclamou'], ['Diego Ramos', 'Profissional · precisa responder']], origem: 'Cliente recusou a entrega', aberto: 'hoje 08:40', min: 320, valor: 2400, contrato: 'Alvenaria · fase 1 de 4',
-        prazo: 'Diego responde', prazoTxt: 'até 09/12 08:40', prazoMin: 4000,
-        resumo: 'O cliente diz que a parede ficou fora do prumo. Diego tem 3 dias para propor uma solução; se não responder, vira disputa.',
-        eventos: [['05/12 17:20', 'fase.fim_declarado · fase=Alvenaria · por=Diego Ramos'], ['hoje 08:40', 'fase.recusada · fase=Alvenaria · por=Cliente exemplo · texto="a parede da cozinha está torta"']] },
-      { id: 'p6', tipo: 'pagamento', grav: 'media', titulo: 'Conta de recebimento recusada 4 vezes', env: [['PH #79', 'Profissional']], origem: 'Sistema · erro no cadastro de recebimento', aberto: '04/12 22:15', min: 2600, valor: 0,
-        resumo: 'Quatro tentativas de cadastrar a conta de recebimento voltaram com erro. Enquanto isso o profissional não consegue receber.',
-        eventos: [['04/12 22:31', 'alerta.recebimento_recusado · conta=PH #79 · tentativas=4']] },
-      { id: 'p7', tipo: 'denuncia', grav: 'media', titulo: 'Perfil com fotos de outra empresa', env: [['Fábio Nunes', 'Profissional · denunciado']], origem: 'Denúncia de um cliente', aberto: '28/11 15:40', min: 11000, valor: 0,
-        resumo: 'Um cliente reconheceu fotos do portfólio como de outra empresa.', eventos: [['28/11 15:40', 'denuncia.criada · contra=Fábio Nunes · motivo=fotos_de_terceiros']], res: ['Marcar como resolvido', 'Fotos trocadas pelo profissional depois do aviso.', '29/11 10:02'] },
-      { id: 'p8', tipo: 'reclamacao', grav: 'media', titulo: 'Reclamação na fase Elétrica', env: [['Rita Gomes', 'Cliente'], ['Marcos Lima', 'Profissional']], origem: 'Cliente recusou a entrega', aberto: '30/11 09:10', min: 9200, valor: 900,
-        resumo: 'Duas tomadas sem funcionar na entrega.', eventos: [['30/11 09:10', 'fase.recusada · fase=Elétrica · por=Rita Gomes'], ['30/11 15:00', 'reclamacao.proposta · tipo=desconto · valor=15%']], contrato: 'Elétrica · fase 3 de 3', res: ['Marcar como resolvido', 'Marcos ofereceu 15% de desconto e Rita aceitou.', '01/12 18:30'] },
-    ].map((p) => { const dec = st.probDec[p.id]; return { ...p, res: dec || p.res || null }; });
+    // Problemas reais: denúncias e reclamações de fase (dados/pessoas.ts, problemasReais).
+    const PR = painel.revisor ? { lista: [], carregando: false, erro: '' } : problemasReais(this);
+    const PROBS = PR.lista.map((p) => { const dec = st.probDec[p.id]; return { ...p, res: dec || p.res || null }; });
     const probAbertosL = PROBS.filter((p) => !p.res);
     const ATALHOS = [
       ['lista', 'Lista', 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01', 'Contas em quadro ou em lista'],
@@ -135,13 +113,13 @@ export default class Component extends DCLogic {
         tinta: on ? '#141413' : '#B5B1AA',
         texto: 'font-size: 12.5px; font-weight: ' + (on ? '700' : '500') + '; color: ' + (on ? '#F4F2EE' : '#8F8B85') };
     });
-    const FUNIL = {
-      Profissional: [['Visitaram o teste da IA', 104], ['Criaram conta', 58], ['Montaram o perfil', 24], ['Cadastraram conta de recebimento', 11], ['Mandaram proposta', 4], ['Fecharam contrato', 2]],
-      Cliente: [['Visitaram o teste da IA', 108], ['Criaram conta', 19], ['Descreveram a obra', 12], ['Publicaram o pedido', 7], ['Receberam proposta', 3], ['Pagaram o contrato', 0]],
-    };
+    // Funil real dos últimos 30 dias (GET /admin/analise/funil), as etapas que o backend mede.
+    const FR = painel.revisor ? null : funilDaAnalise(this, st.tipo === 'Cliente' ? 'cliente' : 'profissional');
+    const FPASSOS = ((FR && FR.valor && FR.valor.passos) || []).filter((x) => x && x.id && !x.ramo);
+    const FUNIL = { [st.tipo]: FPASSOS.length ? FPASSOS.map((x) => [x.nome, Number(x.n || 0)]) : [[FR && FR.carregando ? 'Carregando…' : 'Sem dados no período', 0]] };
 
     // ---------- Painel de vendas (Funil) ----------
-    const UF = { BR: ['Global', 1], SP: ['SP', 0.64], RJ: ['RJ', 0.15], MG: ['MG', 0.12], PR: ['PR', 0.09] };
+    const UF = { BR: ['Global', 1] }; // por estado: falta backend (o funil da análise não separa por UF)
     const fat = UF[st.uf][1];
     const esc = (n) => Math.round(n * fat);
     const brl = (v) => 'R$ ' + Math.round(v).toLocaleString('pt-BR');
@@ -664,14 +642,14 @@ export default class Component extends DCLogic {
       .map((p) => { const [stx, sc] = statusDe(p); return { titulo: p.titulo, grav: GRAV[p.grav][0], gravEstilo: gravEst(p.grav), cor: PT[p.tipo][1], d: PT[p.tipo][2], chip: chip(PT[p.tipo][1], 36),
         linha: PT[p.tipo][0] + ' · ' + p.env.map((e) => e[0]).join(' e ') + (p.valor ? ' · ' + brl(p.valor) + ' retido' : ''),
         status: p.res ? 'Resolvido · ' + p.res[0] : (p.prazoMin < 0 ? 'Prazo vencido' : stx), statusEstilo: 'font-size: 11.5px; font-weight: 700; color: ' + (p.prazoMin < 0 && !p.res ? '#F87171' : sc),
-        quando: p.res ? p.res[2] : 'aberto ' + p.aberto, abrir: () => this.setState({ prob: p.id, probAcao: null, probNota: '', probValor: '' }) }; });
+        quando: p.res ? p.res[2] : 'aberto ' + p.aberto, abrir: () => this.setState({ prob: p.id, probAcao: null, probNota: '', probValor: '', probErro: '' }) }; });
     const ab = probAbertosL;
     const probGravBarra = ['critica', 'alta', 'media'].map((g) => { const n = ab.filter((p) => p.grav === g).length; return { label: GRAV[g][0], n: String(n), dica: GRAV[g][0] + ': ' + n,
       estilo: n ? 'flex: ' + n + '; background: ' + GRAV[g][1] : 'display: none', ponto: 'width: 8px; height: 8px; border-radius: 99px; background: ' + GRAV[g][1] }; });
     const maisVelho = ab.reduce((m, p) => Math.max(m, p.min), 0);
     const idadeTxt = (m) => m >= 1440 ? Math.floor(m / 1440) + (Math.floor(m / 1440) === 1 ? ' dia' : ' dias') : m >= 60 ? Math.floor(m / 60) + ' h' : m + ' min';
     const resolv = PROBS.filter((p) => p.res);
-    const probNumeros = [{ v: idadeTxt(maisVelho), l: 'o mais antigo' }, { v: brl(ab.reduce((t, p) => t + (p.valor || 0), 0)), l: 'retido em casos' }, { v: String(resolv.length), l: 'resolvidos (7 dias)' }];
+    const probNumeros = [{ v: idadeTxt(maisVelho), l: 'o mais antigo' }, { v: brl(ab.reduce((t, p) => t + (p.valor || 0), 0)), l: 'retido em casos' }, { v: String(resolv.length), l: 'resolvidos' }];
     const probPrazos = ab.filter((p) => p.prazo).sort((x, y) => x.prazoMin - y.prazoMin).map((p) => ({ titulo: p.titulo, quem: p.prazo, prazo: p.prazoTxt, abrir: () => this.setState({ prob: p.id, probAcao: null, probNota: '', probValor: '' }),
       ponto: 'width: 8px; height: 8px; flex: none; border-radius: 99px; background: ' + (p.prazoMin < 0 ? '#F87171' : '#F5B84B'), prazoEstilo: 'flex: none; font-size: 11.5px; font-weight: 700; color: ' + (p.prazoMin < 0 ? '#F87171' : '#F5B84B') }));
     const SIMPLES = [['resolvido', 'Marcar como resolvido', 'O caso sai da lista de abertos'], ['falso', 'Marcar como falso alarme', 'O caso sai da lista e fica marcado como falso alarme']];
@@ -695,7 +673,7 @@ export default class Component extends DCLogic {
         status: PA.res ? 'Resolvido' : stx, statusEstilo: 'font-size: 11.5px; font-weight: 700; color: ' + (PA.res ? '#7EE0B0' : sc), resumo: PA.resumo,
         infos: [{ l: 'Origem', v: PA.origem, estilo: 'font-size: 13px; font-weight: 600; color: #EDEBE7' }, { l: 'Aberto', v: PA.aberto, estilo: 'font-size: 13px; font-weight: 600; color: #EDEBE7' },
           PA.valor ? { l: 'Valor retido' + (PA.contrato ? ' · ' + PA.contrato : ''), v: brl(PA.valor), estilo: 'font-size: 13px; font-weight: 700; color: #F4F2EE' } : PA.prazo ? { l: 'Prazo', v: PA.prazoTxt, estilo: 'font-size: 13px; font-weight: 700; color: #F5B84B' } : { l: 'Dinheiro', v: 'nada retido', estilo: 'font-size: 13px; font-weight: 600; color: #8F8B85' }],
-        env: PA.env.map(([n, papel]) => ({ nome: n, papel, sigla: /^PH/.test(n) ? '#' : n.split(' ').map((x) => x[0]).join('').slice(0, 2), avatar: av(28), abrir: () => { if (pessoa(n)) this.setState({ prob: null, perfil: n, pfAba: null, pfDe: PA.id, pfRasc: '' }); } })),
+        env: PA.env.map(([n, papel]) => ({ nome: n, papel, sigla: /^PH/.test(n) ? '#' : n.split(' ').map((x) => x[0]).join('').slice(0, 2), avatar: av(28), abrir: () => { const uid = PA.ids && PA.ids[n]; if (uid) this.ir((/^Cliente/.test(papel) ? 'Cliente.dc.html' : 'Perfil.dc.html') + '?id=' + uid); else if (pessoa(n)) this.setState({ prob: null, perfil: n, pfAba: null, pfDe: PA.id, pfRasc: '' }); } })),
         eventos: PA.eventos.concat(PA.res ? [[PA.res[2], PA.res[0] === 'Marcar como resolvido' ? 'caso.resolvido' : PA.res[0] === 'Marcar como falso alarme' ? 'caso.falso_alarme' : 'caso.decidido · acao=' + PA.res[0]]] : []).map(([quando, texto], i, arr) => ({ quando, texto, ponto: 'width: 9px; height: 9px; flex: none; margin-top: 4px; border-radius: 99px; background: ' + (i === arr.length - 1 ? PT[PA.tipo][1] : 'rgba(255,255,255,0.2)') })),
         contratoEstilo: PA.contrato ? 'display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,0.025); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.07)' : 'display: none',
         contratoNome: PA.contrato || '', contratoPartes: PA.env.map((e) => e[0]).join(' e ') + (PA.valor && !PA.res ? ' · ' + brl(PA.valor) + ' retido' : ''), contratoChip: chip('#E8611A', 34) + '; color: #E8611A',
@@ -714,11 +692,15 @@ export default class Component extends DCLogic {
         confirmarEstilo: 'height: 38px; padding: 0 18px; border-radius: 10px; border: 0; font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer; ' + (pronto ? 'background: #E8611A; color: #FFFFFF' : 'background: rgba(255,255,255,0.08); color: #6F6C67'),
         resultadoEstilo: PA.res ? 'display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: 14px; background: rgba(126,224,176,0.06); box-shadow: inset 0 0 0 1px rgba(126,224,176,0.25)' : 'display: none',
         resAcao: PA.res ? PA.res[0] : '', resNota: PA.res ? PA.res[1] : '', resQuando: PA.res ? 'decidido ' + PA.res[2] : '',
-        _pronto: pronto, _acao: acao, _valor: valorNum };
+        erro: st.probErro || '', _pronto: pronto, _acao: acao, _valor: valorNum };
     }
-    const probConfirmar = () => { if (!PA || !pb._pronto) return; const d = new Date(), p2 = (n) => String(n).padStart(2, '0');
-      const rotulo = pb._acao[1] + (pb._acao[0] === 'parcial' ? ' de ' + brl(pb._valor) : '');
-      this.setState({ probDec: { ...st.probDec, [PA.id]: [rotulo, st.probNota.trim() || 'Sem nota.', 'hoje ' + p2(d.getHours()) + ':' + p2(d.getMinutes())] }, probAcao: null, probNota: '', probValor: '' }); };
+    const probConfirmar = () => { if (!PA || !pb._pronto || st.probSalvando) return;
+      if (painel.revisor) { this.setState({ probErro: 'O revisor só consulta.' }); return; }
+      if (!PA.real || PA.real.tipo !== 'denuncia') { this.setState({ probErro: 'Reclamação de fase envolve reembolso: decida no painel antigo, em Reclamações.' }); return; }
+      const situacao = pb._acao[0] === 'falso' ? 'descartada' : 'resolvida';
+      this.setState({ probSalvando: true, probErro: '' });
+      decidirDenuncia(PA.real.id, situacao, (st.probNota || '').trim()).then(() => this.setState({ probSalvando: false, probAcao: null, probNota: '', probValor: '' }),
+        (e) => this.setState({ probSalvando: false, probErro: 'Não deu para salvar: ' + ((e && e.message) || 'erro') + '.' })); };
     // ---------- Conversas ----------
     const KC = {
       ia: ['IA', '#A57CF0', 'M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z'],
@@ -879,7 +861,7 @@ export default class Component extends DCLogic {
       verProblemas: st.aba === 'problemas', probTipos, probStatus, probs, semProb: probs.length ? 'display: none' : 'display: block; padding: 18px 8px; font-size: 12.5px; color: #8F8B85',
       probStatusEstilo: st.aba === 'problemas' ? 'display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: rgba(255,255,255,0.04)' : 'display: none',
       probAbertos: String(ab.length), probAbertosSub: ab.length === 1 ? 'problema aberto' : 'problemas abertos', probGravBarra, probNumeros, probPrazos, semPrazo: probPrazos.length ? 'display: none' : 'font-size: 12.5px; color: #8F8B85',
-      probAberto: !!PA, pb, probFechar: () => this.setState({ prob: null, probAcao: null, probContratoAviso: null }), probVoltar: () => this.setState({ probAcao: null }), probConfirmar,
+      probFonte: PR.carregando ? 'Carregando…' : PR.erro ? 'Erro ao carregar: ' + PR.erro + '.' : '', probAberto: !!PA, pb, probFechar: () => this.setState({ prob: null, probAcao: null, probContratoAviso: null, probErro: '' }), probVoltar: () => this.setState({ probAcao: null }), probConfirmar,
       probNota: st.probNota || '', probValor: st.probValor || '', probDigita: { nota: (e) => { if (e && e.target) this.setState({ probNota: e.target.value }); }, valor: (e) => { if (e && e.target) this.setState({ probValor: e.target.value }); } },
       verVerificacao: st.aba === 'verificacao', docTipos, docStatus, docs, doc, docAberto: !!DA, fecharDoc: () => this.setState({ doc: null, docRecusa: false, docMotivo: '', docAbriu: false }),
       docMotivo: st.docMotivo || '', docDigita: (e) => { if (e && e.target) this.setState({ docMotivo: e.target.value }); },
