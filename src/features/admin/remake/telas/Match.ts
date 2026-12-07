@@ -46,13 +46,18 @@ export default class Component extends DCLogic {
     const MR = profissionaisDoMatch(this);
     const maPros = MR.lista.map((p) => ({ ...p, chave: String(p.id), ap: null }));
     const apTxt = (n) => n == null ? (MR.carregando ? 'Carregando…' : 'Aparições por cliente: sem dado no painel') : n ? 'Apareceu para ' + n + (n === 1 ? ' cliente' : ' clientes') : 'Ainda não apareceu para clientes';
+    // Arrastar (07/12/2026): só "No match" e "Fora do match" são escolha da equipe (PATCH /admin/algoritmo/elegiveis,
+    // fica depois de recarregar). "Pendência" e "Pausado" vêm da conta: não aceitam cartão e dizem o porquê.
     const maMover = (chave, destino) => { const x = maPros.find((q) => q.chave === chave); if (!x || destino === x.col) { if (st.maSobre) this.setState({ maSobre: '' }); return; }
-      if (painel.revisor) { this.setState({ maSobre: '', maAviso: 'O revisor só consulta.' }); return; }
-      if (destino !== 'match' && destino !== 'fora') { this.setState({ maSobre: '', maAviso: MA_COL[destino][0] + ' vem da conta (verificação ou suspensão). Resolva no perfil de ' + x.nome + '.' }); return; }
-      if (x.col !== 'match' && x.col !== 'fora') { this.setState({ maSobre: '', maAviso: x.nome + ' está em ' + MA_COL[x.col][0] + ' por causa da conta. Resolva no perfil antes.' }); return; }
-      this.setState({ maSobre: '', maAviso: 'Salvando ' + x.nome + '…' });
-      marcarElegivel(x.id, destino === 'match').then(() => this.setState({ maAviso: x.nome + ' foi para ' + MA_COL[destino][0] + (destino === 'match' ? ' e pode aparecer para os clientes.' : ' e não aparece para os clientes.') }))
-        .catch((e) => this.setState({ maAviso: 'Não deu para salvar ' + x.nome + ': ' + ((e && e.message) || 'erro') + '.' })); };
+      const avisa = (t) => this.setState({ maSobre: '', maAviso: t });
+      if (painel.revisor) { avisa('O revisor só consulta.'); return; }
+      if (destino === 'pendencia' || destino === 'pausado') { avisa(MA_COL[destino][0] + ' vem da conta (verificação, profissão ou suspensão), não da equipe. Não dá para pôr ' + x.nome + ' aí à mão.'); return; }
+      if (x.col === 'pausado') { avisa(x.nome + ' está com a conta suspensa. Reative no perfil antes de mexer no match.'); return; }
+      if (destino === 'match' && x.col === 'pendencia') { avisa(x.nome + ' não entra no match enquanto: ' + (x.mot || 'houver pendência na conta').toLowerCase() + '. Resolva no perfil.'); return; }
+      const vaiParaPendencia = destino === 'match' && (!x.verificado || !x.temProfissao);
+      avisa('Salvando ' + x.nome + '…');
+      marcarElegivel(x.id, destino === 'match').then(() => avisa(destino === 'fora' ? x.nome + ' foi para Fora do match e não aparece para os clientes.' : vaiParaPendencia ? x.nome + ' voltou ao match, mas fica em Pendência até ' + (!x.verificado ? 'verificar o documento.' : 'ter profissão reconhecida.') : x.nome + ' foi para No match e pode aparecer para os clientes.'))
+        .catch((e) => avisa('Não deu para salvar ' + x.nome + ': ' + ((e && e.message) || 'erro') + '. O cartão ficou onde estava.')); };
     const sw = (on) => ({ swEstilo: 'flex: none; position: relative; width: 40px; height: 22px; padding: 0; border: 0; border-radius: 999px; cursor: pointer; transition: background .2s; background: ' + (on ? '#E8611A' : 'rgba(255,255,255,0.16)'),
       swBola: 'position: absolute; top: 3px; left: ' + (on ? '21px' : '3px') + '; width: 16px; height: 16px; border-radius: 999px; background: #FFFFFF; transition: left .2s', aria: on ? 'true' : 'false' });
     const maItem = (x) => { const [cl, cor] = MA_COL[x.col];
@@ -325,7 +330,7 @@ export default class Component extends DCLogic {
       maVistaEstilo: (st.mtModo || 'config') === 'config' ? 'display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: rgba(255,255,255,0.04)' : 'display: none',
       maQuadroEstilo: (st.maVista || 'quadro') === 'quadro' ? 'display: flex; gap: 14px; align-items: flex-start; overflow-x: auto; padding-bottom: 12px' : 'display: none',
       maListaEstilo: st.maVista === 'lista' ? 'border-radius: 18px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07); padding: 14px 16px; display: flex; flex-direction: column' : 'display: none',
-      maAviso: st.maAviso || '', maAvisoEstilo: st.maAviso ? 'font-size: 12.5px; color: #F5B84B' : 'display: none',
+      maAviso: st.maAviso || '', maAvisoEstilo: st.maAviso ? 'position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 60; max-width: min(640px, calc(100% - 40px)); padding: 12px 16px; border-radius: 12px; background: #1E2123; box-shadow: 0 8px 30px rgba(0,0,0,0.45), inset 0 0 0 1px ' + (/^Não deu/.test(st.maAviso) ? 'rgba(248,113,113,0.5)' : 'rgba(245,184,75,0.4)') + '; font-size: 13px; font-weight: 600; color: ' + (/^Não deu/.test(st.maAviso) ? '#F87171' : '#F4F2EE') : 'display: none', maFecharAviso: () => this.setState({ maAviso: '' }),
       maRodape: (st.maVista === 'lista' ? 'Em ordem alfabética. O botão liga e desliga o match; tocar no nome abre os detalhes.' : 'Arraste o card entre No match e Fora do match, ou toque nele para mudar. Pendência e Pausado vêm da conta (verificação, profissão reconhecida ou suspensão).') + (MR.erro ? ' Erro ao carregar: ' + String((MR.erro && MR.erro.message) || MR.erro) + '.' : ''),
     };
   }

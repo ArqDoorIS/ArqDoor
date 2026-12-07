@@ -2,7 +2,7 @@
 /* Lógica da tela Pessoas, portada do protótipo (rascunhos/gabinete/painel-admin-remake/Pessoas.dc.html, versão 1796621586-3a5e). */
 import { DCLogic } from '../dc/runtime';
 import { funil as funilDaAnalise } from '../dados/visao';
-import { linhasDePessoas, filaDeAtencao, todosOsDocumentos, problemasReais, decidirDenuncia } from '../dados/pessoas';
+import { linhasDePessoas, colunasDosProfissionais, filaDeAtencao, todosOsDocumentos, problemasReais, decidirDenuncia } from '../dados/pessoas';
 import { painel, api, esquecer, fmt, comExemplo } from '../ponte';
 import { API_BASE_URL } from '@/lib/queryClient';
 export const definicaoDasProps = {"$preview":{"width":1440,"height":1000}};
@@ -24,12 +24,12 @@ export default class Component extends DCLogic {
       semconta: ['Sem conta', 'Entraram sem criar conta', '#B5B1AA', 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'],
       naocriou: ['Não criou conta', '7 dias sem voltar', '#6F6C67', 'M9 21H5V3h4M16 17l5-5-5-5M21 12H9'],
       // profissionais
-      hab: ['Em habilitação', 'Perfil incompleto', '#F5B84B', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7.5V12l3 2'],
-      pronto: ['Perfil pronto', 'Podem ser recomendados para clientes', '#7AA7FF', 'M12 3 4.5 6v6c0 4.4 3.2 8 7.5 9 4.3-1 7.5-4.6 7.5-9V6zM8.8 12.2l2.2 2.2 4.3-4.4'],
+      hab: ['Em habilitação', 'Ainda sem o selo de verificado', '#F5B84B', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7.5V12l3 2'],
+      pronto: ['Perfil pronto', 'Verificados, sem contrato ainda', '#7AA7FF', 'M12 3 4.5 6v6c0 4.4 3.2 8 7.5 9 4.3-1 7.5-4.6 7.5-9V6zM8.8 12.2l2.2 2.2 4.3-4.4'],
       primeiro: ['Primeiro contrato', 'Fecharam o primeiro contrato', '#7EE0B0', 'M5 21V4h11l-2 4 2 4H5'],
       recorrente: ['Recorrentes', 'Dois contratos ou mais', '#F07A3A', 'M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3'],
-      abandono: ['Abandonaram', 'Não utilizam mais a plataforma', '#A9A59F', 'M9 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM2 21c0-3.9 3.1-7 7-7 1.5 0 2.9.5 4 1.3M16 15l5 5M21 15l-5 5'],
-      alerta: ['Em alerta', '', '#F87171', 'M12 4 2.5 20h19zM12 10v4M12 17v.01'],
+      abandono: ['Abandonaram', 'Fizeram contrato e sumiram', '#A9A59F', 'M9 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM2 21c0-3.9 3.1-7 7-7 1.5 0 2.9.5 4 1.3M16 15l5 5M21 15l-5 5'],
+      alerta: ['Em alerta', 'Punição, denúncia ou reclamação aberta', '#F87171', 'M12 4 2.5 20h19zM12 10v4M12 17v.01'],
       // clientes
       novo: ['Conta criada', 'Ainda não publicaram pedido', '#7AA7FF', 'M12 5v14M5 12h14'],
       ativo: ['Com pedido ou contrato', 'Pedido publicado ou contrato em andamento', '#7EE0B0', 'M6 3h8l4 4v14H6zM14 3v4h4M9 13h6M9 17h4'],
@@ -37,13 +37,16 @@ export default class Component extends DCLogic {
     };
     // Dados reais: GET /admin/analise/pessoas (dados/pessoas.ts). Visitantes sem conta não têm rota: as colunas deles ficam vazias.
     const RP = painel.revisor ? { linhas: [], totais: {}, carregando: false, cortado: false, erro: '' } : linhasDePessoas(this);
-    const pessoas = RP.linhas.map(([nome, ph, papel, cidade, est, sessoes, tempo, ultimo, online, falta, id, etapaTxt]) => ({
-      id, etapaTxt,
+    const pessoas = RP.linhas.map(([nome, ph, papel, cidade, est, sessoes, tempo, ultimo, online, falta, id, etapaTxt, foto, recebimentoEm, motivoColuna]) => ({
+      id, etapaTxt, fotoPerfil: foto, recebimentoEm, motivoColuna,
       nome, ph, papel, cidade, est, sessoes, tempo, ultimo, falta, perfilHref: (papel === 'Cliente' ? 'Cliente.dc.html' : 'Perfil.dc.html') + '?id=' + id, linha: (ph === 'sem conta' ? 'Testou a IA de ' + (papel === 'Cliente' ? 'pedido' : 'proposta') : papel) + ' · ' + cidade, sessoesTxt: sessoes == null ? etapaTxt : sessoes + (sessoes === 1 ? ' sessão' : ' sessões'),
       sigla: ph === 'sem conta' ? '?' : nome.split(' ').map((x) => x[0]).join('').slice(0, 2),
       avatar: av(32),
       sinalClasse: online ? 'vivo' : '', sinalCor: online ? '#F87171' : '#55524E', sinalTexto: online ? 'Online agora' : 'Desconectado',
-      faltaEstilo: 'display: none',
+      // conta de recebimento (lista de pessoas do servidor): só para profissional e só se o servidor já manda o campo
+      // por que caiu nesta coluna (o backend decide; ninguém arrasta)
+      ...(papel === 'Profissional' && motivoColuna ? { falta: motivoColuna, faltaEstilo: 'align-self: flex-start; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; background: ' + rgba(S[est][2], 0.12) + '; color: ' + S[est][2] }
+        : papel === 'Profissional' && recebimentoEm !== undefined ? { falta: recebimentoEm ? 'Recebimento cadastrado' : 'Sem conta de recebimento', faltaEstilo: 'align-self: flex-start; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; ' + (recebimentoEm ? 'background: rgba(126,224,176,0.12); color: #7EE0B0' : 'background: rgba(245,184,75,0.12); color: #F5B84B') } : { faltaEstilo: 'display: none' }),
       teste: !!(st.teste || {})[id],
       tarjaEstilo: (st.teste || {})[id] ? 'align-self: flex-start; display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 6px; background: repeating-linear-gradient(135deg, rgba(245,184,75,0.16) 0 6px, rgba(245,184,75,0.06) 6px 12px); border: 1px solid rgba(245,184,75,0.35); font-size: 10.5px; font-weight: 800; letter-spacing: 0.4px; text-transform: uppercase; color: #F5B84B; flex: none' : 'display: none',
       cartaoOpac: (st.teste || {})[id] ? 'opacity: 0.62' : 'opacity: 1',
@@ -54,9 +57,12 @@ export default class Component extends DCLogic {
     const nTeste = (papel) => pessoas.filter((p) => p.teste && p.papel === papel).length;
     const total = pessoas.filter((p) => !p.teste).length;
     const doTipo = pessoas.filter((p) => p.papel === st.tipo);
+    const CP = !EX && !painel.revisor && st.tipo === 'Profissional' ? colunasDosProfissionais(this) : null;
     const colunas = (st.tipo === 'Profissional' ? ['semconta', 'naocriou', 'hab', 'pronto', 'primeiro', 'recorrente', 'abandono', 'alerta'] : ['semconta', 'naocriou', 'novo', 'ativo', 'atencao']).map((id) => {
       const cards = doTipo.filter((p) => p.est === id);
-      return { titulo: S[id][0], sub: S[id][1], subEstilo: S[id][1] ? 'font-size: 11.5px; color: #8F8B85' : 'display: none', cor: S[id][2], d: S[id][3], chip: chip(S[id][2], 30), cards, total: cards.filter((p) => !p.teste).length };
+      // total da coluna: contagem de TODOS os profissionais (GET /admin/analise/pessoas/colunas); os cartões são as 8 primeiras páginas
+      const doServidor = st.tipo === 'Profissional' && CP && CP.por[id] != null ? Number(CP.por[id]) : null;
+      return { titulo: S[id][0], sub: S[id][1], subEstilo: S[id][1] ? 'font-size: 11.5px; color: #8F8B85' : 'display: none', cor: S[id][2], d: S[id][3], chip: chip(S[id][2], 30), cards, total: doServidor ?? cards.filter((p) => !p.teste).length };
     });
 
     const sev = { 3: '#F87171', 2: '#F5B84B', 1: AZUL };

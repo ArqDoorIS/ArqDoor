@@ -1,5 +1,6 @@
 // @ts-nocheck
 /* Lógica da tela Cliente, portada do protótipo (rascunhos/gabinete/painel-admin-remake/Cliente.dc.html, versão 1796621586-3a5e). */
+import { mensagensDaConversa, contratoParaModal, mudarFase } from '../dados/detalhes';
 import { DCLogic } from '../dc/runtime';
 import { notasDaEquipe, salvarNota, contratosReais, pagamentosReais, pedidosDaFicha, perfilReal, acoesDaConta, corpoDoCadastro, conversasReais } from '../dados/perfil';
 import { painel, fmt, comExemplo } from '../ponte';
@@ -28,12 +29,19 @@ export default class Component extends DCLogic {
     const st = this.state;
     const rgba = (h, al) => { const n = parseInt(h.slice(1), 16); return 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + al + ')'; };
     const mm = (m) => (m >= 60 ? Math.floor(m / 60) + ' h ' + String(Math.round(m % 60)).padStart(2, '0') : Math.round(m) + ' min');
-    // Médias da plataforma para clientes (exemplo; no sistema real vêm do banco)
-    const MEDIA = { sessDia: 0.8, minSessao: 5, gapSessaoH: 30, gapContratoD: 40, ia: 8 };
-    // [dia, hora, minutos, ao vivo, o que fez]
-    const SESS = []; // falta backend: a lista de cada sessão do aparelho não tem rota (a ficha só traz o resumo de uso)
+    // Sessões reais: ficha.uso_do_app.lista_de_sessoes (PostHog ou eventos do app). Sem rota da média da
+    // plataforma, a cor de cada sessão compara com a média dela (tempo médio por sessão da ficha).
+    const UZ0 = (R.ficha && R.ficha.uso_do_app) || null;
+    const fichaCarregando = !!R.fichaCarregando;
+    const LS = UZ0 && Array.isArray(UZ0.lista_de_sessoes) ? UZ0.lista_de_sessoes : [];
+    const MEDIA = { minSessao: UZ0 && UZ0.tempo_medio_seg ? UZ0.tempo_medio_seg / 60 : 0 };
+    const hojeTxt = new Date().toDateString();
+    const hm = (iso) => { const d = new Date(iso); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+    // [dia, hora, minutos, ao vivo (último evento há menos de 3 min), o que fez (telas), a sessão crua]
+    const SESS = LS.map((x) => { const d = new Date(x.inicio); return [d.toDateString() === hojeTxt ? 'hoje' : String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0'), hm(x.inicio), Math.max(1, Math.round((Number(x.duracao_seg) || 0) / 60)), Date.now() - new Date(x.fim).getTime() < 3 * 60000, (x.telas || []).map((t) => t.tela).slice(0, 4).join(' → ') || ((x.eventos || 0) + ' eventos'), x]; });
+    const sessVazio = SESS.length ? { estilo: 'display: none', txt: '' } : { estilo: 'padding: 14px 4px; font-size: 12.5px; color: #8F8B85', txt: fichaCarregando ? 'Carregando as sessões…' : 'Sem dados ainda: nenhuma sessão registrada no PostHog nem nos eventos do app.' };
     const FX = [[1.75, 'Bem acima da média', '#B48CFF'], [1.15, 'Acima da média', '#7EE0B0'], [0.85, 'Na média', '#F5D04B'], [0.5, 'Abaixo da média', '#9CC7F0'], [0, 'Bem abaixo da média', '#8A8784']];
-    const faixa = (min) => FX.find((f) => min / MEDIA.minSessao >= f[0]);
+    const faixa = (min) => (MEDIA.minSessao ? FX.find((f) => min / MEDIA.minSessao >= f[0]) : FX[2]);
     const maxMin = Math.max(1, ...SESS.map((x) => x[2]));
     const sessoes = SESS.map(([dia, hora, min, vivo, fez], si) => {
       const f = faixa(min);
@@ -41,26 +49,21 @@ export default class Component extends DCLogic {
         vivo, parada: !vivo, cor: f[2], faixa: f[1],
         chip: 'width: 34px; height: 34px; flex: none; border-radius: 11px; display: flex; align-items: center; justify-content: center; background: ' + rgba(f[2], 0.13),
         titulo: vivo ? 'Ao vivo · começou ' + hora : (dia === 'hoje' ? 'Hoje' : dia) + ' · ' + hora,
-        sub: fez, media: MEDIA.minSessao + ' min',
+        sub: fez, media: MEDIA.minSessao ? mm(MEDIA.minSessao) : 'sem média',
         dur: vivo ? 'há ' + min + ' min' : min + ' min',
         barra: 'display: block; height: 100%; border-radius: 3px; background: ' + (vivo ? '#F87171' : f[2]) + '; width: ' + Math.round((min / maxMin) * 100) + '%',
       };
     });
     const legenda = FX.map((f) => ({ t: f[1].replace(' da média', ''), ponto: 'width: 8px; height: 8px; border-radius: 4px; background: ' + f[2] }));
-    const totalMin = SESS.reduce((a, x) => a + x[2], 0);
-    const DIAS = ['nov', '01/12', '03-05/12', 'hoje'];
-    const porDia = [SESS.filter((x) => x[0] === '29/11'), SESS.filter((x) => x[0] === '01/12'), SESS.filter((x) => ['03/12', '04/12', '05/12'].indexOf(x[0]) >= 0), SESS.filter((x) => x[0] === 'hoje')];
-    const mini = (vals, rot, cor, fmt) => { const mx = Math.max(...vals, 1); return vals.map((v, i) => ({ r: rot[i], dica: rot[i] + ': ' + fmt(v), estilo: 'display: block; width: 10px; border-radius: 3px; background: ' + cor + '; height: ' + Math.max(3, Math.round((v / mx) * 34)) + 'px' })); };
-    const rotDia = DIAS;
-    const IA = { pedidos: 3, rodadas: 14 };
     const UZ = (R.ficha && R.ficha.uso_do_app) || null;
     const nIA = R.ficha && R.ficha.conversas_ia ? R.ficha.conversas_ia.length : 0;
     const kpis = [
       { label: 'Sessões', valor: UZ ? String(UZ.sessoes) : '0', sub: UZ ? 'fonte: ' + (UZ.fonte === 'posthog' ? 'PostHog' : 'eventos do app') : 'sem dado de uso', barras: [] },
       { label: 'Tempo por sessão', valor: UZ && UZ.tempo_medio_seg ? mm(UZ.tempo_medio_seg / 60) : 'sem dado', sub: UZ && UZ.ultimo_evento ? 'último evento ' + fmt.relativo(UZ.ultimo_evento) : '', barras: [] },
-      { label: 'Conversas com IA', valor: String(nIA), sub: nIA ? 'perfil e proposta' : 'nenhuma ainda', barras: [] },
+      { label: 'Conversas com IA', valor: String(nIA), sub: nIA ? 'montando pedidos' : 'nenhuma ainda', barras: [] },
       { label: 'Fatos que a IA lê', valor: String(R.dossie && R.dossie.fatos ? R.dossie.fatos.length : 0), sub: 'base da leitura da IA', barras: [] },
     ];
+    if (fichaCarregando) kpis.forEach((k) => { k.valor = '…'; k.sub = 'carregando'; });
     // Temperatura: a do código (dossiê) e, se houver, a chance da última análise da IA.
     const FT = [[80, 'Muito quente', '#B48CFF'], [60, 'Quente', '#2E9E6B'], [40, 'Morno', '#F5D04B'], [20, 'Frio', '#A9CBEB'], [0, 'Gelado', '#8A8784']];
     const fT = (v) => FT.find((f) => v >= f[0]) || FT[FT.length - 1];
@@ -72,12 +75,12 @@ export default class Component extends DCLogic {
     const arco = (t0, t1) => { const a = pt(t0, rr), b = pt(t1, rr); return 'M ' + a[0] + ' ' + a[1] + ' A ' + rr + ' ' + rr + ' 0 0 1 ' + b[0] + ' ' + b[1]; };
     const fAt = fT(valorT);
     const temp = {
-      valor: TC.nivel ? String(valorT) : '?', faixa: TC.nivel ? fAt[1] : 'Sem leitura', aria: 'Temperatura ' + (TC.nivel || 'sem leitura'),
+      valor: TC.nivel ? TC.nivel.charAt(0).toUpperCase() + TC.nivel.slice(1) : fichaCarregando ? '…' : '?', faixa: TC.nivel ? 'nível pela regra do código' : fichaCarregando ? 'Carregando' : 'Sem leitura', aria: 'Temperatura ' + (TC.nivel || 'sem leitura'),
       faixaEstilo: 'padding: 3px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; background: ' + rgba(fAt[2], 0.14) + '; color: ' + fAt[2],
       trilho: arco(0, 1), cheio: arco(0, Math.max(0.01, valorT / 100)), cor: fAt[2],
       partes: (TC.motivos || []).map((m) => ({ nome: m, peso: '', det: 'regra do código', nota: '', barra: 'display: none' })),
     };
-    const mediaSessao = 'sem média';
+    const mediaSessao = MEDIA.minSessao ? 'média dela: ' + mm(MEDIA.minSessao) + ' por sessão' : fichaCarregando ? 'carregando a média…' : 'sem média ainda';
     const sel = (c) => 'align-self: flex-start; padding: 3px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; background: rgba(255,255,255,0.06); color: ' + c;
     const chipN = (cor, t) => 'width: ' + t + 'px; height: ' + t + 'px; flex: none; border-radius: ' + Math.round(t * 0.3) + 'px; display: flex; align-items: center; justify-content: center; background: ' + rgba(cor, 0.12) + '; box-shadow: inset 0 0 0 1px ' + rgba(cor, 0.24);
     const seloN = (cor) => 'flex: none; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; color: ' + cor + '; background: ' + rgba(cor, 0.12);
@@ -243,6 +246,14 @@ export default class Component extends DCLogic {
         temAcao: !!pend, acTexto, acNota, acMot: st.pmMot || '', acMotDigita: (e) => set({ pmMot: e.target.value }),
         acFalta: acOk ? '' : 'Escreva o motivo interno', acTrava: String(!acOk), acConfirmarEstilo: botao(acOk), acCancelar: () => set({ pmAcao: null, pmMot: '' }),
         acConfirmar: () => { if (!acOk) return; const m = st.pmMot.trim();
+          // Contrato real: a fase muda no servidor (POST /admin/steps/:id/status, auditado). Pausar o prazo não tem rota: não finge que pausou.
+          if (ctx.mudarFase) {
+            if (pend.tipo === 'pausa') return set({ pmAcao: null, pmMot: '', pmFase: null, pmAviso: 'Pausar o prazo do cliente ainda não existe no servidor. Nada foi mudado.' });
+            const stepId = (P.stepIds || [])[pend.fi];
+            if (!stepId) return set({ pmAviso: 'Esta fase ainda não carregou do servidor. Tente de novo em alguns segundos.' });
+            set({ pmAcao: null, pmMot: '', pmFase: null, pmAviso: 'Salvando…' });
+            return ctx.mudarFase(stepId, pend.para, m).then(() => set({ pmAviso: 'Estado da fase alterado e registrado na auditoria.' }), (e) => set({ pmAviso: 'Não deu para mudar a fase: ' + ((e && e.message) || 'erro no servidor') + '. Nada foi mudado.' }));
+          }
           if (pend.tipo === 'pausa') { const pz = { ...(over.pausa || {}), [pend.fi]: pend.para }; set({ pmAcao: null, pmMot: '', pmFase: null }); return salvaOver({ pausa: pz, novoLog: [hora(), (pend.para ? 'Prazo do cliente pausado' : 'Prazo do cliente retomado') + ' na Fase ' + (pend.fi + 1) + ' · ' + fasePend[0] + '. Motivo: ' + m] }, pend.para ? 'Prazo pausado.' : 'Prazo retomado.'); }
           const fst = { ...(over.faseSt || {}), [pend.fi]: pend.para }; const pz = { ...(over.pausa || {}) }; if (pend.para !== 'revisao' && pend.para !== 'disputa') delete pz[pend.fi];
           set({ pmAcao: null, pmMot: '', pmFase: null }); salvaOver({ faseSt: fst, pausa: pz, novoLog: [hora(), acTexto + '. Motivo: ' + m] }, 'Estado da fase alterado.'); },
@@ -253,7 +264,7 @@ export default class Component extends DCLogic {
         ocPedindo: !!ocPed, ocMot: st.pmOcMot || '', ocMotDigita: (e) => set({ pmOcMot: e.target.value, pmOcConf: false }),
         ocFalta: ocOk ? '' : 'Escreva o motivo interno', ocCancelar: () => set({ pmOc: null, pmOcConf: false }),
         ocTrava: String(!ocOk), ocConfirmarEstilo: botao(ocOk, ocPed === 'ocultar'), ocConfirmarTxt: st.pmOcConf ? 'Tem certeza? Sim' : ocPed === 'mostrar' ? 'Mostrar de novo' : 'Ocultar',
-        ocConfirmar: () => { if (!ocOk) return; if (!st.pmOcConf) return set({ pmOcConf: true }); const q = hora(); const ocultar = ocPed === 'ocultar';
+        ocConfirmar: () => { if (!ocOk) return; if (ctx.mudarFase) return set({ pmOc: null, pmOcMot: '', pmOcConf: false, pmAviso: 'Ocultar uma proposta ainda não existe no servidor. Nada foi mudado.' }); if (!st.pmOcConf) return set({ pmOcConf: true }); const q = hora(); const ocultar = ocPed === 'ocultar';
           set({ pmOc: null, pmOcMot: '', pmOcConf: false }); salvaOver({ oculta: ocultar, ocultaEm: q, novoLog: [q, (ocultar ? 'Proposta ocultada. Motivo: ' : 'Proposta voltou a aparecer. Motivo: ') + st.pmOcMot.trim()] }, ocultar ? 'Proposta ocultada.' : 'Proposta visível de novo.'); },
       };
     };
@@ -393,7 +404,7 @@ export default class Component extends DCLogic {
     };
 
     // ---------- Contratos: o mesmo quadro de Negócios › Propostas, só as que chegaram para ela ----------
-    const KP = PROPS.find((k) => k.id === st.pcAberto);
+    const KP = comExemplo() ? PROPS.find((k) => k.id === st.pcAberto) : contratoParaModal(this, this.props.id, PROPS.find((k) => k.id === st.pcAberto) || null);
     const pc = {
       resumo: PROPS.length + ' propostas · ' + brl(PROPS.filter((k) => k.st === 'paga').reduce((t, k) => t + k.valor, 0)) + ' em obra · ' + brl(PROPS.filter((k) => k.st === 'finalizada').reduce((t, k) => t + k.valor, 0)) + ' finalizados',
       colunas: Object.keys(KST).filter((id) => id !== 'gerada').map((id) => { const [titulo, cor, d, sub] = KST[id]; const cs = PROPS.filter((k) => k.st === id);
@@ -408,7 +419,8 @@ export default class Component extends DCLogic {
       fechar: () => this.setState({ pcAberto: null, ...limpaPM }),
       conversas: KP ? (CONVS[KP.id] || []) : [], pedido: pmMatch.pedido, match: pmMatch.match,
       abrirProposta: (pid) => this.setState({ pcAberto: pid, ...limpaPM }),
-      verPedido: KP && KP.pedido ? () => this.setState({ pcAberto: null, ...limpaPM, pdAberto: KP.pedido, ...limpaPD }) : null, clienteHref: 'Cliente.dc.html' });
+      verPedido: KP && KP.pedido ? () => this.setState({ pcAberto: null, ...limpaPM, pdAberto: KP.pedido, ...limpaPD }) : null, clienteHref: 'Cliente.dc.html',
+      ...(comExemplo() ? {} : { mudarFase: (stepId, para, motivo) => mudarFase(stepId, para, motivo, this.props.id) }) });
     const PDa = PEDIDOS.find((x) => x.id === st.pdAberto);
     const pdMatch = PDa ? matchPed(PDa.id) : { pedido: null, match: [] };
     const pd = montaPD(PDa || null, { st, set: (x) => this.setState(x),
@@ -451,7 +463,11 @@ export default class Component extends DCLogic {
     const CONV = RC.conv; // conversas reais; o texto inteiro de cada uma não vem nesta rota
     const titConv = (t, part, rot) => t === 'ia' ? (rot || 'IA') + ' · ' + part[0] : t === 'admin' ? part[0] + ' e a equipe' : part.join(' e ');
     const cvTipo = st.cvTipo || 'todas';
-    const CA = CONV[st.cvAberta];
+    // Conversa aberta: as mensagens inteiras vêm de GET /admin/conversations/:id/messages (dados/detalhes.ts).
+    const CA = (() => { const c = CONV[st.cvAberta]; if (!c || !c[7]) return c;
+      const M = mensagensDaConversa(this, c[7]);
+      const msgs = M.carregando ? [['Carregando as mensagens', '', '']] : M.erro ? [['Não deu para ler as mensagens', '', M.erro]] : M.msgs.length ? M.msgs : [['Sem mensagens', '', '']];
+      return [c[0], c[1], c[2], c[3], msgs, c[5], M.msgs.length || c[6], c[7]]; })();
     const cv = {
       tipos: [['todas', 'Todas'], ['normal', 'Normais'], ['admin', 'Admin'], ['ia', 'IA']].map(([id, label]) => ({ label, conta: String(CONV.filter(([t]) => id === 'todas' || t === id).length), pick: () => this.setState({ cvTipo: id }), estilo: seg(id === cvTipo), contaEstilo: 'font-size: 11px; font-weight: 600; color: ' + (id === cvTipo ? '#B5B1AA' : '#6F6C67') })),
       lista: CONV.map((c, i) => [c, i]).filter(([[t]]) => cvTipo === 'todas' || t === cvTipo).map(([[t, part, quando, [status, cor], msgs, rot], i]) => ({
@@ -551,14 +567,16 @@ export default class Component extends DCLogic {
     const modoMapa = st.mapaModo || 'pedidos';
     const mapa = {
       modos: [['pedidos', 'Pedidos', String(PEDIDOS.length)], ['obras', 'Obras', String(PROPS.filter((k) => k.st === 'paga' || k.st === 'finalizada').length)]].map(([id, label, n]) => ({ label, conta: n, pick: () => this.setState({ mapaModo: id }), estilo: seg(id === modoMapa), contaEstilo: 'font-size: 11px; font-weight: 600; color: ' + (id === modoMapa ? '#B5B1AA' : '#6F6C67') })),
+      // tudo do servidor: cidade e bairro do cadastro, pedidos da ficha e contratos. Sem coordenada, sem pino.
       infos: modoMapa === 'pedidos'
-        ? [{ l: 'Endereço dos pedidos', v: 'Vila Mariana, São Paulo (aproximado)' }, { l: 'Pedidos publicados', v: '2 · 1 em rascunho' }, { l: 'Profissionais sugeridos', v: '9 no total' }, { l: 'Distância média do profissional', v: '11 km' }]
-        : [{ l: 'Obras no endereço', v: '2' }, { l: 'Em andamento', v: 'Pintura da fachada (em disputa)' }, { l: 'Finalizadas', v: 'Troca de fiação' }, { l: 'Fonte', v: 'endereço dos contratos' }],
-      pinos: (modoMapa === 'pedidos'
-        ? [['63%', '62%', 'Banheiro · com propostas', '#F5B84B'], ['66%', '58%', 'Telhado · inativado', '#F87171']]
-        : [['63%', '62%', 'Fachada · em disputa', '#F87171'], ['66%', '58%', 'Fiação · finalizada', '#7EE0B0']]).map(([x, y, t, c]) => ({ t,
-        pino: 'position: absolute; left: ' + x + '; top: ' + y + '; transform: translate(-50%, -50%); width: 16px; height: 16px; border-radius: 8px; background: ' + c + '; box-shadow: 0 0 0 4px ' + rgba(c, 0.25),
-        rotulo: 'position: absolute; left: calc(' + x + ' + 14px); top: calc(' + y + ' - 11px); padding: 3px 9px; border-radius: 999px; background: rgba(20,22,23,0.92); border: 1px solid rgba(255,255,255,0.12); font-size: 11.5px; font-weight: 700; color: #EDEBE7; white-space: nowrap' })),
+        ? [{ l: 'Endereço do cadastro', v: R.lo && R.lo.city ? [R.lo.neighborhood, R.lo.city].filter(Boolean).join(', ') + (R.lo.state ? ', ' + R.lo.state : '') : (R.carregando ? 'Carregando…' : 'Não informado') },
+          { l: 'Pedidos', v: PEDIDOS.length ? PEDIDOS.length + ' · ' + PEDIDOS.filter((x) => x.st === 'inativo').length + ' inativados' : (fichaCarregando ? 'Carregando…' : 'nenhum') },
+          { l: 'Profissionais chamados', v: String(PEDIDOS.reduce((t, x) => t + (x.cham || 0), 0)) },
+          { l: 'No mapa', v: 'o endereço de cada pedido ainda não é marcado' }]
+        : (() => { const ob = PROPS.filter((k) => k.st === 'paga' || k.st === 'finalizada'); return [{ l: 'Obras contratadas', v: String(ob.length) },
+          { l: 'Em andamento', v: ob.filter((k) => k.st === 'paga').map((k) => k.titulo).join(', ') || '—' },
+          { l: 'Finalizadas', v: ob.filter((k) => k.st === 'finalizada').map((k) => k.titulo).join(', ') || '—' }, { l: 'Fonte', v: 'contratos dela' }]; })(),
+      pinos: [],
     };
 
     // ---------- Abas: switch grande, igual ao da IA ----------
@@ -667,22 +685,16 @@ export default class Component extends DCLogic {
         dFundo, dRota, dLinha, nos, temDet: !!det, det: det || { titulo: '', linha1: '', linha2: '', vieram: '', foram: '' }, fecharDet: () => this.setState({ jmSel: null }) };
     })();
 
-    const SS_DISP = ['iPhone 13', 'iOS 18.1', '2.0.0 (build 14)', 'Wi-Fi · São Paulo/SP'], SS_PH = 'PH #73';
-    // ---------- Modal da sessão ----------
+    // ---------- Modal da sessão: só o que a ficha traz (início, fim, telas em ordem, eventos) ----------
     const ss = (() => {
       const i = st.ssAberta; if (i == null || !SESS[i]) return { aberto: false, infos: [], telas: [] };
-      const [dia, hora, min, vivo, fez] = SESS[i];
-      const [hh, mm] = hora.split(':').map(Number); const fim = new Date(2026, 0, 1, hh, mm + min);
-      const f2 = (n) => String(n).padStart(2, '0');
-      const tl = /proposta/i.test(fez) ? ['/home', '/projects', '/proposta/:id', '/chat'] : /pedido|IA/i.test(fez) ? ['/home', '/cliente-ia', '/projects'] : /equipe|mensagem|chat|Reclamou|Perguntou/i.test(fez) ? ['/home', '/chat', '/chat/:id'] : /mapa/i.test(fez) ? ['/home', '/mapa'] : /perfil/i.test(fez) ? ['/home', '/perfil', '/perfil/editar'] : /Abriu e fechou/.test(fez) ? ['/home'] : ['/home', '/projects'];
-      const passo = Math.max(1, Math.floor(min / tl.length));
+      const [dia, hora, min, vivo, fez, x] = SESS[i];
+      const tl = x.telas || [];
       return { aberto: true, fechar: () => this.setState({ ssAberta: null }),
-        titulo: vivo ? 'Sessão ao vivo' : 'Sessão de ' + (dia === 'hoje' ? 'hoje' : dia), sub: fez,
-        infos: [['Início', (dia === 'hoje' ? 'hoje ' : dia + ' ') + hora], ['Fim', vivo ? 'ainda no app' : f2(fim.getHours()) + ':' + f2(fim.getMinutes())], ['Duração', min + ' min'], ['Como abriu', /notifica/i.test(fez) ? 'Pela notificação' : 'Pelo ícone do app'],
-          ['Aparelho', SS_DISP[0]], ['Sistema', SS_DISP[1]], ['Versão do app', SS_DISP[2]], ['Rede e cidade aproximada', SS_DISP[3]]].map(([l, v]) => ({ l, v })),
-        telas: tl.map((t, k) => ({ t, quando: f2(Math.floor((hh * 60 + mm + k * passo) / 60) % 24) + ':' + f2((mm + k * passo) % 60), dur: k === tl.length - 1 ? (vivo ? 'agora' : Math.max(1, min - k * passo) + ' min') : passo + ' min' })),
-        toques: min > 3 ? Math.round(min * 2.6) + ' toques · ' + Math.max(1, Math.round(min / 3)) + ' rolagens' : Math.round(min * 2) + ' toques',
-        fonte: 'PostHog · sessão ' + (SS_PH + '-' + (4200 + i * 37)) };
+        titulo: vivo ? 'Sessão ao vivo' : 'Sessão de ' + dia, sub: fez,
+        infos: [['Início', dia + ' ' + hora], ['Fim', vivo ? 'ainda no app' : hm(x.fim)], ['Duração', min + ' min'], ['Eventos registrados', String(x.eventos || 0)]].map(([l, v]) => ({ l, v })),
+        telas: tl.map((t, k) => ({ t: t.tela, quando: hm(t.em), dur: k < tl.length - 1 ? Math.max(1, Math.round((new Date(tl[k + 1].em).getTime() - new Date(t.em).getTime()) / 60000)) + ' min' : (vivo ? 'agora' : '—') })),
+        toques: (x.eventos || 0) + ' eventos', fonte: UZ0 && UZ0.fonte === 'posthog' ? 'PostHog' : 'eventos do app' };
     })();
 
     const UA_D = R.ua || { ph: '', sessoes: '0', tempo: '', ultimo: '', telas: [['sem dado', 0]], botoes: [], horas: new Array(24).fill(0), atividade: [], sinais: [], nFatos: 0, fatos: [] };
@@ -706,11 +718,12 @@ export default class Component extends DCLogic {
     const cabPend = st.cabPend || null;
     const cabFaz = (k, fn, ok) => async () => { if (RO || R.semId) return; if (cabPend !== k) { this.setState({ cabPend: k }); return; }
       try { await fn(); this.setState({ cabPend: null, habAviso: ok }); } catch (e) { this.setState({ cabPend: null, habAviso: 'Não salvou: ' + ((e && e.message) || e) }); } };
-    const cabAcoes = { ...cab, aviso: cab.erro ? 'Não carregou: ' + cab.erro : (st.habAviso || ''), temAviso: !!(cab.erro || st.habAviso),
+    const carga = R.semId ? '' : R.carregando ? 'Carregando o cadastro…' : fichaCarregando ? 'Carregando o uso do app, a temperatura e a leitura da IA. Pode levar alguns segundos; os números aparecem sozinhos.' : R.fichaErro ? 'Não carregou o uso do app e a leitura da IA: ' + R.fichaErro : '';
+    const cabAcoes = { ...cab, aviso: cab.erro ? 'Não carregou: ' + cab.erro : (st.habAviso || carga), temAviso: !!(cab.erro || st.habAviso || carga),
       mensagem: () => this.setState({ habAviso: 'Mandar mensagem ainda não está ligado no painel novo. Use o chat com a equipe no painel antigo.' }), mensagemDica: 'Ainda não ligado no painel novo',
       foraTxt: cabPend === 'fora' ? 'Tem certeza? Sim, tirar' : 'Tirar dos dados', fora: cabFaz('fora', () => AC.foraDosDados(true), 'Conta tirada dos dados do painel. Nada foi apagado.'),
       verificarTxt: R.a && R.a.is_verified ? 'Verificado' : cabPend === 'verif' ? 'Tem certeza? Sim, verificar' : 'Verificar perfil',
       verificar: R.a && R.a.is_verified ? () => {} : cabFaz('verif', () => AC.verificar(), 'Perfil verificado.') };
-    return { jmOculto: comExemplo() ? '' : '; display: none', cab: cabAcoes, ua, jm, ss, hs, nn, dd, pm, pd, pdq, pc, pg, mapa, cv, pn, parar: (e) => { if (e && e.stopPropagation) e.stopPropagation(); }, tempAberto: this.state.tempAberto, abrirTemp: () => this.setState({ tempAberto: true }), fecharTemp: () => this.setState({ tempAberto: false }), abas, em, kpis, sessoes, legenda, mediaSessao, temp, historico };
+    return { conversaAberta: cv.aberta, sessVazio, jmOculto: comExemplo() ? '' : '; display: none', cab: cabAcoes, ua, jm, ss, hs, nn, dd, pm, pd, pdq, pc, pg, mapa, cv, pn, parar: (e) => { if (e && e.stopPropagation) e.stopPropagation(); }, tempAberto: this.state.tempAberto, abrirTemp: () => this.setState({ tempAberto: true }), fecharTemp: () => this.setState({ tempAberto: false }), abas, em, kpis, sessoes, legenda, mediaSessao, temp, historico };
   }
 }

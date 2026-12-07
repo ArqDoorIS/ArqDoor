@@ -37,11 +37,12 @@ export function perfilReal(quem, id, papel) {
   const ehPro = a.type === "prestador" || papel === "profissional";
 
   const cab = {
-    nome, sigla: fmt.sigla(nome), ph: fmt.ph(id), cidade,
+    nome, sigla: fmt.sigla(nome), fotoPerfil: a.foto || null, ph: fmt.ph(id), cidade,
     l1: (ehPro ? "Profissional" : "Cliente") + (pr.profession ? " · " + pr.profession : ""),
     l2: cidade, l3: a.created_at ? "Conta desde " + fmt.data(a.created_at) : "", l4: ficha?.ultimo_acesso ? "Último acesso " + fmt.relativo(ficha.ultimo_acesso) : "",
-    selo: a.suspended ? "Suspensa" : ehPro ? (a.is_verified ? "Verificado" : a.perfil_completo ? "Perfil pronto" : "Em habilitação") : a.is_active === false ? "Inativa" : "Cliente",
-    seloCor: a.suspended ? "#F87171" : a.is_verified || a.perfil_completo ? "#7EE0B0" : "#F5B84B",
+    // selo de verificado (is_verified) decide; perfil_completo não é critério (Rafael, 07/12/2026)
+    selo: a.suspended ? "Suspensa" : ehPro ? (a.is_verified ? "Verificado" : "Em habilitação") : a.is_active === false ? "Inativa" : "Cliente",
+    seloCor: a.suspended ? "#F87171" : a.is_verified ? "#7EE0B0" : "#F5B84B",
     erro: !!C.erro ? String(C.erro?.message || C.erro || "") : "",
   };
   cab.seloEstilo = "padding: 3px 10px; border-radius: 999px; background: rgba(255,255,255,0.06); font-size: 12px; font-weight: 700; color: " + cab.seloCor;
@@ -52,7 +53,7 @@ export function perfilReal(quem, id, papel) {
     ["Identificação", [["nome", "Nome", a.name || "", 1], ["tipo", "Tipo de conta", ehPro ? "Profissional (prestador)" : "Cliente (contratante)", 2], ["cpf", "CPF", fmtCpf(a.cpf), 1], ["cnpj", "CNPJ", fmtCnpj(a.cnpj), 1], ["nasc", "Nascimento", a.birth ? a.birth.split("-").reverse().join("/") : "Não informado", 1], ["genero", "Gênero", a.gender || "Não informado", 1]]],
     ["Endereço", [["rua", "Rua e número", [lo.street, lo.number].filter(Boolean).join(", ") || "Não informado", 0], ["bairro", "Bairro", lo.neighborhood || "Não informado", 1], ["cidade", "Cidade", cidade, 0], ["cep", "CEP", fmtCep(lo.cep) || "Não informado", 1], ["tipoend", "Tipo do endereço", lo.typeLocation || "Residencial", 0], ["coord", "Coordenadas", lo.latitude != null ? String(lo.latitude) + ", " + String(lo.longitude) : "sem API", 0]]],
     ...(ehPro ? [["Trabalho", [["prof", "Profissão", pr.profession || "Não informada", 1], ["pref", "Preferência de pagamento", PREF[pr.payment_preference] || pr.payment_preference || "Não informada", 0], ["sobre", "Sobre", pr.about || "Não informado", 0]]]] : []),
-    ["Conta", [["completo", "Perfil completo", a.perfil_completo ? "Sim" : "Não, falta verificar", 2, a.perfil_completo ? "#7EE0B0" : "#F5B84B"], ["verif", "Verificado", simNao(a.is_verified), 0, a.is_verified ? "#7EE0B0" : "#F5B84B"], ["comun", "Comunicados por e-mail", a.comunicados_descadastrado_em ? "Descadastrado em " + fmt.data(a.comunicados_descadastrado_em) : "Recebe", 0], ["ativa", "Conta ativa", simNao(a.is_active), 2], ["oculta", "Conta oculta", simNao(a.is_hidden), 2], ["senha", "Senha", a.password_configured ? "Definida" : "Não definida", 0], ["susp", "Suspensa", simNao(a.suspended), 0, a.suspended ? "#F87171" : undefined]]],
+    ["Conta", [["completo", "perfil_completo (campo técnico: só o onboarding do site grava; o app só lê; não conta para a habilitação)", a.perfil_completo ? "Sim" : "Não", 2], ["verif", "Verificado", simNao(a.is_verified), 0, a.is_verified ? "#7EE0B0" : "#F5B84B"], ["comun", "Comunicados por e-mail", a.comunicados_descadastrado_em ? "Descadastrado em " + fmt.data(a.comunicados_descadastrado_em) : "Recebe", 0], ["ativa", "Conta ativa", simNao(a.is_active), 2], ["oculta", "Conta oculta", simNao(a.is_hidden), 2], ["senha", "Senha", a.password_configured ? "Definida" : "Não definida", 0], ["susp", "Suspensa", simNao(a.suspended), 0, a.suspended ? "#F87171" : undefined]]],
     ["Origem", [["criada", "Conta criada", a.created_at ? fmt.dataHora(a.created_at) : "", 0], ["origem", "Origem", ficha?.origem || "sem registro", 0], ["ph", "Código no PostHog", fmt.ph(id), 0, "#7AA7FF"], ["fatos", "Fatos que a IA lê", dossie?.fatos ? String(dossie.fatos.length) : "0", 0]]],
   ];
 
@@ -77,7 +78,7 @@ export function perfilReal(quem, id, papel) {
   const docs = DOC.ok ? DOC.valor : [];
 
   return {
-    semId: false, carregando: C.carregando, cab, dd, ua, pun, den, docs, a, pr, lo, ficha, dossie, ehPro,
+    semId: false, carregando: C.carregando, fichaCarregando: F.carregando, fichaErro: F.erro ? String(F.erro?.message || F.erro) : null, cab, dd, ua, pun, den, docs, a, pr, lo, ficha, dossie, ehPro,
     punicoesCarregadas: P.ok,
   };
 }
@@ -144,7 +145,7 @@ export function corpoDoCadastro(r) {
   return { ...(Object.keys(account).length ? { account } : {}), ...(Object.keys(provider).length ? { provider } : {}), ...(Object.keys(location).length ? { location } : {}) };
 }
 
-/** Conversas da pessoa (GET /admin/users/:id/operations) no formato do protótipo: [tipo, participantes, quando, [situação, cor], mensagens]. Só a última mensagem vem nesta rota. */
+/** Conversas da pessoa (GET /admin/users/:id/operations) no formato do protótipo: [tipo, participantes, quando, [situação, cor], mensagens, rótulo, nº de mensagens, id da conversa]. Aqui só vem a última mensagem; a conversa inteira é lida ao abrir (GET /admin/conversations/:id/messages). */
 export function conversasReais(quem, id) {
   if (!id) return { conv: [], papel: {}, contratos: [] };
   const O = operacoes(quem, id);
@@ -157,7 +158,7 @@ export function conversasReais(quem, id) {
     const tipo = c.is_admin_thread ? "admin" : "normal";
     const sit = c.active_contracts_count ? ["Contrato em andamento", "#7EE0B0"] : c.is_negotiation ? ["Em negociação", "#7AA7FF"] : ["Conversa", "#A9A59F"];
     const msgs = c.last_message_preview ? [["Última mensagem", fmt.dataHora(c.last_message_at), c.last_message_preview]] : [["Sem mensagens", "", ""]];
-    return [tipo, nomes.length ? nomes : ["Sem nome"], fmt.relativo(c.last_message_at), sit, msgs, undefined, c.message_count];
+    return [tipo, nomes.length ? nomes : ["Sem nome"], fmt.relativo(c.last_message_at), sit, msgs, undefined, c.message_count, c.conversation_id ?? null];
   });
   const contratos = (d?.conversations ?? []).flatMap((c) => c.contracts ?? []);
   return { conv, papel, contratos, resumo: d?.summary ?? null, carregando: O.carregando };
@@ -268,3 +269,33 @@ export function notasDaEquipe(quem, id) {
   return { ok: L.ok, erro: L.erro, notas: (L.ok ? L.valor : []).map((n) => [n.autor || "Equipe", fmt.relativo(n.criada_em), n.texto, n.id]) };
 }
 export const salvarNota = (id, texto) => api("POST", "/admin/users/" + id + "/notas", { texto }).then(() => esquecer("/admin/users/" + id + "/notas"));
+
+/** Matchs do profissional: GET /admin/algoritmo/pessoa/:id (listas em que apareceu, do algoritmo). */
+export function matchsDaPessoa(quem, id) {
+  if (!id) return { carregando: false, erro: null, linhas: [] };
+  const L = ler(quem, "/admin/algoritmo/pessoa/" + id, (j) => (Array.isArray(j?.como_profissional) ? j.como_profissional : []));
+  const linhas = (L.ok ? L.valor : []).map((x) => ({
+    titulo: x.titulo || "(pedido sem título)", quando: x.quando || null, posicao: x.posicao ?? null,
+    chamado: !!x.chamado_em, fechou: !!x.fechou, respondeu: !!x.respondeu, mostrado: x.mostrado ?? null,
+  }));
+  return { carregando: L.carregando, erro: L.erro ? String(L.erro?.message || L.erro) : null, linhas };
+}
+
+/**
+ * Contas de recebimento do profissional: GET /admin/users/:id/contas-de-recebimento (só leitura,
+ * números mascarados pelo servidor; nada aqui chama a Pagar.me).
+ */
+export function recebimentoReal(quem, id) {
+  if (!id) return { carregando: false, erro: null, contas: [], ativa: null };
+  const L = ler(quem, "/admin/users/" + id + "/contas-de-recebimento", (j) => (Array.isArray(j?.contas) ? j.contas : []));
+  const contas = L.ok ? L.valor : [];
+  const ativa = contas.find((c) => c.ativa) || null;
+  const SIT = { active: "ativa na Pagar.me", registration: "em cadastro na Pagar.me", affiliation: "em afiliação na Pagar.me", refused: "recusada pela Pagar.me", suspended: "suspensa na Pagar.me", blocked: "bloqueada na Pagar.me", inactive: "inativa na Pagar.me" };
+  const resumo = (c) => [c.banco || (c.codigo_do_banco ? "Banco " + c.codigo_do_banco : null), c.agencia ? "ag. " + c.agencia : null, c.conta ? "conta " + c.conta : null, c.tem_pix ? "Pix (" + (c.tipo_do_pix || "chave") + ")" : null].filter(Boolean).join(" · ");
+  return {
+    carregando: L.carregando, erro: L.erro ? String(L.erro?.message || L.erro) : null, contas, ativa,
+    texto: ativa ? resumo(ativa) : "",
+    situacao: ativa ? (SIT[ativa.situacao_do_recebedor] || ativa.situacao_do_recebedor || "situação não informada") + (ativa.com_erro ? " · com erro na última sincronização" : "") : "",
+    desde: ativa && ativa.criada_em ? fmt.data(ativa.criada_em) : "",
+  };
+}
