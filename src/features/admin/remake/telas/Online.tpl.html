@@ -1,0 +1,59 @@
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap">
+<style>
+body{margin:0;background:#0B0C0D}
+a{color:#F3EFD9;text-decoration:none}a:hover{color:#FFFFFF}
+.lin:hover{background:rgba(255,255,255,0.04)}
+.vivo .o1{animation:irradia 1.8s ease-out infinite}
+.vivo .o2{animation:irradia 1.8s ease-out .3s infinite}
+@keyframes irradia{0%{opacity:.25}35%{opacity:1}100%{opacity:.25}}
+</style>
+</helmet>
+<div style="min-height: 1000px; box-sizing: border-box; padding: 20px; display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: #EDEBE7; background: radial-gradient(120% 70% at 50% 0%, #17191B 0%, #0E0F10 50%, #08090A 100%), #0B0C0D">
+  <div style="position: sticky; top: 20px; z-index: 10; flex: none; align-self: flex-start">
+    <dc-import name="Sidebar" ativo="visao" hint-size="88px,860px"></dc-import>
+  </div>
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+    <dc-import name="Topbar" hint-size="100%,64px"></dc-import>
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px">
+      <div>
+        <a href="Main.dc.html" style="font-size: 12.5px; color: #8F8B85">‹ Visão geral</a>
+        <h1 style="margin: 4px 0 0; font-size: 34px; font-weight: 700; letter-spacing: -0.8px">Perfis online</h1>
+        <p style="margin: 4px 0 0; font-size: 13.5px; color: #9A9792">{{resumo}}</p>
+      </div>
+      <div style="display: flex; gap: 6px; padding: 4px; border-radius: 999px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08)">
+        <sc-for list="{{abas}}" as="t" hint-placeholder-count="3">
+          <button onClick="{{t.pick}}" style="{{t.estilo}}">{{t.label}}</button>
+        </sc-for>
+      </div>
+    </div>
+
+    <section style="border-radius: 18px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07); box-shadow: inset 0 1px 0 rgba(255,255,255,0.04); overflow-x: auto">
+      <table style="width: 100%; min-width: 860px; border-collapse: collapse; font-size: 13px">
+        <thead><tr style="text-align: left; color: #8F8B85; font-size: 12px"><th style="padding: 14px 18px; font-weight: 600">Pessoa</th><th style="padding: 14px 12px; font-weight: 600">Tela agora</th><th style="padding: 14px 12px; font-weight: 600">Início</th><th style="padding: 14px 12px; font-weight: 600">Duração</th><th style="padding: 14px 12px; font-weight: 600">Aparelho</th><th style="padding: 14px 18px; font-weight: 600"></th></tr></thead>
+        <tbody>
+          <sc-for list="{{linhas}}" as="l" hint-placeholder-count="9">
+            <tr class="lin" style="border-top: 1px solid rgba(255,255,255,0.06)">
+              <td style="padding: 12px 18px">
+                <span style="display: flex; align-items: center; gap: 12px">
+                  <span class="{{l.classe}}" style="display: flex"><svg aria-label="{{l.estado}}" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{l.cor}}" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="1.6" fill="{{l.cor}}"></circle><path class="o1" d="M8.6 8.6a4.8 4.8 0 0 0 0 6.8M15.4 8.6a4.8 4.8 0 0 1 0 6.8"></path><path class="o2" d="M5.7 5.7a8.9 8.9 0 0 0 0 12.6M18.3 5.7a8.9 8.9 0 0 1 0 12.6"></path></svg></span>
+                  <span style="width: 32px; height: 32px; flex: none; border-radius: 16px; background: rgba(122,167,255,0.12); box-shadow: inset 0 0 0 1px rgba(122,167,255,0.22); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: #CFDDFF">{{l.sigla}}</span>
+                  <span style="display: flex; flex-direction: column; gap: 2px">
+                    <span style="display: flex; align-items: center; gap: 8px; font-weight: 600; color: #F4F2EE">{{l.nome}}<span style="padding: 1px 7px; border-radius: 999px; background: rgba(255,255,255,0.06); font-size: 11px; font-weight: 600; color: #B5B1AA">{{l.ph}}</span></span>
+                    <span style="font-size: 12px; color: #8F8B85">{{l.papel}}</span>
+                  </span>
+                </span>
+              </td>
+              <td style="padding: 12px; color: #DAD6CF">{{l.tela}}</td>
+              <td style="padding: 12px; color: #A9A59F; font-variant-numeric: tabular-nums">{{l.inicio}}</td>
+              <td style="padding: 12px; color: #A9A59F">{{l.dur}}</td>
+              <td style="padding: 12px; color: #A9A59F">{{l.aparelho}}</td>
+              <td style="padding: 12px 18px; text-align: right"><a href="Perfil.dc.html" style="display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.04); font-size: 12px; font-weight: 600">Ver sessões</a></td>
+            </tr>
+          </sc-for>
+        </tbody>
+      </table>
+      <p style="margin: 0; padding: 12px 18px 16px; font-size: 12px; color: #8F8B85">Sinal vermelho: online agora. Sinal cinza: saiu nos últimos 30 minutos. Dados de exemplo.</p>
+    </section>
+  </main>
+</div>

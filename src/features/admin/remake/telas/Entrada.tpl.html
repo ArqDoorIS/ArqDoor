@@ -1,0 +1,45 @@
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="min-height: 100vh; box-sizing: border-box; display: flex; flex-direction: column; background: #0B0C0D; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: #EDEBE7">
+  <div style="{{faixaEstilo}}">{{faixaTxt}}</div>
+  <div style="flex: 1; display: flex; align-items: center; justify-content: center; padding: 40px 20px">
+    <div style="width: 400px; max-width: 100%; display: flex; flex-direction: column; gap: 18px; padding: 28px; border-radius: 24px; background: #141516; box-shadow: 0 30px 80px rgba(0,0,0,0.5), inset 0 0 0 1px rgba(255,255,255,0.08)">
+      <div style="display: flex; align-items: center; gap: 12px">
+        <span style="width: 40px; height: 40px; border-radius: 12px; background: #E8611A; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#141413" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l9-7 9 7v10H3zM9 20v-6h6v6"></path></svg></span>
+        <span style="flex: 1; display: flex; flex-direction: column; gap: 1px"><span style="font-size: 16px; font-weight: 800">ArqDoor · Painel</span><span style="font-size: 12px; color: #8F8B85">Só para a equipe</span></span>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: #8F8B85">Ambiente</span>
+        <div role="radiogroup" aria-label="Ambiente" style="display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: rgba(255,255,255,0.04)"><sc-for list="{{ambientes}}" as="a" hint-placeholder-count="2"><button role="radio" aria-checked="{{a.on}}" onClick="{{a.pick}}" style="{{a.estilo}}">{{a.label}}</button></sc-for></div>
+      </div>
+      <sc-if value="{{passoSenha}}" hint-placeholder-val="{{ true }}">
+        <div style="display: flex; flex-direction: column; gap: 12px">
+          <label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 600; color: #B5B1AA">E-mail<input type="email" aria-label="E-mail" placeholder="nome@exemplo.com" value="{{email}}" onInput="{{digitaEmail}}" onKeyDown="{{parar}}" onKeyUp="{{parar}}" style="height: 42px; box-sizing: border-box; padding: 0 12px; border: 0; outline: 0; border-radius: 11px; background: rgba(255,255,255,0.05); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.1); color: #F4F2EE; font-family: inherit; font-size: 14px"></label>
+          <label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 600; color: #B5B1AA">Senha<input type="password" aria-label="Senha" value="{{senha}}" onInput="{{digitaSenha}}" onKeyDown="{{parar}}" onKeyUp="{{parar}}" style="height: 42px; box-sizing: border-box; padding: 0 12px; border: 0; outline: 0; border-radius: 11px; background: rgba(255,255,255,0.05); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.1); color: #F4F2EE; font-family: inherit; font-size: 14px"></label>
+          <span style="{{avisoEstilo}}">{{aviso}}</span>
+          <button onClick="{{entrar}}" style="{{entrarEstilo}}">Entrar</button>
+        </div>
+      </sc-if>
+      <sc-if value="{{passoCodigo}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-direction: column; gap: 12px">
+          <span style="font-size: 13px; line-height: 1.5; color: #CFCAC2">Este aparelho é novo para a sua conta. Mandamos um código de 6 números para <b style="color: #FFFFFF">{{email}}</b>.</span>
+          <input inputmode="numeric" aria-label="Código" placeholder="000000" value="{{codigo}}" onInput="{{digitaCodigo}}" onKeyDown="{{parar}}" onKeyUp="{{parar}}" style="height: 48px; box-sizing: border-box; padding: 0 12px; border: 0; outline: 0; border-radius: 11px; background: rgba(255,255,255,0.05); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.1); color: #F4F2EE; font-family: ui-monospace, Menlo, monospace; font-size: 22px; letter-spacing: 8px; text-align: center">
+          <span style="{{avisoEstilo}}">{{aviso}}</span>
+          <button onClick="{{confirmarCodigo}}" style="{{codigoEstilo}}">Confirmar</button>
+          <div style="display: flex; justify-content: space-between"><button class="lin" onClick="{{voltar}}" style="border: 0; padding: 0; background: transparent; color: #8F8B85; font-family: inherit; font-size: 12.5px; cursor: pointer">Voltar</button><button class="lin" onClick="{{reenviar}}" style="border: 0; padding: 0; background: transparent; color: #F4B48F; font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer">Mandar outro código</button></div>
+        </div>
+      </sc-if>
+      <sc-if value="{{passoDentro}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-direction: column; gap: 12px; align-items: flex-start">
+          <span style="font-size: 14px; font-weight: 700; color: #7EE0B0">Entrou no painel de {{ambNome}}.</span>
+          <span style="font-size: 12.5px; color: #8F8B85">Na versão final abre a Visão geral. O aparelho fica lembrado; o "Sair" fica no menu do seu nome, no topo.</span>
+          <button onClick="{{sair}}" style="height: 36px; padding: 0 14px; border: 0; border-radius: 10px; background: rgba(255,255,255,0.06); color: #D9D5CE; font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer">Sair</button>
+        </div>
+      </sc-if>
+      <a href="/admin?painel=antigo" style="align-self: center; font-size: 12px; color: #8F8B85; text-decoration: underline; text-underline-offset: 3px">Abrir o painel antigo</a>
+    </div>
+  </div>
+</div>
