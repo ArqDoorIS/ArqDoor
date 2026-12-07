@@ -727,7 +727,7 @@ export function useAdminDashboard({
       setPayingTransferTicketId(ticketId);
       setPayTransferError(null);
       try {
-        const response = await apiRequest("POST", `/admin/transfers/${ticketId}/pay`);
+        const response = await apiRequest("POST", `/admin/transfers/${ticketId}/registrar`);
         if (!response.ok) {
           if (response.status === 401) {
             onUnauthorized("Sessão administrativa expirada.");
