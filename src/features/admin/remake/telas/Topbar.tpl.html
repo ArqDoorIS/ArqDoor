@@ -27,10 +27,30 @@ body{margin:0}
     <input placeholder="Buscar pessoa, contrato, pedido…" aria-label="Buscar no painel" value="{{busca}}" onInput="{{digitaBusca}}" onKeyDown="{{teclaBusca}}" style="flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: #EDEBE7; font-family: inherit; font-size: 13px">
     <span style="padding: 3px 8px; border-radius: 8px; background: rgba(255,255,255,0.08); font-size: 11px; color: #B5B1AA">⌘K</span>
   </label>
-  <button aria-label="{{sinoRotulo}}" title="{{sinoRotulo}}" style="position: relative; width: 42px; height: 42px; border-radius: 21px; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.05); display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer">
+<div style="position: relative; flex: none">
+  <button aria-label="{{sinoRotulo}}" title="{{sinoRotulo}}" aria-haspopup="dialog" aria-expanded="{{sinoAria}}" onClick="{{sinoAlternar}}" style="position: relative; width: 42px; height: 42px; border-radius: 21px; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.05); display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer">
     <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#D9D5CE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"></path></svg>
     <span style="position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; background: #E8611A; color: #FFFFFF; font-size: 10.5px; font-weight: 800; display: flex; align-items: center; justify-content: center; {{sinoBolinha}}">{{sinoQtd}}</span>
   </button>
+    <sc-if value="{{sinoAberto}}" hint-placeholder-val="{{ false }}">
+      <div onClick="{{sinoFechar}}" style="position: fixed; inset: 0; z-index: 70"></div>
+      <div role="dialog" aria-label="Notificações da equipe" style="position: absolute; right: 0; top: 52px; z-index: 71; width: 380px; max-height: 480px; overflow-y: auto; padding: 8px; border-radius: 16px; background: #181B1D; border: 1px solid rgba(255,255,255,0.12); box-shadow: 0 18px 40px rgba(0,0,0,0.5); display: flex; flex-direction: column; gap: 4px">
+        <div style="display: flex; align-items: center; gap: 8px; padding: 6px 8px 8px"><span style="flex: 1; font-size: 14px; font-weight: 700; color: #F4F2EE">Notificações</span><button onClick="{{sinoTodasLidas}}" style="{{sinoTodasEstilo}}">{{sinoTodasTxt}}</button></div>
+        <span style="{{sinoAvisoEstilo}}">{{sinoAviso}}</span>
+        <sc-for list="{{sinoItens}}" as="n" hint-placeholder-count="3">
+          <div style="{{n.estilo}}">
+            <span style="{{n.ponto}}"></span>
+            <a href="{{n.link}}" onClick="{{n.abrir}}" style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; color: inherit; text-decoration: none">
+              <span style="font-size: 13px; font-weight: 700; color: #F4F2EE">{{n.titulo}}</span>
+              <span style="font-size: 12px; line-height: 1.4; color: #B5B1AA">{{n.texto}}</span>
+              <span style="font-size: 11px; color: #8F8B85">{{n.quando}}</span>
+            </a>
+            <button onClick="{{n.ler}}" aria-label="Marcar como lida" title="Marcar como lida" style="{{n.lerEstilo}}">Lida</button>
+          </div>
+        </sc-for>
+      </div>
+    </sc-if>
+  </div>
   <div style="position: relative; flex: none">
     <button aria-haspopup="menu" aria-expanded="{{menuAria}}" onClick="{{alternar}}" style="display: flex; align-items: center; gap: 12px; height: 50px; min-width: 210px; box-sizing: border-box; padding: 0 14px 0 6px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.05); color: #EDEBE7; font-family: inherit; cursor: pointer; text-align: left">
       <span style="width: 38px; height: 38px; flex: none; border-radius: 19px; background: #2D6E62; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: #E8F2EE">{{sigla}}</span>

@@ -36,7 +36,8 @@ export function contratos(quem: DCLogic) {
 export function repassesNaFila(quem: DCLogic) {
   return ler(quem, "/admin/dashboard?section=transferencias&pageSize=50", (j) => {
     const t = (j?.data?.transfers ?? []) as any[];
-    return { contratos: t, fases: t.reduce((s, c) => s + Number(c.ready_steps_count || 0), 0) };
+    // serviço extra pago entra na mesma fila (Rafael, 07/12/2026)
+    return { contratos: t, fases: t.reduce((s, c) => s + Number(c.ready_steps_count || 0), 0), extras: t.reduce((s, c) => s + Number(c.ready_extras_count || 0), 0) };
   });
 }
 

@@ -3,6 +3,7 @@
 import { DCLogic } from '../dc/runtime';
 import { painel, fmt, AMBIENTE } from '../ponte';
 import * as V from '../dados/visao';
+import * as EQ from '../dados/equipe';
 export const definicaoDasProps = {"$preview":{"width":1280,"height":72}};
 export default class Component extends DCLogic {
   renderVals() {
@@ -34,10 +35,30 @@ export default class Component extends DCLogic {
         return { label: conf ? 'Tem certeza? Ir para Produção' : label + (on ? ' · atual' : ''), sub,
           estilo: 'display: flex; align-items: center; min-height: 44px; padding: 6px 12px; border: 0; border-radius: 10px; font-family: inherit; font-size: 13px; font-weight: 700; text-align: left; cursor: pointer; ' + (conf ? 'background: #E8611A; color: #141413' : on ? 'background: rgba(255,255,255,0.08); color: #F4F2EE' : 'background: transparent; color: #EDEBE7'),
           pick: on ? () => this.setState({ ambMenu: false }) : id === 'producao' && !S.ambConf ? () => this.setState({ ambConf: true }) : () => { this.setState({ ambMenu: false, ambConf: false }); painel.trocarAmbiente && painel.trocarAmbiente(id); } }; }) };
+    // Sino (07/12/2026): avisos da equipe calculados no servidor (/admin/sino), com marca de lido por membro.
+    const SN = dono ? EQ.sino(this) : null; const SV = (SN && SN.valor) || { itens: [], naoLidas: 0, falhas: 0 };
+    const sinoAberto = !!S.sino; const naoLidas = SV.naoLidas;
+    const lerChaves = (chaves) => { if (!chaves.length) return; this.setState({ sinoAviso: '' }); EQ.marcarLidas(chaves).catch((er) => this.setState({ sinoAviso: 'Não deu para marcar: ' + String((er && er.message) || er).slice(0, 160) })); };
+    const naoLidasChaves = SV.itens.filter((n) => !n.lida).map((n) => n.chave);
+    const sinoVals = {
+      sinoRotulo: !dono ? 'Notificações: só o dono' : naoLidas ? naoLidas + (naoLidas === 1 ? ' notificação não lida' : ' notificações não lidas') : 'Notificações da equipe',
+      sinoBolinha: naoLidas ? '' : 'display: none', sinoQtd: naoLidas > 99 ? '99+' : String(naoLidas),
+      sinoAberto, sinoAria: String(sinoAberto), sinoAlternar: () => dono && this.setState({ sino: !sinoAberto, menu: false }), sinoFechar: () => this.setState({ sino: false }),
+      sinoTodasTxt: 'Marcar todas como lidas', sinoTodasLidas: () => lerChaves(naoLidasChaves),
+      sinoTodasEstilo: 'height: 28px; padding: 0 10px; border-radius: 8px; border: 0; font-family: inherit; font-size: 11.5px; font-weight: 700; ' + (naoLidasChaves.length ? 'cursor: pointer; background: rgba(255,255,255,0.08); color: #EDEBE7' : 'display: none'),
+      sinoAviso: S.sinoAviso || (SN && SN.carregando ? 'Carregando…' : SN && SN.erro ? 'Não deu para ler: ' + SN.erro : !SV.itens.length ? 'Nenhum aviso agora.' : SV.falhas ? 'Parte dos avisos não carregou agora.' : ''),
+      sinoAvisoEstilo: 'padding: 0 8px; font-size: 12px; color: #8F8B85; ' + ((S.sinoAviso || (SN && (SN.carregando || SN.erro)) || !SV.itens.length || SV.falhas) ? '' : 'display: none'),
+      sinoItens: SV.itens.map((n) => ({ ...n, quando: n.quando ? fmt.dataHora(n.quando) : '', link: n.link || '#',
+        abrir: () => { if (!n.lida) lerChaves([n.chave]); this.setState({ sino: false }); },
+        ler: () => lerChaves([n.chave]),
+        estilo: 'display: flex; align-items: flex-start; gap: 10px; padding: 10px 8px; border-radius: 12px; background: ' + (n.lida ? 'transparent' : 'rgba(255,255,255,0.04)'),
+        ponto: 'width: 8px; height: 8px; flex: none; margin-top: 6px; border-radius: 4px; background: ' + (n.lida ? 'transparent' : '#E8611A'),
+        lerEstilo: n.lida ? 'display: none' : 'flex: none; height: 26px; padding: 0 8px; border-radius: 8px; border: 0; background: rgba(255,255,255,0.06); color: #B5B1AA; font-family: inherit; font-size: 11px; font-weight: 700; cursor: pointer' })),
+    };
     return { ...ambExtra, ...quem, pilulas, aberto,
       busca: S.busca || '', digitaBusca: (e) => this.setState({ busca: e.target.value }),
       teclaBusca: (e) => { e.stopPropagation(); if (e.key === 'Enter' && (S.busca || '').trim()) this.ir('Pessoas.dc.html#aba=lista&busca=' + encodeURIComponent((S.busca || '').trim())); },
-      sinoRotulo: 'Notificações da equipe: falta backend', sinoBolinha: 'display: none', sinoQtd: '',
+      ...sinoVals,
       sair: () => { this.setState({ menu: false }); painel.sair && painel.sair(); },
       painelAntigo: () => { try { window.location.href = '/admin?painel=antigo'; } catch (e) { /* sem navegação */ } }, menuAria: String(aberto), alternar: () => this.setState({ menu: !aberto }), fechar: () => this.setState({ menu: false }), setaEstilo: 'flex: none; transition: transform .2s; transform: rotate(' + (aberto ? '180deg' : '0deg') + ')' };
   }

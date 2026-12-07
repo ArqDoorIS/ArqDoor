@@ -63,7 +63,7 @@ export function propostaReal(t) {
   };
 }
 
-/** Fila de repasse (dashboard, seção transferencias): uma linha por fase pronta para registrar o repasse. */
+/** Fila de repasse (dashboard, seção transferencias): uma linha por fase pronta e por serviço extra pago sem repasse registrado. */
 export function repassesReais(provedores) {
   const linhas = [];
   (provedores || []).forEach((p) => (p.contracts || []).forEach((c) => (c.steps || []).forEach((s) => {
@@ -76,6 +76,17 @@ export function repassesReais(provedores) {
       fotoPerfil: fotoDe(p.provider || c.provider),
       fase: s.title || "Fase #" + s.id, valor: Number(s.price || 0), ord: tempo(s.updated_at), entregue: "", conf: "pronta", prazoDias: 0, feito: "",
       prazoTxt: (s.payout_reason || "Pronta para registrar o repasse.") + (s.updated_at ? " · atualizada " + fmt.dataHora(s.updated_at) : ""),
+    });
+  })));
+  // serviço extra pago: mesma fila, registrado como "extra" (Rafael, 07/12/2026; POST /admin/extras/:id/repasse)
+  (provedores || []).forEach((p) => (p.contracts || []).forEach((c) => (c.extras || []).forEach((x) => {
+    linhas.push({
+      id: "rx" + x.id, real: { tipo: "extra", id: x.id, contratoId: c.ticket_id },
+      pag: "EX", pagDica: "Serviço extra (fora das fases do contrato)", extra: true,
+      pro: nome(p.provider || c.provider, "Profissional sem nome"), ph: fmt.ph((p.provider || c.provider)?.id), contrato: "Contrato #" + c.ticket_id,
+      fotoPerfil: fotoDe(p.provider || c.provider),
+      fase: "Serviço extra · " + (x.title || "sem título"), valor: Number(x.price || 0), ord: tempo(x.updated_at), entregue: "", conf: "pronta", prazoDias: 0, feito: "",
+      prazoTxt: (x.payout_reason || "Serviço extra pago. Registre o repasse.") + (x.updated_at ? " · pago " + fmt.dataHora(x.updated_at) : ""),
     });
   })));
   return linhas;
@@ -113,13 +124,13 @@ export function disputaReal(r) {
     } : {},
   };
 }
-/** Visita contestada -> disputa de visita. O motivo fica no quadro de contestações do painel antigo. */
+/** Visita contestada -> disputa de visita, decidida no próprio card (POST /admin/visit-disputes/:id/resolve). */
 export function disputaDeVisita(v) {
   return {
     id: "dv" + v.id, real: { tipo: "visita", id: v.id }, tipo: "visita", contrato: "Visita #" + v.id, fase: "Visita de " + (fmt.dataHora(v.scheduled_start) || "data não marcada"),
     valor: Number(v.total_price || 0), cli: nome(v.cliente, "Cliente"), pro: nome(v.profissional, "Profissional"),
     aberta: fmt.data(v.completion_disputed_at || v.created_at), dias: diasDesde(v.completion_disputed_at || v.created_at), motivo: "visita",
-    rec: "O motivo da contestação está no quadro Contestações de visita.", resp: "", sug: "", naoExec: [], ini: {},
+    rec: v.completion_dispute_reason || "Contestação sem motivo escrito.", resp: "", sug: "", naoExec: [], ini: {},
   };
 }
 /** Só vira disputa a reclamação que foi para a ArqDoor ou já tem decisão (as outras ainda estão entre as partes). */

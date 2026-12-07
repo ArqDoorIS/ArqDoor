@@ -392,7 +392,7 @@ a{color:#F3EFD9;text-decoration:none}a:hover{color:#FFFFFF}
               <div style="padding: 14px 16px; border-radius: 20px; background: rgba(255,255,255,0.04); box-shadow: inset 0 0 0 1px rgba(232,97,26,0.3); display: flex; flex-direction: column; gap: 10px">
                 <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: #E8611A">Cobrança extra</span>
                 <sc-for list="{{pm.extras}}" as="x" hint-placeholder-count="1">
-                  <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 12px"><div style="display: flex; flex-direction: column; gap: 3px; min-width: 0"><span style="font-size: 13.5px; font-weight: 600; color: #F4F2EE">{{x.nome}}</span><span style="font-size: 12px; color: #8F8B85">{{x.sub}}</span></div><span style="flex: none; font-size: 14px; font-weight: 700; color: #F4F2EE">+ {{x.valor}}</span></div>
+                  <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 12px"><div style="display: flex; flex-direction: column; gap: 3px; min-width: 0"><span style="font-size: 13.5px; font-weight: 600; color: #F4F2EE">{{x.nome}}</span><span style="font-size: 12px; color: #8F8B85">{{x.sub}}</span><span style="{{x.stEstilo}}">{{x.st}}</span></div><span style="flex: none; font-size: 14px; font-weight: 700; color: #F4F2EE">+ {{x.valor}}</span></div>
                 </sc-for>
               </div>
             </sc-if>
@@ -852,7 +852,7 @@ a{color:#F3EFD9;text-decoration:none}a:hover{color:#FFFFFF}
           </section>
           <sc-if value="{{vm.temRepasse}}" hint-placeholder-val="{{ false }}">
             <section style="display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 18px; background: rgba(255,255,255,0.03); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.07)">
-              <div style="display: flex; align-items: center; gap: 10px"><span style="flex: 1; font-size: 14px; font-weight: 700; color: #F4F2EE">Repasse da visita</span><span style="{{vm.repEstilo}}">{{vm.repStatus}}</span></div>
+              <div style="display: flex; align-items: center; gap: 10px"><span style="flex: 1; font-size: 14px; font-weight: 700; color: #F4F2EE">{{vm.repTitulo}}</span><span style="{{vm.repEstilo}}">{{vm.repStatus}}</span></div>
               <sc-if value="{{vm.repPendente}}" hint-placeholder-val="{{ true }}">
                 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
                   <label style="display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: #8F8B85">Data em que foi feito<input aria-label="Data do repasse" placeholder="dd/mm" value="{{vm.repData}}" onInput="{{vm.digRepData}}" onKeyDown="{{parar}}" onKeyUp="{{parar}}" style="height: 36px; box-sizing: border-box; padding: 0 10px; border: 0; outline: 0; border-radius: 10px; background: rgba(255,255,255,0.05); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.1); color: #F4F2EE; font-family: inherit; font-size: 13px"></label>
@@ -882,7 +882,7 @@ a{color:#F3EFD9;text-decoration:none}a:hover{color:#FFFFFF}
             <div style="display: flex; gap: 12px">
               <span style="width: 9px; flex: none; display: flex; flex-direction: column; align-items: center"><span style="width: 9px; height: 9px; flex: none; margin-top: 12px; border-radius: 99px; background: #8F8B85"></span><span style="{{v.linha}}"></span></span>
               <span style="width: 96px; flex: none; font-size: 11.5px; color: #8F8B85; padding: 9px 0">{{v.quando}}</span>
-              <span style="flex: 1; font-size: 13px; color: #D9D5CE; line-height: 1.45; padding: 8px 0">{{v.texto}}</span>
+              <span style="flex: 1; display: flex; flex-direction: column; gap: 2px; padding: 8px 0"><span style="font-size: 13px; color: #D9D5CE; line-height: 1.45">{{v.texto}}</span><span style="{{v.detEstilo}}">{{v.det}}</span></span>
             </div>
           </sc-for>
         </section>
