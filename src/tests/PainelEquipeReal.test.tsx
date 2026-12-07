@@ -119,6 +119,38 @@ describe("Negócios: repasse de visita só registra", () => {
   });
 });
 
+describe("Negócios: linha do tempo da visita", () => {
+  it("mostra cada evento com quem fez e o detalhe, e o estorno pendente a registrar", async () => {
+    const visita = { id: 41, status: "cancelled", payment_status: "refund_pending", total_price: 120, original_price: 110, scheduled_start: "2026-12-03T13:00:00Z", created_at: "2026-12-01T10:00:00Z", cliente: { id: 6, name: "Cli Teste" }, profissional: { id: 5, name: "Pro Teste" } };
+    const historico = [
+      { tipo: "criada", quando: "2026-12-01T10:00:00Z", quem: "profissional", autor: "Pro Teste", o_que: "Visita proposta", detalhe: "Para 03/12/2026, 10:00. Valor R$ 120,00." },
+      { tipo: "cancelada", quando: "2026-12-02T10:00:00Z", quem: "cliente", autor: "Cli Teste", o_que: "Visita cancelada", detalhe: "Motivo: mudança de planos" },
+      { tipo: "estorno_pendente", quando: "2026-12-02T10:00:01Z", quem: "sistema", autor: null, o_que: "Estorno pendente", detalhe: "Estorno integral a fazer à mão na Pagar.me e registrar no painel." },
+    ];
+    apiRequestMock.mockImplementation(async (metodo: string, caminho: string) => {
+      if (metodo === "GET" && caminho.startsWith("/admin/visitas?pagina")) return ok({ itens: [visita], total: 1 });
+      if (caminho === "/admin/visitas/41") return ok({ visita: { ...visita, address: "Rua de Teste, 2" }, historico, historico_aviso: null });
+      if (caminho === "/admin/visitas/41/repasse") return ok({ data: { appointment_id: 41, valor_repasse: 110, valor_estorno: 120, repasse: null, estorno: null, estorno_pendente: true, pode_registrar_repasse: false, pode_registrar_estorno: true } });
+      if (metodo === "GET") return ok({});
+      return ok({ success: true });
+    });
+    window.location.hash = "aba=visitas";
+    const r = await abrir("Negocios");
+    fireEvent.click(botao(r.container, "Pro Teste"));
+    await espera(); await espera();
+    expect(r.container.textContent).toContain("Estorno a fazer");
+    expect(r.container.textContent).toContain("o sistema não estorna");
+    fireEvent.click(botao(r.container, "Linha do tempo"));
+    await espera();
+    const t = r.container.textContent || "";
+    expect(t).toContain("Visita cancelada · Cli Teste (cliente)");
+    expect(t).toContain("Motivo: mudança de planos");
+    expect(t).toContain("Estorno pendente · sistema");
+    expect(t).toContain("Valor R$ 120,00");
+    semPagamento();
+  });
+});
+
 describe("Sistema: convite para quem ainda não tem conta", () => {
   it("cai no convite aguardando quando o e-mail não tem conta, e cancela", async () => {
     respostas["GET /admin/members"] = { data: [{ id: 1, user_id: 10, role: "owner", active: true, last_login_at: agora, user: { id: 10, name: "Dona Teste", email: "dona@teste.com" } }] };

@@ -21,7 +21,7 @@ export default class Component extends DCLogic {
     const ponto = (cor) => 'width: 8px; height: 8px; flex: none; border-radius: 99px; background: ' + cor;
     const brl = (v) => 'R$ ' + Math.round(v).toLocaleString('pt-BR');
     const taxaDe = (v) => Math.max(25, v * 0.05);
-    const linhaTempo = (evs, cor) => evs.map(([quando, texto], i, arr) => ({ quando, texto, ponto: 'width: 9px; height: 9px; flex: none; margin-top: 4px; border-radius: 99px; background: ' + (i === arr.length - 1 ? cor : 'rgba(255,255,255,0.2)') }));
+    const linhaTempo = (evs, cor) => evs.map(([quando, texto], i, arr) => ({ quando, texto, det: '', detEstilo: 'display: none', ponto: 'width: 9px; height: 9px; flex: none; margin-top: 4px; border-radius: 99px; background: ' + (i === arr.length - 1 ? cor : 'rgba(255,255,255,0.2)') }));
     // Item real: abre o quadro do painel antigo (mesmas rotas) ou o perfil da pessoa; os modais do protótipo são só do exemplo.
     const abrirReal = (id) => { const todos = [].concat(NR.pedidos, NR.propostas, NR.repasses, NR.visitas, NR.disputas); const x = todos.find((i) => i.id === id); const r = x && x.real; if (!r) return;
       if (r.tipo === 'pedido') { if (r.donoId) this.ir('Cliente.dc.html?id=' + r.donoId); return; }
@@ -1002,7 +1002,7 @@ export default class Component extends DCLogic {
       const botao = 'flex: none; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border: 0; border-radius: 11px; font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; color: #141413; background: #F3EFD9';
       const vinculos = [].concat(PDv ? [{ tipo: 'Pedido', nome: PDv.titulo, sub: 'feito por ' + PDv.cliente + ' · ' + PDv.quando, d: 'M6 3h8l4 4v14H6zM14 3v4h4M9 13h6M9 17h4', botao: 'Abrir pedido', botaoEstilo: botao, abrir: () => this.setState({ aberto: PDv.id, ...limpaPD, vmAba: null }) }] : [])
         .concat(KPv ? [{ tipo: 'Proposta', nome: KPv.titulo, sub: KPv.pro + ' · ' + brl(KPv.valor), d: 'M4 4h16v16H4zM8 9h8M8 13h8M8 17h5', botao: 'Abrir proposta', botaoEstilo: botao, abrir: () => this.setState({ aberto: KPv.id, ...limpaPM, vmAba: null }) }] : []);
-      const linhaEv = (evs) => evs.map(([quando, texto], i, arr) => ({ quando, texto, linha: i === arr.length - 1 ? 'display: none' : 'flex: 1; width: 2px; margin-top: 4px; margin-bottom: -12px; background: rgba(255,255,255,0.12)' }));
+      const linhaEv = (evs) => evs.map(([quando, texto, det], i, arr) => ({ quando, texto, det: det || '', detEstilo: det ? 'font-size: 12px; color: #8F8B85; line-height: 1.45' : 'display: none', linha: i === arr.length - 1 ? 'display: none' : 'flex: 1; width: 2px; margin-top: 4px; margin-bottom: -12px; background: rgba(255,255,255,0.12)' }));
       const vmReal = () => { const v = (VSD.v && VSD.v.visita) || null; const H = (VSD.v && VSD.v.historico) || [];
         const pts = ((VSD.v && VSD.v.localizacoes) || []).filter((l) => l.latitude != null && l.longitude != null);
         const QUEM = { cliente: 'cliente', profissional: 'profissional', sistema: 'sistema', painel: 'equipe' };
@@ -1043,7 +1043,7 @@ export default class Component extends DCLogic {
             repBtTxt: F.c ? 'Tem certeza? Sim, registrar' : tipo === 'estorno' ? 'Registrar estorno' : 'Registrar repasse',
             repBtEstilo: 'height: 36px; padding: 0 16px; border: 0; border-radius: 10px; font-family: inherit; font-size: 13px; font-weight: 700; ' + (fOk ? 'cursor: pointer; background: #E8611A; color: #141413' : 'cursor: default; background: rgba(255,255,255,0.06); color: #6F6C67'),
             repSalvar: !fOk || aviso === 'Salvando…' ? () => {} : !F.c ? () => this.setState({ visRepF: { ...F, c: true } }) : salvar,
-            repNota: aviso || (feito ? 'Registrado por ' + feito.autor + ' em ' + fmt.dataHora(feito.registrado_em) + '.' : tipo === 'estorno' ? 'A equipe cancelou a visita na contestação: estorne no painel da Pagar.me e registre aqui.' : ''),
+            repNota: aviso || (feito ? 'Registrado por ' + feito.autor + ' em ' + fmt.dataHora(feito.registrado_em) + '.' : tipo === 'estorno' ? 'Estorno pendente: o sistema não estorna. Estorne no painel da Pagar.me e registre aqui.' : ''),
             repNotaEstilo: 'font-size: 12px; color: ' + (/^Não deu/.test(aviso) ? '#F87171' : aviso ? '#7EE0B0' : '#8F8B85') + ((aviso || feito || tipo === 'estorno') ? '' : '; display: none'),
           }; };
         return { ...gps,
@@ -1051,7 +1051,12 @@ export default class Component extends DCLogic {
           vinculos: [], vincNota: !v ? '' : v.demand_invite_id ? 'a visita nasceu de um convite de pedido (convite #' + v.demand_invite_id + ')' : 'sem pedido: a visita foi combinada pela conversa',
           ...repReal(),
           destaque: '', resumo: [{ rotulo: 'Sem resumo', texto: 'o servidor não guarda resumo da IA para visita; o combinado fica na conversa entre os dois.' }],
-          eventos: linhaEv(H.length ? H.map((h) => [fmt.dataHora(h.quando), h.o_que + (QUEM[h.quem] ? ' · ' + QUEM[h.quem] : '')]) : [['—', VSD.carregando ? 'Lendo o histórico…' : VSD.erro ? 'Não deu para ler: ' + VSD.erro : 'Sem histórico.']]) }; };
+          // Linha do tempo (07/12/2026): cada evento com quem fez, o detalhe (motivo, valor, ID, prazo)
+          // e, em visita antiga, o aviso do que não ficou gravado.
+          eventos: linhaEv(H.length
+            ? ((VSD.v && VSD.v.historico_aviso) ? [['—', 'Histórico parcial', VSD.v.historico_aviso]] : []).concat(H.map((h) => [fmt.dataHora(h.quando),
+                h.o_que + (QUEM[h.quem] ? ' · ' + (h.autor ? h.autor + ' (' + QUEM[h.quem] + ')' : QUEM[h.quem]) : ''), h.detalhe || '']))
+            : [['—', VSD.carregando ? 'Lendo o histórico…' : VSD.erro ? 'Não deu para ler: ' + VSD.erro : 'Sem histórico.']]) }; };
       const obj = {
         aberto: true, fechar: () => this.setState({ aberto: null, vmAba: null }),
         titulo: 'Visita · ' + VS.quando, sub: VS.pro + ' e ' + VS.cli, st: VST[VS.st][0] + (VS.col === 'arquivada' ? ' · arquivada' : ''), stEstilo: 'font-weight: 700; color: ' + cor, cor, d: VST[VS.st][2],
