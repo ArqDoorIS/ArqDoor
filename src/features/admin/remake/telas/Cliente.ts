@@ -724,6 +724,6 @@ export default class Component extends DCLogic {
       foraTxt: cabPend === 'fora' ? 'Tem certeza? Sim, tirar' : 'Tirar dos dados', fora: cabFaz('fora', () => AC.foraDosDados(true), 'Conta tirada dos dados do painel. Nada foi apagado.'),
       verificarTxt: R.a && R.a.is_verified ? 'Verificado' : cabPend === 'verif' ? 'Tem certeza? Sim, verificar' : 'Verificar perfil',
       verificar: R.a && R.a.is_verified ? () => {} : cabFaz('verif', () => AC.verificar(), 'Perfil verificado.') };
-    return { sessVazio, jmOculto: comExemplo() ? '' : '; display: none', cab: cabAcoes, ua, jm, ss, hs, nn, dd, pm, pd, pdq, pc, pg, mapa, cv, pn, parar: (e) => { if (e && e.stopPropagation) e.stopPropagation(); }, tempAberto: this.state.tempAberto, abrirTemp: () => this.setState({ tempAberto: true }), fecharTemp: () => this.setState({ tempAberto: false }), abas, em, kpis, sessoes, legenda, mediaSessao, temp, historico };
+    return { conversaAberta: cv.aberta, sessVazio, jmOculto: comExemplo() ? '' : '; display: none', cab: cabAcoes, ua, jm, ss, hs, nn, dd, pm, pd, pdq, pc, pg, mapa, cv, pn, parar: (e) => { if (e && e.stopPropagation) e.stopPropagation(); }, tempAberto: this.state.tempAberto, abrirTemp: () => this.setState({ tempAberto: true }), fecharTemp: () => this.setState({ tempAberto: false }), abas, em, kpis, sessoes, legenda, mediaSessao, temp, historico };
   }
 }

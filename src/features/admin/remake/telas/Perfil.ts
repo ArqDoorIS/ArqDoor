@@ -485,7 +485,8 @@ export default class Component extends DCLogic {
     const proprio = false; // faixas próprias por profissional: falta backend (o backend tem o multiplicador individual)
     const fxAtual = proprio && st.imFx ? st.imFx : IMP.faixas;
     const lerNum = (s) => { const t = String(s == null ? '' : s).trim().replace(/\./g, '').replace(',', '.'); return t === '' ? NaN : Number(t); };
-    const ptsDe = (fx, v) => fx.find((f) => f[0] == null || v <= f[0])[1];
+    // sem faixas (impulsionamento ainda carregando ou sem configuração) a conta dá 0, sem derrubar a tela
+    const ptsDe = (fx, v) => { const f = (fx || []).find((x) => x[0] == null || v <= x[0]); return f ? f[1] : 0; };
     const rotFx = (fx, i) => fx[i][0] == null ? 'acima de ' + brl(fx[i - 1][0]) : i ? brl(fx[i - 1][0] + 1) + ' a ' + brl(fx[i][0]) : 'até ' + brl(fx[i][0]);
     const ed = st.imFxEd || fxAtual.map(([l, p]) => [l == null ? '' : String(l), num(p)]);
     const edFx = ed.map(([l, p], i) => [i === ed.length - 1 ? null : lerNum(l), lerNum(p)]);
@@ -640,10 +641,11 @@ export default class Component extends DCLogic {
     // Área real: provider.area_de_atendimento (perfil de demanda, sem coordenada). O mapa de fundo é ilustrativo:
     // o círculo mostra o tamanho do raio, não o lugar exato. Obras feitas = contratos finalizados.
     const AR = (R.pr && R.pr.area_de_atendimento) || null;
+    const AR_C = (AR && Array.isArray(AR.cidades)) ? AR.cidades : [], AR_S = (AR && Array.isArray(AR.servicos)) ? AR.servicos : [];
     const AREA = AR ? {
-      tipo: AR.raio_km && AR.cidades.length ? 'os dois' : AR.raio_km ? 'raio' : 'cidades', km: AR.raio_km || 0,
+      tipo: AR.raio_km && AR_C.length ? 'os dois' : AR.raio_km ? 'raio' : 'cidades', km: AR.raio_km || 0,
       centro: AR.base ? [AR.base.bairro, AR.base.cidade].filter(Boolean).join(', ') + (AR.base.uf ? ', ' + AR.base.uf : '') : (R.lo && R.lo.city ? R.lo.city : 'cidade do cadastro'),
-      cidades: AR.cidades.length ? AR.cidades.join(', ') : (AR.regiao || '—'), servicos: AR.servicos.join(', ') || '—', fonte: 'Perfil de demanda (o que ele declarou)',
+      cidades: AR_C.length ? AR_C.join(', ') : (AR.regiao || '—'), servicos: AR_S.join(', ') || '—', fonte: 'Perfil de demanda (o que ele declarou)',
     } : null;
     const OBRAS = PROPS.filter((k) => k.st === 'finalizada');
     const modoMapa = st.mapaModo || 'area';
@@ -850,6 +852,6 @@ export default class Component extends DCLogic {
       foraTxt: cabPend === 'fora' ? 'Tem certeza? Sim, tirar' : 'Tirar dos dados', fora: cabFaz('fora', () => AC.foraDosDados(true), 'Conta tirada dos dados do painel. Nada foi apagado.'),
       verificarTxt: R.a && R.a.is_verified ? 'Verificado' : cabPend === 'verif' ? 'Tem certeza? Sim, verificar' : 'Verificar perfil',
       verificar: R.a && R.a.is_verified ? () => {} : cabFaz('verif', () => AC.verificar(), 'Perfil verificado.') };
-    return { sessVazio, jmOculto: comExemplo() ? '' : '; display: none', cab: cabAcoes, mx, mp, ua, jm, ss, hs, nn, dd, pm, mapa, pc, rp, cv, im, pn, hab, dm, parar: (e) => { if (e && e.stopPropagation) e.stopPropagation(); }, tempAberto: this.state.tempAberto, abrirTemp: () => this.setState({ tempAberto: true }), fecharTemp: () => this.setState({ tempAberto: false }), abas, em, kpis, sessoes, legenda, mediaSessao, temp, historico };
+    return { conversaAberta: cv.aberta, sessVazio, jmOculto: comExemplo() ? '' : '; display: none', cab: cabAcoes, mx, mp, ua, jm, ss, hs, nn, dd, pm, mapa, pc, rp, cv, im, pn, hab, dm, parar: (e) => { if (e && e.stopPropagation) e.stopPropagation(); }, tempAberto: this.state.tempAberto, abrirTemp: () => this.setState({ tempAberto: true }), fecharTemp: () => this.setState({ tempAberto: false }), abas, em, kpis, sessoes, legenda, mediaSessao, temp, historico };
   }
 }

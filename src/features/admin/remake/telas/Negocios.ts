@@ -539,6 +539,10 @@ export default class Component extends DCLogic {
       const oculta = !!over.oculta, ocPed = st.pmOc;
       const ocOk = (st.pmOcMot || '').trim().length >= 5;
       const anexos = (() => { const PDF = 'M6 3h8l4 4v14H6zM14 3v4h4M9 13h6M9 17h4', FOTO = 'M4 6h16v12H4zM8 13l3-3 5 5M15 10h.01', ADT = 'M12 5v14M5 12h14', REC = 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6';
+        // contrato real: só o que o servidor diz que existe (o documento assinado); nada de foto ou comprovante inventado
+        if (P.real) { const R = P.documento && P.documento.signed ? [['Contrato assinado', 'aceite do cliente ' + (P.assinadaEm || '—'), PDF, '#7EE0B0']] : [];
+          return R.map(([nome, meta, d, cor]) => ({ nome, meta, d, cor, chip: 'width: 32px; height: 32px; flex: none; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: ' + rgbaP(cor, 0.12),
+            abrir: () => set({ pmAviso: 'O arquivo do contrato abre pelas ações do contrato (painel antigo).' }) })); }
         const L = [['Proposta em PDF', 'gerada ' + P.quando + ' · 2 páginas', PDF, '#B5B1AA']];
         if (P.st === 'gerada') L.push(['Fotos do local', '3 fotos que o profissional anexou', FOTO, '#7AA7FF']);
         else L.push(['Fotos do local', '4 fotos que o cliente mandou no pedido', FOTO, '#7AA7FF']);
@@ -548,7 +552,7 @@ export default class Component extends DCLogic {
         return L.map(([nome, meta, d, cor]) => ({ nome, meta, d, cor, chip: 'width: 32px; height: 32px; flex: none; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: ' + rgbaP(cor, 0.12),
           abrir: () => set({ pmAviso: 'Abrindo ' + nome.toLowerCase() + '. Na versão final, o arquivo abre numa aba nova, direto do armazenamento.' }) })); })();
       return {
-        antPode: false, antAbrir: () => {}, antTexto: 'Proposta de exemplo do protótipo. As ações de contrato abrem pelo perfil da pessoa, na proposta, aba Ações.',
+        antPode: !!(P.real && P.real.donoId) && !painel.revisor, antAbrir: () => P.real && painel.abrirAntigo({ tipo: 'contrato', donoId: Number(P.real.donoId), contratoId: Number(P.real.id) }), antTexto: P.real ? 'Cancelar, reembolsar e outras ações com dinheiro ficam nas ações do contrato do painel antigo.' : 'Proposta de exemplo do protótipo. As ações de contrato abrem pelo perfil da pessoa, na proposta, aba Ações.',
         aberto: true, fechar: ctx.fechar, titulo: P.titulo, sub: P.pro + ' → ' + P.cli + ' · ' + (P.via === 'Não enviada' ? 'não enviada' : 'via ' + P.via) + ' · ' + P.quando,
         ocultaEstilo: oculta ? seloP('#F87171') : 'display: none', aviso: st.pmAviso || '',
         abas: ABAS.map(([id, label, d, n]) => { const on = id === aba; return { label, d, on: String(on), pick: () => set({ pmAba: id }), conta: n ? String(n) : '', tinta: on ? '#E8611A' : '#8F8B85',
@@ -750,7 +754,7 @@ export default class Component extends DCLogic {
     const id = st.aberto; let md = {};
     const base = { textoEstilo: 'display: none', listaEstilo: 'display: none', lista: [], infos: [], texto: '' };
     const KP0 = PROPS.find((x) => x.id === id);
-    const KP = KP0 && KP0.real ? (() => { const k = contratoParaModal(this, KP0.real.donoId, KP0, KP0.real.id); return { ...k, st: KP0.st, titulo: KP0.titulo, quando: KP0.quando }; })() : KP0;
+    const KP = KP0 && KP0.real ? (() => { const k = contratoParaModal(this, KP0.real.donoId, KP0, KP0.real.id); return { ...k, st: KP0.st, stModal: k.ticketId ? k.st : null, titulo: KP0.titulo, quando: KP0.quando }; })() : KP0;
     const PD = PEDIDOS.find((x) => x.id === id), RP = REPS.find((x) => x.id === id), VS = VISITAS.find((x) => x.id === id);
     if (PD) { const cor = PST[PD.st][1]; const props = PROPS.filter((k) => k.pedido === PD.id);
       md = { ...base, titulo: PD.titulo, sub: PD.cliente + ' · ' + PD.cidade + ' · ' + PD.prof, st: PST[PD.st][0], stEstilo: selo(cor), chip: chip(cor, 42), cor, d: ATALHOS[0][2],
@@ -804,7 +808,8 @@ export default class Component extends DCLogic {
       if (M.erro) return ['normal', 'Chat · ' + k.cli + ' e ' + k.pro, 'não deu para ler: ' + M.erro, [], k.cli];
       return ['normal', 'Chat · ' + (M.nomes.join(' e ') || k.cli + ' e ' + k.pro), M.msgs.length + ' mensagens', M.msgs, M.esquerda || k.cli]; };
     const limpaPM = { pmAba: null, pmAcao: null, pmFase: null, pmMot: '', pmConf: false, pmOc: null, pmOcMot: '', pmOcConf: false, pmAviso: '', pmConv: null };
-    const pm = montaPM(KP ? { ...KP, ...(EXTRA_P[KP.id] || {}) } : null, { st, set: (x) => this.setState(x),
+    // o modal fala na língua do protótipo (enviada, assinada, paga, finalizada): o contrato real leva o estado calculado em dados/detalhes.ts
+    const pm = montaPM(KP ? { ...KP, ...(KP.real ? { st: KP.stModal || 'enviada' } : {}), ...(EXTRA_P[KP.id] || {}) } : null, { st, set: (x) => this.setState(x),
       fechar: () => this.setState({ aberto: null, ...limpaPM }),
       conversas: KP ? (CONVS[KP.id] || []) : [], pedido: mtc.pedido, match: mtc.match,
       abrirProposta: (pid) => this.setState({ aberto: pid, ...limpaPM }), verPedido: KP && KP.pedido ? () => this.setState({ aberto: KP.pedido, ...limpaPM, pdAba: null, pdAc: null, pdAviso: '' }) : null, clienteHref: KP && KP.real ? (KP.cliId ? 'Cliente.dc.html?id=' + KP.cliId : 'Pessoas.dc.html') : KP && KP.cli === 'Rita Gomes' ? 'Cliente.dc.html' : 'Pessoas.dc.html',
