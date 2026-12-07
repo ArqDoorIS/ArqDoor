@@ -514,6 +514,7 @@ export default class Component extends DCLogic {
         return L.map(([nome, meta, d, cor]) => ({ nome, meta, d, cor, chip: 'width: 32px; height: 32px; flex: none; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: ' + rgbaP(cor, 0.12),
           abrir: () => set({ pmAviso: 'Abrindo ' + nome.toLowerCase() + '. Na versão final, o arquivo abre numa aba nova, direto do armazenamento.' }) })); })();
       return {
+        antPode: false, antAbrir: () => {}, antTexto: 'Proposta de exemplo do protótipo. As ações de contrato abrem pelo perfil da pessoa, na proposta, aba Ações.',
         aberto: true, fechar: ctx.fechar, titulo: P.titulo, sub: P.pro + ' → ' + P.cli + ' · ' + (P.via === 'Não enviada' ? 'não enviada' : 'via ' + P.via) + ' · ' + P.quando,
         ocultaEstilo: oculta ? seloP('#F87171') : 'display: none', aviso: st.pmAviso || '',
         abas: ABAS.map(([id, label, d, n]) => { const on = id === aba; return { label, d, on: String(on), pick: () => set({ pmAba: id }), conta: n ? String(n) : '', tinta: on ? '#E8611A' : '#8F8B85',

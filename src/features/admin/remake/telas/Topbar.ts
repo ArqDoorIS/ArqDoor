@@ -1,7 +1,7 @@
 // @ts-nocheck
 /* Lógica da tela Topbar, portada do protótipo (rascunhos/gabinete/painel-admin-remake/Topbar.dc.html, versão 1796621586-3a5e). */
 import { DCLogic } from '../dc/runtime';
-import { painel, fmt } from '../ponte';
+import { painel, fmt, AMBIENTE } from '../ponte';
 import * as V from '../dados/visao';
 export const definicaoDasProps = {"$preview":{"width":1280,"height":72}};
 export default class Component extends DCLogic {
@@ -22,8 +22,8 @@ export default class Component extends DCLogic {
     const m = painel.membro || {};
     const quem = { nome: m.nome || m.email || 'Equipe', sigla: fmt.sigla(m.nome || m.email || 'EQ'), papel: m.role === 'reviewer' ? 'Revisor' : 'Dono' };
     const aberto = !!(this.state && this.state.menu);
-    // Ambiente: AmbienteDoPainel.tsx. Ir para produção pede confirmação; staging mostra faixa amarela.
-    const S = this.state || {}; const amb = 'staging'; const stg = true;
+    // Ambiente: o do servidor em uso (AmbienteDoPainel.tsx). Ir para produção pede confirmação; staging mostra faixa amarela.
+    const S = this.state || {}; const amb = AMBIENTE; const stg = amb === 'staging';
     const ambExtra = {
       faixaEstilo: stg ? 'flex: 1 1 100%; padding: 7px 14px; border-radius: 10px; text-align: center; font-size: 12px; font-weight: 800; letter-spacing: 0.4px; color: #141413; background: #F5B84B' : 'display: none',
       ambNome: stg ? 'Staging' : 'Produção', ambAberto: !!S.ambMenu,
@@ -33,7 +33,7 @@ export default class Component extends DCLogic {
       ambOpcoes: [['producao', 'Produção', 'Clientes e dinheiro de verdade'], ['staging', 'Staging', 'Dados de teste']].map(([id, label, sub]) => { const on = id === amb; const conf = id === 'producao' && !on && S.ambConf;
         return { label: conf ? 'Tem certeza? Ir para Produção' : label + (on ? ' · atual' : ''), sub,
           estilo: 'display: flex; align-items: center; min-height: 44px; padding: 6px 12px; border: 0; border-radius: 10px; font-family: inherit; font-size: 13px; font-weight: 700; text-align: left; cursor: pointer; ' + (conf ? 'background: #E8611A; color: #141413' : on ? 'background: rgba(255,255,255,0.08); color: #F4F2EE' : 'background: transparent; color: #EDEBE7'),
-          pick: on ? () => this.setState({ ambMenu: false }) : id === 'producao' && !S.ambConf ? () => this.setState({ ambConf: true }) : () => { this.setState({ ambMenu: false, ambConf: false }); painel.irParaProducao && painel.irParaProducao(); } }; }) };
+          pick: on ? () => this.setState({ ambMenu: false }) : id === 'producao' && !S.ambConf ? () => this.setState({ ambConf: true }) : () => { this.setState({ ambMenu: false, ambConf: false }); painel.trocarAmbiente && painel.trocarAmbiente(id); } }; }) };
     return { ...ambExtra, ...quem, pilulas, aberto,
       busca: S.busca || '', digitaBusca: (e) => this.setState({ busca: e.target.value }),
       teclaBusca: (e) => { e.stopPropagation(); if (e.key === 'Enter' && (S.busca || '').trim()) this.ir('Pessoas.dc.html#aba=lista&busca=' + encodeURIComponent((S.busca || '').trim())); },
