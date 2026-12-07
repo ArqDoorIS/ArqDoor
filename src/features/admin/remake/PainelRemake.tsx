@@ -32,6 +32,13 @@ const ARQUIVO_DA_TELA: Record<string, string> = {
 const TELAS_DO_REVISOR = new Set(["visao", "pessoas"]);
 /** Telas já ligadas aos dados reais. As outras mostram o aviso de dados de exemplo. */
 const TELAS_LIGADAS = new Set(["visao", "entrada"]);
+/** Telas ligadas em parte: o aviso diz o que já é real e o que ainda é exemplo. */
+const TELAS_EM_PARTE: Record<string, string> = {
+  pessoas: "Dados reais: quadro, lista, fila de atenção, verificação de documentos e o Match. Ainda exemplo: funil, conversas, notificações e problemas.",
+  perfil: "Dados reais: topo, habilitação, resumo de uso, conversas, punições e denúncias, dados cadastrais e histórico. Ainda exemplo: pedidos e contratos, repasses, impulsionamento e mapa.",
+  cliente: "Dados reais: topo, resumo de uso, conversas, punições e denúncias, dados cadastrais e histórico. Ainda exemplo: pedidos, contratos, pagamentos e mapa.",
+  negocios: "Dados reais: Match (eventos de match e liberação do pedido para o profissional). O resto desta tela ainda é exemplo; nada dele é salvo.",
+};
 
 function telaAtual(): { tela: string; id: string | null } {
   const q = new URLSearchParams(window.location.search);
@@ -150,9 +157,9 @@ export default function PainelRemake() {
   }
   return (
     <div style={{ background: "#0B0C0D", minHeight: "100vh" }}>
-      {!TELAS_LIGADAS.has(tela) && (
+      {!TELAS_LIGADAS.has(tela) && !(membroEfetivo?.role === "reviewer" && tela === "pessoas") && (
         <div role="status" style={{ padding: "8px 16px", textAlign: "center", fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif", fontSize: 12.5, fontWeight: 700, color: "#141413", background: "#E8611A" }}>
-          Esta tela ainda mostra os dados de exemplo do protótipo. A ligação aos dados reais está em andamento; nada aqui é salvo.
+          {TELAS_EM_PARTE[tela] ?? "Esta tela ainda mostra os dados de exemplo do protótipo. A ligação aos dados reais está em andamento; nada aqui é salvo."}
         </div>
       )}
       <TelaDC key={arquivo + ":" + versao + ":" + (rota.id ?? "")} nome={arquivo} props={{ id: rota.id }} registro={registro} />
