@@ -13,9 +13,9 @@
  * Ações (todas já existem no painel antigo, com auditoria no servidor; nenhuma chama a Pagar.me):
  *   POST  /admin/steps/:id/status                    mudar a situação da fase
  *   POST  /admin/steps/:id/repasse                   registro interno de repasse ou estorno
- *   PATCH /admin/listings/demand/:id/visibility      ocultar ou mostrar o pedido
+ *   PATCH /admin/listings/demands/:id/visibility      ocultar ou mostrar o pedido
  *   POST  /admin/listings/demands/:id/inativar|reativar
- *   DELETE /admin/listings/demand/:id                apagar o pedido
+ *   DELETE /admin/listings/demands/:id               apagar o pedido
  *   POST/PATCH/DELETE ofertas                        ofertas da equipe
  *   POST  /admin/reclamacoes/:id/decidir|reembolso-feito|repasse-feito|encerrar-contrato
  */
@@ -178,10 +178,10 @@ export function pedidoDetalhe(quem, demandId) {
 export const acoesDoPedido = (demandId, donoId) => {
   const depois = () => { esquecer("/admin/listings"); esquecer("/admin/algoritmo/listas"); if (donoId) esquecer("/admin/users/" + donoId); };
   return {
-    ocultar: async (ocultar, motivo) => { await api("PATCH", "/admin/listings/demand/" + demandId + "/visibility", { hidden: ocultar, reason: motivo }); depois(); },
+    ocultar: async (ocultar, motivo) => { await api("PATCH", "/admin/listings/demands/" + demandId + "/visibility", { hidden: ocultar, reason: motivo }); depois(); },
     inativar: async (motivo) => { await api("POST", "/admin/listings/demands/" + demandId + "/inativar", { motivo: "administracao", nota: motivo }); depois(); },
     reativar: async () => { await api("POST", "/admin/listings/demands/" + demandId + "/reativar", {}); depois(); },
-    apagar: async (motivo) => { await api("DELETE", "/admin/listings/demand/" + demandId, { reason: motivo }); depois(); },
+    apagar: async (motivo) => { await api("DELETE", "/admin/listings/demands/" + demandId, { reason: motivo }); depois(); },
     criarOferta: async (uid, pct, msg) => { await api("POST", "/admin/demands/" + demandId + "/ofertas", { provider_user_id: uid, compatibilidade: pct, mensagem: msg }); esquecer("/admin/demands/" + demandId); },
     mudarOferta: async (ofertaId, pct, msg) => { await api("PATCH", "/admin/ofertas/" + ofertaId, { compatibilidade: pct, mensagem: msg }); esquecer("/admin/demands/" + demandId); },
     removerOferta: async (ofertaId) => { await api("DELETE", "/admin/ofertas/" + ofertaId); esquecer("/admin/demands/" + demandId); },

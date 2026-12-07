@@ -11,7 +11,7 @@
  *   GET /admin/reclamacoes                           reclamações de fase (disputas)
  *
  * O que o backend não guarda (linha do tempo detalhada, endereço da visita, GPS, resumo da IA,
- * profissão do pedido) fica vazio: nada é inventado. Abrir um item abre o quadro do painel antigo
+ * profissão do pedido) fica vazio: nada é inventado. Pedido, contrato, repasse e visita abrem no modal novo; a disputa abre o quadro antigo
  * (mesmas rotas e confirmações) ou o perfil da pessoa.
  */
 import { fmt, ler } from "../ponte";
@@ -41,7 +41,15 @@ export function pedidoReal(d) {
     id: "pd" + d.id, real: { tipo: "pedido", id: d.id, donoId: d.author?.user_id ?? null },
     titulo: d.title || "Pedido #" + d.id, cliente: nome(d.author, "Cliente sem nome"), cidade: [end.bairro, end.cidade].filter(Boolean).join(", "),
     prof: "", st, props: null, sug: 0, cham: Number(d.invites_count || 0), quando: fmt.dataHora(d.created_at), ord: tempo(d.created_at),
-    pretende: d.price != null ? Number(d.price) : 0, texto: d.description || "", ev: [],
+    pretende: d.price != null ? Number(d.price) : 0, texto: d.description || "",
+    publicadoEm: fmt.dataHora(d.created_at),
+    oculto: !!d.admin_hidden, ocultoEm: fmt.dataHora(d.admin_hidden_at),
+    inativadoPor: d.inativado_em ? (d.inativado_motivo === "administracao" ? "equipe" : "inatividade") : "",
+    // linha do tempo com o que o banco guarda: publicação, ocultação e inativação
+    ev: [[fmt.dataHora(d.created_at), "Pedido publicado", d.created_at]]
+      .concat(d.admin_hidden && d.admin_hidden_at ? [[fmt.dataHora(d.admin_hidden_at), "Pedido ocultado do match pela equipe" + (d.admin_hidden_reason ? ". Motivo: " + d.admin_hidden_reason : ""), d.admin_hidden_at]] : [])
+      .concat(d.inativado_em ? [[fmt.dataHora(d.inativado_em), (d.inativado_motivo === "administracao" ? "Pedido encerrado pela equipe" : "Pedido inativado por falta de atividade") + (d.inativado_nota ? ". Nota: " + d.inativado_nota : ""), d.inativado_em]] : [])
+      .filter((e) => e[0]).sort((a, b) => tempo(a[2]) - tempo(b[2])).map(([q, t]) => [q, t]),
   };
 }
 
