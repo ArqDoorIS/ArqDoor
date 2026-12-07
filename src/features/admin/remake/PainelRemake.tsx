@@ -11,6 +11,7 @@ import { TelaDC, navegacao } from "./dc/runtime";
 import { carregarTela, registro } from "./registro";
 import { comExemplo, esquecerTudo, painel, type Membro, type PedidoDoAntigo } from "./ponte";
 import { AcoesDoPainelAntigo } from "./AcoesDoPainelAntigo";
+import { desligarPresenca } from "./dados/presenca";
 import { CSS_DO_MOVIMENTO, usarEntradaEmSequencia } from "./movimento";
 
 /** Arquivo do protótipo -> tela do painel. */
@@ -33,7 +34,7 @@ const ARQUIVO_DA_TELA: Record<string, string> = {
 /** O revisor vê o resumo inicial e as verificações; o resto do painel só lê, sem Financeiro. */
 const TELAS_DO_REVISOR = new Set(["visao", "pessoas"]);
 /** Telas já ligadas aos dados reais, sem aviso. */
-const TELAS_LIGADAS = new Set(["visao", "entrada"]);
+const TELAS_LIGADAS = new Set(["visao", "entrada", "online"]);
 /**
  * Aviso no alto das telas ligadas em parte: o que é real e o que ficou sem dados (escondido ou
  * "sem dados ainda"). Fora do `npm run dev` com ?demo, nenhuma tela mostra dado de exemplo.
@@ -51,7 +52,6 @@ const TELAS_EM_PARTE: Record<string, string> = {
 const AVISO_DO_EXEMPLO = "Demonstração: esta tela mostra os dados de exemplo do protótipo. Nada aqui é salvo.";
 /** Telas do protótipo sem rota no backend: fora do exemplo, só "sem dados ainda" (título, item da barra lateral). */
 const TELAS_SEM_DADOS: Record<string, [string, string]> = {
-  online: ["Perfis online", "visao"],
   mapa: ["Mapa", "mapa"],
 };
 
@@ -107,14 +107,15 @@ export default function PainelRemake() {
       })
       .catch(() => {})
       .finally(() => { if (vivo) setVerificado(true); });
-    return () => { vivo = false; };
+    // Saindo do painel novo, a conexão da presença fecha junto.
+    return () => { vivo = false; desligarPresenca(); };
   }, []);
 
   // Só no `npm run dev`: ?demo=dono ou ?demo=revisor abre as telas sem login, para conferir o desenho.
   const demo = import.meta.env.DEV ? new URLSearchParams(window.location.search).get("demo") : null;
   const membroEfetivo: Membro | null = membro ?? (demo ? { id: 0, role: demo === "revisor" ? "reviewer" : "owner", nome: "Demo", email: "demo@exemplo.com" } : null);
   painel.membro = membroEfetivo;
-  painel.aoExpirar = demo ? () => {} : () => { esquecerTudo(); setMembro(null); };
+  painel.aoExpirar = demo ? () => {} : () => { esquecerTudo(); desligarPresenca(); setMembro(null); };
 
   const entrar = useCallback((dados: { member?: { id: number; role: Membro["role"] }; user?: { name?: string; email?: string }; csrfToken?: string }) => {
     if (dados.csrfToken) sessionStorage.setItem("csrf_token", dados.csrfToken);
@@ -127,6 +128,7 @@ export default function PainelRemake() {
       try { await apiRequest("POST", "/admin/auth/logout"); } catch { /* segue */ }
       sessionStorage.removeItem("csrf_token");
       esquecerTudo();
+      desligarPresenca();
       setMembro(null);
     },
     irParaProducao() { trocarAmbienteDoPainel("producao"); },
