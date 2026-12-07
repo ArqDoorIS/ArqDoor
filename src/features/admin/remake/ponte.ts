@@ -63,6 +63,7 @@ export type PedidoDoAntigo =
   | { tipo: "visitas" }
   | { tipo: "indicacoes" }
   | { tipo: "taxa" }
+  | { tipo: "sinapi" }
   | { tipo: "transferencias" };
 
 export function rotaBloqueada(metodo: string, caminho: string): string | null {
