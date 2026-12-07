@@ -1,6 +1,6 @@
 // @ts-nocheck
 /* Lógica da tela Cliente, portada do protótipo (rascunhos/gabinete/painel-admin-remake/Cliente.dc.html, versão 1796621586-3a5e). */
-import { mensagensDaConversa, contratoParaModal, mudarFase, pedidoDetalhe } from '../dados/detalhes';
+import { mensagensDaConversa, contratoParaModal, situacaoDoExtra, mudarFase, pedidoDetalhe } from '../dados/detalhes';
 import { DCLogic } from '../dc/runtime';
 import { notasDaEquipe, salvarNota, contratosReais, pagamentosReais, pedidosDaFicha, perfilReal, acoesDaConta, corpoDoCadastro, conversasReais } from '../dados/perfil';
 import { painel, fmt, comExemplo } from '../ponte';
@@ -218,7 +218,7 @@ export default class Component extends DCLogic {
           ['Profissional recebe', brlC(total), '#7EE0B0'],
         ]).map(([l, v, c]) => ({ l, v, estilo: 'flex: none; white-space: nowrap; font-weight: 700; color: ' + c })),
         pagamentos,
-        temExtras: !!(P.extras || []).length, extras: (P.extras || []).map(([e, v, quem, q]) => ({ nome: e, sub: 'Pedida por ' + quem + ' em ' + q + '; não estava na proposta original', valor: brl0(v) })),
+        temExtras: !!(P.extras || []).length, extras: (P.extras || []).map((x) => { const S = situacaoDoExtra(x); return { nome: x[0], sub: S.sub, st: S.st, stEstilo: S.stEstilo, valor: brl0(x[1]) }; }),
         eventos: eventos.map(([quando, texto, quem], i, arr) => ({ quando, texto, quem, quemEstilo: quem ? seloP('#F5B84B') : 'display: none', linha: i === arr.length - 1 ? 'display: none' : 'flex: 1; width: 2px; margin-top: 4px; margin-bottom: -12px; background: rgba(255,255,255,0.12)' })),
         conversas: conversas.map(([tipo, titulo, sub, msgs, esquerda], i) => { const ab = st.pmConv === i; return { titulo, sub, cor: KCP[tipo][0], d: KCP[tipo][1],
           chip: 'width: 34px; height: 34px; flex: none; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: ' + rgbaP(KCP[tipo][0], 0.12),

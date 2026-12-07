@@ -182,10 +182,11 @@ describe("Negócios: contestação de visita decidida no card de Disputas", () =
 
 describe("Visão geral: pendências de dinheiro viram urgências", () => {
   it("estorno de visita, chargeback e serviço extra aparecem nas urgências do sistema", async () => {
+    respostas["GET /admin/dashboard?section=transferencias&pageSize=50"] = { data: { transfers: [{ ready_steps_count: 2, ready_extras_count: 1, contracts: [] }] } };
     respostas["GET /admin/pendencias-de-dinheiro"] = { grupos: [
       { tipo: "estorno_visita", titulo: "Estorno de visita a fazer", onde: "Negocios.dc.html#aba=visitas", nivel: 3, qtd: 1, itens: [{ chave: "estorno:41", texto: "Visita #41: R$ 120,00 a estornar na Pagar.me e registrar no painel." }] },
       { tipo: "revertido", titulo: "Pagamento revertido na Pagar.me", onde: "Financeiro.dc.html", nivel: 3, qtd: 2, itens: [{ chave: "revertido:9", texto: "Pagamento #9: contestado pelo cartão (chargeback)." }, { chave: "revertido:10", texto: "x" }] },
-      { tipo: "servico_extra", titulo: "Serviço extra pago", onde: "Negocios.dc.html#aba=contratos", nivel: 2, qtd: 1, itens: [{ chave: "extra:3", texto: "Contrato #70: serviço extra pago." }] },
+      { tipo: "servico_extra", titulo: "Repasse de serviço extra a fazer", onde: "Negocios.dc.html#aba=repasses", nivel: 2, qtd: 1, itens: [{ chave: "extra:3", texto: "Contrato #70: serviço extra pago." }] },
       { tipo: "repasse_visita", titulo: "Repasse de visita a fazer", onde: "Negocios.dc.html#aba=visitas", nivel: 2, qtd: 0, itens: [] },
     ], falhas: [] };
     const r = await abrir("Main");
@@ -194,7 +195,9 @@ describe("Visão geral: pendências de dinheiro viram urgências", () => {
     const t = r.container.textContent || "";
     expect(t).toContain("1 estorno de visita a fazer");
     expect(t).toContain("2 pagamentos revertidos na Pagar.me");
-    expect(t).toContain("1 serviço extra pago (repasse à parte)");
+    // serviço extra pago entra no mesmo aviso da fila de repasses, sem urgência à parte
+    expect(t).toContain("2 fases e 1 serviço extra esperando repasse");
+    expect(t).not.toContain("repasse à parte");
     expect(t).not.toContain("repasse de visita a fazer");
   });
 });

@@ -63,7 +63,7 @@ export function propostaReal(t) {
   };
 }
 
-/** Fila de repasse (dashboard, seção transferencias): uma linha por fase pronta para registrar o repasse. */
+/** Fila de repasse (dashboard, seção transferencias): uma linha por fase pronta e por serviço extra pago sem repasse registrado. */
 export function repassesReais(provedores) {
   const linhas = [];
   (provedores || []).forEach((p) => (p.contracts || []).forEach((c) => (c.steps || []).forEach((s) => {
@@ -76,6 +76,17 @@ export function repassesReais(provedores) {
       fotoPerfil: fotoDe(p.provider || c.provider),
       fase: s.title || "Fase #" + s.id, valor: Number(s.price || 0), ord: tempo(s.updated_at), entregue: "", conf: "pronta", prazoDias: 0, feito: "",
       prazoTxt: (s.payout_reason || "Pronta para registrar o repasse.") + (s.updated_at ? " · atualizada " + fmt.dataHora(s.updated_at) : ""),
+    });
+  })));
+  // serviço extra pago: mesma fila, registrado como "extra" (Rafael, 07/12/2026; POST /admin/extras/:id/repasse)
+  (provedores || []).forEach((p) => (p.contracts || []).forEach((c) => (c.extras || []).forEach((x) => {
+    linhas.push({
+      id: "rx" + x.id, real: { tipo: "extra", id: x.id, contratoId: c.ticket_id },
+      pag: "EX", pagDica: "Serviço extra (fora das fases do contrato)", extra: true,
+      pro: nome(p.provider || c.provider, "Profissional sem nome"), ph: fmt.ph((p.provider || c.provider)?.id), contrato: "Contrato #" + c.ticket_id,
+      fotoPerfil: fotoDe(p.provider || c.provider),
+      fase: "Serviço extra · " + (x.title || "sem título"), valor: Number(x.price || 0), ord: tempo(x.updated_at), entregue: "", conf: "pronta", prazoDias: 0, feito: "",
+      prazoTxt: (x.payout_reason || "Serviço extra pago. Registre o repasse.") + (x.updated_at ? " · pago " + fmt.dataHora(x.updated_at) : ""),
     });
   })));
   return linhas;
