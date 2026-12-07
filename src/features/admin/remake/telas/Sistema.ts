@@ -3,6 +3,7 @@
 import { DCLogic } from '../dc/runtime';
 import { comExemplo, fmt, painel } from '../ponte';
 import * as S from '../dados/sistema';
+import * as EQ from '../dados/equipe';
 export const definicaoDasProps = {"$preview":{"width":1440,"height":1000}};
 export default class Component extends DCLogic {
   constructor(p) {
@@ -49,8 +50,10 @@ export default class Component extends DCLogic {
     const papelDe = (r) => (r === 'owner' ? 'dono' : 'revisor');
     const nomeDe = (m) => (m.user && m.user.name) || (m.user && m.user.email) || ('Membro #' + m.id);
     const MEMBROS = RD ? mbReal.map((m) => [nomeDe(m), (m.user && m.user.email ? m.user.email : '') + (m.last_login_at ? ' · último acesso ' + fmt.relativo(m.last_login_at) : ' · ainda não entrou') + (m.locked_until && new Date(m.locked_until) > new Date() ? ' · travado por senha errada' : ''), papelDe(m.role), m]) : MEMBROS_EX;
-    // Convite pendente não existe no backend: quem é adicionado já entra (POST /admin/members exige conta existente).
-    const convites = RD ? [] : st.convites || [{ id: 'c1', email: 'revisor2@arqdoor.com', papel: 'revisor', quando: 'ontem 16:20' }];
+    // Convites (07/12/2026): quem já tem conta entra direto (POST /admin/members); quem não tem fica
+    // aguardando (POST /admin/members/convites) e vira membro quando criar a conta com o mesmo e-mail.
+    const lCv = RD ? EQ.convites(this) : null;
+    const convites = RD ? ((lCv && lCv.ok ? lCv.valor : []).map((c) => ({ id: c.id, email: c.email, papel: papelDe(c.role), quando: fmt.relativo(c.criado_em), real: true }))) : st.convites || [{ id: 'c1', email: 'revisor2@arqdoor.com', papel: 'revisor', quando: 'ontem 16:20' }];
     // Equipe: mudar papel, desativar, encerrar sessões (routerAdmin.js:117,118,125). O backend trava o último dono.
     const eqX = RD ? {} : st.eqX || {}; const eqDe = (nome, p) => { const m = (MEMBROS.find((x) => x[0] === nome) || [])[3]; return { papel: p, ativo: m ? !!m.active : true, ...(eqX[nome] || {}) }; };
     const SESS_EX = { Rafael: [['MacBook · Chrome', 'IP 10.0.0.12', 'agora'], ['iPhone · Safari', 'IP 10.0.0.31', 'hoje 07:40']], Vitor: [['Linux · Firefox', 'IP 10.0.0.54', 'hoje 09:12']], Revisor: [['Windows · Edge', 'IP 10.0.0.77', 'ontem 18:03']] };
@@ -85,12 +88,13 @@ export default class Component extends DCLogic {
         const arm = st.excluir === c.id;
         return {
           nome: c.email, ini: ini(c.email), avEstilo: av('#F5B84B'),
-          sub: 'Aguardando confirmação no e-mail · ' + PAPEIS[c.papel][0] + ' · código enviado ' + c.quando,
+          sub: c.real ? 'Aguardando a pessoa criar a conta com este e-mail · ' + PAPEIS[c.papel][0] + ' · convidado ' + c.quando : 'Aguardando confirmação no e-mail · ' + PAPEIS[c.papel][0] + ' · código enviado ' + c.quando,
           papel: 'Aguardando', seloEstilo: selo('#F5B84B'), pendente: true,
           exTexto: arm ? 'Confirmar exclusão' : 'Excluir',
           exEstilo: 'border: 0; cursor: pointer; flex: none; padding: 7px 12px; border-radius: 10px; font-family: inherit; font-size: 12px; font-weight: 700; ' + (arm ? 'background: #E5484D; color: #FFFFFF' : 'background: rgba(229,72,77,0.12); color: #FF9B8A'),
           excluir: arm
-            ? () => this.setState({ convites: convites.filter((x) => x.id !== c.id), excluir: null, aviso: 'Convite de ' + c.email + ' excluído. O código enviado não funciona mais.' })
+            ? (c.real ? () => { this.setState({ excluir: null }); fazer(EQ.cancelarConvite(c.id), 'Convite de ' + c.email + ' cancelado.'); }
+              : () => this.setState({ convites: convites.filter((x) => x.id !== c.id), excluir: null, aviso: 'Convite de ' + c.email + ' excluído. O código enviado não funciona mais.' }))
             : () => this.setState({ excluir: c.id }),
         };
       }));
@@ -648,7 +652,13 @@ export default class Component extends DCLogic {
         if (!RD) return this.setState({ convites: convites.concat([{ id: 'c' + Date.now(), email: st.convEmail, papel: st.convPapel, quando: 'agora' }]), convAberto: false, aviso: 'Convite enviado para ' + st.convEmail + '. O perfil fica aguardando até a pessoa confirmar o código.' });
         S.criarMembro(st.convEmail, st.convPapel === 'dono' ? 'owner' : 'reviewer')
           .then(() => this.setState({ convAberto: false, aviso: st.convEmail + ' entrou na equipe como ' + PAPEIS[st.convPapel][0] + '. Na primeira entrada ele recebe o código por e-mail.' }))
-          .catch((err) => this.setState({ convPasso: 'form', convAviso: err && err.message ? err.message : 'Não deu certo.' }));
+          .catch((err) => {
+            // Sem conta com esse e-mail: guarda o convite, que vira membro quando a pessoa criar a conta.
+            if (err && err.status === 404) return EQ.convidar(st.convEmail, st.convPapel === 'dono' ? 'owner' : 'reviewer')
+              .then(() => this.setState({ convAberto: false, aviso: st.convEmail + ' ainda não tem conta: o convite ficou aguardando. Quando a pessoa criar a conta com esse e-mail, entra como ' + PAPEIS[st.convPapel][0] + '. Avise a pessoa: o painel não manda e-mail.' }))
+              .catch((e2) => this.setState({ convPasso: 'form', convAviso: e2 && e2.message ? e2.message : 'Não deu certo.' }));
+            this.setState({ convPasso: 'form', convAviso: err && err.message ? err.message : 'Não deu certo.' });
+          });
       },
       termosLista, tm, termoAberto: !!st.termoAberto,
       fecharTermo: go({ termoAberto: null, copiado: false }),

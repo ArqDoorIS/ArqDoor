@@ -416,11 +416,12 @@ a{color:#F3EFD9;text-decoration:none}a:hover{color:#FFFFFF}
               <a class="btn" href="{{ug.det.link}}" style="{{ug.det.irEstilo}}">Ir para onde foi identificada<svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m9 6 6 6-6 6"></path></svg></a>
               <button onClick="{{ug.det.resolver}}" style="{{ug.det.resolverEstilo}}" title="{{ug.det.resolverDica}}">{{ug.det.resolverTxt}}</button>
             </div>
+            <span style="{{ug.avisoEstilo}}">{{ug.aviso}}</span>
           </section>
 
           <section style="{{ug.formEstilo}}">
             <h2 style="margin: 0; font-size: 18px; font-weight: 700">Nova urgência</h2>
-            <span style="display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: #8F8B85"><span style="{{ug.euChip}}">RA</span>Marcando como Rafael</span>
+            <span style="display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: #8F8B85"><span style="{{ug.euChip}}">{{ug.euSigla}}</span>Marcando como {{ug.euNome}}</span>
             <label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 600; color: #B5B1AA">Título
               <input value="{{ug.fTitulo}}" onInput="{{ug.setTitulo}}" onKeyDown="{{ug.parar}}" onKeyUp="{{ug.parar}}" placeholder="O que precisa de atenção" style="height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.04); color: #EDEBE7; font-family: inherit; font-size: 13.5px">
             </label>
@@ -443,6 +444,7 @@ a{color:#F3EFD9;text-decoration:none}a:hover{color:#FFFFFF}
               <button class="btn" onClick="{{ug.novaCancelar}}" style="height: 38px; padding: 0 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.05); color: #EDEBE7; font-family: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer">Cancelar</button>
               <button onClick="{{ug.novaSalvar}}" style="{{ug.salvarEstilo}}">Adicionar</button>
             </div>
+            <span style="{{ug.avisoEstilo}}">{{ug.aviso}}</span>
           </section>
         </div>
       </div>

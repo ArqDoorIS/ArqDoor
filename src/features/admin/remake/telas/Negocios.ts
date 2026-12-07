@@ -3,6 +3,7 @@
 import { DCLogic } from '../dc/runtime';
 import { comExemplo, painel, fmt } from '../ponte';
 import { negociosReais } from '../dados/negocios';
+import { registroDaVisita, registrarRepasseDaVisita, registrarEstornoDaVisita } from '../dados/equipe';
 import { contratoParaModal, mudarFase, mensagensDaConversa, pedidoDetalhe, acoesDoPedido, candidatosDaOferta, saldoDaFase, registrarRepasse, visitaDetalhe, acoesDaReclamacao } from '../dados/detalhes';
 export const definicaoDasProps = {"$preview":{"width":1440,"height":1000}};
 export default class Component extends DCLogic {
@@ -993,6 +994,7 @@ export default class Component extends DCLogic {
     // ---------- Modal da visita: principal (IA, endereço, valor, serviço, vínculos) e linha do tempo ----------
     // Visita real: detalhe, histórico e localizações do servidor (GET /admin/visitas/:id). Repasse só leitura.
     const VSD = !EX && VS && VS.real ? visitaDetalhe(this, VS.real.id) : null;
+    const RVL = !EX && VS && VS.real ? registroDaVisita(this, VS.real.id) : null;
     const vm = VS ? (() => {
       const D = VIS_DET[VS.id] || { rua: VS.local, end: [], servico: '', ped: null, prop: null, ia: ['', false, []] };
       const cor = VST[VS.st][1], aba = st.vmAba || 'principal', [dest, alerta, linhas] = D.ia;
@@ -1014,15 +1016,41 @@ export default class Component extends DCLogic {
             gpsLinha: xy.map(([x, y], i) => (i ? 'L' : 'M') + x * 4 + ' ' + y * 1.5).join(' '),
             gpsPontos: xy.map(([x, y], i) => ({ x: String(x * 4), y: String(y * 1.5), r: i === 0 || i === xy.length - 1 ? '7' : '4', cor: i === xy.length - 1 ? '#E8611A' : i === 0 ? '#7EE0B0' : '#7AA7FF' })),
             gpsFatos: [['Primeiro ponto', fmt.dataHora(pts[0].capturada_em || pts[0].created_at)], ['Último ponto', fmt.dataHora(ult.capturada_em || ult.created_at)], ['Combinado', v ? fmt.dataHora(v.scheduled_start) : '—'], ['Distância da obra', ult.distancia_da_obra_m != null ? Math.round(ult.distancia_da_obra_m) + ' m no último ponto' : '—']].map(([l, val]) => ({ l, v: val || '—' })) }; })();
-        const pago = v && v.payout_paid_at, contestada = v && v.status === 'disputed';
+        // Repasse e estorno da visita (07/12/2026): só registro do que foi feito à mão na Pagar.me.
+        const repReal = () => {
+          const R = RVL && RVL.valor; const contestada = v && v.status === 'disputed';
+          const tipo = R && (R.pode_registrar_estorno || R.estorno) ? 'estorno' : 'repasse';
+          const feito = R && R[tipo]; const pode = !!(R && (tipo === 'estorno' ? R.pode_registrar_estorno : R.pode_registrar_repasse));
+          const valorTxt = R ? brl(tipo === 'estorno' ? R.valor_estorno : R.valor_repasse) : brl(VS.valor);
+          const F = st.visRepF && st.visRepF.id === VS.id ? st.visRepF : { id: VS.id, data: '', idOp: '', c: false };
+          const setF = (o) => this.setState({ visRepF: { ...F, ...o, c: false }, visRepAviso: '' });
+          const dataOk = /^\d{2}\/\d{2}$/.test(F.data.trim()), idOk = /^[A-Za-z0-9_-]{6,80}$/.test(F.idOp.trim()), fOk = dataOk && idOk;
+          const quandoDe = (dd) => { const [d, m] = dd.split('/').map(Number); const h = new Date(); let x = new Date(h.getFullYear(), m - 1, d, 12); if (x > h) x = new Date(h.getFullYear() - 1, m - 1, d, 12); return x; };
+          const salvar = () => { this.setState({ visRepF: { ...F, c: false }, visRepAviso: 'Salvando…' });
+            const corpo = { pagarme_operacao_id: F.idOp.trim(), feito_em: quandoDe(F.data.trim()).toISOString() };
+            (tipo === 'estorno' ? registrarEstornoDaVisita(VS.real.id, corpo) : registrarRepasseDaVisita(VS.real.id, corpo))
+              .then(() => this.setState({ visRepF: null, visRepAviso: (tipo === 'estorno' ? 'Estorno' : 'Repasse') + ' registrado.' }), (er) => this.setState({ visRepAviso: 'Não deu para registrar: ' + errTxt(er) })); };
+          const aviso = st.visRepAviso || '';
+          const status = feito ? (tipo === 'estorno' ? 'Estornado ' : 'Repassado ') + fmt.dataHora(feito.feito_em) + ' · ' + feito.pagarme_operacao_id
+            : R && R.repasse_marcado_sem_registro && tipo === 'repasse' ? 'Marcado como repassado ' + fmt.dataHora(R.payout_paid_at) + ' (sem ID)'
+            : contestada ? 'Segurado: contestação aberta' : tipo === 'estorno' ? 'Estorno a fazer: ' + valorTxt : pode ? 'A repassar ' + valorTxt : RVL && RVL.carregando ? 'Lendo…' : 'Ainda não repassado';
+          return {
+            temRepasse: !!VS.valor || tipo === 'estorno', repTitulo: tipo === 'estorno' ? 'Estorno da visita ao cliente' : 'Repasse da visita',
+            repPendente: pode, repStatus: status,
+            repEstilo: 'font-size: 12.5px; font-weight: 700; color: ' + (feito ? '#7EE0B0' : contestada ? '#F59B6A' : '#F5B84B'),
+            repData: F.data, repId: F.idOp, digRepData: (e) => setF({ data: e && e.target ? e.target.value : '' }), digRepId: (e) => setF({ idOp: e && e.target ? e.target.value : '' }),
+            repFalta: fOk ? (F.c ? 'Clique de novo para registrar ' + valorTxt + '.' : '') : 'Data dd/mm e ID da operação na Pagar.me (6 ou mais letras e números).',
+            repBtTxt: F.c ? 'Tem certeza? Sim, registrar' : tipo === 'estorno' ? 'Registrar estorno' : 'Registrar repasse',
+            repBtEstilo: 'height: 36px; padding: 0 16px; border: 0; border-radius: 10px; font-family: inherit; font-size: 13px; font-weight: 700; ' + (fOk ? 'cursor: pointer; background: #E8611A; color: #141413' : 'cursor: default; background: rgba(255,255,255,0.06); color: #6F6C67'),
+            repSalvar: !fOk || aviso === 'Salvando…' ? () => {} : !F.c ? () => this.setState({ visRepF: { ...F, c: true } }) : salvar,
+            repNota: aviso || (feito ? 'Registrado por ' + feito.autor + ' em ' + fmt.dataHora(feito.registrado_em) + '.' : tipo === 'estorno' ? 'A equipe cancelou a visita na contestação: estorne no painel da Pagar.me e registre aqui.' : ''),
+            repNotaEstilo: 'font-size: 12px; color: ' + (/^Não deu/.test(aviso) ? '#F87171' : aviso ? '#7EE0B0' : '#8F8B85') + ((aviso || feito || tipo === 'estorno') ? '' : '; display: none'),
+          }; };
         return { ...gps,
           rua: VSD.carregando ? 'Lendo…' : (v && v.address) || '—', endLinhas: [], servico: (v && v.notes) || '—',
           vinculos: [], vincNota: !v ? '' : v.demand_invite_id ? 'a visita nasceu de um convite de pedido (convite #' + v.demand_invite_id + ')' : 'sem pedido: a visita foi combinada pela conversa',
-          temRepasse: !!VS.valor, repPendente: false,
-          repStatus: pago ? 'Repassado ' + fmt.dataHora(v.payout_paid_at) : contestada ? 'Segurado: contestação aberta' : 'Ainda não repassado',
-          repEstilo: 'font-size: 12.5px; font-weight: 700; color: ' + (pago ? '#7EE0B0' : contestada ? '#F59B6A' : '#F5B84B'),
+          ...repReal(),
           destaque: '', resumo: [{ rotulo: 'Sem resumo', texto: 'o servidor não guarda resumo da IA para visita; o combinado fica na conversa entre os dois.' }],
-          repNota: 'O registro do repasse de visita não existe no painel novo; aqui fica só a situação.', repNotaEstilo: 'font-size: 12px; color: #8F8B85',
           eventos: linhaEv(H.length ? H.map((h) => [fmt.dataHora(h.quando), h.o_que + (QUEM[h.quem] ? ' · ' + QUEM[h.quem] : '')]) : [['—', VSD.carregando ? 'Lendo o histórico…' : VSD.erro ? 'Não deu para ler: ' + VSD.erro : 'Sem histórico.']]) }; };
       const obj = {
         aberto: true, fechar: () => this.setState({ aberto: null, vmAba: null }),
@@ -1054,7 +1082,7 @@ export default class Component extends DCLogic {
             repFalta: VS.st === 'reclamacao' ? 'Decida a reclamação em Disputas antes de repassar.' : fOk ? (F.c ? 'Clique de novo para registrar.' : '') : 'Data dd/mm e ID da operação.',
             repBtTxt: F.c ? 'Tem certeza? Sim, registrar' : 'Registrar repasse', repBtEstilo: 'height: 36px; padding: 0 16px; border: 0; border-radius: 10px; font-family: inherit; font-size: 13px; font-weight: 700; ' + (fOk && VS.st !== 'reclamacao' ? 'cursor: pointer; background: #E8611A; color: #141413' : 'cursor: default; background: rgba(255,255,255,0.06); color: #6F6C67'),
             repSalvar: !fOk || VS.st === 'reclamacao' ? () => {} : !F.c ? () => this.setState({ visRepF: { ...F, c: true } }) : () => this.setState({ visRep: { ...(st.visRep || {}), [VS.id]: { data: F.data.trim(), id: F.idOp.trim() } }, visRepF: null }) }; })(),
-        eventos: linhaEv(VS.ev), repNota: '', repNotaEstilo: 'display: none',
+        eventos: linhaEv(VS.ev), repNota: '', repNotaEstilo: 'display: none', repTitulo: 'Repasse da visita',
       };
       return VSD ? { ...obj, ...vmReal() } : obj;
     })() : { aberto: false };
