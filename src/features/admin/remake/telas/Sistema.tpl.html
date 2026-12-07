@@ -40,6 +40,10 @@ a{color:#F3EFD9;text-decoration:none}a:hover{color:#FFFFFF}
           <div style="padding: 10px 14px; border-radius: 12px; background: rgba(126,224,176,0.1); color: #A9EBCB; font-size: 12.5px">{{aviso}}</div>
         </sc-if>
 
+        <sc-if value="{{espera}}" hint-placeholder-val="false">
+          <div style="padding: 18px; border-radius: 16px; background: rgba(255,255,255,0.03); font-size: 13px; color: #8F8B85; text-align: center">{{esperaTxt}}</div>
+        </sc-if>
+
         <!-- EQUIPE -->
         <sc-if value="{{verEquipe}}" hint-placeholder-val="true">
           <div style="display: flex; flex-direction: column">
@@ -164,9 +168,21 @@ a{color:#F3EFD9;text-decoration:none}a:hover{color:#FFFFFF}
             <h3 style="margin: 8px 0 0; font-size: 15px">Textos do app</h3>
             <div style="display: flex; flex-direction: column">
               <sc-for list="{{textos}}" as="l" hint-placeholder-count="2">
-                <div style="display: flex; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid rgba(255,255,255,0.06); font-size: 13px">
-                  <span style="flex: 1; min-width: 0; color: #DAD6CF">{{l.b}}</span>
-                  <span style="padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; background: rgba(255,255,255,0.06); color: #F3EFD9">Editar</span>
+                <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-top: 1px solid rgba(255,255,255,0.06); font-size: 13px">
+                  <div style="display: flex; gap: 12px; align-items: center">
+                    <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="color: #DAD6CF">{{l.b}}</span><span style="font-size: 11.5px; color: #8F8B85">{{l.sub}}</span></div>
+                    <sc-if value="{{l.podeEditar}}" hint-placeholder-val="false"><button type="button" onClick="{{l.editar}}" style="border: 0; cursor: pointer; padding: 5px 11px; border-radius: 999px; font-family: inherit; font-size: 11.5px; font-weight: 700; background: rgba(255,255,255,0.06); color: #F3EFD9">{{l.editarTxt}}</button></sc-if>
+                  </div>
+                  <sc-if value="{{l.aberto}}" hint-placeholder-val="false">
+                    <div style="display: flex; flex-direction: column; gap: 8px">
+                      <input aria-label="Título" value="{{l.titulo}}" onInput="{{l.digitaT}}" onKeyDown="{{parar}}" onKeyUp="{{parar}}" style="height: 36px; padding: 0 12px; border: 0; outline: 0; border-radius: 10px; background: rgba(255,255,255,0.05); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12); color: #F4F2EE; font-family: inherit; font-size: 13px" />
+                      <textarea aria-label="Texto" rows="4" value="{{l.texto}}" onInput="{{l.digitaX}}" onKeyDown="{{parar}}" onKeyUp="{{parar}}" style="padding: 10px 12px; border: 0; outline: 0; border-radius: 10px; background: rgba(255,255,255,0.05); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12); color: #F4F2EE; font-family: inherit; font-size: 13px; resize: vertical">{{l.texto}}</textarea>
+                      <div style="display: flex; gap: 8px; justify-content: flex-end">
+                        <button type="button" onClick="{{l.padrao}}" style="height: 34px; padding: 0 14px; border: 0; border-radius: 10px; font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; background: rgba(255,255,255,0.06); color: #D9D5CE">Voltar ao padrão</button>
+                        <button type="button" onClick="{{l.salvar}}" style="{{l.salvarEstilo}}">Salvar texto</button>
+                      </div>
+                    </div>
+                  </sc-if>
                 </div>
               </sc-for>
             </div>
@@ -553,7 +569,7 @@ a{color:#F3EFD9;text-decoration:none}a:hover{color:#FFFFFF}
       </sc-if>
       <sc-if value="{{conv.confirma}}" hint-placeholder-val="false">
         <div style="display: flex; flex-direction: column; gap: 14px">
-          <div style="padding: 14px; border-radius: 14px; background: rgba(245,184,75,0.08); font-size: 13px; line-height: 1.55; color: #EBD9B4">Tem certeza? Vamos mandar um código para <b style="color: #FFFFFF">{{convEmail}}</b> com o papel <b style="color: #FFFFFF">{{conv.papelNome}}</b>. A pessoa só entra no painel depois de confirmar o código.</div>
+          <div style="padding: 14px; border-radius: 14px; background: rgba(245,184,75,0.08); font-size: 13px; line-height: 1.55; color: #EBD9B4">Tem certeza? Vamos adicionar <b style="color: #FFFFFF">{{convEmail}}</b> com o papel <b style="color: #FFFFFF">{{conv.papelNome}}</b>. Se ainda não tiver conta, o convite fica aguardando até ela criar a conta com esse e-mail. Na primeira entrada no painel ela confirma um código enviado ao e-mail.</div>
           <div style="display: flex; gap: 8px">
             <button onClick="{{voltarConvite}}" style="flex: 1; border: 0; cursor: pointer; padding: 12px; border-radius: 12px; background: rgba(255,255,255,0.06); color: #CFCAC2; font-family: inherit; font-size: 13.5px; font-weight: 600">Voltar</button>
             <button onClick="{{confirmarConvite}}" style="flex: 1; border: 0; cursor: pointer; padding: 12px; border-radius: 12px; background: #E8611A; color: #FFFFFF; font-family: inherit; font-size: 13.5px; font-weight: 700">Sim, enviar</button>
@@ -577,7 +593,7 @@ a{color:#F3EFD9;text-decoration:none}a:hover{color:#FFFFFF}
       </div>
       <div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 700; color: #8F8B85">Log</span><pre style="margin: 0; padding: 12px; border-radius: 12px; background: rgba(0,0,0,0.35); font-family: ui-monospace, Menlo, monospace; font-size: 11.5px; line-height: 1.5; color: #CFCAC2; white-space: pre-wrap">{{er.log}}</pre></div>
       <div style="display: flex; align-items: center; gap: 10px"><span style="font-size: 12px; font-weight: 700; color: #8F8B85">Estado</span><div role="radiogroup" aria-label="Estado do erro" style="display: flex; gap: 4px"><sc-for list="{{er.estados}}" as="p" hint-placeholder-count="3"><button role="radio" aria-checked="{{p.on}}" onClick="{{p.pick}}" style="{{p.estilo}}">{{p.label}}</button></sc-for></div></div>
-      <textarea aria-label="Nota do erro" rows="2" placeholder="Nota da equipe (ex.: corrigido na versão 2.0.3)" value="{{er.nota}}" onInput="{{er.digita}}" onKeyDown="{{parar}}" onKeyUp="{{parar}}" style="border: 0; outline: 0; width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,0.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08); color: #F4F2EE; font-family: inherit; font-size: 13px; resize: vertical"></textarea>
+      <textarea aria-label="Nota do erro" rows="2" placeholder="Nota da equipe (ex.: corrigido na versão 2.0.3)" value="{{er.nota}}" onInput="{{er.digita}}" onKeyDown="{{parar}}" onKeyUp="{{parar}}" style="border: 0; outline: 0; width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,0.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08); color: #F4F2EE; font-family: inherit; font-size: 13px; resize: vertical">{{l.texto}}</textarea>
       <div style="display: flex; align-items: center; gap: 8px"><span style="flex: 1; font-size: 12px; color: #8F8B85">{{er.falta}}</span><button onClick="{{er.salvar}}" style="{{er.salvarEstilo}}">Salvar</button></div>
     </div>
   </sc-if>

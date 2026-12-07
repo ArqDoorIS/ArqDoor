@@ -21,6 +21,7 @@ import { AdminVisitasSection } from "../components/AdminVisitasSection";
 import { AdminReferralsSection } from "../components/AdminReferralsSection";
 import { AdminFeesSection } from "../components/AdminFeesSection";
 import { AdminTransfersSection } from "../components/AdminTransfersSection";
+import { TabelaDoSinapi } from "../components/analise/TabelaDoSinapi";
 import type { AdminOperationalTicket, AdminUserOperationsOverview, DashboardData } from "../types";
 import { esquecerTudo, type PedidoDoAntigo } from "./ponte";
 
@@ -29,6 +30,7 @@ const TITULO: Record<PedidoDoAntigo["tipo"], string> = {
   visitas: "Contestações de visita",
   indicacoes: "Indicações",
   taxa: "Taxa da plataforma",
+  sinapi: "Tabela do SINAPI",
   transferencias: "Transferências",
 };
 
@@ -56,7 +58,7 @@ function TransferenciasDoAntigo({ aoMudar }: { aoMudar: () => void }) {
   // Igual a payTransfer do useAdminDashboard (o componente do antigo recebe, mas hoje registra fase a fase).
   const registrarContrato = async (ticketId: number) => {
     setErroDoRepasse(null);
-    try { await apiRequest("POST", `/admin/transfers/${ticketId}/pay`).then(ler); registrado(); }
+    try { await apiRequest("POST", `/admin/transfers/${ticketId}/registrar`).then(ler); registrado(); }
     catch (e: unknown) { setErroDoRepasse(e instanceof Error ? e.message : "Erro ao registrar repasse."); }
   };
   if (erro) return <p className="text-sm text-red-600">{erro}</p>;
@@ -118,6 +120,7 @@ export function AcoesDoPainelAntigo({ pedido, fechar, aoMudar }: { pedido: Pedid
         {pedido.tipo === "visitas" && <AdminVisitasSection />}
         {pedido.tipo === "indicacoes" && <AdminReferralsSection />}
         {pedido.tipo === "taxa" && <AdminFeesSection />}
+        {pedido.tipo === "sinapi" && <TabelaDoSinapi />}
         {pedido.tipo === "transferencias" && <TransferenciasDoAntigo aoMudar={mudou} />}
       </div>
     </div>

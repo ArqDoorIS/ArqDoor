@@ -104,7 +104,7 @@ describe("ações de dinheiro do painel novo", () => {
       const caixa = screen.getByRole("group", { name: /Confirmar: Registrar repasse/ });
       fireEvent.change(within(caixa).getByPlaceholderText(/cliente confirmou/), { target: { value: "Feito na Pagar.me" } });
       fireEvent.click(within(caixa).getByRole("button", { name: "Confirmar" }));
-      await waitFor(() => expect(apiRequestMock).toHaveBeenCalledWith("POST", "/admin/transfers/700/pay"));
+      await waitFor(() => expect(apiRequestMock).toHaveBeenCalledWith("POST", "/admin/transfers/700/registrar"));
       await waitFor(() => expect(apiRequestMock).toHaveBeenCalledWith("POST", "/admin/message", expect.anything()));
     };
     servidor(op);
@@ -116,7 +116,7 @@ describe("ações de dinheiro do painel novo", () => {
     render(<AcoesDoPainelAntigo pedido={{ tipo: "contrato", donoId: 5, contratoId: 700 }} fechar={() => {}} />);
     await registrar();
     expect(mudancas()).toEqual(doAntigo);
-    expect(doAntigo[0]).toEqual(["POST", "/admin/transfers/700/pay", undefined]);
+    expect(doAntigo[0]).toEqual(["POST", "/admin/transfers/700/registrar", undefined]);
   });
 
   it("repasse feito da reclamação: mesma chamada no antigo e no novo", async () => {
@@ -195,5 +195,16 @@ describe("ações de dinheiro do painel novo", () => {
     expect(rotas.some((r) => r.startsWith("/admin/visit"))).toBe(true);
     expect(rotas.some((r) => r.startsWith("/admin/referrals"))).toBe(true);
     expect(rotas.some((r) => r.startsWith("/admin/platform-settings"))).toBe(true);
+  });
+});
+
+describe("nenhum caminho do painel chama a rota que saca na Pagar.me", () => {
+  it("o código do admin não aponta para /admin/transfers/:id/pay", async () => {
+    const arquivos = import.meta.glob("../features/admin/**/*.{ts,tsx}", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+    const achados = Object.entries(arquivos)
+      .filter(([nome, texto]) => !nome.endsWith("ponte.ts") && /\/admin\/transfers\/\$\{[^}]+\}\/pay\b/.test(texto))
+      .map(([nome]) => nome);
+    expect(Object.keys(arquivos).length).toBeGreaterThan(10);
+    expect(achados).toEqual([]);
   });
 });

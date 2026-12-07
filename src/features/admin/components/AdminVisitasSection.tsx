@@ -319,7 +319,7 @@ function DecidirContestacao({
         decision,
         reason: reason.trim(),
       }).then(ler);
-      setAviso({ ok: true, msg: "Contestação decidida com sucesso." });
+      setAviso({ ok: true, msg: decision === "cancel_and_refund" ? "Visita cancelada. Faça o estorno na Pagar.me e registre no modal da visita." : "Contestação decidida com sucesso." });
       setConfirmando(false);
       aoDecidido();
     } catch (e: any) {
@@ -346,7 +346,7 @@ function DecidirContestacao({
             {(
               [
                 ["complete", "Confirmar realização"],
-                ["cancel_and_refund", "Cancelar e estornar"],
+                ["cancel_and_refund", "Cancelar (estorno à mão na Pagar.me)"],
               ] as const
             ).map(([v, r]) => (
               <label
@@ -376,6 +376,11 @@ function DecidirContestacao({
               </label>
             ))}
           </div>
+          {decision === "cancel_and_refund" ? (
+            <p className="mt-1.5 text-xs text-slate-500" data-testid="aviso-estorno-manual">
+              O painel não estorna. Cancele aqui, faça o estorno no painel da Pagar.me e registre a data e o ID no modal da visita (Negócios &gt; Visitas).
+            </p>
+          ) : null}
         </fieldset>
 
         <label className="block text-xs font-semibold text-slate-600">
@@ -426,7 +431,7 @@ function DecidirContestacao({
             <p className="text-sm font-semibold text-slate-900">
               Confirmar:{" "}
               <span className="text-rose-700">
-                {decision === "complete" ? "Confirmar realização" : "Cancelar e estornar"}
+                {decision === "complete" ? "Confirmar realização" : "Cancelar (estorno à mão na Pagar.me)"}
               </span>
               ?
             </p>

@@ -48,7 +48,9 @@ describe("motor das telas do remake", () => {
 
 describe("ponte do remake", () => {
   it("recusa só o que o painel antigo não faz e deixa as ações do antigo, registro de repasse incluído", () => {
-    expect(rotaBloqueada("POST", "/admin/transfers/12/pay")).toBeNull();
+    // pagar repasse fica fora do painel novo; a contestação de visita é decidida no card de Disputas,
+    // porque desde 07/12/2026 ela não mexe mais na Pagar.me (cancelar só deixa o estorno pendente)
+    expect(rotaBloqueada("POST", "/admin/transfers/12/pay")).toBeTruthy();
     expect(rotaBloqueada("POST", "/admin/steps/4/repasse")).toBeNull();
     expect(rotaBloqueada("POST", "/admin/reclamacoes/3/repasse-feito")).toBeNull();
     expect(rotaBloqueada("POST", "/admin/visit-transfers/3/pay")).toBeTruthy();

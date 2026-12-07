@@ -26,6 +26,10 @@ export interface Membro {
 const ROTAS_BLOQUEADAS: { metodo: string; padrao: RegExp; motivo: string }[] = [
   { metodo: "POST", padrao: /^\/admin\/visit-transfers\/[^/]+\/pay/, motivo: "o painel antigo não paga repasse de visita" },
   { metodo: "DELETE", padrao: /^\/admin\/contracts\/[^/]+$/, motivo: "o painel antigo não exclui contrato inteiro" },
+  // dinheiro fica fora do painel novo (ordem do Rafael, 07/12/2026): repasse só como registro interno
+  { metodo: "POST", padrao: /^\/admin\/transfers\/[^/]+\/pay/, motivo: "o painel novo não paga repasse; só registra" },
+  // A decisão da contestação de visita saiu daqui em 07/12/2026: ela não mexe mais na Pagar.me
+  // ("Cancelar" só deixa o estorno pendente) e é tomada no card de Disputas do painel novo.
 ];
 
 /** Ambiente do servidor em uso (o do seletor do painel ou o da compilação). */
@@ -60,6 +64,7 @@ export type PedidoDoAntigo =
   | { tipo: "visitas" }
   | { tipo: "indicacoes" }
   | { tipo: "taxa" }
+  | { tipo: "sinapi" }
   | { tipo: "transferencias" };
 
 export function rotaBloqueada(metodo: string, caminho: string): string | null {

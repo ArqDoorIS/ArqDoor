@@ -217,13 +217,14 @@ describe("decidir contestação", () => {
 
   it("mostra passo de confirmação ao clicar em Decidir", async () => {
     await abrirDetalheComContestacao();
-    fireEvent.click(screen.getByLabelText("Cancelar e estornar"));
+    fireEvent.click(screen.getByLabelText("Cancelar (estorno à mão na Pagar.me)"));
+    expect(screen.getByTestId("aviso-estorno-manual")).toHaveTextContent("O painel não estorna");
     fireEvent.change(screen.getByLabelText("Justificativa da decisão"), {
       target: { value: "Profissional nao foi ao local" },
     });
     fireEvent.click(screen.getByTestId("btn-confirmar-decisao"));
     const passo = await screen.findByTestId("passo-confirmacao");
-    expect(passo).toHaveTextContent("Cancelar e estornar");
+    expect(passo).toHaveTextContent("Cancelar (estorno à mão na Pagar.me)");
     expect(passo).toHaveTextContent("Profissional nao foi ao local");
   });
 

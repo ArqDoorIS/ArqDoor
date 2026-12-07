@@ -11,10 +11,13 @@
  *   GET /admin/reclamacoes                           reclamações de fase (disputas)
  *
  * O que o backend não guarda (linha do tempo detalhada, endereço da visita, GPS, resumo da IA,
- * profissão do pedido) fica vazio: nada é inventado. Abrir um item abre o quadro do painel antigo
+ * profissão do pedido) fica vazio: nada é inventado. Pedido, contrato, repasse e visita abrem no modal novo; a disputa abre o quadro antigo
  * (mesmas rotas e confirmações) ou o perfil da pessoa.
  */
 import { fmt, ler } from "../ponte";
+
+/** Foto do app (User.perfil), com os nomes que cada rota usa. */
+const fotoDe = (u) => u?.foto || u?.perfil || u?.profile_image || null;
 
 const lista = (j) => (Array.isArray(j) ? j : Array.isArray(j?.data) ? j.data : Array.isArray(j?.itens) ? j.itens : []);
 const tempo = (v) => { const t = new Date(String(v || "")).getTime(); return Number.isFinite(t) ? t : 0; };
@@ -38,7 +41,15 @@ export function pedidoReal(d) {
     id: "pd" + d.id, real: { tipo: "pedido", id: d.id, donoId: d.author?.user_id ?? null },
     titulo: d.title || "Pedido #" + d.id, cliente: nome(d.author, "Cliente sem nome"), cidade: [end.bairro, end.cidade].filter(Boolean).join(", "),
     prof: "", st, props: null, sug: 0, cham: Number(d.invites_count || 0), quando: fmt.dataHora(d.created_at), ord: tempo(d.created_at),
-    pretende: d.price != null ? Number(d.price) : 0, texto: d.description || "", ev: [],
+    pretende: d.price != null ? Number(d.price) : 0, texto: d.description || "",
+    publicadoEm: fmt.dataHora(d.created_at),
+    oculto: !!d.admin_hidden, ocultoEm: fmt.dataHora(d.admin_hidden_at),
+    inativadoPor: d.inativado_em ? (d.inativado_motivo === "administracao" ? "equipe" : "inatividade") : "",
+    // linha do tempo com o que o banco guarda: publicação, ocultação e inativação
+    ev: [[fmt.dataHora(d.created_at), "Pedido publicado", d.created_at]]
+      .concat(d.admin_hidden && d.admin_hidden_at ? [[fmt.dataHora(d.admin_hidden_at), "Pedido ocultado do match pela equipe" + (d.admin_hidden_reason ? ". Motivo: " + d.admin_hidden_reason : ""), d.admin_hidden_at]] : [])
+      .concat(d.inativado_em ? [[fmt.dataHora(d.inativado_em), (d.inativado_motivo === "administracao" ? "Pedido encerrado pela equipe" : "Pedido inativado por falta de atividade") + (d.inativado_nota ? ". Nota: " + d.inativado_nota : ""), d.inativado_em]] : [])
+      .filter((e) => e[0]).sort((a, b) => tempo(a[2]) - tempo(b[2])).map(([q, t]) => [q, t]),
   };
 }
 
@@ -52,7 +63,7 @@ export function propostaReal(t) {
   };
 }
 
-/** Fila de repasse (dashboard, seção transferencias): uma linha por fase pronta para registrar o repasse. */
+/** Fila de repasse (dashboard, seção transferencias): uma linha por fase pronta e por serviço extra pago sem repasse registrado. */
 export function repassesReais(provedores) {
   const linhas = [];
   (provedores || []).forEach((p) => (p.contracts || []).forEach((c) => (c.steps || []).forEach((s) => {
@@ -62,8 +73,20 @@ export function repassesReais(provedores) {
       id: "rp" + s.id, real: { tipo: "repasse", id: s.id, contratoId: c.ticket_id },
       pag: n ? "P" + n[1] : "PU", pagDica: grupo || "Fase avulsa",
       pro: nome(p.provider || c.provider, "Profissional sem nome"), ph: fmt.ph((p.provider || c.provider)?.id), contrato: "Contrato #" + c.ticket_id,
+      fotoPerfil: fotoDe(p.provider || c.provider),
       fase: s.title || "Fase #" + s.id, valor: Number(s.price || 0), ord: tempo(s.updated_at), entregue: "", conf: "pronta", prazoDias: 0, feito: "",
       prazoTxt: (s.payout_reason || "Pronta para registrar o repasse.") + (s.updated_at ? " · atualizada " + fmt.dataHora(s.updated_at) : ""),
+    });
+  })));
+  // serviço extra pago: mesma fila, registrado como "extra" (Rafael, 07/12/2026; POST /admin/extras/:id/repasse)
+  (provedores || []).forEach((p) => (p.contracts || []).forEach((c) => (c.extras || []).forEach((x) => {
+    linhas.push({
+      id: "rx" + x.id, real: { tipo: "extra", id: x.id, contratoId: c.ticket_id },
+      pag: "EX", pagDica: "Serviço extra (fora das fases do contrato)", extra: true,
+      pro: nome(p.provider || c.provider, "Profissional sem nome"), ph: fmt.ph((p.provider || c.provider)?.id), contrato: "Contrato #" + c.ticket_id,
+      fotoPerfil: fotoDe(p.provider || c.provider),
+      fase: "Serviço extra · " + (x.title || "sem título"), valor: Number(x.price || 0), ord: tempo(x.updated_at), entregue: "", conf: "pronta", prazoDias: 0, feito: "",
+      prazoTxt: (x.payout_reason || "Serviço extra pago. Registre o repasse.") + (x.updated_at ? " · pago " + fmt.dataHora(x.updated_at) : ""),
     });
   })));
   return linhas;
@@ -101,13 +124,13 @@ export function disputaReal(r) {
     } : {},
   };
 }
-/** Visita contestada -> disputa de visita. O motivo fica no quadro de contestações do painel antigo. */
+/** Visita contestada -> disputa de visita, decidida no próprio card (POST /admin/visit-disputes/:id/resolve). */
 export function disputaDeVisita(v) {
   return {
     id: "dv" + v.id, real: { tipo: "visita", id: v.id }, tipo: "visita", contrato: "Visita #" + v.id, fase: "Visita de " + (fmt.dataHora(v.scheduled_start) || "data não marcada"),
     valor: Number(v.total_price || 0), cli: nome(v.cliente, "Cliente"), pro: nome(v.profissional, "Profissional"),
     aberta: fmt.data(v.completion_disputed_at || v.created_at), dias: diasDesde(v.completion_disputed_at || v.created_at), motivo: "visita",
-    rec: "O motivo da contestação está no quadro Contestações de visita.", resp: "", sug: "", naoExec: [], ini: {},
+    rec: v.completion_dispute_reason || "Contestação sem motivo escrito.", resp: "", sug: "", naoExec: [], ini: {},
   };
 }
 /** Só vira disputa a reclamação que foi para a ArqDoor ou já tem decisão (as outras ainda estão entre as partes). */

@@ -20,7 +20,7 @@ a{color:#F3EFD9;text-decoration:none}a:hover{color:#FFFFFF}
 
     <div>
       <h1 style="margin: 0; font-size: 34px; font-weight: 700; letter-spacing: -0.8px">IA e regras</h1>
-      <p style="margin: 4px 0 0; font-size: 13.5px; color: #9A9792">Uso, custo e conversas de cada IA, e a diretriz de cada uma. Dados de exemplo.</p>
+      <p style="margin: 4px 0 0; font-size: 13.5px; color: #9A9792">Uso, custo e conversas de cada IA, e a diretriz de cada uma.</p>
     </div>
 
     <nav aria-label="Atalhos de IA" style="display: flex; justify-content: center; gap: 28px; padding: 6px 0 4px">
@@ -126,7 +126,7 @@ a{color:#F3EFD9;text-decoration:none}a:hover{color:#FFFFFF}
           </button>
         </sc-for>
         <span style="{{semConversa}}">Nenhuma conversa com esse filtro.</span>
-        <p style="margin: 0; padding: 12px 10px 10px; font-size: 12px; color: #6F6C67; border-top: 1px solid rgba(255,255,255,0.05)">Só conversas com a IA, mais recentes no topo. Toque numa conversa para ler inteira. Dados de exemplo.</p>
+        <p style="margin: 0; padding: 12px 10px 10px; font-size: 12px; color: #6F6C67; border-top: 1px solid rgba(255,255,255,0.05)">Só conversas com a IA, mais recentes no topo. Toque numa conversa para ler inteira.</p>
       </section>
     </sc-if>
 
@@ -204,6 +204,12 @@ a{color:#F3EFD9;text-decoration:none}a:hover{color:#FFFFFF}
       </section>
     </sc-if>
 
+    <sc-if value="{{verApiFora}}" hint-placeholder-val="{{ false }}">
+      <section style="display: flex; flex-direction: column; gap: 8px; padding: 18px; border-radius: 18px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07)">
+        <span style="font-size: 14px; font-weight: 700; color: #F4F2EE">As chaves de API ficam fora do painel novo</span>
+        <span style="font-size: 12.5px; line-height: 1.5; color: #B5B1AA">Por decisão do Rafael, o painel novo não lê, não mostra e não troca chaves. Elas continuam no servidor, onde estão hoje.</span>
+      </section>
+    </sc-if>
     <sc-if value="{{verApi}}" hint-placeholder-val="{{ false }}">
       <section style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px">
         <sc-for list="{{apis}}" as="a" hint-placeholder-count="1">
@@ -283,6 +289,7 @@ a{color:#F3EFD9;text-decoration:none}a:hover{color:#FFFFFF}
                 <sc-if value="{{dx.cf.tetoOn}}" hint-placeholder-val="{{ false }}"><span style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap"><label style="{{dx.cf.tetoCaixa}}"><span style="font-size: 12.5px; color: #8F8B85">US$</span><input aria-label="Teto de gasto por dia em dólares" inputmode="decimal" placeholder="0,00" value="{{dx.cf.teto}}" onInput="{{dx.cf.digitaTeto}}" onKeyDown="{{parar}}" onKeyUp="{{parar}}" style="border: 0; outline: 0; width: 70px; background: transparent; color: #F4F2EE; font-family: inherit; font-size: 15px; font-weight: 700; text-align: right"></label><span style="font-size: 11.5px; color: #8F8B85">{{dx.cf.tetoDica}}</span></span></sc-if>
               </div>
             </div>
+            <sc-if value="{{dx.cf.verChave}}" hint-placeholder-val="{{ true }}">
             <div style="display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 14px; background: rgba(255,255,255,0.035)">
               <span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13.5px; font-weight: 700; color: #F4F2EE">Chave de API</span><span style="font-size: 11.5px; color: #8F8B85; line-height: 1.4">Qual chave esta IA usa. A principal é a padrão.</span></span>
               <div style="display: flex; flex-direction: column; border-radius: 10px; background: rgba(255,255,255,0.04); box-shadow: {{dx.cf.chaveBorda}}; overflow: hidden">
@@ -294,6 +301,7 @@ a{color:#F3EFD9;text-decoration:none}a:hover{color:#FFFFFF}
                 <sc-if value="{{dx.cf.chaveAberta}}" hint-placeholder-val="{{ false }}"><div role="listbox" aria-label="Chaves cadastradas" style="display: flex; flex-direction: column; padding: 4px; border-top: 1px solid rgba(255,255,255,0.07)"><sc-for list="{{dx.cf.chaves}}" as="o" hint-placeholder-count="2"><button role="option" aria-selected="{{o.on}}" onClick="{{o.pick}}" style="{{o.estilo}}"><span style="flex: 1">{{o.label}}</span><span style="{{o.marca}}">✓</span></button></sc-for></div></sc-if>
               </div>
             </div>
+            </sc-if>
             <div style="display: flex; align-items: center; justify-content: flex-end; gap: 12px; flex-wrap: wrap">
               <span style="{{dx.cf.aviso.estilo}}">{{dx.cf.aviso.t}}</span>
               <button onClick="{{dx.cf.descartar}}" style="{{dx.cf.descEstilo}}">Descartar</button>
