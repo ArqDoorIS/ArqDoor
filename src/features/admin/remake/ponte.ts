@@ -2,10 +2,12 @@
  * Ponte entre as telas do remake (classes do protótipo) e o painel real: sessão, papel,
  * chamadas ao backend e um cache simples que redesenha a tela quando o dado chega.
  *
- * Regras de segurança que valem para TODA chamada do remake (ordem do Rafael, 07/12/2026):
- *   - só o servidor de staging; com a API de produção a chamada é recusada aqui mesmo;
- *   - nada que chame a Pagar.me (pagar repasse, pagar repasse de visita, resolver disputa de
- *     visita com estorno automático, apagar contrato): recusado antes de sair do navegador.
+ * Regras que valem para TODA chamada do remake (Rafael, 07/12/2026):
+ *   - fala com o servidor do ambiente em que o painel está (produção ou staging), como o antigo;
+ *   - em dinheiro, o painel novo faz exatamente o que o antigo faz, pelas mesmas rotas. As ações
+ *     de dinheiro abrem os componentes do painel antigo (ver AcoesDoPainelAntigo.tsx);
+ *   - o repasse é feito só no painel da Pagar.me: aqui ele é só leitura, sem botão. Ficam
+ *     recusadas antes de sair do navegador as rotas de repasse e as que o antigo não tem.
  */
 import { API_BASE_URL, apiRequest } from "@/lib/queryClient";
 import { ambienteDoServidor } from "@/lib/ambienteDoPainel";
@@ -21,13 +23,15 @@ export interface Membro {
 }
 
 const ROTAS_BLOQUEADAS: { metodo: string; padrao: RegExp; motivo: string }[] = [
-  { metodo: "POST", padrao: /^\/admin\/transfers\/[^/]+\/pay/, motivo: "pagar repasse chama a Pagar.me" },
-  { metodo: "POST", padrao: /^\/admin\/visit-transfers\/[^/]+\/pay/, motivo: "pagar repasse de visita chama a Pagar.me" },
-  { metodo: "POST", padrao: /^\/admin\/visit-disputes\/[^/]+\/resolve/, motivo: "resolver disputa de visita pede estorno à Pagar.me" },
-  { metodo: "DELETE", padrao: /^\/admin\/contracts\/[^/]+$/, motivo: "excluir contrato inteiro ficou fora do remake" },
+  { metodo: "POST", padrao: /^\/admin\/transfers\/[^/]+\/pay/, motivo: "o repasse é feito só no painel da Pagar.me" },
+  { metodo: "POST", padrao: /^\/admin\/steps\/[^/]+\/repasse/, motivo: "o repasse é feito só no painel da Pagar.me" },
+  { metodo: "POST", padrao: /^\/admin\/visit-transfers\/[^/]+\/pay/, motivo: "o repasse é feito só no painel da Pagar.me" },
+  { metodo: "DELETE", padrao: /^\/admin\/contracts\/[^/]+$/, motivo: "o painel antigo não exclui contrato inteiro" },
 ];
 
-export const NO_STAGING = ambienteDoServidor(API_BASE_URL) === "staging";
+/** Ambiente do servidor em uso (o do seletor do painel ou o da compilação). */
+export const AMBIENTE = ambienteDoServidor(API_BASE_URL);
+export const NO_STAGING = AMBIENTE === "staging";
 
 export class ErroDaPonte extends Error {
   status: number;
@@ -47,7 +51,16 @@ export const painel = {
   get revisor(): boolean {
     return painel.membro?.role === "reviewer";
   },
+  /** Abre um quadro do painel antigo por cima da tela (ver AcoesDoPainelAntigo.tsx). Quem desenha o painel liga isto. */
+  abrirAntigo: (_pedido: PedidoDoAntigo) => {},
 };
+
+/** Quadros do painel antigo que o painel novo abre: mesmas rotas, mesmos parâmetros e mesmas confirmações. */
+export type PedidoDoAntigo =
+  | { tipo: "contrato"; donoId: number; contratoId: number }
+  | { tipo: "visitas" }
+  | { tipo: "indicacoes" }
+  | { tipo: "taxa" };
 
 export function rotaBloqueada(metodo: string, caminho: string): string | null {
   const m = metodo.toUpperCase();
@@ -58,7 +71,6 @@ export function rotaBloqueada(metodo: string, caminho: string): string | null {
 /** Chamada ao backend; devolve o JSON. Erros viram ErroDaPonte com a mensagem do servidor. */
 export async function api<T = any>(metodo: string, caminho: string, corpo?: unknown): Promise<T> {
   if (import.meta.env.DEV && demoLigado()) return respostaDeDemo(metodo, caminho, corpo) as Promise<T>;
-  if (!NO_STAGING) throw new ErroDaPonte("O remake só fala com o servidor de staging.");
   const bloqueio = rotaBloqueada(metodo, caminho);
   if (bloqueio) throw new ErroDaPonte("Bloqueado no remake: " + bloqueio + ".");
   const r = await apiRequest(metodo, caminho, corpo);
