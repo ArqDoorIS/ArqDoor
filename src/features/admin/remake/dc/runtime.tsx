@@ -215,6 +215,9 @@ const SEM_ESPACO = new Set(["table", "thead", "tbody", "tfoot", "tr", "select", 
 /* ---------------------------------------------------------------- navegação */
 
 /** Quem desenha as telas (PainelRemake) troca isto para navegar sem recarregar a página. */
+/** Quem tem o registro (registro.ts) liga isto: o motor pede a tela que ainda não chegou. */
+export const carregador: { carregar: ((nome: string) => Promise<void>) | null } = { carregar: null };
+
 export const navegacao = {
   ir: (href: string) => { window.location.href = href; },
 };
@@ -419,7 +422,19 @@ export function TelaDC({ nome, props, registro }: { nome: string; props?: Record
     cacheDeCss.set(def.modelo, css);
   }
   usarEstilos(nome, css);
-  if (!def || !inst.current) return createElement("div", { style: { color: "#F87171", padding: 20 } }, "Tela " + nome + " não encontrada");
+  // Tela que ainda não chegou (download em andamento): pede e redesenha quando vier.
+  // Só mostra erro se o download falhar de verdade.
+  const [falhou, marcarFalha] = useReducer((_x: boolean, v: boolean) => v, false);
+  useEffect(() => {
+    if (def || !carregador.carregar) return;
+    let vivo = true;
+    carregador.carregar(nome).then(() => { if (vivo) redesenhar(); }).catch(() => { if (vivo) marcarFalha(true); });
+    return () => { vivo = false; };
+  }, [def, nome]);
+  if (!def || !inst.current) {
+    if (falhou || !carregador.carregar) return createElement("div", { style: { color: "#F87171", padding: 20 } }, "Não foi possível abrir esta parte do painel (" + nome + "). Recarregue a página.");
+    return createElement("div", { "aria-busy": true, style: { minHeight: 40 } });
+  }
   const vals = inst.current.renderVals() ?? {};
   return createElement(Fragment, null, ...desenhar(def.modelo, [vals as Record<string, unknown>], { registro }, nome, "#raiz"));
 }
