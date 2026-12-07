@@ -140,6 +140,17 @@ function AdminAntigo() {
 
   if (!session.isAuthenticated) {
     return (
+      <>
+      {NO_STAGING ? (
+        // Também na tela de entrada do painel antigo (pedido do Rafael, 07/12): volta ao painel novo.
+        <a
+          href="/admin?painel=novo"
+          data-testid="abrir-painel-novo-login"
+          className="fixed right-4 top-4 z-50 rounded-full bg-orange-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-orange-700"
+        >
+          Abrir o painel novo
+        </a>
+      ) : null}
       <AdminLoginView
         email={session.email}
         password={session.password}
@@ -154,6 +165,7 @@ function AdminAntigo() {
         onVerificar={session.verificarCodigo}
         onCancelar={session.cancelarVerificacao}
       />
+      </>
     );
   }
 
@@ -373,6 +385,12 @@ function AdminAntigo() {
               </span>
             ) : null}
           </Button>
+          {NO_STAGING ? (
+            // Volta ao remake (só no staging): ?painel=novo apaga a escolha "antigo" guardada no aparelho.
+            <Button asChild size="sm" className="gap-1.5 bg-orange-600 text-white hover:bg-orange-700" data-testid="abrir-painel-novo">
+              <a href="/admin?painel=novo">Abrir o painel novo</a>
+            </Button>
+          ) : null}
           <Button
             type="button"
             size="sm"

@@ -1,6 +1,8 @@
 // @ts-nocheck
 /* Lógica da tela Match, portada do protótipo (rascunhos/gabinete/painel-admin-remake/Match.dc.html, versão 1796621586-3a5e). */
 import { DCLogic } from '../dc/runtime';
+import { matchReal } from '../dados/match';
+import { painel } from '../ponte';
 export const definicaoDasProps = {"abrirPerfil":{"editor":null},"perfis":{"editor":null},"solto":{"editor":null},"$preview":{"width":1360,"height":1000}};
 export default class Component extends DCLogic {
   constructor(p) { super(p); this.state = { maVista: 'quadro', mx: {}, maAberto: null, maRasc: null, maSobre: '', maAviso: '', mtModo: 'config', mtFil: 'todos', mtAberto: null }; }
@@ -228,10 +230,10 @@ export default class Component extends DCLogic {
       const recPro = (r, i) => { const b = MA_BASE.find((x) => x[0] === r.nm) || [r.nm, '', '', '']; const ok = temPerfil(r.nm); const conf = st.mtRecTira === r.nm;
         return { pos: 'E', nome: r.nm, ph: b[1], sigla: sig(r.nm), avatar: av(36), linha: b[2] + ' · ' + b[3] + ' · por ' + r.quem + ' em ' + r.quando, abrir: ok ? () => abrirP(r.nm) : () => {},
           nomeEstilo: 'flex: 1; display: flex; align-items: center; gap: 10px; min-width: 0; padding: 0; border: 0; background: transparent; color: inherit; font-family: inherit; text-align: left; ' + (ok ? 'cursor: pointer' : 'cursor: default'),
-          selo: '', seloEstilo: 'display: none', recTag: 'Recomendado pela equipe', recEstilo: tagEstilo('#7AA7FF'),
+          selo: '', seloEstilo: 'display: none', recTag: 'Liberado pela equipe', recEstilo: tagEstilo('#7AA7FF'),
           posEstilo: 'width: 26px; height: 26px; flex: none; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; color: #7AA7FF; background: rgba(122,167,255,0.14)',
           doCodigo: false, daEquipe: true, recMotivo: r.mot, fatores: [], notasIA: [], base: '', bonus: '', final: '', ia: '',
-          tirarTxt: conf ? 'Tem certeza? Sim, tirar' : 'Tirar recomendação',
+          tirarTxt: conf ? 'Tem certeza? Sim, tirar' : 'Desfazer liberação',
           tirarEstilo: 'flex: none; height: 32px; padding: 0 12px; border-radius: 9px; border: 0; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; ' + (conf ? 'background: rgba(248,113,113,0.16); color: #F87171' : 'background: rgba(255,255,255,0.06); color: #D9D5CE'),
           tirar: conf ? () => this.setState({ mtRecTira: null, mtRec: { ...(st.mtRec || {}), [id]: recs.filter((x) => x.nm !== r.nm) } }) : () => this.setState({ mtRecTira: r.nm }) }; };
       const recOk = !!(rf && rf.nm && (rf.mot || '').trim().length >= 5);
@@ -242,9 +244,9 @@ export default class Component extends DCLogic {
           .map((x) => ({ v: x[0], t: x[0] + ' · ' + x[2] + ' · ' + x[3] })),
         recEscolhe: (e) => this.setState({ mtRecF: { ...rf, nm: e && e.target ? e.target.value : '', conf: false } }),
         recMotivo: (e) => this.setState({ mtRecF: { ...rf, mot: e && e.target ? e.target.value : '', conf: false } }),
-        recFalta: !rf ? '' : !rf.nm ? 'Escolha o profissional.' : !recOk ? 'Escreva o motivo (5 letras ou mais).' : rf.conf ? 'Ele entra no topo da lista desta cliente.' : '',
+        recFalta: !rf ? '' : !rf.nm ? 'Escolha o profissional.' : !recOk ? 'Escreva o motivo (5 letras ou mais).' : rf.conf ? 'Ele passa a ver este pedido e pode mandar proposta. A lista da cliente não muda.' : '',
         recCancelar: () => this.setState({ mtRecF: null }),
-        recSalvarTxt: rf && rf.conf ? 'Tem certeza? Sim, recomendar' : 'Recomendar',
+        recSalvarTxt: rf && rf.conf ? 'Tem certeza? Sim, liberar' : 'Liberar',
         recSalvarEstilo: 'height: 36px; padding: 0 16px; border-radius: 10px; border: 0; font-family: inherit; font-size: 13px; font-weight: 700; ' + (recOk ? 'cursor: pointer; background: #E8611A; color: #141413' : 'cursor: default; background: rgba(255,255,255,0.06); color: #6F6C67'),
         recSalvar: !recOk ? () => {} : !rf.conf ? () => this.setState({ mtRecF: { ...rf, conf: true } }) : () => { setRec(recs.concat([{ nm: rf.nm, mot: rf.mot.trim(), quem: 'Rafael', quando: 'hoje' }])); this.setState({ mtRecF: null }); } };
       const lista = c.ent.map(pro);
@@ -293,7 +295,16 @@ export default class Component extends DCLogic {
       faixas: KR.map(([l, pc, n]) => ({ l, v: pc + '%', n: n + ' chamados', barra: 'display: block; height: 100%; border-radius: 6px; width: ' + Math.max(3, pc / 35 * 100) + '%; background: rgba(232,97,26,' + (0.35 + pc / 50).toFixed(2) + ')' })),
       leitura: 'Quanto maior a %, mais fecha: a % está separando bem. Se as barras ficarem parecidas, a % deixou de prever e o cálculo precisa de revisão.' };
     const solto = this.props.solto !== false;
-    return { kr, ...mtExtra, maNumerosVis: mtModo === 'eventos' ? mtNumeros : maNumeros,
+    // Eventos de match com dados reais (dados/match.ts). Enquanto carrega, a lista fica vazia.
+    const R = matchReal(this, st, { av, sig, tagEstilo, chip, rgba, seg, revisor: painel.revisor });
+    let mtNumerosR = mtNumeros;
+    if (R) {
+      Object.assign(mtExtra, { mtCards: R.mtCards, mtFiltros: R.mtFiltros, mtModal: R.mtModal, mt: R.mt || { regras: [], pedido: [], leitura: [], tempo: [], funil: [], ent: [], perto: [], pesos: [] } });
+      mtNumerosR = R.mtNumeros;
+    } else {
+      Object.assign(mtExtra, { mtCards: [], mtModal: false });
+    }
+    return { kr, ...mtExtra, maNumerosVis: mtModo === 'eventos' ? mtNumerosR : maNumeros,
       fundo: solto ? '#0B0C0D' : 'transparent', respiro: solto ? '24px' : '0',
       maNumeros, maColunas, maLinhas, maVistas, ma, maModal: !!MX, maSalvar, maFechar: () => this.setState({ maAberto: null, maRasc: null }),
       maMotivo: (e) => this.setState({ maRasc: { ...(st.maRasc || {}), mot: e && e.target ? e.target.value : '' } }),
