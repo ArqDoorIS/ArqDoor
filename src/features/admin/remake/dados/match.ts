@@ -275,7 +275,7 @@ export function profissionaisDoMatch(quem) {
     else if (p.elegivel === false) { col = "fora"; mot = "A equipe tirou do match"; }
     else if (!p.verificado) { col = "pendencia"; mot = "Falta a verificação do documento"; }
     else if (!(p.profissoes_reconhecidas || []).length) { col = "pendencia"; mot = "Sem profissão reconhecida pelo algoritmo"; }
-    return { id: p.user_id, nome: p.nome || "Profissional", ph: "PH #" + p.user_id, prof: p.profissao || "Sem profissão", cidade: p.cidade || "Sem cidade", col, mot, elegivel: p.elegivel !== false, nota: p.nota, avaliacoes: p.avaliacoes || 0 };
+    return { verificado: !!p.verificado, temProfissao: !!(p.profissoes_reconhecidas || []).length, id: p.user_id, nome: p.nome || "Profissional", ph: "PH #" + p.user_id, prof: p.profissao || "Sem profissão", cidade: p.cidade || "Sem cidade", col, mot, elegivel: p.elegivel !== false, nota: p.nota, avaliacoes: p.avaliacoes || 0 };
   });
   return { lista, carregando: E.carregando, ok: E.ok, erro: E.erro };
 }

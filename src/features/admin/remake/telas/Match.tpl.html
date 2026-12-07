@@ -33,7 +33,7 @@ body{margin:0}
         </sc-for>
       </div>
       <sc-if value="{{mtConfig}}" hint-placeholder-val="{{ true }}">
-      <span style="{{maAvisoEstilo}}">{{maAviso}}</span>
+      <span role="status" onClick="{{maFecharAviso}}" title="Fechar" style="{{maAvisoEstilo}}">{{maAviso}}</span>
       <div style="{{maQuadroEstilo}}">
         <sc-for list="{{maColunas}}" as="c" hint-placeholder-count="4">
           <section onDragOver="{{c.sobre}}" onDrop="{{c.solta}}" style="{{c.estilo}}">
