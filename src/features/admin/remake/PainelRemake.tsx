@@ -66,7 +66,7 @@ export default function PainelRemake() {
   const [membro, setMembro] = useState<Membro | null>(null);
   const [rota, setRota] = useState(telaAtual);
   const [versao, setVersao] = useState(0);
-  const [, setPronto] = useState(false); // só para redesenhar quando a tela chega
+  const [, setPronto] = useState(0); // contador: toda chegada de tela redesenha (um booleano repetido não redesenhava)
   const [erroDeCarga, setErroDeCarga] = useState<string | null>(null);
 
   // Sessão: a mesma do painel antigo (cookie admin_token + token anti-CSRF).
@@ -140,14 +140,27 @@ export default function PainelRemake() {
   const arquivo = tela === "entrada" ? "Entrada" : ARQUIVO_DA_TELA[tela];
 
   useEffect(() => {
-    setPronto(Boolean(registro[arquivo]));
     setErroDeCarga(null);
     let vivo = true;
     carregarTela(arquivo)
-      .then(() => { if (vivo) setPronto(true); })
+      .then(() => { if (vivo) setPronto((n) => n + 1); })
       .catch((e: unknown) => { if (vivo) setErroDeCarga(e instanceof Error ? e.message : String(e)); });
     return () => { vivo = false; };
   }, [arquivo]);
+
+  // Depois de um deploy, a aba aberta ainda pede os arquivos da versão anterior, que já não
+  // existem: recarrega uma vez para pegar a versão nova em vez de mostrar erro.
+  useEffect(() => {
+    const aoFalhar = (ev: Event) => {
+      const ultima = Number(sessionStorage.getItem("painel_recarregou") || 0);
+      if (Date.now() - ultima < 60_000) return;
+      sessionStorage.setItem("painel_recarregou", String(Date.now()));
+      ev.preventDefault();
+      window.location.reload();
+    };
+    window.addEventListener("vite:preloadError", aoFalhar);
+    return () => window.removeEventListener("vite:preloadError", aoFalhar);
+  }, []);
 
   // Depois de entrar, baixa as outras telas em segundo plano: trocar de seção não espera download.
   const logado = Boolean(membroEfetivo);
