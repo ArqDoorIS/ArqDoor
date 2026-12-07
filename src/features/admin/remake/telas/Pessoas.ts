@@ -337,7 +337,7 @@ export default class Component extends DCLogic {
       numEstilo: 'width: 48px; flex: none; text-align: right; font-size: 15px; font-weight: 800; color: ' + (v ? '#F4F2EE' : '#F87171') }));
     const arraste = {
       ini: (e) => { const el = e && e.currentTarget; if (!el) return; this.drag = { x: e.clientX, sl: el.scrollLeft, moveu: false }; el.style.cursor = 'grabbing'; },
-      mov: (e) => { const d = this.drag; if (!d || !e || !e.currentTarget) return; const dx = e.clientX - d.x; if (Math.abs(dx) > 4) d.moveu = true; e.currentTarget.scrollLeft = d.sl - dx; },
+      mov: (e) => { const d = this.drag; if (!d || !e || !e.currentTarget) return; const dx = e.clientX - d.x; if (Math.abs(dx) > 8) d.moveu = true; e.currentTarget.scrollLeft = d.sl - dx; },
       fim: (e) => { if (e && e.currentTarget) e.currentTarget.style.cursor = 'grab'; if (this.drag) { const m = this.drag.moveu; this.drag = null; this.soltouArrastando = m; } },
       clique: (e) => { if (this.soltouArrastando && e && e.preventDefault) { e.preventDefault(); e.stopPropagation && e.stopPropagation(); } this.soltouArrastando = false; },
     };

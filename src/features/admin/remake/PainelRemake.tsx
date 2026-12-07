@@ -4,12 +4,13 @@
  * Só abre com o servidor de staging (ver pages/Admin.tsx). Telas pelo endereço:
  * /admin?tela=pessoas#aba=conversas, /admin?tela=perfil&id=12, etc.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { apiRequest } from "@/lib/queryClient";
 import { trocarAmbienteDoPainel } from "@/lib/ambienteDoPainel";
 import { TelaDC, navegacao } from "./dc/runtime";
 import { carregarTela, registro } from "./registro";
 import { esquecerTudo, painel, type Membro } from "./ponte";
+import { CSS_DO_MOVIMENTO, usarEntradaEmSequencia } from "./movimento";
 
 /** Arquivo do protótipo -> tela do painel. */
 export const TELAS: Record<string, string> = {
@@ -65,7 +66,7 @@ export default function PainelRemake() {
   const [membro, setMembro] = useState<Membro | null>(null);
   const [rota, setRota] = useState(telaAtual);
   const [versao, setVersao] = useState(0);
-  const [pronto, setPronto] = useState(false);
+  const [, setPronto] = useState(false); // só para redesenhar quando a tela chega
   const [erroDeCarga, setErroDeCarga] = useState<string | null>(null);
 
   // Sessão: a mesma do painel antigo (cookie admin_token + token anti-CSRF).
@@ -148,21 +149,50 @@ export default function PainelRemake() {
     return () => { vivo = false; };
   }, [arquivo]);
 
+  // Depois de entrar, baixa as outras telas em segundo plano: trocar de seção não espera download.
+  const logado = Boolean(membroEfetivo);
+  useEffect(() => {
+    if (!logado) return;
+    const todas = Object.values(ARQUIVO_DA_TELA);
+    const baixar = () => { todas.forEach((n) => { carregarTela(n).catch(() => {}); }); };
+    const w = window as Window & { requestIdleCallback?: (f: () => void) => number };
+    if (w.requestIdleCallback) w.requestIdleCallback(baixar);
+    else window.setTimeout(baixar, 300);
+  }, [logado]);
+
+  // Enquanto a tela nova não chegou, a anterior continua na tela (nada de tela preta).
+  const chave = arquivo + ":" + versao + ":" + (rota.id ?? "");
+  const mostrada = useRef<{ arquivo: string; chave: string; id: string | null; tela: string } | null>(null);
+  const novaPronta = Boolean(registro[arquivo]);
+  if (novaPronta) mostrada.current = { arquivo, chave, id: rota.id, tela };
+  const atual = mostrada.current;
+
+  const raiz = useRef<HTMLDivElement>(null);
+  usarEntradaEmSequencia(raiz);
+
   const fundo = { minHeight: "100vh", background: "#0B0C0D", color: "#9A9792", fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" } as const;
-  if (!verificado || (!pronto && !erroDeCarga)) {
-    return <div style={{ ...fundo, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13 }}>Carregando o painel…</div>;
-  }
-  if (erroDeCarga) {
+  if (erroDeCarga && !atual) {
     return <div style={{ ...fundo, padding: 40, fontSize: 13 }}>Não foi possível abrir a tela: {erroDeCarga}</div>;
   }
+  const esperando = !verificado || !atual;
+  const telaVista = atual?.tela ?? tela;
   return (
-    <div style={{ background: "#0B0C0D", minHeight: "100vh" }}>
-      {!TELAS_LIGADAS.has(tela) && !(membroEfetivo?.role === "reviewer" && tela === "pessoas") && (
-        <div role="status" style={{ padding: "8px 16px", textAlign: "center", fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif", fontSize: 12.5, fontWeight: 700, color: "#141413", background: "#E8611A" }}>
-          {TELAS_EM_PARTE[tela] ?? "Esta tela ainda mostra os dados de exemplo do protótipo. A ligação aos dados reais está em andamento; nada aqui é salvo."}
-        </div>
+    <div ref={raiz} className="dc-painel" style={{ background: "#0B0C0D", minHeight: "100vh" }}>
+      <style>{CSS_DO_MOVIMENTO}</style>
+      {esperando ? (
+        <div style={{ ...fundo, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13 }}>Carregando o painel…</div>
+      ) : (
+        <>
+          {!novaPronta && <div role="progressbar" aria-label="Abrindo a tela" style={{ position: "fixed", top: 0, left: 0, right: 0, height: 2, zIndex: 100, background: "linear-gradient(90deg, transparent, #E8611A, transparent)" }} />}
+          {erroDeCarga && <div role="alert" style={{ padding: "8px 16px", textAlign: "center", fontSize: 12.5, color: "#F87171" }}>Não foi possível abrir a tela: {erroDeCarga}</div>}
+          {!TELAS_LIGADAS.has(telaVista) && !(membroEfetivo?.role === "reviewer" && telaVista === "pessoas") && (
+            <div role="status" style={{ padding: "8px 16px", textAlign: "center", fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif", fontSize: 12.5, fontWeight: 700, color: "#141413", background: "#E8611A" }}>
+              {TELAS_EM_PARTE[telaVista] ?? "Esta tela ainda mostra os dados de exemplo do protótipo. A ligação aos dados reais está em andamento; nada aqui é salvo."}
+            </div>
+          )}
+          <TelaDC key={atual!.chave} nome={atual!.arquivo} props={{ id: atual!.id }} registro={registro} />
+        </>
       )}
-      <TelaDC key={arquivo + ":" + versao + ":" + (rota.id ?? "")} nome={arquivo} props={{ id: rota.id }} registro={registro} />
     </div>
   );
 }
