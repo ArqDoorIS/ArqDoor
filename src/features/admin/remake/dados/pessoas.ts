@@ -13,9 +13,15 @@ import { api, esquecer, fmt, ler } from "../ponte";
 
 const MAX_PAGINAS = 8;
 
-/** Coluna do quadro a partir da etapa que o backend calcula (services/analise/painel/ficha.js, etapaDe). */
+/**
+ * Coluna do quadro. Profissional: a que o backend decide (services/analise/painel/colunas.js,
+ * critérios do Rafael de 05/12/2026: documento, conta de recebimento, contratos fechados,
+ * última interação e sinais de risco). A leitura pela frase da etapa fica só para backend antigo.
+ */
+export const COLUNAS_DO_PROFISSIONAL = ["hab", "pronto", "primeiro", "recorrente", "abandono", "alerta"];
 export function colunaDe(p) {
   const e = String(p.etapa || "");
+  if (p.papel === "profissional" && COLUNAS_DO_PROFISSIONAL.includes(p.coluna)) return p.coluna;
   if (p.papel === "profissional") {
     if (/^Perfil ainda não está visível/.test(e)) return "hab";
     if (/^Sem abrir o app há/.test(e)) return "abandono";
@@ -51,10 +57,16 @@ export function linhasDePessoas(quem) {
   [[pro, "Profissional"], [cli, "Cliente"]].forEach(([r, papel]) => {
     (r?.pessoas ?? []).forEach((p) => {
       const cidade = p.cidade ? p.cidade + (p.uf ? ", " + p.uf : "") : "sem cidade";
-      linhas.push([p.nome || "Sem nome", fmt.ph(p.id), papel, cidade, colunaDe(p), null, "", p.ultimo_acesso ? fmt.relativo(p.ultimo_acesso) : "nunca", false, "", p.id, p.etapa || "", p.foto || null, "recebimento_em" in p ? p.recebimento_em : undefined]);
+      linhas.push([p.nome || "Sem nome", fmt.ph(p.id), papel, cidade, colunaDe(p), null, "", p.ultimo_acesso ? fmt.relativo(p.ultimo_acesso) : "nunca", false, "", p.id, p.etapa || "", p.foto || null, "recebimento_em" in p ? p.recebimento_em : undefined, p.coluna_motivo || ""]);
     });
   });
   return { linhas, totais, carregando: !pro || !cli, cortado: !!(pro?.cortado || cli?.cortado), erro: pro?.erro || cli?.erro || "" };
+}
+
+/** Contagem de TODOS os profissionais por coluna (a lista só traz 8 páginas). null enquanto carrega. */
+export function colunasDosProfissionais(quem) {
+  const L = ler(quem, "/admin/analise/pessoas/colunas", (j) => ({ por: j?.por_coluna || {}, total: Number(j?.total || 0), dias: j?.dias_abandono ?? null }));
+  return L.ok ? L.valor : null;
 }
 
 export const cadastro = (quem, id) => ler(quem, "/admin/users/" + id + "/profile", (j) => j?.data ?? null);
