@@ -55,10 +55,13 @@ const TELAS_SEM_DADOS: Record<string, [string, string]> = {
   mapa: ["Mapa", "mapa"],
 };
 
-/** Quadros do painel antigo que cada tela oferece na barra de cima (só o dono vê). */
+/**
+ * Quadros do painel antigo que cada tela oferece na barra de cima (só o dono vê). "Contestações
+ * de visita" saiu em 07/12/2026: a contestação é decidida no card de Negócios > Disputas.
+ */
 const QUADROS_DA_TELA: Record<string, [Exclude<PedidoDoAntigo["tipo"], "contrato">, string][]> = {
-  negocios: [["transferencias", "Transferências"], ["visitas", "Contestações de visita"]],
-  financeiro: [["transferencias", "Transferências"], ["taxa", "Taxa da plataforma"], ["indicacoes", "Indicações"], ["visitas", "Contestações de visita"]],
+  negocios: [["transferencias", "Transferências"]],
+  financeiro: [["transferencias", "Transferências"], ["taxa", "Taxa da plataforma"], ["indicacoes", "Indicações"]],
 };
 
 function telaAtual(): { tela: string; id: string | null } {

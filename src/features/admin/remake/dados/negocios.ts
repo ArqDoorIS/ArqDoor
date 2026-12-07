@@ -113,13 +113,13 @@ export function disputaReal(r) {
     } : {},
   };
 }
-/** Visita contestada -> disputa de visita. O motivo fica no quadro de contestações do painel antigo. */
+/** Visita contestada -> disputa de visita, decidida no próprio card (POST /admin/visit-disputes/:id/resolve). */
 export function disputaDeVisita(v) {
   return {
     id: "dv" + v.id, real: { tipo: "visita", id: v.id }, tipo: "visita", contrato: "Visita #" + v.id, fase: "Visita de " + (fmt.dataHora(v.scheduled_start) || "data não marcada"),
     valor: Number(v.total_price || 0), cli: nome(v.cliente, "Cliente"), pro: nome(v.profissional, "Profissional"),
     aberta: fmt.data(v.completion_disputed_at || v.created_at), dias: diasDesde(v.completion_disputed_at || v.created_at), motivo: "visita",
-    rec: "O motivo da contestação está no quadro Contestações de visita.", resp: "", sug: "", naoExec: [], ini: {},
+    rec: v.completion_dispute_reason || "Contestação sem motivo escrito.", resp: "", sug: "", naoExec: [], ini: {},
   };
 }
 /** Só vira disputa a reclamação que foi para a ArqDoor ou já tem decisão (as outras ainda estão entre as partes). */

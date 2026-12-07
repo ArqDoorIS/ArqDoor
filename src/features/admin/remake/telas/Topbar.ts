@@ -46,7 +46,7 @@ export default class Component extends DCLogic {
       sinoAberto, sinoAria: String(sinoAberto), sinoAlternar: () => dono && this.setState({ sino: !sinoAberto, menu: false }), sinoFechar: () => this.setState({ sino: false }),
       sinoTodasTxt: 'Marcar todas como lidas', sinoTodasLidas: () => lerChaves(naoLidasChaves),
       sinoTodasEstilo: 'height: 28px; padding: 0 10px; border-radius: 8px; border: 0; font-family: inherit; font-size: 11.5px; font-weight: 700; ' + (naoLidasChaves.length ? 'cursor: pointer; background: rgba(255,255,255,0.08); color: #EDEBE7' : 'display: none'),
-      sinoAviso: S.sinoAviso || (SN && SN.carregando ? 'Carregando…' : SN && SN.erro ? 'Não deu para ler: ' + SN.erro : !SV.itens.length ? 'Nada nos últimos 14 dias.' : SV.falhas ? 'Parte dos avisos não carregou agora.' : ''),
+      sinoAviso: S.sinoAviso || (SN && SN.carregando ? 'Carregando…' : SN && SN.erro ? 'Não deu para ler: ' + SN.erro : !SV.itens.length ? 'Nenhum aviso agora.' : SV.falhas ? 'Parte dos avisos não carregou agora.' : ''),
       sinoAvisoEstilo: 'padding: 0 8px; font-size: 12px; color: #8F8B85; ' + ((S.sinoAviso || (SN && (SN.carregando || SN.erro)) || !SV.itens.length || SV.falhas) ? '' : 'display: none'),
       sinoItens: SV.itens.map((n) => ({ ...n, quando: n.quando ? fmt.dataHora(n.quando) : '', link: n.link || '#',
         abrir: () => { if (!n.lida) lerChaves([n.chave]); this.setState({ sino: false }); },

@@ -655,7 +655,8 @@ export default class Component extends DCLogic {
           .catch((err) => {
             // Sem conta com esse e-mail: guarda o convite, que vira membro quando a pessoa criar a conta.
             if (err && err.status === 404) return EQ.convidar(st.convEmail, st.convPapel === 'dono' ? 'owner' : 'reviewer')
-              .then(() => this.setState({ convAberto: false, aviso: st.convEmail + ' ainda não tem conta: o convite ficou aguardando. Quando a pessoa criar a conta com esse e-mail, entra como ' + PAPEIS[st.convPapel][0] + '. Avise a pessoa: o painel não manda e-mail.' }))
+              .then((r) => { const saiu = !!(r && r.convite && r.convite.email_enviado);
+                this.setState({ convAberto: false, aviso: st.convEmail + ' ainda não tem conta: o convite ficou aguardando. Quando a pessoa criar a conta com esse e-mail, entra como ' + PAPEIS[st.convPapel][0] + '. ' + (saiu ? 'O convite foi por e-mail.' : (r && r.aviso) || 'O e-mail não saiu: avise a pessoa.') }); })
               .catch((e2) => this.setState({ convPasso: 'form', convAviso: e2 && e2.message ? e2.message : 'Não deu certo.' }));
             this.setState({ convPasso: 'form', convAviso: err && err.message ? err.message : 'Não deu certo.' });
           });

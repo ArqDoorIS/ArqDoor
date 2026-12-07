@@ -26,10 +26,13 @@ export const marcarChamado = (userId, etapa) => e("POST", "/admin/chamados", { u
 export const sino = (quem) => ler(quem, "/admin/sino", (j) => ({ itens: Array.isArray(j?.itens) ? j.itens : [], naoLidas: Number(j?.nao_lidas ?? 0), falhas: Number(j?.fontes_com_falha ?? 0) }));
 export const marcarLidas = (chaves) => e("POST", "/admin/sino/lidas", { chaves }, ["/admin/sino"]);
 
+/* pendências de dinheiro: tudo que pede repasse, estorno ou decisão com dinheiro (só leitura) */
+export const pendenciasDeDinheiro = (quem) => ler(quem, "/admin/pendencias-de-dinheiro", (j) => ({ grupos: Array.isArray(j?.grupos) ? j.grupos : [], falhas: Array.isArray(j?.falhas) ? j.falhas : [] }));
+
 /* repasse e estorno de visita: só registro */
 export const registroDaVisita = (quem, id) => ler(quem, "/admin/visitas/" + id + "/repasse", (j) => j?.data ?? null);
-export const registrarRepasseDaVisita = (id, corpo) => e("POST", "/admin/visitas/" + id + "/repasse", corpo, ["/admin/visitas", "/admin/visit-transfers"]);
-export const registrarEstornoDaVisita = (id, corpo) => e("POST", "/admin/visitas/" + id + "/estorno", corpo, ["/admin/visitas"]);
+export const registrarRepasseDaVisita = (id, corpo) => e("POST", "/admin/visitas/" + id + "/repasse", corpo, ["/admin/visitas", "/admin/visit-transfers", "/admin/sino", "/admin/pendencias-de-dinheiro"]);
+export const registrarEstornoDaVisita = (id, corpo) => e("POST", "/admin/visitas/" + id + "/estorno", corpo, ["/admin/visitas", "/admin/sino", "/admin/pendencias-de-dinheiro"]);
 
 /* convites da equipe */
 export const convites = (quem) => ler(quem, "/admin/members/convites", (j) => (Array.isArray(j?.convites) ? j.convites : []));

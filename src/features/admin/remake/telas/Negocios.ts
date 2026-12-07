@@ -4,7 +4,7 @@ import { DCLogic } from '../dc/runtime';
 import { comExemplo, painel, fmt } from '../ponte';
 import { negociosReais } from '../dados/negocios';
 import { registroDaVisita, registrarRepasseDaVisita, registrarEstornoDaVisita } from '../dados/equipe';
-import { contratoParaModal, mudarFase, mensagensDaConversa, pedidoDetalhe, acoesDoPedido, candidatosDaOferta, saldoDaFase, registrarRepasse, visitaDetalhe, acoesDaReclamacao } from '../dados/detalhes';
+import { contratoParaModal, mudarFase, mensagensDaConversa, pedidoDetalhe, acoesDoPedido, candidatosDaOferta, saldoDaFase, registrarRepasse, visitaDetalhe, acoesDaReclamacao, acoesDaContestacao } from '../dados/detalhes';
 export const definicaoDasProps = {"$preview":{"width":1440,"height":1000}};
 export default class Component extends DCLogic {
   constructor(p) { super(p); this.state = { aba: 'pedidos', fPed: 'todos', fProp: 'todos', fVis: 'todas', fRep: 'todos', aberto: null, repVer: false }; this.state = { ...this.state, ...(() => { const o = {}; try { new URLSearchParams(String(window.location.hash || '').slice(1)).forEach((v, k) => { if (['aba', 'aberto'].includes(k)) o[k] = v; }); } catch (e) { /* sem endereço */ } return o; })() }; }
@@ -25,7 +25,7 @@ export default class Component extends DCLogic {
     // Item real: abre o quadro do painel antigo (mesmas rotas) ou o perfil da pessoa; os modais do protótipo são só do exemplo.
     const abrirReal = (id) => { const todos = [].concat(NR.pedidos, NR.propostas, NR.repasses, NR.visitas, NR.disputas); const x = todos.find((i) => i.id === id); const r = x && x.real; if (!r) return;
       if (r.tipo === 'pedido') { if (r.donoId) this.ir('Cliente.dc.html?id=' + r.donoId); return; }
-      if (r.tipo === 'visita') { painel.abrirAntigo({ tipo: 'visitas' }); return; }
+      if (r.tipo === 'visita') { abrir('vs' + r.id)(); return; }
       if (r.tipo === 'repasse') { painel.abrirAntigo({ tipo: 'transferencias' }); return; }
       if ((r.tipo === 'contrato' || r.tipo === 'reclamacao') && r.donoId) painel.abrirAntigo({ tipo: 'contrato', donoId: Number(r.donoId), contratoId: Number(r.tipo === 'contrato' ? r.id : r.contratoId) }); };
     // Contrato, pedido, repasse e visita reais abrem o modal do protótipo com o detalhe do servidor; a disputa abre o quadro antigo.
@@ -144,7 +144,7 @@ export default class Component extends DCLogic {
 
     // ---------- Disputas (base: ReclamacaoDoPainel do painel atual) ----------
     const DS_MOT = { sem_resposta: 'O profissional não respondeu no prazo. Pelos termos de uso, o valor da fase volta ao cliente.', discordo: 'O profissional discorda da reclamação.', cliente_recusou: 'O cliente não aceitou a proposta do profissional.', cliente_sem_resposta: 'O cliente não respondeu à proposta no prazo.', visita: 'O cliente contestou a visita. O valor da visita fica parado até a ArqDoor decidir.' };
-    const DS_DEC = { refazer: 'Reaberta para o profissional refazer', reembolso_total: 'Reembolso total ao cliente', reembolso_parcial: 'Reembolso parcial ao cliente', sem_reembolso: 'Concluída sem reembolso', complete: 'Visita confirmada, valor liberado ao profissional', cancel_and_refund: 'Visita cancelada com reembolso ao cliente' };
+    const DS_DEC = { refazer: 'Reaberta para o profissional refazer', reembolso_total: 'Reembolso total ao cliente', reembolso_parcial: 'Reembolso parcial ao cliente', sem_reembolso: 'Concluída sem reembolso', complete: 'Visita confirmada, valor liberado ao profissional', cancel_and_refund: 'Visita cancelada, estorno pendente' };
     const DS_BASE = !EX ? NR.disputas : [
       { id: 'ds1', contrato: 'Pintura da fachada', fase: 'Fase 2 · Pintura final', valor: 2050, cli: 'Rita Gomes', pro: 'Bruno Teixeira', aberta: '02/12', dias: 5, motivo: 'sem_resposta', rec: 'A tinta descascou em três pontos da parede da frente uma semana depois.', resp: '', sug: 'reembolso_total', naoExec: [] },
       { id: 'ds2', contrato: 'Casa e jardim', fase: 'Fase 2 · Quadro', valor: 1500, cli: 'Camila Duarte', pro: 'Marcos Lima', aberta: '04/12', dias: 3, motivo: 'discordo', rec: 'O quadro ficou sem a identificação dos circuitos e um disjuntor desarma sozinho.', resp: 'A identificação não estava na proposta. O disjuntor desarma porque o chuveiro novo é mais forte.', sug: '', naoExec: [] },
@@ -164,7 +164,7 @@ export default class Component extends DCLogic {
     const dsEstado = (d) => ({ ...(d.ini || {}), ...(DSP[d.id] || {}) });
     const dsOnde = (d) => { const e = dsEstado(d);
       if (!e.decisao) return { grupo: 'decidir', txt: 'Para a ArqDoor decidir', cor: '#F87171', frase: DS_MOT[d.motivo] || 'A reclamação foi levada à ArqDoor.' };
-      if (d.tipo === 'visita') return { grupo: 'resolvida', txt: 'Resolvida', cor: '#7EE0B0', frase: DS_DEC[e.decisao] + (e.decisao === 'cancel_and_refund' ? '. O próprio sistema pediu o estorno à Pagar.me.' : '.') };
+      if (d.tipo === 'visita') return { grupo: 'resolvida', txt: 'Resolvida', cor: '#7EE0B0', frase: DS_DEC[e.decisao] + (e.decisao === 'cancel_and_refund' ? '. Faça o estorno na Pagar.me e registre no modal da visita.' : '.') };
       const reemb = e.decisao === 'reembolso_total' || e.decisao === 'reembolso_parcial';
       if (reemb && !e.reemb) return { grupo: 'pagarme', txt: 'Falta fazer o estorno na Pagar.me', cor: '#F5B84B', frase: DS_DEC[e.decisao] + ' de ' + brl(e.val) + '. Faça o estorno e marque o reembolso feito.' };
       if (e.decisao === 'reembolso_parcial' && !e.rep) return { grupo: 'pagarme', txt: 'Falta o repasse na Pagar.me', cor: '#F5B84B', frase: 'Repassar ' + brl(d.valor - e.val) + ' ao profissional e marcar o repasse feito.' };
@@ -188,12 +188,11 @@ export default class Component extends DCLogic {
         reembolso_parcial: ['Parte volta ao cliente e o resto vai ao profissional. Os dois movimentos são feitos na Pagar.me e marcados aqui.', 'Máximo: ' + brl(d.valor) + '.'],
         sem_reembolso: ['A fase fica concluída e o valor inteiro fica pronto para repassar ao profissional.', 'O cliente responde no app se quer continuar o contrato.'],
         complete: ['A visita conta como feita e os ' + brl(d.valor) + ' seguem para o profissional.', 'O cliente recebe o aviso da decisão no app.'],
-        cancel_and_refund: ['A visita é cancelada e os ' + brl(d.valor) + ' voltam ao cliente.', 'Diferente da fase: aqui o próprio sistema pede o estorno à Pagar.me ao confirmar. Se a Pagar.me demorar, a visita fica como reembolso pendente.'],
+        cancel_and_refund: ['A visita é cancelada e o estorno de ' + brl(d.valor) + ' fica pendente. O sistema não estorna sozinho.', 'Faça o estorno no painel da Pagar.me e registre no modal da visita. O aviso fica no sino até o registro.'],
       };
       let acoes = [];
-      // Contestação de visita real: a decisão (pode pedir estorno à Pagar.me) fica no painel antigo; aqui só leitura.
-      if (!EX && d.tipo === 'visita') acoes = [];
-      else if (o.grupo === 'decidir' && d.tipo === 'visita') acoes = [{ ch: 'complete', label: 'Confirmar visita feita', d: D_DS.sem_reembolso, tipo: 'normal' }, { ch: 'cancel_and_refund', label: 'Cancelar e devolver ao cliente', d: D_DS.reembolso_total, tipo: 'normal' }];
+      // Contestação de visita (07/12/2026): decidida aqui. "Cancelar" só deixa o estorno pendente.
+      if (o.grupo === 'decidir' && d.tipo === 'visita') acoes = [{ ch: 'complete', label: 'Confirmar visita feita', d: D_DS.sem_reembolso, tipo: 'normal' }, { ch: 'cancel_and_refund', label: 'Cancelar visita (estorno pendente)', d: D_DS.reembolso_total, tipo: 'normal' }];
       else if (o.grupo === 'decidir') acoes = ['refazer', 'reembolso_total', 'reembolso_parcial', 'sem_reembolso'].map((ch) => ({ ch, label: { refazer: 'Reabrir para refazer', reembolso_total: 'Reembolso total', reembolso_parcial: 'Reembolso parcial', sem_reembolso: 'Liberar sem reembolso' }[ch] + (d.sug === ch ? ' · sugerida' : ''), d: D_DS[ch], tipo: 'normal' }));
       else if (o.grupo === 'pagarme') {
         const reemb = e.decisao === 'reembolso_total' || e.decisao === 'reembolso_parcial';
@@ -208,7 +207,13 @@ export default class Component extends DCLogic {
       const conf = !!(st.dsConf && st.dsConf === d.id + ':' + ac); const pode = !!ac && valOk && motOk;
       const confirmar = () => { if (!pode) return; if (!conf) { this.setState({ dsConf: d.id + ':' + ac }); return; }
         const fim = { dsAc: null, dsMot: '', dsVal: '', dsConf: null };
-        const avisoFeito = decide ? 'Decisão registrada em ' + d.contrato + ': ' + DS_DEC[ac].toLowerCase() + '. As duas partes recebem o aviso no app; o motivo fica só com a equipe.' : { reemb: 'Reembolso marcado como feito', rep: 'Repasse marcado como feito', encerrar: 'Contrato encerrado' }[ac] + ': ' + d.contrato + '.';
+        const avisoFeito = decide && d.tipo === 'visita' ? 'Decisão registrada na ' + d.contrato + ': ' + DS_DEC[ac].toLowerCase() + '. As duas partes recebem o aviso no app.' + (ac === 'cancel_and_refund' ? ' O motivo aparece no app como motivo do cancelamento. Faça o estorno na Pagar.me e registre no modal da visita.' : '')
+          : decide ? 'Decisão registrada em ' + d.contrato + ': ' + DS_DEC[ac].toLowerCase() + '. As duas partes recebem o aviso no app; o motivo fica só com a equipe.' : { reemb: 'Reembolso marcado como feito', rep: 'Repasse marcado como feito', encerrar: 'Contrato encerrado' }[ac] + ': ' + d.contrato + '.';
+        // Contestação de visita real: POST /admin/visit-disputes/:id/resolve. Nada vai à Pagar.me.
+        if (!EX && d.tipo === 'visita') {
+          this.setState({ ...fim, dsAviso: 'Salvando…' });
+          acoesDaContestacao(d.real.id).decidir(ac, mot.trim()).then(() => this.setState({ dsAviso: avisoFeito }), (er) => this.setState({ dsAviso: 'Não deu para salvar: ' + errTxt(er) }));
+          return; }
         // Reclamação real: grava no servidor (POST /admin/reclamacoes/:id/...). Só marca; o dinheiro é movido à mão na Pagar.me.
         if (!EX) { const A = acoesDaReclamacao(d.real.id);
           const feito = decide ? A.decidir(ac, ac === 'reembolso_parcial' ? vNum : undefined, mot.trim()) : ac === 'reemb' ? A.reembolsoFeito() : ac === 'rep' ? A.repasseFeito() : A.encerrar();
@@ -220,21 +225,21 @@ export default class Component extends DCLogic {
       const cTipo = d.tipo === 'visita' ? '#7AA7FF' : '#E8611A';
       return { tipoD: d.tipo === 'visita' ? 'M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z' : 'M6 3h8l4 4v14H6zM14 3v4h4M9 13h6M9 17h4', tipoCor: cTipo, tipoDica: d.tipo === 'visita' ? 'Disputa de visita' : 'Disputa de contrato',
         tipoChip: 'width: 36px; height: 36px; flex: none; border-radius: 11px; display: flex; align-items: center; justify-content: center; background: ' + rgba(cTipo, 0.14),
-        acaoReal: !EX, acaoTxt: d.tipo === 'visita' ? 'Abrir Contestações de visita' : 'Abrir o contrato', acaoPick: abrir(d.id),
-        acaoNota: d.tipo === 'visita' ? 'A decisão da contestação de visita continua no painel antigo, no quadro Contestações de visita.' : 'Fases, conversa e outras ações do contrato ficam no quadro do contrato.',
+        acaoReal: !EX, acaoTxt: d.tipo === 'visita' ? 'Abrir a visita' : 'Abrir o contrato', acaoPick: d.tipo === 'visita' && d.real ? abrir('vs' + d.real.id) : abrir(d.id),
+        acaoNota: d.tipo === 'visita' ? 'A linha do tempo e o registro do estorno ficam no modal da visita.' : 'Fases, conversa e outras ações do contrato ficam no quadro do contrato.',
         retido: d.tipo === 'visita' ? 'valor da visita' : 'retido na fase', contrato: d.contrato, fase: d.fase, valor: brl(d.valor), partes: d.cli + ' (cliente) × ' + d.pro, aberta: 'Aberta em ' + d.aberta + ' · há ' + d.dias + (d.dias === 1 ? ' dia' : ' dias'),
         stTxt: o.txt, stEstilo: 'font-size: 12px; font-weight: 800; color: ' + o.cor, frase: o.frase, rec: d.rec, resp: d.resp || 'Sem resposta no prazo.', respEstilo: 'font-size: 12.5px; line-height: 1.45; color: ' + (d.resp ? '#D9D5CE' : '#8F8B85') + (d.resp ? '' : '; font-style: italic'),
         decisaoTxt: e.decisao ? 'Decisão: ' + DS_DEC[e.decisao].toLowerCase() + (e.decisao === 'reembolso_parcial' ? ' (' + brl(e.val) + ' ao cliente)' : '') : '', decisaoEstilo: e.decisao ? 'font-size: 12px; color: #A9A59F' : 'display: none',
         motTxt: e.mot ? 'Motivo interno: ' + e.mot : '', motEstilo: e.mot ? 'font-size: 11.5px; color: #8F8B85' : 'display: none',
         cartao: 'display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 20px; background: rgba(255,255,255,0.035); box-shadow: inset 0 0 0 1px ' + (ac ? 'rgba(232,97,26,0.45)' : 'rgba(255,255,255,0.07)') + '; min-width: 0',
         faixa: 'height: 3px; border-radius: 2px; background: ' + o.cor,
-        temAcoes: acoes.length > 0, semAcoesEstilo: acoes.length || (!EX && d.tipo === 'visita') ? 'display: none' : 'font-size: 12px; color: #6F6C67',
+        temAcoes: acoes.length > 0, semAcoesEstilo: acoes.length ? 'display: none' : 'font-size: 12px; color: #6F6C67',
         acoes: acoes.map((a) => ({ label: a.label, d: a.d, on: String(a.ch === ac), estilo: dsBtn(a.tipo, a.ch === ac), pick: () => this.setState({ dsAc: a.ch === ac ? null : { id: d.id, ch: a.ch }, dsMot: '', dsVal: '', dsConf: null }) })),
         aberto: !!ac, explica: ac ? (EXP[ac] || EXP2[ac] || []).map((t) => ({ t })) : [],
         pedeVal: precisaVal, val: valTxt, valDigita: (ev) => this.setState({ dsVal: ev && ev.target ? ev.target.value : '', dsConf: null }),
         valErro: precisaVal && valTxt && !valOk ? 'Aceita de R$ 1 a ' + brl(d.valor - 1) : '', valErroEstilo: precisaVal && valTxt && !valOk ? 'font-size: 11.5px; font-weight: 700; color: #F87171' : 'display: none',
         pedeMot: !!decide, mot, motDigita: (ev) => this.setState({ dsMot: ev && ev.target ? ev.target.value : '', dsConf: null }),
-        falta: !ac ? '' : !valOk ? 'Informe quanto volta ao cliente' : !motOk ? 'Escreva o motivo (só a equipe vê)' : conf ? 'Confere? A ação fica no histórico.' : '',
+        falta: !ac ? '' : !valOk ? 'Informe quanto volta ao cliente' : !motOk ? (d.tipo === 'visita' && ac === 'cancel_and_refund' ? 'Escreva o motivo (aparece no app para as duas partes)' : 'Escreva o motivo (só a equipe vê)') : conf ? 'Confere? A ação fica no histórico.' : '',
         confTxt: conf ? 'Tem certeza? Sim, confirmar' : decide ? 'Registrar decisão' : 'Confirmar', confirmar, cancelar: () => this.setState({ dsAc: null, dsMot: '', dsVal: '', dsConf: null }),
         confEstilo: 'height: 36px; padding: 0 14px; border-radius: 10px; border: 0; font-family: inherit; font-size: 12.5px; font-weight: 800; ' + (pode ? 'cursor: pointer; color: #141413; background: ' + (conf ? '#E8611A' : '#F3EFD9') : 'cursor: not-allowed; color: #6F6C67; background: rgba(255,255,255,0.06)'),
         trava: String(!pode) }; });
