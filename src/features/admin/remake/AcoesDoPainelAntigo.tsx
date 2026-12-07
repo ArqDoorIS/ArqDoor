@@ -56,7 +56,7 @@ function TransferenciasDoAntigo({ aoMudar }: { aoMudar: () => void }) {
   // Igual a payTransfer do useAdminDashboard (o componente do antigo recebe, mas hoje registra fase a fase).
   const registrarContrato = async (ticketId: number) => {
     setErroDoRepasse(null);
-    try { await apiRequest("POST", `/admin/transfers/${ticketId}/pay`).then(ler); registrado(); }
+    try { await apiRequest("POST", `/admin/transfers/${ticketId}/registrar`).then(ler); registrado(); }
     catch (e: unknown) { setErroDoRepasse(e instanceof Error ? e.message : "Erro ao registrar repasse."); }
   };
   if (erro) return <p className="text-sm text-red-600">{erro}</p>;
