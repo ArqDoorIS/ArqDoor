@@ -144,7 +144,7 @@ export function corpoDoCadastro(r) {
   return { ...(Object.keys(account).length ? { account } : {}), ...(Object.keys(provider).length ? { provider } : {}), ...(Object.keys(location).length ? { location } : {}) };
 }
 
-/** Conversas da pessoa (GET /admin/users/:id/operations) no formato do protótipo: [tipo, participantes, quando, [situação, cor], mensagens]. Só a última mensagem vem nesta rota. */
+/** Conversas da pessoa (GET /admin/users/:id/operations) no formato do protótipo: [tipo, participantes, quando, [situação, cor], mensagens, rótulo, nº de mensagens, id da conversa]. Aqui só vem a última mensagem; a conversa inteira é lida ao abrir (GET /admin/conversations/:id/messages). */
 export function conversasReais(quem, id) {
   if (!id) return { conv: [], papel: {}, contratos: [] };
   const O = operacoes(quem, id);
@@ -157,7 +157,7 @@ export function conversasReais(quem, id) {
     const tipo = c.is_admin_thread ? "admin" : "normal";
     const sit = c.active_contracts_count ? ["Contrato em andamento", "#7EE0B0"] : c.is_negotiation ? ["Em negociação", "#7AA7FF"] : ["Conversa", "#A9A59F"];
     const msgs = c.last_message_preview ? [["Última mensagem", fmt.dataHora(c.last_message_at), c.last_message_preview]] : [["Sem mensagens", "", ""]];
-    return [tipo, nomes.length ? nomes : ["Sem nome"], fmt.relativo(c.last_message_at), sit, msgs, undefined, c.message_count];
+    return [tipo, nomes.length ? nomes : ["Sem nome"], fmt.relativo(c.last_message_at), sit, msgs, undefined, c.message_count, c.conversation_id ?? null];
   });
   const contratos = (d?.conversations ?? []).flatMap((c) => c.contracts ?? []);
   return { conv, papel, contratos, resumo: d?.summary ?? null, carregando: O.carregando };

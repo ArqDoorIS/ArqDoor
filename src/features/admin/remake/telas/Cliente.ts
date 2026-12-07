@@ -1,5 +1,6 @@
 // @ts-nocheck
 /* Lógica da tela Cliente, portada do protótipo (rascunhos/gabinete/painel-admin-remake/Cliente.dc.html, versão 1796621586-3a5e). */
+import { mensagensDaConversa } from '../dados/detalhes';
 import { DCLogic } from '../dc/runtime';
 import { notasDaEquipe, salvarNota, contratosReais, pagamentosReais, pedidosDaFicha, perfilReal, acoesDaConta, corpoDoCadastro, conversasReais } from '../dados/perfil';
 import { painel, fmt, comExemplo } from '../ponte';
@@ -453,7 +454,11 @@ export default class Component extends DCLogic {
     const CONV = RC.conv; // conversas reais; o texto inteiro de cada uma não vem nesta rota
     const titConv = (t, part, rot) => t === 'ia' ? (rot || 'IA') + ' · ' + part[0] : t === 'admin' ? part[0] + ' e a equipe' : part.join(' e ');
     const cvTipo = st.cvTipo || 'todas';
-    const CA = CONV[st.cvAberta];
+    // Conversa aberta: as mensagens inteiras vêm de GET /admin/conversations/:id/messages (dados/detalhes.ts).
+    const CA = (() => { const c = CONV[st.cvAberta]; if (!c || !c[7]) return c;
+      const M = mensagensDaConversa(this, c[7]);
+      const msgs = M.carregando ? [['Carregando as mensagens', '', '']] : M.erro ? [['Não deu para ler as mensagens', '', M.erro]] : M.msgs.length ? M.msgs : [['Sem mensagens', '', '']];
+      return [c[0], c[1], c[2], c[3], msgs, c[5], M.msgs.length || c[6], c[7]]; })();
     const cv = {
       tipos: [['todas', 'Todas'], ['normal', 'Normais'], ['admin', 'Admin'], ['ia', 'IA']].map(([id, label]) => ({ label, conta: String(CONV.filter(([t]) => id === 'todas' || t === id).length), pick: () => this.setState({ cvTipo: id }), estilo: seg(id === cvTipo), contaEstilo: 'font-size: 11px; font-weight: 600; color: ' + (id === cvTipo ? '#B5B1AA' : '#6F6C67') })),
       lista: CONV.map((c, i) => [c, i]).filter(([[t]]) => cvTipo === 'todas' || t === cvTipo).map(([[t, part, quando, [status, cor], msgs, rot], i]) => ({
