@@ -1,0 +1,212 @@
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap">
+<style>
+body{margin:0;background:#0B0C0D}
+a{color:#F3EFD9;text-decoration:none}a:hover{color:#FFFFFF}
+.lin{transition:background .15s ease, border-color .15s ease}
+.lin:hover{background:rgba(255,255,255,0.045)!important;border-color:rgba(255,255,255,0.12)!important}
+.barra{transition:filter .15s ease}.barra:hover{filter:brightness(1.35)}
+.coluna{transition:background .15s ease}.coluna:hover{background:linear-gradient(to top, rgba(122,167,255,0.10), rgba(122,167,255,0.02))}
+.faixa{transition:filter .15s ease}.faixa:hover{filter:brightness(1.3)}
+.dica{position:relative}
+.balao{position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);z-index:30;display:none;flex-direction:column;gap:4px;min-width:170px;padding:9px 11px;border-radius:10px;background:#1E2022;border:1px solid rgba(255,255,255,0.12);box-shadow:0 12px 30px rgba(0,0,0,0.55);pointer-events:none;white-space:nowrap;font-size:11.5px;font-weight:500;color:#D9D5CE;text-align:left;line-height:1.35}
+.dica:hover>.balao{display:flex}
+.pto{display:none}.coluna:hover>.pto{display:block}
+</style>
+</helmet>
+<div style="min-height: 1000px; box-sizing: border-box; padding: 20px; display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: #EDEBE7; background: radial-gradient(120% 70% at 50% 0%, #17191B 0%, #0E0F10 50%, #08090A 100%), #0B0C0D">
+  <div style="position: sticky; top: 20px; z-index: 10; flex: none; align-self: flex-start">
+    <dc-import name="Sidebar" ativo="financeiro" hint-size="88px,860px"></dc-import>
+  </div>
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+    <dc-import name="Topbar" hint-size="100%,64px"></dc-import>
+
+    <div>
+      <h1 style="margin: 0; font-size: 34px; font-weight: 700; letter-spacing: -0.8px">Financeiro</h1>
+      <p style="margin: 4px 0 0; font-size: 13.5px; color: #9A9792">Saúde financeira da ArqDoor e todos os pagamentos. Dados de exemplo.</p>
+    </div>
+
+    <nav aria-label="Atalhos do financeiro" style="display: flex; justify-content: center; gap: 28px; padding: 6px 0 4px">
+      <sc-for list="{{atalhos}}" as="b" hint-placeholder-count="2">
+        <button onClick="{{b.pick}}" title="{{b.dica}}" style="width: 90px; padding: 0; border: 0; background: transparent; cursor: pointer; font-family: inherit; display: flex; flex-direction: column; align-items: center; gap: 9px">
+          <span style="{{b.caixa}}"><svg aria-hidden="true" width="31" height="31" viewBox="0 0 24 24" fill="none" stroke="{{b.tinta}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{b.d}}"></path></svg></span>
+          <span style="{{b.texto}}">{{b.label}}</span>
+        </button>
+      </sc-for>
+    </nav>
+
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.06)">
+      <span style="font-size: 13px; color: #A9A59F">{{resumo}}</span>
+      <div role="group" aria-label="Filtro" style="display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: rgba(255,255,255,0.04)">
+        <sc-for list="{{filtros}}" as="t" hint-placeholder-count="5">
+          <button onClick="{{t.pick}}" style="{{t.estilo}}">{{t.label}}<span style="{{t.contaEstilo}}">{{t.conta}}</span></button>
+        </sc-for>
+      </div>
+    </div>
+
+    <sc-if value="{{verGeral}}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; flex-direction: column; gap: 16px">
+        <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px">
+          <sc-for list="{{numeros}}" as="x" hint-placeholder-count="4">
+            <div style="display: flex; flex-direction: column; gap: 3px; padding: 14px 16px; border-radius: 16px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07)"><span style="font-size: 11.5px; font-weight: 600; color: #8F8B85">{{x.l}}</span><span style="font-size: 24px; font-weight: 700; color: #F4F2EE; letter-spacing: -0.01em">{{x.v}}</span><span style="{{x.subEstilo}}">{{x.sub}}</span></div>
+          </sc-for>
+        </div>
+
+        <section style="border-radius: 18px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07); padding: 18px 20px; display: flex; flex-direction: column; gap: 14px">
+          <div style="display: flex; align-items: flex-start; gap: 12px">
+            <div style="flex: 1; display: flex; flex-direction: column; gap: 2px"><h2 style="margin: 0; font-size: 15px">Volume transacionado</h2><span style="font-size: 12px; color: #8F8B85">{{grafSub}}</span></div>
+            <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 1px"><span style="font-size: 22px; font-weight: 700; color: #F4F2EE">{{grafTotal}}</span><span style="font-size: 11.5px; color: #8F8B85">pago pelos clientes no período</span></div>
+          </div>
+          <div style="display: flex; gap: 10px">
+            <div style="width: 64px; flex: none; height: 200px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; font-size: 10.5px; color: #6F6C67"><sc-for list="{{eixoY}}" as="y" hint-placeholder-count="3"><span>{{y}}</span></sc-for></div>
+            <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+              <div style="position: relative; height: 200px; border-bottom: 1px solid rgba(255,255,255,0.12); background: repeating-linear-gradient(to top, transparent 0, transparent 99px, rgba(255,255,255,0.05) 99px, rgba(255,255,255,0.05) 100px)">
+                <svg aria-hidden="true" viewBox="0 0 1000 200" preserveAspectRatio="none" style="position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible">
+                  <defs><linearGradient id="finArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#7AA7FF" stop-opacity="0.45"></stop><stop offset="100%" stop-color="#7AA7FF" stop-opacity="0"></stop></linearGradient></defs>
+                  <path d="{{areaD}}" fill="url(#finArea)"></path>
+                  <path d="{{linhaD}}" fill="none" stroke="#7AA7FF" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"></path>
+                </svg>
+                <span style="{{pontoFinal}}"></span>
+                <div style="position: absolute; inset: 0; display: flex">
+                  <sc-for list="{{barras}}" as="b" hint-placeholder-count="30"><div class="coluna dica" style="flex: 1; height: 100%"><span class="pto" style="{{b.pto}}"></span><span class="balao"><span style="font-weight: 700; color: #F4F2EE; margin-bottom: 2px">{{b.bt}}</span><sc-for list="{{b.bl}}" as="q" hint-placeholder-count="3"><span style="display: flex; align-items: center; gap: 7px"><span style="{{q.ponto}}"></span><span style="flex: 1; color: #B5B1AA">{{q.l}}</span><strong style="color: #F4F2EE; margin-left: 12px">{{q.v}}</strong></span></sc-for></span></div></sc-for>
+                </div>
+              </div>
+              <div style="display: flex; font-size: 10.5px; color: #6F6C67"><sc-for list="{{barras}}" as="b" hint-placeholder-count="30"><span style="{{b.rotuloEstilo}}">{{b.rotulo}}</span></sc-for></div>
+            </div>
+          </div>
+          <span style="font-size: 11.5px; color: #6F6C67">Passe o mouse no gráfico para ver o volume, quantos pagamentos e quanto de taxa em cada dia.</span>
+        </section>
+
+        <div style="display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 16px">
+          <section style="border-radius: 18px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07); padding: 18px 20px; display: flex; flex-direction: column; gap: 12px">
+            <div style="display: flex; align-items: flex-start; gap: 10px"><div style="flex: 1"><h2 style="margin: 0; font-size: 15px">Formas de pagamento</h2><span style="font-size: 12px; color: #8F8B85">Pagamentos aprovados no período</span></div><span style="display: flex; flex-direction: column; align-items: flex-end"><span style="font-size: 20px; font-weight: 700; color: #F4F2EE">{{aprovados}}</span><span style="font-size: 10.5px; color: #8F8B85">aprovados</span></span></div>
+            <sc-for list="{{tipos}}" as="r" hint-placeholder-count="2">
+              <div class="dica" style="display: flex; align-items: center; gap: 12px"><span class="balao"><span style="font-weight: 700; color: #F4F2EE; margin-bottom: 2px">{{r.bt}}</span><sc-for list="{{r.bl}}" as="q" hint-placeholder-count="3"><span style="display: flex; align-items: center; gap: 7px"><span style="{{q.ponto}}"></span><span style="flex: 1; color: #B5B1AA">{{q.l}}</span><strong style="color: #F4F2EE; margin-left: 12px">{{q.v}}</strong></span></sc-for></span>
+                <span style="width: 130px; flex: none; font-size: 12.5px; color: #D9D5CE">{{r.l}}</span>
+                <span style="flex: 1; height: 22px; border-radius: 7px; background: rgba(255,255,255,0.04); overflow: hidden; display: flex"><span style="{{r.barra}}"></span></span>
+                <span style="width: 92px; flex: none; text-align: right; display: flex; flex-direction: column"><span style="font-size: 13px; font-weight: 700; color: #EDEBE7">{{r.pct}}</span><span style="font-size: 10.5px; color: #8F8B85">{{r.n}}</span></span>
+              </div>
+            </sc-for>
+            <span style="font-size: 11.5px; color: #8F8B85; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.06)">Pix e cartão por número de parcelas. Passe o mouse em cada faixa.</span>
+            <span style="height: 14px; display: flex; gap: 2px"><sc-for list="{{faixas}}" as="f" hint-placeholder-count="6"><span class="faixa dica" style="{{f.estilo}}"><span class="balao"><span style="font-weight: 700; color: #F4F2EE; margin-bottom: 2px">{{f.bt}}</span><sc-for list="{{f.bl}}" as="q" hint-placeholder-count="3"><span style="display: flex; align-items: center; gap: 7px"><span style="{{q.ponto}}"></span><span style="flex: 1; color: #B5B1AA">{{q.l}}</span><strong style="color: #F4F2EE; margin-left: 12px">{{q.v}}</strong></span></sc-for></span></span></sc-for></span>
+            <span style="display: flex; gap: 2px; align-items: flex-start"><sc-for list="{{faixas}}" as="f" hint-placeholder-count="6"><span style="{{f.rotuloEstilo}}">{{f.rotulo}}<span style="{{f.nomeEstilo}}">{{f.nome}}</span></span></sc-for></span>
+          </section>
+          <section style="border-radius: 18px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07); padding: 18px 20px; display: flex; flex-direction: column; gap: 12px">
+            <div style="display: flex; align-items: flex-start; gap: 10px"><div style="flex: 1"><h2 style="margin: 0; font-size: 15px">Receita e gastos por mês</h2><span style="font-size: 12px; color: #8F8B85">Taxa arrecadada contra o gasto total, últimos 6 meses</span></div></div>
+            <div style="height: 240px; display: flex; align-items: flex-end; gap: 18px; border-bottom: 1px solid rgba(255,255,255,0.12); padding: 0 4px">
+              <sc-for list="{{meses}}" as="m" hint-placeholder-count="6">
+                <div class="dica" style="flex: 1; height: 100%; display: flex; align-items: flex-end; justify-content: center; gap: 2px"><span class="balao"><span style="font-weight: 700; color: #F4F2EE; margin-bottom: 2px">{{m.bt}}</span><sc-for list="{{m.bl}}" as="q" hint-placeholder-count="3"><span style="display: flex; align-items: center; gap: 7px"><span style="{{q.ponto}}"></span><span style="flex: 1; color: #B5B1AA">{{q.l}}</span><strong style="color: #F4F2EE; margin-left: 12px">{{q.v}}</strong></span></sc-for></span><span class="barra" style="{{m.receita}}"></span><span class="barra" style="{{m.gasto}}"></span></div>
+              </sc-for>
+            </div>
+            <div style="display: flex; gap: 18px; padding: 0 4px"><sc-for list="{{meses}}" as="m" hint-placeholder-count="6"><span style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 1px"><span style="font-size: 10.5px; color: #8F8B85">{{m.rotulo}}</span><span style="{{m.saldoEstilo}}">{{m.saldo}}</span></span></sc-for></div>
+            <span style="font-size: 11.5px; color: #6F6C67">Laranja é a taxa arrecadada e azul é o gasto. Embaixo, o resultado do mês. Passe o mouse para ver os valores.</span>
+          </section>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+          <section style="border-radius: 18px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07); padding: 18px 20px; display: flex; flex-direction: column; gap: 12px">
+            <div><h2 style="margin: 0; font-size: 15px">Taxa arrecadada</h2><span style="font-size: 12px; color: #8F8B85">5% por contrato, com piso de R$ 25</span></div>
+            <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+              <sc-for list="{{taxaNums}}" as="x" hint-placeholder-count="3"><div style="display: flex; flex-direction: column; gap: 2px; padding: 12px; border-radius: 12px; background: rgba(255,255,255,0.035)"><span style="font-size: 11px; color: #8F8B85">{{x.l}}</span><span style="font-size: 17px; font-weight: 700; color: #EDEBE7">{{x.v}}</span><span style="font-size: 10.5px; color: #6F6C67">{{x.sub}}</span></div></sc-for>
+            </div>
+            <span style="font-size: 11.5px; color: #8F8B85">Profissionais que mais geraram taxa:</span>
+            <sc-for list="{{topProf}}" as="p" hint-placeholder-count="5">
+              <div class="dica" style="display: flex; align-items: center; gap: 10px; font-size: 12.5px"><span class="balao"><span style="font-weight: 700; color: #F4F2EE; margin-bottom: 2px">{{p.bt}}</span><sc-for list="{{p.bl}}" as="q" hint-placeholder-count="3"><span style="display: flex; align-items: center; gap: 7px"><span style="{{q.ponto}}"></span><span style="flex: 1; color: #B5B1AA">{{q.l}}</span><strong style="color: #F4F2EE; margin-left: 12px">{{q.v}}</strong></span></sc-for></span><span style="flex: 1; color: #D9D5CE">{{p.nome}}</span><span style="color: #8F8B85; font-size: 11.5px">{{p.contratos}}</span><span style="width: 110px; height: 6px; border-radius: 999px; background: rgba(255,255,255,0.06); overflow: hidden; display: flex"><span style="{{p.barra}}"></span></span><span style="width: 76px; text-align: right; font-weight: 700; color: #EDEBE7">{{p.v}}</span></div>
+            </sc-for>
+          </section>
+          <section style="border-radius: 18px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07); padding: 18px 20px; display: flex; flex-direction: column; gap: 12px">
+            <div style="display: flex; align-items: flex-start; gap: 10px"><div style="flex: 1"><h2 style="margin: 0; font-size: 15px">Gasto operacional</h2><span style="font-size: 12px; color: #8F8B85">No período. Marketing e custos fixos são lançados à mão.</span></div>
+              <button onClick="{{abrirLanc}}" style="height: 34px; flex: none; padding: 0 14px; border-radius: 10px; border: 0; background: #F3EFD9; color: #141413; font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer">Lançar gasto</button></div>
+            <div style="display: flex; align-items: baseline; gap: 8px"><span style="font-size: 28px; font-weight: 700; color: #F4F2EE">{{gastoTotal}}</span><span style="font-size: 12px; color: #8F8B85">{{gastoSub}}</span></div>
+            <sc-for list="{{gastos}}" as="g" hint-placeholder-count="5">
+              <div style="display: flex; align-items: center; gap: 10px; font-size: 12.5px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.05)"><span style="{{g.ponto}}"></span><span style="flex: 1; color: #D9D5CE">{{g.l}}</span><span style="{{g.origemEstilo}}">{{g.origem}}</span><span style="width: 90px; text-align: right; font-weight: 700; color: #EDEBE7">{{g.v}}</span></div>
+            </sc-for>
+            <span style="font-size: 11.5px; color: #8F8B85; padding-top: 4px">Últimos lançamentos à mão:</span>
+            <sc-for list="{{lancamentos}}" as="l" hint-placeholder-count="3">
+              <div style="display: flex; align-items: center; gap: 10px; font-size: 12px"><span style="width: 44px; color: #8F8B85">{{l.data}}</span><span style="{{l.catEstilo}}">{{l.cat}}</span><span style="flex: 1; min-width: 0; color: #B5B1AA; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{l.desc}}</span><span style="font-weight: 700; color: #EDEBE7">{{l.v}}</span></div>
+            </sc-for>
+          </section>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{verPagamentos}}" hint-placeholder-val="{{ false }}">
+      <section style="border-radius: 18px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07); padding: 6px 8px">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 10px 10px">
+          <div style="flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 260px"><h2 style="margin: 0; font-size: 15px">Pagamentos, repasses e estornos</h2><span style="font-size: 12px; color: #8F8B85">Aqui só se lança estorno. O repasse é registrado em Negócios, na fase do contrato, e aparece aqui sozinho. Toque numa linha para ver os detalhes.</span></div>
+          <div role="group" aria-label="Forma de pagamento" style="display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: rgba(255,255,255,0.04)">
+            <sc-for list="{{formas}}" as="t" hint-placeholder-count="3"><button onClick="{{t.pick}}" style="{{t.estilo}}">{{t.label}}</button></sc-for>
+          </div>
+          <button onClick="{{abrirEst}}" style="height: 34px; padding: 0 14px; border-radius: 10px; border: 0; background: #F3EFD9; color: #141413; font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer">Lançar estorno</button>
+        </div>
+        <div style="display: flex; align-items: center; gap: 14px; padding: 8px 10px; font-size: 11px; font-weight: 600; color: #6F6C67; border-top: 1px solid rgba(255,255,255,0.05)">
+          <span style="width: 76px; flex: none">Data</span><span style="flex: 1">Quem e contrato</span><span style="width: 140px; flex: none">Tipo</span><span style="width: 150px; flex: none">Repassado</span><span style="width: 96px; flex: none; text-align: right">Valor</span><span style="width: 112px; flex: none; text-align: right">Situação</span>
+        </div>
+        <sc-for list="{{pagamentos}}" as="p" hint-placeholder-count="12">
+          <button class="lin" onClick="{{p.abrir}}" style="width: 100%; display: flex; align-items: center; gap: 14px; padding: 12px 10px; border: 0; border-top: 1px solid rgba(255,255,255,0.05); background: transparent; color: #EDEBE7; font-family: inherit; text-align: left; cursor: pointer">
+            <span style="width: 76px; flex: none; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12.5px; color: #D9D5CE">{{p.data}}</span><span style="font-size: 11px; color: #6F6C67">{{p.hora}}</span></span>
+            <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 13.5px; font-weight: 700; color: #F4F2EE">{{p.titulo}}</span><span style="font-size: 12px; color: #8F8B85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{p.sub}}</span></span>
+            <span style="width: 140px; flex: none; display: flex; align-items: center; gap: 8px"><span style="{{p.formaChip}}"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="{{p.formaCor}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{p.formaD}}"></path></svg></span><span style="display: flex; flex-direction: column; gap: 1px"><span style="font-size: 12.5px; font-weight: 600; color: #EDEBE7">{{p.forma}}</span><span style="font-size: 11px; color: #8F8B85">{{p.parcelas}}</span></span></span>
+            <span style="width: 150px; flex: none; display: flex; flex-direction: column; gap: 5px"><span style="{{p.repTextoEstilo}}">{{p.repTexto}}</span><span style="{{p.repTrilho}}"><span style="{{p.repFeito}}"></span><span style="{{p.repEst}}"></span></span></span>
+            <span style="width: 96px; flex: none; text-align: right; font-size: 13.5px; font-weight: 700; color: {{p.valorCor}}">{{p.valor}}</span>
+            <span style="width: 112px; flex: none; display: flex; justify-content: flex-end"><span style="{{p.statusEstilo}}">{{p.status}}</span></span>
+          </button>
+        </sc-for>
+        <span style="{{semPagamento}}">Nada com esse filtro.</span>
+      </section>
+    </sc-if>
+  </main>
+
+  <sc-if value="{{pagAberto}}" hint-placeholder-val="{{ false }}">
+    <div onClick="{{fecharPag}}" style="position: fixed; inset: 0; z-index: 40; background: rgba(6,7,8,0.62); backdrop-filter: blur(6px)"></div>
+    <div role="dialog" aria-label="Pagamento" style="position: fixed; z-index: 41; top: 60px; left: 50%; transform: translateX(-50%); width: 520px; max-width: calc(100% - 40px); box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; padding: 22px; border-radius: 22px; background: #141617; border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 30px 80px rgba(0,0,0,0.55)">
+      <div style="display: flex; align-items: center; gap: 12px">
+        <span style="{{pg.formaChipG}}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{pg.formaCor}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{pg.formaD}}"></path></svg></span>
+        <div style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="display: flex; align-items: center; gap: 8px"><span style="font-size: 20px; font-weight: 700; color: #F4F2EE">{{pg.valor}}</span><span style="{{pg.statusEstilo}}">{{pg.status}}</span></span><span style="font-size: 12px; color: #8F8B85">{{pg.linha}}</span></div>
+        <button class="lin" aria-label="Fechar" onClick="{{fecharPag}}" style="width: 34px; height: 34px; border-radius: 10px; border: 0; background: rgba(255,255,255,0.05); color: #D9D5CE; cursor: pointer; font-size: 15px">✕</button>
+      </div>
+      <div style="display: flex; flex-direction: column">
+        <sc-for list="{{pg.itens}}" as="i" hint-placeholder-count="9">
+          <span style="display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid rgba(255,255,255,0.06); font-size: 13px"><span style="color: #8F8B85">{{i.l}}</span><span style="font-weight: 600; color: #EDEBE7; text-align: right">{{i.v}}</span></span>
+        </sc-for>
+      </div>
+      <div style="display: flex; justify-content: flex-end"><button onClick="{{fecharPag}}" style="height: 36px; padding: 0 18px; border-radius: 10px; border: 0; background: #F3EFD9; color: #141413; font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer">Fechar</button></div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{estAberto}}" hint-placeholder-val="{{ false }}">
+    <div onClick="{{fecharEst}}" style="position: fixed; inset: 0; z-index: 40; background: rgba(6,7,8,0.62); backdrop-filter: blur(6px)"></div>
+    <div role="dialog" aria-label="Lançar estorno" style="position: fixed; z-index: 41; top: 50px; left: 50%; transform: translateX(-50%); width: 520px; max-width: calc(100% - 40px); max-height: calc(100vh - 100px); box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; padding: 22px; border-radius: 22px; background: #141617; border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 30px 80px rgba(0,0,0,0.55)">
+      <div style="display: flex; align-items: center; gap: 12px"><span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 17px; font-weight: 700; color: #F4F2EE">Lançar estorno</span><span style="font-size: 12px; color: #8F8B85">Registra o estorno que você já fez na Pagar.me. O painel não move dinheiro.</span></span><button class="lin" aria-label="Fechar" onClick="{{fecharEst}}" style="width: 34px; height: 34px; flex: none; border-radius: 10px; border: 0; background: rgba(255,255,255,0.05); color: #D9D5CE; cursor: pointer; font-size: 15px">✕</button></div>
+      <span style="font-size: 12px; font-weight: 600; color: #8F8B85">Pagamento</span>
+      <div style="max-height: 190px; overflow-y: auto; display: flex; flex-direction: column; border-radius: 12px; background: rgba(255,255,255,0.025)">
+        <sc-for list="{{es.opcoes}}" as="o" hint-placeholder-count="5">
+          <button class="lin" onClick="{{o.pick}}" style="{{o.estilo}}"><span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13px; font-weight: 700; color: #F4F2EE">{{o.titulo}}</span><span style="font-size: 11.5px; color: #8F8B85">{{o.sub}}</span></span><span style="font-size: 12px; color: #B5B1AA; text-align: right">{{o.livre}}</span></button>
+        </sc-for>
+      </div>
+      <label style="display: flex; flex-direction: column; gap: 7px"><span style="font-size: 12px; font-weight: 600; color: #8F8B85">Valor devolvido ao cliente {{es.max}}</span><span style="{{es.caixa}}"><span style="font-size: 13px; color: #8F8B85">R$</span><input aria-label="Valor do estorno" inputmode="decimal" placeholder="0,00" value="{{es.valor}}" onInput="{{es.digitaValor}}" onKeyDown="{{parar}}" onKeyUp="{{parar}}" style="flex: 1; border: 0; outline: 0; background: transparent; color: #F4F2EE; font-family: inherit; font-size: 15px; font-weight: 700"></span></label>
+      <label style="display: flex; flex-direction: column; gap: 7px"><span style="font-size: 12px; font-weight: 600; color: #8F8B85">Motivo</span><input aria-label="Motivo do estorno" placeholder="Ex.: fase 3 não foi feita" value="{{es.motivo}}" onInput="{{es.digitaMotivo}}" onKeyDown="{{parar}}" onKeyUp="{{parar}}" style="border: 0; outline: 0; width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,0.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08); color: #EDEBE7; font-family: inherit; font-size: 13.5px"></label>
+      <label style="display: flex; flex-direction: column; gap: 7px"><span style="font-size: 12px; font-weight: 600; color: #8F8B85">Código do estorno na Pagar.me (opcional)</span><input aria-label="Código na Pagar.me" placeholder="Ex.: ch_..." value="{{es.codigo}}" onInput="{{es.digitaCodigo}}" onKeyDown="{{parar}}" onKeyUp="{{parar}}" style="border: 0; outline: 0; width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,0.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08); color: #EDEBE7; font-family: inherit; font-size: 13.5px"></label>
+      <span style="{{es.avisoEstilo}}">{{es.aviso}}</span>
+      <div style="display: flex; justify-content: flex-end; gap: 10px"><button class="lin" onClick="{{fecharEst}}" style="height: 36px; padding: 0 16px; border-radius: 10px; border: 0; background: rgba(255,255,255,0.06); color: #EDEBE7; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer">Cancelar</button><button onClick="{{es.confirmar}}" aria-disabled="{{es.bloq}}" style="{{es.botao}}">Confirmar estorno</button></div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{lancAberto}}" hint-placeholder-val="{{ false }}">
+    <div onClick="{{fecharLanc}}" style="position: fixed; inset: 0; z-index: 40; background: rgba(6,7,8,0.62); backdrop-filter: blur(6px)"></div>
+    <div role="dialog" aria-label="Lançar gasto" style="position: fixed; z-index: 41; top: 70px; left: 50%; transform: translateX(-50%); width: 480px; max-width: calc(100% - 40px); box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; padding: 22px; border-radius: 22px; background: #141617; border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 30px 80px rgba(0,0,0,0.55)">
+      <div style="display: flex; align-items: center; gap: 12px"><span style="flex: 1; font-size: 17px; font-weight: 700; color: #F4F2EE">Lançar gasto</span><button class="lin" aria-label="Fechar" onClick="{{fecharLanc}}" style="width: 34px; height: 34px; border-radius: 10px; border: 0; background: rgba(255,255,255,0.05); color: #D9D5CE; cursor: pointer; font-size: 15px">✕</button></div>
+      <div style="display: flex; flex-direction: column; gap: 7px"><span style="font-size: 12px; font-weight: 600; color: #8F8B85">Tipo de gasto</span>
+        <div role="group" aria-label="Tipo de gasto" style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{lc.cats}}" as="c" hint-placeholder-count="4"><button onClick="{{c.pick}}" style="{{c.estilo}}">{{c.label}}</button></sc-for></div>
+      </div>
+      <sc-if value="{{lc.ehMkt}}" hint-placeholder-val="{{ true }}">
+        <div style="display: flex; flex-direction: column; gap: 7px"><span style="font-size: 12px; font-weight: 600; color: #8F8B85">Canal</span>
+          <div role="group" aria-label="Canal" style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{lc.canais}}" as="c" hint-placeholder-count="3"><button onClick="{{c.pick}}" style="{{c.estilo}}">{{c.label}}</button></sc-for></div>
+        </div>
+      </sc-if>
+      <label style="display: flex; flex-direction: column; gap: 7px"><span style="font-size: 12px; font-weight: 600; color: #8F8B85">Valor</span><span style="{{lc.caixa}}"><span style="font-size: 13px; color: #8F8B85">R$</span><input aria-label="Valor do gasto" inputmode="decimal" placeholder="0,00" value="{{lc.valor}}" onInput="{{lc.digitaValor}}" onKeyDown="{{parar}}" onKeyUp="{{parar}}" style="flex: 1; border: 0; outline: 0; background: transparent; color: #F4F2EE; font-family: inherit; font-size: 15px; font-weight: 700"></span></label>
+      <label style="display: flex; flex-direction: column; gap: 7px"><span style="font-size: 12px; font-weight: 600; color: #8F8B85">Descrição</span><input aria-label="Descrição do gasto" placeholder="Ex.: campanha de profissionais em dezembro" value="{{lc.desc}}" onInput="{{lc.digitaDesc}}" onKeyDown="{{parar}}" onKeyUp="{{parar}}" style="border: 0; outline: 0; width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,0.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08); color: #EDEBE7; font-family: inherit; font-size: 13.5px"></label>
+      <span style="{{lc.avisoEstilo}}">{{lc.aviso}}</span>
+      <div style="display: flex; justify-content: flex-end; gap: 10px"><button class="lin" onClick="{{fecharLanc}}" style="height: 36px; padding: 0 16px; border-radius: 10px; border: 0; background: rgba(255,255,255,0.06); color: #EDEBE7; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer">Cancelar</button><button onClick="{{lc.confirmar}}" aria-disabled="{{lc.bloq}}" style="{{lc.botao}}">Confirmar lançamento</button></div>
+    </div>
+  </sc-if>
+</div>

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { NO_STAGING } from "@/features/admin/remake/ponte";
 import { Filter, Loader2, LogOut, Menu, RefreshCcw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TABS } from "@/features/admin/constants";
@@ -37,7 +38,37 @@ import { ADMIN_TOKENS } from "@/features/admin/tokens";
 import { FaixaDoAmbiente, SeletorDeAmbiente } from "@/features/admin/components/AmbienteDoPainel";
 import { apiRequest } from "@/lib/queryClient";
 
+const PainelRemake = lazy(() => import("@/features/admin/remake/PainelRemake"));
+
+/**
+ * Remake do painel (07/12/2026): só no staging. Com a API de produção (ou com
+ * ?painel=antigo) abre o painel de sempre. Ver features/admin/remake/PainelRemake.tsx.
+ */
 export default function Admin() {
+  const usarRemake = remakeLigado();
+  if (usarRemake) {
+    return (
+      <Suspense fallback={<div style={{ minHeight: "100vh", background: "#0B0C0D" }} />}>
+        <PainelRemake />
+      </Suspense>
+    );
+  }
+  return <AdminAntigo />;
+}
+
+function remakeLigado(): boolean {
+  if (!NO_STAGING) return false;
+  try {
+    const q = new URLSearchParams(window.location.search).get("painel");
+    if (q === "antigo") localStorage.setItem("painel_remake", "nao");
+    if (q === "novo") localStorage.removeItem("painel_remake");
+    return localStorage.getItem("painel_remake") !== "nao";
+  } catch {
+    return true;
+  }
+}
+
+function AdminAntigo() {
   useAdminPageMeta();
 
   const [navigationOpen, setNavigationOpen] = useState(false);

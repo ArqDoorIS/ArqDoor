@@ -1,0 +1,355 @@
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap">
+<style>
+body{margin:0}
+.lin{transition:background .15s ease, border-color .15s ease}
+.lin:hover{background:rgba(255,255,255,0.045)!important;border-color:rgba(255,255,255,0.12)!important}
+</style>
+</helmet>
+<div style="box-sizing: border-box; width: 100%; display: flex; flex-direction: column; gap: 16px; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: #EDEBE7; background: {{fundo}}; padding: {{respiro}}">
+  <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px">
+    <div role="radiogroup" aria-label="Modo do match" style="{{mtModosEstilo}}">
+    <sc-for list="{{mtModos}}" as="k" hint-placeholder-count="2">
+    <button role="radio" aria-checked="{{k.on}}" onClick="{{k.pick}}" style="{{k.estilo}}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{k.d}}"></path></svg>{{k.label}}</button>
+    </sc-for>
+    </div>
+    <div style="display: flex; gap: 8px; align-items: center">
+      <div role="group" aria-label="Resultado do match" style="{{mtFiltrosEstilo}}">
+      <sc-for list="{{mtFiltros}}" as="t" hint-placeholder-count="2">
+      <button onClick="{{t.pick}}" style="{{t.estilo}}">{{t.label}}<span style="{{t.contaEstilo}}">{{t.conta}}</span></button>
+      </sc-for>
+      </div>
+      <div role="group" aria-label="Visão do match" style="{{maVistaEstilo}}">
+      <sc-for list="{{maVistas}}" as="t" hint-placeholder-count="2">
+      <button onClick="{{t.pick}}" style="{{t.estilo}}">{{t.label}}</button>
+      </sc-for>
+      </div>
+    </div>
+  </div>
+    <div style="display: flex; flex-direction: column; gap: 16px">
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px">
+        <sc-for list="{{maNumerosVis}}" as="x" hint-placeholder-count="4">
+          <div style="display: flex; flex-direction: column; gap: 3px; padding: 14px 16px; border-radius: 16px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07)"><span style="display: flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 600; color: #8F8B85"><span style="{{x.ponto}}"></span>{{x.l}}</span><span style="font-size: 24px; font-weight: 700; color: #F4F2EE; letter-spacing: -0.01em">{{x.v}}</span><span style="font-size: 11px; color: #8F8B85">{{x.sub}}</span></div>
+        </sc-for>
+      </div>
+      <sc-if value="{{mtConfig}}" hint-placeholder-val="{{ true }}">
+      <span style="{{maAvisoEstilo}}">{{maAviso}}</span>
+      <div style="{{maQuadroEstilo}}">
+        <sc-for list="{{maColunas}}" as="c" hint-placeholder-count="4">
+          <section onDragOver="{{c.sobre}}" onDrop="{{c.solta}}" style="{{c.estilo}}">
+            <div style="display: flex; align-items: center; gap: 10px; padding: 2px 2px 0">
+              <span style="{{c.chip}}"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="{{c.cor}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{c.d}}"></path></svg></span>
+              <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px">
+                <span style="display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700">{{c.titulo}}<span style="font-size: 12px; font-weight: 600; color: #8F8B85">{{c.total}}</span></span>
+                <span style="font-size: 11.5px; color: #8F8B85">{{c.sub}}</span>
+              </span>
+            </div>
+            <sc-for list="{{c.cards}}" as="m" hint-placeholder-count="2">
+              <div draggable="true" onDragStart="{{m.arrastar}}" onDragEnd="{{m.soltar}}" onClick="{{m.abrir}}" style="padding: 11px 12px; border-radius: 12px; background: rgba(255,255,255,0.025); border: 1px solid rgba(255,255,255,0.06); display: flex; flex-direction: column; gap: 9px; color: #EDEBE7; cursor: grab">
+                <span style="display: flex; gap: 10px; align-items: center">
+                  <span style="{{m.avatar}}">{{m.sigla}}</span>
+                  <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+                    <span style="display: flex; gap: 7px; align-items: center"><span style="font-size: 13.5px; font-weight: 600; color: #F4F2EE; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{m.nome}}</span><span style="padding: 1px 7px; border-radius: 999px; background: rgba(255,255,255,0.06); font-size: 11px; font-weight: 600; color: #B5B1AA; flex: none">{{m.ph}}</span></span>
+                    <span style="font-size: 12px; color: #8F8B85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{m.linha}}</span>
+                  </span>
+                </span>
+                <span style="display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: #A9A59F"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>{{m.apTxt}}</span>
+                <span style="{{m.motEstilo}}">{{m.mot}}</span>
+              </div>
+            </sc-for>
+            <span style="{{c.vazioEstilo}}">Arraste um card para cá.</span>
+          </section>
+        </sc-for>
+      </div>
+      <section style="{{maListaEstilo}}">
+        <div style="display: grid; grid-template-columns: minmax(0, 2.4fr) 150px 170px 80px; gap: 14px; padding: 4px 8px 10px; font-size: 11.5px; font-weight: 600; color: #8F8B85"><span>Profissional</span><span>Categoria</span><span>Apareceu para clientes</span><span>No match</span></div>
+        <sc-for list="{{maLinhas}}" as="m" hint-placeholder-count="8">
+          <div style="display: grid; grid-template-columns: minmax(0, 2.4fr) 150px 170px 80px; gap: 14px; align-items: center; padding: 10px 8px; border-top: 1px solid rgba(255,255,255,0.05)">
+            <button class="lin" onClick="{{m.abrir}}" style="display: flex; gap: 10px; align-items: center; min-width: 0; padding: 0; border: 0; background: transparent; color: inherit; font-family: inherit; text-align: left; cursor: pointer"><span style="{{m.avatar}}">{{m.sigla}}</span><span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13.5px; font-weight: 600; color: #F4F2EE; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{m.nome}} <span style="font-size: 11px; color: #8F8B85; font-weight: 600">{{m.ph}}</span></span><span style="font-size: 12px; color: #8F8B85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{m.linha}}</span></span></button>
+            <span style="{{m.catEstilo}}"><span style="{{m.catPonto}}"></span>{{m.cat}}</span>
+            <span style="font-size: 12.5px; color: #D9D5CE">{{m.apNum}}</span>
+            <button role="switch" aria-checked="{{m.aria}}" aria-label="Entra no match" onClick="{{m.alternar}}" style="{{m.swEstilo}}"><span style="{{m.swBola}}"></span></button>
+          </div>
+        </sc-for>
+      </section>
+      <p style="margin: 0; font-size: 12px; color: #6F6C67">{{maRodape}}</p>
+      <section style="display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 18px; background: rgba(255,255,255,0.03); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.07)">
+        <span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 700; color: #F4F2EE">A % de compatibilidade prevê quem fecha?</span><span style="font-size: 12px; color: #8F8B85">{{kr.sub}}</span></span>
+        <sc-for list="{{kr.faixas}}" as="f" hint-placeholder-count="4">
+          <div style="display: flex; align-items: center; gap: 12px; font-size: 12.5px">
+            <span style="width: 110px; flex: none; color: #D9D5CE">{{f.l}}</span>
+            <span style="flex: 1; height: 18px; border-radius: 6px; background: rgba(255,255,255,0.05); overflow: hidden; display: flex"><span style="{{f.barra}}"></span></span>
+            <span style="width: 70px; flex: none; text-align: right; font-weight: 700; color: #F4F2EE">{{f.v}}</span>
+            <span style="width: 120px; flex: none; text-align: right; color: #8F8B85">{{f.n}}</span>
+          </div>
+        </sc-for>
+        <span style="font-size: 12.5px; line-height: 1.5; color: #CFCAC2">{{kr.leitura}}</span>
+      </section>
+      </sc-if>
+      <sc-if value="{{mtEventos}}" hint-placeholder-val="{{ false }}">
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+          <sc-for list="{{mtCards}}" as="e" hint-placeholder-count="6">
+            <button class="lin" onClick="{{e.abrir}}" style="display: flex; flex-direction: column; gap: 11px; padding: 15px 16px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.07); background: rgba(255,255,255,0.03); color: #EDEBE7; font-family: inherit; text-align: left; cursor: pointer">
+              <span style="display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%"><span style="font-size: 11.5px; font-weight: 700; color: #8F8B85; letter-spacing: 0.02em">{{e.id}}</span><span style="font-size: 11.5px; color: #8F8B85">{{e.quando}}</span></span>
+              <span style="display: flex; flex-direction: column; gap: 3px"><span style="font-size: 14.5px; font-weight: 700; color: #F4F2EE">{{e.pedido}}</span><span style="font-size: 12px; color: #A9A59F">{{e.linha}}</span></span>
+              <span style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,0.03); width: 100%; box-sizing: border-box">
+                <span style="font-size: 11px; color: #6F6C67; margin-right: 2px">Funil</span>
+                <sc-for list="{{e.passos}}" as="p" hint-placeholder-count="6"><span style="{{p.setaEstilo}}">{{p.seta}}</span><span title="{{p.dica}}" style="{{p.estilo}}">{{p.n}}</span></sc-for>
+              </span>
+              <span style="display: flex; align-items: center; gap: 8px; width: 100%">
+                <span style="display: flex"><sc-for list="{{e.ent}}" as="a" hint-placeholder-count="1"><span title="{{a.nome}}" style="{{a.avatar}}">{{a.sigla}}</span></sc-for></span>
+                <span style="{{e.entTxtEstilo}}">{{e.entTxt}}</span>
+              </span>
+              <span style="{{e.resEstilo}}">{{e.res}}</span>
+            </button>
+          </sc-for>
+        </div>
+      </sc-if>
+    </div>
+    <sc-if value="{{mtModal}}" hint-placeholder-val="{{ false }}">
+      <div onClick="{{mtFechar}}" style="position: fixed; inset: 0; z-index: 30; background: rgba(6,7,8,0.62); backdrop-filter: blur(6px)"></div>
+      <div role="dialog" aria-label="Evento de match" style="position: fixed; z-index: 31; top: 26px; left: 50%; transform: translateX(-50%); width: 1000px; max-width: calc(100% - 40px); height: calc(100vh - 52px); box-sizing: border-box; display: flex; flex-direction: column; border-radius: 22px; background: #141617; border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 30px 80px rgba(0,0,0,0.55); overflow: hidden">
+        <div style="display: flex; align-items: center; gap: 14px; padding: 20px 22px 14px">
+          <span style="{{mt.chip}}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{mt.cor}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"></path></svg></span>
+          <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+            <span style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap"><span style="font-size: 12px; font-weight: 700; color: #8F8B85">{{mt.id}}</span><span style="font-size: 19px; font-weight: 700; color: #F4F2EE">{{mt.titulo}}</span></span>
+            <span style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12.5px; color: #9A9792">{{mt.sub}}<span style="{{mt.resEstilo}}">{{mt.res}}</span></span>
+          </div>
+          <button class="lin" aria-label="Fechar" onClick="{{mtFechar}}" style="width: 36px; height: 36px; flex: none; border-radius: 10px; border: 0; background: rgba(255,255,255,0.05); color: #D9D5CE; cursor: pointer; font-size: 16px">✕</button>
+        </div>
+        <div style="padding: 0 22px 14px; border-bottom: 1px solid rgba(255,255,255,0.07)">
+          <div role="tablist" aria-label="Partes do match" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 5px; border-radius: 22px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.07)">
+            <sc-for list="{{mt.abas}}" as="t" hint-placeholder-count="4">
+              <button role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="{{t.estilo}}">
+                <span style="position: relative; display: flex"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{t.tinta}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{t.d}}"></path></svg></span>
+                <span style="{{t.textoEstilo}}">{{t.label}}</span>
+              </button>
+            </sc-for>
+          </div>
+        </div>
+        <div style="flex: 1; overflow-y: auto; padding: 18px 22px 22px; display: flex; flex-direction: column; gap: 16px">
+
+          <sc-if value="{{mt.emPrincipal}}" hint-placeholder-val="{{ true }}">
+            <div style="display: flex; flex-direction: column; gap: 16px">
+              <section style="position: relative; display: flex; flex-direction: column; border-radius: 22px; background: rgba(255,255,255,0.045); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.07)">
+                <div style="display: flex; flex-direction: column; gap: 16px; padding: 18px 20px 20px">
+                  <div style="display: flex; align-items: center; gap: 12px">
+                    <button class="lin" onClick="{{mt.abrirCli}}" style="{{mt.cliEstilo}}"><span style="{{mt.cliAvatar}}">{{mt.cliSigla}}</span></button>
+                    <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 17px; font-weight: 700; color: #F4F2EE">{{mt.titulo}}</span><span style="font-size: 12.5px; color: #8F8B85">{{mt.cli}} · pedido publicado {{mt.quando}}</span></span>
+                    <span style="display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border-radius: 14px; font-size: 12px; font-weight: 700; color: #E8611A; background: rgba(232,97,26,0.12)"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l4 4M4 20l3.5-1 11-11-2.5-2.5-11 11z"></path></svg>{{mt.profissao}}</span>
+                  </div>
+                  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.15fr); gap: 14px">
+                    <sc-for list="{{mt.ficha}}" as="x" hint-placeholder-count="3"><span style="display: flex; flex-direction: column; gap: 3px"><span style="font-size: 11px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: #8F8B85">{{x.l}}</span><span style="font-size: 14px; font-weight: 700; line-height: 1.35; color: #F4F2EE">{{x.v}}</span></span></sc-for>
+                    <span style="display: flex; flex-direction: column; gap: 5px"><span style="font-size: 11px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: #8F8B85">Intenção (IA)</span><span style="display: flex; align-items: center; gap: 8px"><span style="display: flex; gap: 3px"><sc-for list="{{mt.intBarras}}" as="b" hint-placeholder-count="3"><span style="{{b.estilo}}"></span></sc-for></span><span style="{{mt.intEstilo}}">{{mt.intNivel}}</span></span><span style="font-size: 11.5px; line-height: 1.4; color: #A9A59F">{{mt.intTexto}}</span></span>
+                  </div>
+                </div>
+                <div style="position: relative; height: 0">
+                  <span style="position: absolute; left: -12px; top: -12px; width: 24px; height: 24px; border-radius: 12px; background: #141617; box-shadow: inset -1px 0 0 rgba(255,255,255,0.07)"></span>
+                  <span style="position: absolute; right: -12px; top: -12px; width: 24px; height: 24px; border-radius: 12px; background: #141617; box-shadow: inset 1px 0 0 rgba(255,255,255,0.07)"></span>
+                  <span style="display: block; margin: 0 22px; border-top: 2px dashed rgba(255,255,255,0.12)"></span>
+                </div>
+                <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; padding: 20px">
+                  <div style="display: flex; flex-direction: column; gap: 16px">
+                    <div style="display: flex; flex-direction: column; gap: 8px">
+                      <span style="display: flex; align-items: center; gap: 7px; font-size: 11px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: #8F8B85"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#E8611A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"></path></svg>Local da obra</span>
+                      <span style="font-size: 15px; font-weight: 700; line-height: 1.35; color: #F4F2EE">{{mt.rua}}</span>
+                      <sc-for list="{{mt.endLinhas}}" as="e" hint-placeholder-count="3"><span style="font-size: 12.5px; line-height: 1.4; color: #C9C5BE">{{e.t}}</span></sc-for>
+                      <span style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding-top: 4px">
+                        <a href="{{mt.mapsHref}}" target="_blank" rel="noopener" style="display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 14px; border-radius: 11px; font-size: 12.5px; font-weight: 700; text-decoration: none; color: #141413; background: #F3EFD9"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"></path></svg>Abrir no Google Maps</a>
+                        <span style="font-size: 11.5px; color: #8F8B85; font-variant-numeric: tabular-nums">{{mt.coordTxt}}</span>
+                      </span>
+                    </div>
+                  </div>
+                  <div style="display: flex; flex-direction: column; gap: 6px; padding-left: 18px; border-left: 1px solid rgba(255,255,255,0.06)">
+                    <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: #8F8B85">O que o cliente pede</span>
+                    <span style="font-size: 14px; line-height: 1.55; color: #EDEBE7">{{mt.servico}}</span>
+                  </div>
+                </div>
+              </section>
+
+              <section style="display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 20px; background: rgba(255,255,255,0.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.07)">
+                <div style="display: flex; align-items: center; gap: 10px">
+                  <span aria-hidden="true" style="position: relative; width: 26px; height: 26px; flex: none; border-radius: 13px; display: flex; align-items: center; justify-content: center; background: conic-gradient(from 210deg, #FF6A26, #FFB25C, #FF5A8A, #B86BFF, #FF6A26); box-shadow: 0 0 12px rgba(255,106,38,0.55)"><span style="position: absolute; inset: 3px; border-radius: 99px; background: rgba(255,255,255,0.28); filter: blur(3px)"></span><svg style="position: relative" width="12" height="12" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"></path></svg></span>
+                  <span style="font-size: 13.5px; font-weight: 700; color: #F4F2EE">Resumo da IA</span>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 14px; background: rgba(232,97,26,0.08); box-shadow: inset 0 0 0 1px rgba(232,97,26,0.3)"><span style="font-size: 11.5px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: #F4B48F">O que a IA destaca para a equipe</span><span style="font-size: 14px; font-weight: 600; line-height: 1.5; color: #F4F2EE">{{mt.destaque}}</span></div>
+                <div style="display: flex; flex-direction: column; gap: 8px">
+                  <sc-for list="{{mt.resumo}}" as="r" hint-placeholder-count="3"><span style="font-size: 13px; line-height: 1.5; color: #EDEBE7"><strong style="font-weight: 700">{{r.rotulo}}: </strong>{{r.texto}}</span></sc-for>
+                </div>
+              </section>
+
+              <section style="display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 18px; background: rgba(255,255,255,0.03); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.07)">
+                <span style="display: flex; align-items: baseline; justify-content: space-between; gap: 10px"><span style="font-size: 14px; font-weight: 700; color: #F4F2EE">Perfis entregues</span><span style="font-size: 11.5px; color: #8F8B85">{{mt.escolhidosNota}}</span></span>
+                <sc-if value="{{mt.temEnt}}" hint-placeholder-val="{{ true }}">
+                  <div style="display: flex; gap: 10px">
+                    <sc-for list="{{mt.top}}" as="p" hint-placeholder-count="3">
+                      <button class="lin" onClick="{{p.abrir}}" style="{{p.cartao}}">
+                        <span style="display: flex; align-items: center; gap: 10px"><span style="{{p.avatar}}">{{p.sigla}}</span><span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px"><span style="font-size: 13.5px; font-weight: 700; color: #F4F2EE; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{p.nome}}</span><span style="font-size: 11.5px; color: #8F8B85">{{p.linha}}</span></span></span>
+                        <span style="display: flex; align-items: flex-end; justify-content: space-between; gap: 8px"><span style="{{p.seloEstilo}}">{{p.selo}}</span><span style="display: flex; flex-direction: column; align-items: flex-end; gap: 0"><span style="font-size: 22px; font-weight: 800; color: #E8611A">{{p.final}}</span><span style="font-size: 10.5px; color: #8F8B85">compatibilidade</span></span></span>
+                      </button>
+                    </sc-for>
+                    <button class="lin" onClick="{{mt.verEntregues}}" style="{{mt.maisEstilo}}"><span style="font-size: 20px; font-weight: 800; color: #F4F2EE">{{mt.maisN}}</span><span style="font-size: 12px; font-weight: 600; color: #B5B1AA">{{mt.maisTxt}}</span></button>
+                  </div>
+                </sc-if>
+                <sc-if value="{{mt.semEnt}}" hint-placeholder-val="{{ false }}">
+                  <button class="lin" onClick="{{mt.verFunil}}" style="display: flex; align-items: center; gap: 12px; padding: 14px; border: 0; border-radius: 14px; font-family: inherit; text-align: left; cursor: pointer; background: rgba(248,113,113,0.07); box-shadow: inset 0 0 0 1px rgba(248,113,113,0.25)"><span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13.5px; font-weight: 700; color: #F87171">Ninguém passou em todos os filtros</span><span style="font-size: 12px; color: #A9A59F">{{mt.semEntTxt}}</span></span><span style="font-size: 12.5px; font-weight: 700; color: #F4F2EE">Ver no funil</span></button>
+                </sc-if>
+              </section>
+              <span style="display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: #6F6C67"><span style="font-weight: 600; color: #8F8B85">Custo deste match</span>{{mt.ia}}</span>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{mt.emEntregues}}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; flex-direction: column; gap: 16px">
+              <section style="display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 18px; background: rgba(255,255,255,0.03); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.07)">
+                <span style="font-size: 14px; font-weight: 700; color: #F4F2EE">Como a escolha é feita</span>
+                <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px">
+                  <sc-for list="{{mt.diretrizes}}" as="d" hint-placeholder-count="4">
+                    <div style="display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 14px; background: rgba(255,255,255,0.035)">
+                      <span style="display: flex; align-items: center; gap: 8px"><span style="width: 22px; height: 22px; flex: none; border-radius: 11px; display: flex; align-items: center; justify-content: center; font-size: 11.5px; font-weight: 800; color: #141413; background: #F3EFD9">{{d.n}}</span><span style="font-size: 13px; font-weight: 700; color: #F4F2EE">{{d.t}}</span></span>
+                      <sc-for list="{{d.itens}}" as="i" hint-placeholder-count="3"><span style="display: flex; gap: 6px; font-size: 12px; line-height: 1.45; color: #C9C5BE"><span style="color: #E8611A">•</span>{{i.t}}</span></sc-for>
+                    </div>
+                  </sc-for>
+                </div>
+              </section>
+              <sc-for list="{{mt.grupos}}" as="g" hint-placeholder-count="2">
+                <section style="display: flex; flex-direction: column; gap: 10px">
+                  <span style="display: flex; align-items: baseline; gap: 10px"><span style="font-size: 14px; font-weight: 700; color: #F4F2EE">{{g.titulo}}</span><span style="font-size: 11.5px; color: #8F8B85">{{g.sub}}</span></span>
+                  <sc-if value="{{g.primeiro}}" hint-placeholder-val="{{ true }}">
+                    <div style="display: flex; flex-direction: column; gap: 10px; padding: 10px 12px; border-radius: 14px; border: 1px dashed rgba(122,167,255,0.3); background: rgba(122,167,255,0.04)">
+                      <button class="lin" onClick="{{mt.recAbrir}}" style="display: flex; align-items: center; gap: 10px; padding: 0; border: 0; background: transparent; color: inherit; font-family: inherit; text-align: left; cursor: pointer">
+                        <span style="width: 26px; height: 26px; flex: none; border-radius: 9px; display: flex; align-items: center; justify-content: center; background: rgba(122,167,255,0.14); color: #7AA7FF"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>
+                        <span style="flex: 1; display: flex; flex-direction: column; gap: 1px"><span style="font-size: 13px; font-weight: 700; color: #F4F2EE">Recomendar profissional</span><span style="font-size: 11.5px; color: #8F8B85">A equipe põe alguém na lista à mão. Ele entra no topo, marcado, sem nota da IA.</span></span>
+                      </button>
+                      <sc-if value="{{mt.recForm}}" hint-placeholder-val="{{ false }}">
+                        <div style="display: flex; flex-direction: column; gap: 10px; padding-top: 4px">
+                          <label style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: #8F8B85">Profissional · só quem está no match e fora desta lista</span>
+                            <select aria-label="Profissional" value="{{mt.recNm}}" onChange="{{mt.recEscolhe}}" style="height: 38px; padding: 0 10px; border-radius: 10px; border: 0; background: rgba(255,255,255,0.06); color: #F4F2EE; font-family: inherit; font-size: 13px"><option value="">Escolha…</option><sc-for list="{{mt.recOpcoes}}" as="o" hint-placeholder-count="4"><option value="{{o.v}}">{{o.t}}</option></sc-for></select></label>
+                          <label style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: #8F8B85">Motivo · obrigatório, fica no histórico</span><textarea aria-label="Motivo da recomendação" rows="2" placeholder="Ex.: já fez obra parecida perto daqui" value="{{mt.recMot}}" onInput="{{mt.recMotivo}}" style="padding: 9px 10px; border-radius: 10px; border: 0; background: rgba(255,255,255,0.06); color: #F4F2EE; font-family: inherit; font-size: 13px; resize: vertical"></textarea></label>
+                          <div style="display: flex; align-items: center; justify-content: flex-end; gap: 8px">
+                            <span style="flex: 1; font-size: 12px; color: #8F8B85">{{mt.recFalta}}</span>
+                            <button class="lin" onClick="{{mt.recCancelar}}" style="height: 36px; padding: 0 14px; border-radius: 10px; border: 0; background: rgba(255,255,255,0.06); color: #D9D5CE; font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer">Cancelar</button>
+                            <button onClick="{{mt.recSalvar}}" style="{{mt.recSalvarEstilo}}">{{mt.recSalvarTxt}}</button>
+                          </div>
+                        </div>
+                      </sc-if>
+                    </div>
+                  </sc-if>
+                  <sc-for list="{{g.pros}}" as="p" hint-placeholder-count="3">
+                    <div style="display: flex; flex-direction: column; gap: 14px; padding: 16px; border-radius: 18px; background: rgba(255,255,255,0.03); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.07)">
+                      <div style="display: flex; align-items: center; gap: 12px">
+                        <span style="{{p.posEstilo}}">{{p.pos}}</span>
+                        <button class="lin" onClick="{{p.abrir}}" style="{{p.nomeEstilo}}"><span style="{{p.avatar}}">{{p.sigla}}</span><span style="display: flex; flex-direction: column; gap: 2px"><span style="display: flex; align-items: center; gap: 7px"><span style="font-size: 14.5px; font-weight: 700; color: #F4F2EE">{{p.nome}}</span><span style="font-size: 11px; font-weight: 600; color: #8F8B85">{{p.ph}}</span><span style="{{p.seloEstilo}}">{{p.selo}}</span><span style="{{p.recEstilo}}">{{p.recTag}}</span></span><span style="font-size: 12px; color: #8F8B85">{{p.linha}}</span></span></button>
+                        <sc-if value="{{p.daEquipe}}" hint-placeholder-val="{{ false }}"><button onClick="{{p.tirar}}" style="{{p.tirarEstilo}}">{{p.tirarTxt}}</button></sc-if>
+                        <sc-if value="{{p.doCodigo}}" hint-placeholder-val="{{ true }}"><span style="display: flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums">
+                          <span style="display: flex; flex-direction: column; align-items: flex-end"><span style="font-size: 10.5px; color: #8F8B85">código</span><span style="font-size: 15px; font-weight: 700; color: #D9D5CE">{{p.base}}</span></span>
+                          <span style="font-size: 14px; color: #6F6C67">+</span>
+                          <span style="display: flex; flex-direction: column; align-items: flex-end"><span style="font-size: 10.5px; color: #8F8B85">bônus da IA</span><span style="font-size: 15px; font-weight: 700; color: #F4B48F">{{p.bonus}}</span></span>
+                          <span style="font-size: 14px; color: #6F6C67">=</span>
+                          <span style="display: flex; flex-direction: column; align-items: flex-end"><span style="font-size: 10.5px; color: #8F8B85">final</span><span style="font-size: 24px; font-weight: 800; color: #E8611A">{{p.final}}</span></span>
+                        </span></sc-if>
+                      </div>
+                      <sc-if value="{{p.doCodigo}}" hint-placeholder-val="{{ true }}">
+                        <div style="display: flex; flex-direction: column; gap: 8px">
+                          <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap"><span style="flex: 1; font-size: 11.5px; color: {{p.parCor}}">{{p.parNota}}</span><sc-for list="{{p.parAcoes}}" as="a" hint-placeholder-count="3"><button onClick="{{a.pick}}" style="{{a.estilo}}">{{a.label}}</button></sc-for></div>
+                          <sc-if value="{{p.parForm}}" hint-placeholder-val="{{ false }}">
+                            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+                              <sc-if value="{{p.parPedePct}}" hint-placeholder-val="{{ false }}"><input aria-label="% mostrada" inputmode="decimal" placeholder="55 a 98,5" value="{{p.parPct}}" onInput="{{p.parDigPct}}" style="width: 100px; height: 34px; box-sizing: border-box; padding: 0 10px; border: 0; outline: 0; border-radius: 10px; background: rgba(255,255,255,0.05); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.1); color: #F4F2EE; font-family: inherit; font-size: 13px"></sc-if>
+                              <input aria-label="Motivo" placeholder="Motivo (fica no histórico)" value="{{p.parMot}}" onInput="{{p.parDigMot}}" style="flex: 1; min-width: 200px; height: 34px; box-sizing: border-box; padding: 0 10px; border: 0; outline: 0; border-radius: 10px; background: rgba(255,255,255,0.05); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.1); color: #F4F2EE; font-family: inherit; font-size: 13px">
+                              <button onClick="{{p.parSalvar}}" style="{{p.parSalvarEstilo}}">{{p.parSalvarTxt}}</button>
+                            </div>
+                          </sc-if>
+                        </div>
+                      </sc-if>
+                      <sc-if value="{{p.daEquipe}}" hint-placeholder-val="{{ false }}"><span style="padding: 10px 12px; border-radius: 12px; background: rgba(122,167,255,0.06); font-size: 12.5px; line-height: 1.45; color: #D9D5CE"><strong style="font-weight: 700; color: #7AA7FF">Por que a equipe pôs: </strong>{{p.recMotivo}}</span></sc-if>
+                      <sc-if value="{{p.doCodigo}}" hint-placeholder-val="{{ true }}"><div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px">
+                        <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 14px; background: rgba(255,255,255,0.03)">
+                          <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: #8F8B85">Palpite do código</span>
+                          <sc-for list="{{p.fatores}}" as="f" hint-placeholder-count="5"><span style="display: flex; align-items: center; gap: 10px; font-size: 12.5px"><span style="width: 92px; flex: none; color: #A9A59F">{{f.l}}</span><span style="flex: 1; height: 6px; border-radius: 999px; background: rgba(255,255,255,0.06); overflow: hidden; display: flex"><span style="{{f.barra}}"></span></span><span style="width: 128px; flex: none; text-align: right; font-weight: 600; color: #EDEBE7">{{f.v}}</span></span></sc-for>
+                        </div>
+                        <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 14px; background: rgba(232,97,26,0.05); box-shadow: inset 0 0 0 1px rgba(232,97,26,0.16)">
+                          <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: #F4B48F">IA de escolha</span>
+                          <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+                            <sc-for list="{{p.notasIA}}" as="k" hint-placeholder-count="3"><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 10.5px; color: #8F8B85">{{k.l}}</span><span style="font-size: 13.5px; font-weight: 700; color: #F4F2EE">{{k.v}}</span></span></sc-for>
+                          </div>
+                          <span style="font-size: 12.5px; line-height: 1.45; color: #D9D5CE"><strong style="font-weight: 700; color: #F4B48F">Conexão: </strong>{{p.ia}}</span>
+                        </div>
+                      </div></sc-if>
+                    </div>
+                  </sc-for>
+                </section>
+              </sc-for>
+              <sc-if value="{{mt.semEnt}}" hint-placeholder-val="{{ false }}">
+                <section style="display: flex; flex-direction: column; gap: 10px; padding: 15px 16px; border-radius: 18px; background: rgba(248,113,113,0.05); box-shadow: inset 0 0 0 1px rgba(248,113,113,0.2)">
+                  <span style="display: flex; flex-direction: column; gap: 3px"><span style="font-size: 13.5px; font-weight: 700; color: #F87171">Ninguém passou em todos os filtros</span><span style="font-size: 12px; color: #A9A59F">Quem chegou mais perto, e o que barrou cada um:</span></span>
+                  <sc-for list="{{mt.perto}}" as="p" hint-placeholder-count="1">
+                    <button class="lin" onClick="{{p.abrir}}" style="display: flex; align-items: center; gap: 12px; padding: 11px 12px; border: 0; border-radius: 12px; background: rgba(255,255,255,0.03); color: inherit; font-family: inherit; text-align: left; cursor: pointer">
+                      <span style="{{p.avatar}}">{{p.sigla}}</span>
+                      <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13.5px; font-weight: 700; color: #F4F2EE">{{p.nome}}</span><span style="font-size: 12px; color: #A9A59F">{{p.detalhe}}</span></span>
+                      <span style="flex: none; font-size: 12px; font-weight: 700; color: #F87171">{{p.motivo}}</span>
+                    </button>
+                  </sc-for>
+                </section>
+              </sc-if>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{mt.emFunil}}" hint-placeholder-val="{{ false }}">
+            <section style="display: flex; flex-direction: column; gap: 4px; padding: 16px; border-radius: 18px; background: rgba(255,255,255,0.03); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.07)">
+              <span style="display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding-bottom: 8px"><span style="font-size: 14px; font-weight: 700; color: #F4F2EE">Funil da IA: do total ao entregue</span><span style="font-size: 11.5px; color: #8F8B85">Cada etapa mostra quem ficou de fora e por quê</span></span>
+              <sc-for list="{{mt.funil}}" as="f" hint-placeholder-count="7">
+                <div style="display: flex; flex-direction: column; gap: 5px; padding: 8px 0; border-top: 1px solid rgba(255,255,255,0.05)">
+                  <span style="display: flex; align-items: center; gap: 12px">
+                    <span style="{{f.rotEstilo}}">{{f.l}}</span>
+                    <span style="flex: 1; height: 14px; border-radius: 6px; background: rgba(255,255,255,0.04); overflow: hidden; display: flex"><span style="{{f.barra}}"></span></span>
+                    <span style="width: 30px; flex: none; text-align: right; font-size: 13px; font-weight: 700; color: #F4F2EE">{{f.n}}</span>
+                    <span style="{{f.menosEstilo}}">{{f.menos}}</span>
+                  </span>
+                  <span style="{{f.caiuEstilo}}"><sc-for list="{{f.caiu}}" as="c" hint-placeholder-count="2"><button onClick="{{c.abrir}}" style="{{c.estilo}}">{{c.t}}</button></sc-for></span>
+                </div>
+              </sc-for>
+            </section>
+          </sc-if>
+
+          <sc-if value="{{mt.emTempo}}" hint-placeholder-val="{{ false }}">
+            <section style="display: flex; flex-direction: column; padding: 16px; border-radius: 18px; background: rgba(255,255,255,0.025); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.07)">
+              <sc-for list="{{mt.tempo}}" as="v" hint-placeholder-count="5">
+                <div style="display: flex; gap: 12px">
+                  <span style="width: 9px; flex: none; display: flex; flex-direction: column; align-items: center"><span style="width: 9px; height: 9px; flex: none; margin-top: 12px; border-radius: 99px; background: #8F8B85"></span><span style="{{v.linha}}"></span></span>
+                  <span style="width: 96px; flex: none; font-size: 11.5px; color: #8F8B85; padding: 9px 0">{{v.h}}</span>
+                  <span style="flex: 1; font-size: 13px; color: #D9D5CE; line-height: 1.45; padding: 8px 0">{{v.t}}</span>
+                </div>
+              </sc-for>
+            </section>
+          </sc-if>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{maModal}}" hint-placeholder-val="{{ false }}">
+      <div onClick="{{maFechar}}" style="position: fixed; inset: 0; z-index: 40; background: rgba(6,7,8,0.62); backdrop-filter: blur(6px)"></div>
+      <div role="dialog" aria-label="Match do profissional" style="position: fixed; z-index: 41; top: 32px; left: 50%; transform: translateX(-50%); width: 640px; max-width: calc(100% - 40px); max-height: calc(100vh - 64px); overflow-y: auto; box-sizing: border-box; padding: 22px; border-radius: 22px; background: #141617; border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 30px 80px rgba(0,0,0,0.55); display: flex; flex-direction: column; gap: 16px">
+        <div style="display: flex; align-items: center; gap: 12px">
+          <span style="{{ma.avatar}}">{{ma.sigla}}</span>
+          <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 19px; font-weight: 700; color: #F4F2EE">{{ma.nome}} <span style="font-size: 12px; color: #8F8B85">{{ma.ph}}</span></span><span style="font-size: 12.5px; color: #9A9792">{{ma.linha}} · {{ma.apTxt}}</span></div>
+          <button class="lin" onClick="{{ma.abrirPerfil}}" style="{{ma.perfilEstilo}}">Ver perfil</button>
+          <button class="lin" aria-label="Fechar" onClick="{{maFechar}}" style="width: 36px; height: 36px; flex: none; border-radius: 10px; border: 0; background: rgba(255,255,255,0.05); color: #D9D5CE; cursor: pointer; font-size: 16px">✕</button>
+        </div>
+        <section style="display: flex; flex-direction: column; gap: 12px; padding: 14px; border-radius: 14px; background: rgba(255,255,255,0.025); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.07)">
+          <div style="display: flex; align-items: center; gap: 12px"><span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13px; font-weight: 700; color: #F4F2EE">Entra no match</span><span style="font-size: 11.5px; color: #8F8B85">{{ma.matchSub}}</span></span><button role="switch" aria-checked="{{ma.aria}}" aria-label="Entra no match" onClick="{{ma.alternar}}" style="{{ma.swEstilo}}"><span style="{{ma.swBola}}"></span></button></div>
+          <div style="display: flex; flex-direction: column; gap: 7px"><span style="font-size: 12px; font-weight: 600; color: #8F8B85">Categoria · só para a equipe se organizar</span>
+            <div role="group" aria-label="Categoria" style="display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: rgba(255,255,255,0.04); align-self: flex-start">
+              <sc-for list="{{ma.cats}}" as="t" hint-placeholder-count="4"><button onClick="{{t.pick}}" style="{{t.estilo}}"><span style="{{t.ponto}}"></span>{{t.label}}</button></sc-for>
+            </div>
+            <span style="font-size: 11.5px; color: #8F8B85">{{ma.catSub}}</span>
+          </div>
+          <label style="{{ma.motivoEstilo}}"><span style="font-size: 12px; font-weight: 600; color: #8F8B85">Motivo (opcional) · fica no histórico</span><textarea aria-label="Motivo" rows="2" placeholder="Ex.: falta enviar o documento" value="{{ma.motivo}}" onInput="{{maMotivo}}" onKeyDown="{{parar}}" onKeyUp="{{parar}}" style="border: 0; outline: 0; width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,0.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08); color: #EDEBE7; font-family: inherit; font-size: 13.5px; resize: vertical; line-height: 1.45">{{ma.motivo}}</textarea></label>
+        </section>
+        <div style="display: flex; align-items: center; justify-content: flex-end; gap: 8px">
+          <span style="flex: 1; font-size: 12px; color: #8F8B85">{{ma.falta}}</span>
+          <button class="lin" onClick="{{maFechar}}" style="height: 38px; padding: 0 16px; border-radius: 10px; border: 0; background: rgba(255,255,255,0.06); color: #D9D5CE; font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer">Cancelar</button>
+          <button onClick="{{maSalvar}}" style="{{ma.salvarEstilo}}">Salvar</button>
+        </div>
+      </div>
+    </sc-if>
+</div>
