@@ -24,8 +24,8 @@ export default class Component extends DCLogic {
       semconta: ['Sem conta', 'Entraram sem criar conta', '#B5B1AA', 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'],
       naocriou: ['Não criou conta', '7 dias sem voltar', '#6F6C67', 'M9 21H5V3h4M16 17l5-5-5-5M21 12H9'],
       // profissionais
-      hab: ['Em habilitação', 'Falta documento ou conta de recebimento', '#F5B84B', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7.5V12l3 2'],
-      pronto: ['Perfil pronto', 'Documento e conta de recebimento ok', '#7AA7FF', 'M12 3 4.5 6v6c0 4.4 3.2 8 7.5 9 4.3-1 7.5-4.6 7.5-9V6zM8.8 12.2l2.2 2.2 4.3-4.4'],
+      hab: ['Em habilitação', 'Ainda sem o selo de verificado', '#F5B84B', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7.5V12l3 2'],
+      pronto: ['Perfil pronto', 'Verificados, sem contrato ainda', '#7AA7FF', 'M12 3 4.5 6v6c0 4.4 3.2 8 7.5 9 4.3-1 7.5-4.6 7.5-9V6zM8.8 12.2l2.2 2.2 4.3-4.4'],
       primeiro: ['Primeiro contrato', 'Fecharam o primeiro contrato', '#7EE0B0', 'M5 21V4h11l-2 4 2 4H5'],
       recorrente: ['Recorrentes', 'Dois contratos ou mais', '#F07A3A', 'M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3'],
       abandono: ['Abandonaram', 'Fizeram contrato e sumiram', '#A9A59F', 'M9 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM2 21c0-3.9 3.1-7 7-7 1.5 0 2.9.5 4 1.3M16 15l5 5M21 15l-5 5'],
