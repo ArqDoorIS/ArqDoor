@@ -3,6 +3,7 @@
 import { DCLogic } from '../dc/runtime';
 import { painel, fmt } from '../ponte';
 import * as V from '../dados/visao';
+import * as EQ from '../dados/equipe';
 export const definicaoDasProps = {"$preview":{"width":1440,"height":1660}};
 export default class Component extends DCLogic {
   constructor(p) { super(p); this.state = { funilAberto: false, pf: 'prestador', mes: 0, dia: null, pessoa: null, sessao: 0 }; }
@@ -59,9 +60,14 @@ export default class Component extends DCLogic {
     const sev = { 3: ['Urgente', '#F87171'], 2: ['Alta', '#F5B84B'], 1: ['Média', '#7AA7FF'] };
     // ---------- Urgências (modal) ----------
     const UG_AREA = { 'Negócios': C.neg, Conversas: C.pessoas, Pessoas: C.pessoas, IA: C.ia, Sistema: C.sis, Financeiro: C.fin };
-    const UG_QUEM = { sistema: ['Sistema', 'SI', '#F5B84B'], ia: ['IA', 'IA', '#A57CF0'], Rafael: ['Rafael', 'RA', '#2D6E62'], Vitor: ['Vitor', 'VI', '#3D5A80'] };
-    // Sem tabela de urgência no backend: a lista junta o que o sistema já sabe apontar,
-    // marcado por "Sistema". Resolver e adicionar à mão ficam para quando houver a tabela.
+    const UG_QUEM = { sistema: ['Sistema', 'SI', '#F5B84B'], ia: ['IA', 'IA', '#A57CF0'], equipe: ['Equipe', 'EQ', '#2D6E62'], Rafael: ['Rafael', 'RA', '#2D6E62'], Vitor: ['Vitor', 'VI', '#3D5A80'] };
+    // Urgências (07/12/2026): as do sistema são calculadas aqui; as à mão e as resolvidas ficam no
+    // servidor (/admin/urgencias). A do sistema resolvida volta se a contagem mudar (chave tipo:qtd).
+    const URG = dono ? EQ.urgencias(this) : null;
+    const URGV = (URG && URG.valor) || [];
+    const msgErro = (er) => String((er && er.message) || er || 'erro').replace(/^Error:\s*/, '').slice(0, 200);
+    const arqTxt = (u) => (u.resolvida_em ? fmt.dataHora(u.resolvida_em) + ' por ' + (u.resolvida_por || 'Equipe') : '');
+    const resolvidasSis = new Map(URGV.filter((u) => u.origem === 'sistema' && u.chave).map((u) => [u.chave, u]));
     const UG_BASE = [];
     if (nDocs) UG_BASE.push({ id: 'docs', n: 2, titulo: nDocs + (nDocs === 1 ? ' perfil esperando verificação' : ' perfis esperando verificação'), texto: docs.valor.total + ' documentos em análise na fila.', area: 'Pessoas', quem: 'sistema', via: 'Fila de documentos', quando: 'agora', onde: 'Pessoas · Verificação', link: 'Pessoas.dc.html#aba=verificacao' });
     if (den && den.valor) UG_BASE.push({ id: 'den', n: 2, titulo: den.valor + (den.valor === 1 ? ' denúncia aberta' : ' denúncias abertas'), texto: 'Denúncias de perfil esperando decisão da equipe.', area: 'Pessoas', quem: 'sistema', via: 'Denúncias de perfil', quando: 'agora', onde: 'Pessoas · Problemas', link: 'Pessoas.dc.html#aba=problemas' });
@@ -69,7 +75,11 @@ export default class Component extends DCLogic {
     if (nRep) UG_BASE.push({ id: 'rep', n: 2, titulo: nRep + (nRep === 1 ? ' fase esperando repasse' : ' fases esperando repasse'), texto: 'Cliente pagou e aprovou. Faça na Pagar.me e registre aqui.', area: 'Financeiro', quem: 'sistema', via: 'Fila de repasses', quando: 'agora', onde: 'Negócios · Repasses', link: 'Negocios.dc.html#aba=repasses' });
     if (err && err.valor && err.valor.novos) { const e0 = err.valor.itens[0]; UG_BASE.push({ id: 'err', n: err.valor.novos >= 10 ? 2 : 1, titulo: err.valor.novos + (err.valor.novos === 1 ? ' erro novo' : ' erros novos'), texto: e0 ? String(e0.mensagem || '').slice(0, 140) : 'Erros da plataforma sem análise.', area: 'Sistema', quem: 'sistema', via: 'Monitor de erros', quando: e0 ? fmt.relativo(e0.ultima_em) : 'agora', onde: 'Sistema · Erros', link: 'Sistema.dc.html#sec=erros' }); }
     if (nIa) UG_BASE.push({ id: 'ia', n: 1, titulo: nIa + (nIa === 1 ? ' conversa com IA teve erro' : ' conversas com IA tiveram erro'), texto: 'Conversas em que a IA falhou em algum turno.', area: 'IA', quem: 'sistema', via: 'Conversas com IA', quando: 'agora', onde: 'IA e regras · Conversas', link: 'IA.dc.html#aba=conversas' });
-    const UG = UG_BASE.concat(st.ugNovas || []).map((u) => ({ ...u, arq: (st.ugRes || {})[u.id] || u.arq || '' }));
+    UG_BASE.forEach((u) => { u.chave = u.id + ':' + ((String(u.titulo).match(/^\d+/) || ['0'])[0]); });
+    const chavesAgora = new Set(UG_BASE.map((u) => u.chave));
+    const UG_SIS_VELHAS = [...resolvidasSis.values()].filter((u) => !chavesAgora.has(u.chave)).map((u) => ({ id: 's' + u.id, chave: u.chave, n: u.nivel, titulo: u.titulo, texto: u.texto, area: u.area, quem: 'sistema', via: 'Calculada pelo painel', quando: fmt.dataHora(u.criada_em), onde: 'Visão geral', link: u.link || '', arq: arqTxt(u) }));
+    const UG_MAN = URGV.filter((u) => u.origem === 'manual').map((u) => ({ id: 'm' + u.id, srvId: u.id, n: u.nivel, titulo: u.titulo, texto: u.texto, area: u.area, quem: 'equipe', autorNome: u.autor, via: 'Adicionada à mão', quando: fmt.relativo ? fmt.relativo(u.criada_em) : fmt.dataHora(u.criada_em), onde: 'Adicionada pela Visão geral', link: u.link || '', arq: arqTxt(u) }));
+    const UG = UG_BASE.map((u) => { const r = resolvidasSis.get(u.chave); return { ...u, arq: r ? arqTxt(r) : '' }; }).concat(UG_MAN, UG_SIS_VELHAS);
     const ugAbertas = UG.filter((u) => !u.arq).sort((a, b) => b.n - a.n);
     const ugArq = UG.filter((u) => u.arq);
     const alertas = ugAbertas.map((u) => {
@@ -86,18 +96,22 @@ export default class Component extends DCLogic {
       const selId = vis.some((u) => u.id === st.ugSel) ? st.ugSel : (vis[0] || {}).id;
       const lista = vis.map((u) => ({ ...u, faixa: 'width: 4px; align-self: stretch; min-height: 18px; flex: none; border-radius: 2px; background: ' + sev[u.n][1],
         areaEstilo: areaEstilo(u.area), status: u.arq ? 'Resolvida' : 'Aberta', statusEstilo: statusEstilo(u),
-        quemNome: (UG_QUEM[u.quem] || UG_QUEM.Rafael)[0], quemSigla: (UG_QUEM[u.quem] || UG_QUEM.Rafael)[1], quemChip: chip(u.quem, 16),
+        quemNome: u.autorNome || (UG_QUEM[u.quem] || UG_QUEM.Rafael)[0], quemSigla: u.autorNome ? fmt.sigla(u.autorNome) : (UG_QUEM[u.quem] || UG_QUEM.Rafael)[1], quemChip: chip(u.quem, 16),
         pick: () => this.setState({ ugSel: u.id, ugNova: false }),
         estilo: 'width: calc(100% + 20px); margin: 0 -10px; display: flex; gap: 12px; align-items: stretch; padding: 12px 10px; border-radius: 12px; border: 0; font-family: inherit; text-align: left; color: inherit; cursor: pointer; border-bottom: 1px solid rgba(255,255,255,0.04); background: ' + (u.id === selId && !st.ugNova ? 'rgba(255,255,255,0.06)' : 'transparent') }));
       const d = vis.find((u) => u.id === selId);
       const cartao = 'padding: 20px; border-radius: 18px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07); flex-direction: column; gap: 14px; ';
       const det = d ? { ...d, nivel: sev[d.n][0], faixa: 'width: 4px; height: 18px; border-radius: 2px; background: ' + sev[d.n][1], nivelEstilo: 'font-size: 12.5px; font-weight: 700; color: ' + sev[d.n][1], areaEstilo: areaEstilo(d.area),
         status: d.arq ? 'Resolvida' : 'Aberta', statusEstilo: statusEstilo(d),
-        quemNome: (UG_QUEM[d.quem] || UG_QUEM.Rafael)[0], quemSigla: (UG_QUEM[d.quem] || UG_QUEM.Rafael)[1], quemChipG: chip(d.quem, 30),
+        quemNome: d.autorNome || (UG_QUEM[d.quem] || UG_QUEM.Rafael)[0], quemSigla: d.autorNome ? fmt.sigla(d.autorNome) : (UG_QUEM[d.quem] || UG_QUEM.Rafael)[1], quemChipG: chip(d.quem, 30),
         arquivada: d.arq ? 'Resolvida em ' + d.arq : '', arqEstilo: d.arq ? 'color: #7EE0B0' : 'display: none', arqRotEstilo: d.arq ? 'color: #8F8B85' : 'display: none',
         link: d.link || '#', irEstilo: (d.link ? 'display: flex; ' : 'display: none; ') + 'align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.05); font-size: 12.5px; font-weight: 600',
-        resolver: nada, resolverTxt: 'Marcar como resolvida · falta backend', resolverDica: 'Precisa da tabela de urgências no backend',
-        resolverEstilo: (d.arq ? 'display: none; ' : '') + 'height: 36px; padding: 0 14px; border-radius: 10px; border: 0; background: rgba(255,255,255,0.06); color: #6F6C67; font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: not-allowed' }
+        resolver: d.arq || st.ugSalvando || !dono ? nada : () => {
+          this.setState({ ugSalvando: true, ugAviso: '' });
+          (d.srvId ? EQ.resolverUrgencia(d.srvId) : EQ.resolverUrgenciaDoSistema({ chave: d.chave, titulo: d.titulo, texto: d.texto, nivel: d.n, area: d.area, link: d.link }))
+            .then(() => this.setState({ ugSalvando: false, ugAviso: 'Marcada como resolvida. Ela fica em Arquivadas.' }), (er) => this.setState({ ugSalvando: false, ugAviso: 'Não deu para salvar: ' + msgErro(er) })); },
+        resolverTxt: st.ugSalvando ? 'Salvando…' : 'Marcar como resolvida', resolverDica: d.srvId ? 'Grava no servidor' : 'Grava no servidor; volta se a contagem mudar',
+        resolverEstilo: (d.arq ? 'display: none; ' : '') + 'height: 36px; padding: 0 14px; border-radius: 10px; border: 0; background: #F3EFD9; color: #141413; font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: ' + (st.ugSalvando ? 'wait' : 'pointer') }
         : { titulo: '', texto: '', nivel: '', area: '', status: '', link: '#', irEstilo: 'display: none', resolverEstilo: 'display: none', arqEstilo: 'display: none', arqRotEstilo: 'display: none', resolver: () => {} };
       const fN = st.ugNivel || 1, fA = st.ugArea || 'Sistema', fT = st.ugTitulo || '', ok = fT.trim().length > 2;
       const pilula = (on, cor) => 'height: 32px; padding: 0 12px; border-radius: 999px; font-family: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; border: 1px solid ' + (on ? cor : 'rgba(255,255,255,0.1)') + '; color: ' + (on ? cor : '#B5B1AA') + '; background: ' + (on ? rgba(cor, 0.12) : 'transparent');
@@ -108,13 +122,16 @@ export default class Component extends DCLogic {
           textoEstilo: 'max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: ' + (on ? '700; color: #D4551A' : '500; color: #B5B1AA') }; }),
         lista, det, vazio: aba === 'abertas' ? 'Nenhuma urgência aberta.' : 'Nada arquivado ainda.', vazioEstilo: vis.length ? 'display: none' : 'margin: 14px 0; font-size: 13px; color: #8F8B85',
         detEstilo: cartao + (st.ugNova || !d ? 'display: none' : 'display: flex'), formEstilo: cartao + (st.ugNova ? 'display: flex' : 'display: none'),
-        novaAbrir: nada, novaTxt: '+ Adicionar urgência · falta backend', novaDica: 'Precisa da tabela de urgências no backend', novaEstiloExtra: 'background: rgba(255,255,255,0.06); color: #6F6C67; cursor: not-allowed', novaCancelar: () => this.setState({ ugNova: false }),
-        euChip: chip('sistema', 22), fTitulo: fT, fTexto: st.ugTexto || '', parar: (e) => { if (e && e.stopPropagation) e.stopPropagation(); },
+        novaAbrir: dono ? () => this.setState({ ugNova: true, ugAviso: '', ugTitulo: '', ugTexto: '' }) : nada, novaTxt: '+ Adicionar urgência', novaDica: dono ? '' : 'Só o dono adiciona urgência', novaEstiloExtra: dono ? '' : 'background: rgba(255,255,255,0.06); color: #6F6C67; cursor: not-allowed', novaCancelar: () => this.setState({ ugNova: false }),
+        euChip: chip('equipe', 22), euNome: (painel.membro && (painel.membro.nome || painel.membro.email)) || 'Equipe', euSigla: fmt.sigla((painel.membro && (painel.membro.nome || painel.membro.email)) || 'EQ'),
+        aviso: st.ugAviso || '', avisoEstilo: st.ugAviso ? 'font-size: 12px; color: ' + (/^Não deu/.test(st.ugAviso) ? '#F87171' : '#7EE0B0') : 'display: none', fTitulo: fT, fTexto: st.ugTexto || '', parar: (e) => { if (e && e.stopPropagation) e.stopPropagation(); },
         setTitulo: (e) => this.setState({ ugTitulo: e.target.value }), setTexto: (e) => this.setState({ ugTexto: e.target.value }),
         niveis: [1, 2, 3].map((n) => ({ label: sev[n][0], pick: () => this.setState({ ugNivel: n }), estilo: pilula(n === fN, sev[n][1]) })),
         areas: ['Negócios', 'Pessoas', 'Conversas', 'IA', 'Financeiro', 'Sistema'].map((a) => ({ label: a, pick: () => this.setState({ ugArea: a }), estilo: pilula(a === fA, UG_AREA[a]) })),
         salvarEstilo: 'height: 38px; padding: 0 16px; border-radius: 10px; border: 0; font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: ' + (ok ? 'pointer; background: #F3EFD9; color: #141413' : 'not-allowed; background: rgba(255,255,255,0.08); color: #6F6C67'),
-        novaSalvar: () => { if (!ok) return; const id = 'n' + ((st.ugNovas || []).length + 1); this.setState({ ugNovas: (st.ugNovas || []).concat([{ id, n: fN, titulo: fT.trim(), texto: (st.ugTexto || '').trim(), area: fA, quem: 'Rafael', via: 'Adicionada à mão', quando: 'agora', onde: 'Adicionada pela Visão geral', link: '' }]), ugNova: false, ugSel: id }); },
+        novaSalvar: () => { if (!ok || st.ugSalvando) return; this.setState({ ugSalvando: true, ugAviso: '' });
+          EQ.criarUrgencia({ titulo: fT.trim(), texto: (st.ugTexto || '').trim(), nivel: fN, area: fA })
+            .then((r) => this.setState({ ugSalvando: false, ugNova: false, ugAba: 'abertas', ugSel: r && r.urgencia ? 'm' + r.urgencia.id : null, ugTitulo: '', ugTexto: '', ugAviso: 'Urgência adicionada.' }), (er) => this.setState({ ugSalvando: false, ugAviso: 'Não deu para salvar: ' + msgErro(er) })); },
       };
     })();
 
@@ -289,7 +306,7 @@ export default class Component extends DCLogic {
       const { etapas: E, paradosApos } = V.etapasDosCaminhos(lc && lc.valor);
       const abas = Object.entries(CAM).map(([k, [l, cor, d]]) => ({ label: l, on: k === cam, cor: k === cam ? cor : '#8F8B85', d, pick: () => this.setState({ cmCam: k, cmSel: null }),
         estilo: 'display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px; border-radius: 10px; border: 0; font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; background: ' + (k === cam ? 'rgba(255,255,255,0.1)' : 'transparent') + '; color: ' + (k === cam ? '#F4F2EE' : '#8F8B85') }));
-      const notaCm = !dono ? 'Só o dono vê os caminhos.' : lc && lc.carregando ? 'Carregando…' : lc && lc.erro ? 'Não foi possível ler os caminhos: ' + lc.erro : 'Últimos 90 dias, da Análise (mapa de caminhos). WhatsApp e "marcar como chamado" ficam no perfil da pessoa.';
+      const notaCm = !dono ? 'Só o dono vê os caminhos.' : lc && lc.carregando ? 'Carregando…' : lc && lc.erro ? 'Não foi possível ler os caminhos: ' + lc.erro : 'Últimos 90 dias, da Análise (mapa de caminhos). Marcar como chamado grava quem chamou e quando.';
       if (E.length < 2) return { abas, etapas: [], gradeEstilo: 'display: none', listaTitulo: E.length ? '' : 'Sem dados no período', listaSub: '', pessoas: [], nota: notaCm };
       const sel = Number.isInteger(st.cmSel) && st.cmSel < E.length - 1 ? st.cmSel : (() => { let b = 0, bp = -1; E.slice(0, -1).forEach((e, i) => { const pr = e[1] - E[i + 1][1]; if (pr > bp) { bp = pr; b = i; } }); return b; })();
       const base0 = E[0][1] || 1;
@@ -300,8 +317,16 @@ export default class Component extends DCLogic {
           estilo: 'display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 14px; border: 0; font-family: inherit; cursor: ' + (ult ? 'default' : 'pointer') + '; background: ' + (on ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.03)') + '; box-shadow: inset 0 0 0 1px ' + (on ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.06)') }; });
       const [lab, n] = E[sel], prox = E[sel + 1], qtd = Math.max(0, n - prox[1]);
       const lista = paradosApos[sel] || [];
-      const pessoas = lista.slice(0, 5).map((p) => ({ nome: p.nome, dias: 0, linha: p.situacao, st: '', stCor: '#F5B84B',
-        wa: (cam === 'profissional' ? 'Perfil.dc.html?id=' : 'Cliente.dc.html?id=') + p.id, waTxt: 'Abrir perfil', marcarTxt: 'Marcar como chamado · falta backend', marcar: nada }));
+      const cinco = lista.slice(0, 5);
+      const CH = cinco.length ? EQ.chamados(this, cinco.map((p) => p.id)) : null;
+      const CHV = (CH && CH.valor) || {};
+      const pessoas = cinco.map((p) => { const c = CHV[p.id]; const salvando = (st.cmSalvando || {})[p.id];
+        return { nome: p.nome, dias: 0, linha: p.situacao, st: c ? 'Chamado ' + fmt.dataHora(c.em) + ' por ' + c.por : (st.cmErro || {})[p.id] || '', stCor: c ? '#7EE0B0' : '#F87171',
+          wa: (cam === 'profissional' ? 'Perfil.dc.html?id=' : 'Cliente.dc.html?id=') + p.id, waTxt: 'Abrir perfil',
+          marcarTxt: salvando ? 'Salvando…' : c ? 'Chamar de novo' : 'Marcar como chamado',
+          marcar: salvando ? nada : () => { this.setState({ cmSalvando: { ...(this.state.cmSalvando || {}), [p.id]: true }, cmErro: { ...(this.state.cmErro || {}), [p.id]: '' } });
+            EQ.marcarChamado(p.id, lab).then(() => this.setState({ cmSalvando: { ...(this.state.cmSalvando || {}), [p.id]: false } }),
+              (er) => this.setState({ cmSalvando: { ...(this.state.cmSalvando || {}), [p.id]: false }, cmErro: { ...(this.state.cmErro || {}), [p.id]: 'Não deu: ' + msgErro(er) } })); } }; });
       return { abas, etapas, nota: notaCm, gradeEstilo: 'display: grid; grid-template-columns: repeat(' + E.length + ', minmax(0, 1fr)); gap: 8px',
         listaTitulo: 'Quem chamar: pararam em "' + lab + '"', listaSub: qtd + (qtd === 1 ? ' pessoa' : ' pessoas') + (lista.length > 5 ? ' · mostrando 5' : ''), pessoas };
     })();

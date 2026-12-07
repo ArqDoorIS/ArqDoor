@@ -1,0 +1,136 @@
+/**
+ * Itens que eram "falta backend" no painel novo (07/12/2026): urgências da Visão geral, sino da
+ * equipe, repasse e estorno de visita (só registro) e convites da equipe. Só interceptação,
+ * nomes de teste. Nenhuma chamada vai para rota de pagamento.
+ */
+import { render, fireEvent, cleanup, act, waitFor } from "@testing-library/react";
+import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
+import { TelaDC } from "@/features/admin/remake/dc/runtime";
+import { carregarTela, registro } from "@/features/admin/remake/registro";
+import { esquecerTudo } from "@/features/admin/remake/ponte";
+
+const { apiRequestMock } = vi.hoisted(() => ({ apiRequestMock: vi.fn() }));
+vi.mock("@/lib/queryClient", () => ({ apiRequest: apiRequestMock, API_BASE_URL: "https://api.test" }));
+const ok = (b: unknown, status = 200) => ({ ok: status < 400, status, json: async () => b });
+const agora = new Date().toISOString();
+
+let respostas: Record<string, unknown> = {};
+beforeEach(() => {
+  esquecerTudo();
+  window.history.pushState(null, "", "/admin");
+  apiRequestMock.mockReset();
+  respostas = {};
+  apiRequestMock.mockImplementation(async (metodo: string, caminho: string) => {
+    const k = metodo + " " + caminho;
+    if (k in respostas) { const r = respostas[k] as any; return r && r.__status ? ok(r.body, r.__status) : ok(r); }
+    if (metodo === "GET") return ok({});
+    return ok({ success: true });
+  });
+});
+afterEach(() => { cleanup(); window.location.hash = ""; });
+const espera = () => act(async () => { await new Promise((r) => setTimeout(r, 30)); });
+const botao = (raiz: HTMLElement, texto: string) => Array.from(raiz.querySelectorAll("button")).filter((b) => b.textContent?.includes(texto)).slice(-1)[0] as HTMLElement;
+const semPagamento = () => {
+  const ruins = apiRequestMock.mock.calls.filter(([m, c]) => m !== "GET" && /\/pay\b|pagarme|\/resolve\b|visit-transfers/.test(String(c)));
+  expect(ruins).toEqual([]);
+};
+const abrir = async (nome: string) => {
+  await carregarTela(nome);
+  const r = render(<TelaDC nome={nome} registro={registro} props={{}} />);
+  await espera(); await espera();
+  return r;
+};
+
+describe("Visão geral: urgências e marcar como chamado", () => {
+  it("adiciona urgência à mão e resolve uma do servidor", async () => {
+    respostas["GET /admin/urgencias"] = { urgencias: [{ id: 7, origem: "manual", titulo: "Urgência de teste", texto: "Detalhe de teste", nivel: 2, area: "Negócios", autor: "Equipe Teste", criada_em: agora, resolvida_em: null }] };
+    respostas["POST /admin/urgencias"] = { success: true, urgencia: { id: 8 } };
+    const r = await abrir("Main");
+    fireEvent.click(botao(r.container, "Ver urgências"));
+    await espera();
+    expect(r.container.textContent).toContain("Urgência de teste");
+    fireEvent.click(botao(r.container, "Urgência de teste"));
+    await espera();
+    fireEvent.click(botao(r.container, "Marcar como resolvida"));
+    await espera(); await espera();
+    expect(apiRequestMock).toHaveBeenCalledWith("POST", "/admin/urgencias/7/resolver", {});
+
+    fireEvent.click(botao(r.container, "+ Adicionar urgência"));
+    await espera();
+    const titulo = r.container.querySelector('input[placeholder="O que precisa de atenção"]') as HTMLInputElement;
+    fireEvent.input(titulo, { target: { value: "Nova urgência de teste" } });
+    await espera();
+    fireEvent.click(botao(r.container, "Adicionar"));
+    await espera(); await espera();
+    const call = apiRequestMock.mock.calls.find(([m, c]) => m === "POST" && c === "/admin/urgencias");
+    expect(call?.[2]).toMatchObject({ titulo: "Nova urgência de teste", nivel: 1, area: "Sistema" });
+    expect(r.container.textContent).not.toMatch(/urgência · falta backend|resolvida · falta backend/);
+    semPagamento();
+  });
+});
+
+describe("Topbar: sino da equipe", () => {
+  it("mostra os avisos do servidor e marca como lido", async () => {
+    respostas["GET /admin/sino"] = { itens: [
+      { chave: "doc:3", tipo: "documento", titulo: "Documento para verificar", texto: "Conta #9 enviou rg.", quando: agora, link: "Pessoas.dc.html#aba=verificacao", lida: false },
+      { chave: "erro:4", tipo: "erro", titulo: "Erro novo (app)", texto: "falha de teste", quando: agora, link: "Sistema.dc.html#aba=erros", lida: true },
+    ], nao_lidas: 1 };
+    const r = await abrir("Topbar");
+    const sino = r.container.querySelector('button[aria-haspopup="dialog"]') as HTMLElement;
+    expect(sino.getAttribute("aria-label")).toBe("1 notificação não lida");
+    fireEvent.click(sino);
+    await espera();
+    expect(r.container.textContent).toContain("Documento para verificar");
+    fireEvent.click(botao(r.container, "Marcar todas como lidas"));
+    await espera();
+    expect(apiRequestMock).toHaveBeenCalledWith("POST", "/admin/sino/lidas", { chaves: ["doc:3"] });
+  });
+});
+
+describe("Negócios: repasse de visita só registra", () => {
+  it("registra o repasse com ID e data pela rota nova", async () => {
+    const visita = { id: 40, status: "completed", total_price: 120, original_price: 110, scheduled_start: "2026-12-03T13:00:00Z", created_at: "2026-12-01T10:00:00Z", cliente: { id: 6, name: "Cli Teste" }, profissional: { id: 5, name: "Pro Teste" } };
+    respostas["GET /admin/visitas?pagina=1&pageSize=50"] = { itens: [visita], total: 1 };
+    respostas["GET /admin/visitas/40"] = { visita: { ...visita, address: "Rua de Teste, 1", payout_paid_at: null }, historico: [] };
+    respostas["GET /admin/visitas/40/repasse"] = { data: { appointment_id: 40, valor_repasse: 110, valor_estorno: 120, repasse: null, estorno: null, pode_registrar_repasse: true, pode_registrar_estorno: false } };
+    apiRequestMock.mockImplementation(async (metodo: string, caminho: string) => {
+      const k = metodo + " " + caminho;
+      if (k in respostas) return ok(respostas[k]);
+      if (metodo === "GET" && caminho.startsWith("/admin/visitas?pagina")) return ok({ itens: [visita], total: 1 });
+      if (metodo === "GET") return ok({});
+      return ok({ success: true });
+    });
+    window.location.hash = "aba=visitas";
+    const r = await abrir("Negocios");
+    fireEvent.click(botao(r.container, "Pro Teste"));
+    await espera(); await espera();
+    expect(r.container.textContent).toContain("A repassar");
+    fireEvent.input(r.container.querySelector('input[aria-label="Data do repasse"]') as Element, { target: { value: "02/12" } });
+    fireEvent.input(r.container.querySelector('input[aria-label="ID da operação"]') as Element, { target: { value: "tr_teste123" } });
+    await espera();
+    fireEvent.click(botao(r.container, "Registrar repasse"));
+    await espera();
+    fireEvent.click(botao(r.container, "Tem certeza? Sim, registrar"));
+    await espera(); await espera();
+    const call = apiRequestMock.mock.calls.find(([m, c]) => m === "POST" && c === "/admin/visitas/40/repasse");
+    expect(call?.[2]).toMatchObject({ pagarme_operacao_id: "tr_teste123" });
+    expect(new Date((call?.[2] as any).feito_em).getDate()).toBe(2);
+    semPagamento();
+  });
+});
+
+describe("Sistema: convite para quem ainda não tem conta", () => {
+  it("cai no convite aguardando quando o e-mail não tem conta, e cancela", async () => {
+    respostas["GET /admin/members"] = { data: [{ id: 1, user_id: 10, role: "owner", active: true, last_login_at: agora, user: { id: 10, name: "Dona Teste", email: "dona@teste.com" } }] };
+    respostas["GET /admin/members/convites"] = { convites: [{ id: 3, email: "aguardando@teste.com", role: "reviewer", criado_em: agora }] };
+    respostas["POST /admin/members"] = { __status: 404, body: { message: "Nenhum usuário com esse e-mail." } };
+    const r = await abrir("Sistema");
+    await waitFor(() => expect(r.container.textContent).toContain("aguardando@teste.com"));
+    expect(r.container.textContent).toContain("Aguardando a pessoa criar a conta");
+    fireEvent.click(botao(r.container, "Excluir"));
+    await espera();
+    fireEvent.click(botao(r.container, "Confirmar exclusão"));
+    await espera();
+    expect(apiRequestMock).toHaveBeenCalledWith("DELETE", "/admin/members/convites/3", undefined);
+  });
+});

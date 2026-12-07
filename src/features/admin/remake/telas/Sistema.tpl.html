@@ -569,7 +569,7 @@ a{color:#F3EFD9;text-decoration:none}a:hover{color:#FFFFFF}
       </sc-if>
       <sc-if value="{{conv.confirma}}" hint-placeholder-val="false">
         <div style="display: flex; flex-direction: column; gap: 14px">
-          <div style="padding: 14px; border-radius: 14px; background: rgba(245,184,75,0.08); font-size: 13px; line-height: 1.55; color: #EBD9B4">Tem certeza? Vamos mandar um código para <b style="color: #FFFFFF">{{convEmail}}</b> com o papel <b style="color: #FFFFFF">{{conv.papelNome}}</b>. A pessoa só entra no painel depois de confirmar o código.</div>
+          <div style="padding: 14px; border-radius: 14px; background: rgba(245,184,75,0.08); font-size: 13px; line-height: 1.55; color: #EBD9B4">Tem certeza? Vamos adicionar <b style="color: #FFFFFF">{{convEmail}}</b> com o papel <b style="color: #FFFFFF">{{conv.papelNome}}</b>. Se ainda não tiver conta, o convite fica aguardando até ela criar a conta com esse e-mail. Na primeira entrada no painel ela confirma um código enviado ao e-mail.</div>
           <div style="display: flex; gap: 8px">
             <button onClick="{{voltarConvite}}" style="flex: 1; border: 0; cursor: pointer; padding: 12px; border-radius: 12px; background: rgba(255,255,255,0.06); color: #CFCAC2; font-family: inherit; font-size: 13.5px; font-weight: 600">Voltar</button>
             <button onClick="{{confirmarConvite}}" style="flex: 1; border: 0; cursor: pointer; padding: 12px; border-radius: 12px; background: #E8611A; color: #FFFFFF; font-family: inherit; font-size: 13.5px; font-weight: 700">Sim, enviar</button>
