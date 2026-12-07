@@ -3,6 +3,7 @@
 import { DCLogic } from '../dc/runtime';
 import { comExemplo, painel } from '../ponte';
 import { negociosReais } from '../dados/negocios';
+import { contratoParaModal, mudarFase, mensagensDaConversa } from '../dados/detalhes';
 export const definicaoDasProps = {"$preview":{"width":1440,"height":1000}};
 export default class Component extends DCLogic {
   constructor(p) { super(p); this.state = { aba: 'pedidos', fPed: 'todos', fProp: 'todos', fVis: 'todas', fRep: 'todos', aberto: null, repVer: false }; this.state = { ...this.state, ...(() => { const o = {}; try { new URLSearchParams(String(window.location.hash || '').slice(1)).forEach((v, k) => { if (['aba', 'aberto'].includes(k)) o[k] = v; }); } catch (e) { /* sem endereço */ } return o; })() }; }
@@ -26,7 +27,8 @@ export default class Component extends DCLogic {
       if (r.tipo === 'visita') { painel.abrirAntigo({ tipo: 'visitas' }); return; }
       if (r.tipo === 'repasse') { painel.abrirAntigo({ tipo: 'transferencias' }); return; }
       if ((r.tipo === 'contrato' || r.tipo === 'reclamacao') && r.donoId) painel.abrirAntigo({ tipo: 'contrato', donoId: Number(r.donoId), contratoId: Number(r.tipo === 'contrato' ? r.id : r.contratoId) }); };
-    const abrir = (id) => () => { if (!EX) { abrirReal(id); return; } this.setState({ aberto: id, rmAba: null, rmConf: false, repAviso: '', vmAba: null }); };
+    // Contrato real abre o modal do protótipo com o detalhe do servidor; os outros tipos seguem para o perfil ou o quadro antigo.
+    const abrir = (id) => () => { if (!EX && !(NR.propostas.find((i) => i.id === id))) { abrirReal(id); return; } this.setState({ aberto: id, rmAba: null, rmConf: false, repAviso: '', vmAba: null }); };
 
     // ---------- Pedidos ----------
     const PST = { rascunho: ['Rascunho', '#8F8B85'], publicado: ['Publicado', '#7AA7FF'], propostas: ['Com propostas', '#F5B84B'], fechado: ['Fechado', '#7EE0B0'], inativo: ['Inativado', '#F87171'] };
@@ -605,6 +607,14 @@ export default class Component extends DCLogic {
         temAcao: !!pend, acTexto, acNota, acMot: st.pmMot || '', acMotDigita: (e) => set({ pmMot: e.target.value }),
         acFalta: acOk ? '' : 'Escreva o motivo interno', acTrava: String(!acOk), acConfirmarEstilo: botao(acOk), acCancelar: () => set({ pmAcao: null, pmMot: '' }),
         acConfirmar: () => { if (!acOk) return; const m = st.pmMot.trim();
+          // Contrato real: a fase muda no servidor (POST /admin/steps/:id/status, auditado). Pausar o prazo não tem rota: não finge que pausou.
+          if (ctx.mudarFase) {
+            if (pend.tipo === 'pausa') return set({ pmAcao: null, pmMot: '', pmFase: null, pmAviso: 'Pausar o prazo do cliente ainda não existe no servidor. Nada foi mudado.' });
+            const stepId = (P.stepIds || [])[pend.fi];
+            if (!stepId) return set({ pmAviso: 'Esta fase ainda não carregou do servidor. Tente de novo em alguns segundos.' });
+            set({ pmAcao: null, pmMot: '', pmFase: null, pmAviso: 'Salvando…' });
+            return ctx.mudarFase(stepId, pend.para, m).then(() => set({ pmAviso: 'Estado da fase alterado e registrado na auditoria.' }), (e) => set({ pmAviso: 'Não deu para mudar a fase: ' + ((e && e.message) || 'erro no servidor') + '. Nada foi mudado.' }));
+          }
           if (pend.tipo === 'pausa') { const pz = { ...(over.pausa || {}), [pend.fi]: pend.para }; set({ pmAcao: null, pmMot: '', pmFase: null }); return salvaOver({ pausa: pz, novoLog: [hora(), (pend.para ? 'Prazo do cliente pausado' : 'Prazo do cliente retomado') + ' na Fase ' + (pend.fi + 1) + ' · ' + fasePend[0] + '. Motivo: ' + m] }, pend.para ? 'Prazo pausado.' : 'Prazo retomado.'); }
           const fst = { ...(over.faseSt || {}), [pend.fi]: pend.para }; const pz = { ...(over.pausa || {}) }; if (pend.para !== 'revisao' && pend.para !== 'disputa') delete pz[pend.fi];
           set({ pmAcao: null, pmMot: '', pmFase: null }); salvaOver({ faseSt: fst, pausa: pz, novoLog: [hora(), acTexto + '. Motivo: ' + m] }, 'Estado da fase alterado.'); },
@@ -615,7 +625,7 @@ export default class Component extends DCLogic {
         ocPedindo: !!ocPed, ocMot: st.pmOcMot || '', ocMotDigita: (e) => set({ pmOcMot: e.target.value, pmOcConf: false }),
         ocFalta: ocOk ? '' : 'Escreva o motivo interno', ocCancelar: () => set({ pmOc: null, pmOcConf: false }),
         ocTrava: String(!ocOk), ocConfirmarEstilo: botao(ocOk, ocPed === 'ocultar'), ocConfirmarTxt: st.pmOcConf ? 'Tem certeza? Sim' : ocPed === 'mostrar' ? 'Mostrar de novo' : 'Ocultar',
-        ocConfirmar: () => { if (!ocOk) return; if (!st.pmOcConf) return set({ pmOcConf: true }); const q = hora(); const ocultar = ocPed === 'ocultar';
+        ocConfirmar: () => { if (!ocOk) return; if (ctx.mudarFase) return set({ pmOc: null, pmOcMot: '', pmOcConf: false, pmAviso: 'Ocultar uma proposta ainda não existe no servidor. Nada foi mudado.' }); if (!st.pmOcConf) return set({ pmOcConf: true }); const q = hora(); const ocultar = ocPed === 'ocultar';
           set({ pmOc: null, pmOcMot: '', pmOcConf: false }); salvaOver({ oculta: ocultar, ocultaEm: q, novoLog: [q, (ocultar ? 'Proposta ocultada. Motivo: ' : 'Proposta voltou a aparecer. Motivo: ') + st.pmOcMot.trim()] }, ocultar ? 'Proposta ocultada.' : 'Proposta visível de novo.'); },
       };
     };
@@ -739,7 +749,9 @@ export default class Component extends DCLogic {
     // ---------- Modal ----------
     const id = st.aberto; let md = {};
     const base = { textoEstilo: 'display: none', listaEstilo: 'display: none', lista: [], infos: [], texto: '' };
-    const PD = PEDIDOS.find((x) => x.id === id), KP = PROPS.find((x) => x.id === id), RP = REPS.find((x) => x.id === id), VS = VISITAS.find((x) => x.id === id);
+    const KP0 = PROPS.find((x) => x.id === id);
+    const KP = KP0 && KP0.real ? (() => { const k = contratoParaModal(this, KP0.real.donoId, KP0, KP0.real.id); return { ...k, st: KP0.st, titulo: KP0.titulo, quando: KP0.quando }; })() : KP0;
+    const PD = PEDIDOS.find((x) => x.id === id), RP = REPS.find((x) => x.id === id), VS = VISITAS.find((x) => x.id === id);
     if (PD) { const cor = PST[PD.st][1]; const props = PROPS.filter((k) => k.pedido === PD.id);
       md = { ...base, titulo: PD.titulo, sub: PD.cliente + ' · ' + PD.cidade + ' · ' + PD.prof, st: PST[PD.st][0], stEstilo: selo(cor), chip: chip(cor, 42), cor, d: ATALHOS[0][2],
         texto: PD.texto, textoEstilo: 'margin: 0; font-size: 13.5px; line-height: 1.55; color: #D9D5CE',
@@ -787,11 +799,16 @@ export default class Component extends DCLogic {
         .concat(Array.from({ length: naoCham }, () => ({ nome: NOMES_MATCH[n++], escolhido: false })));
       return { pedido: { titulo: ped.titulo, cliente: ped.cliente, cidade: ped.cidade, sug: ped.sug, cham: ped.cham, props: ped.props, ...(RESUMO_IA[ped.id] || { resumo: [['Pedido', ped.texto]] }) }, match }; };
     const mtc = KP ? matchDe(KP) : { pedido: null, match: [] };
+    // Conversa do contrato real (GET /admin/conversations/:id/messages), no formato das conversas do protótipo.
+    const convDoContrato = (k) => { const M = mensagensDaConversa(this, k.convId); if (M.carregando) return ['normal', 'Chat · ' + k.cli + ' e ' + k.pro, 'carregando as mensagens', [], k.cli];
+      if (M.erro) return ['normal', 'Chat · ' + k.cli + ' e ' + k.pro, 'não deu para ler: ' + M.erro, [], k.cli];
+      return ['normal', 'Chat · ' + (M.nomes.join(' e ') || k.cli + ' e ' + k.pro), M.msgs.length + ' mensagens', M.msgs, M.esquerda || k.cli]; };
     const limpaPM = { pmAba: null, pmAcao: null, pmFase: null, pmMot: '', pmConf: false, pmOc: null, pmOcMot: '', pmOcConf: false, pmAviso: '', pmConv: null };
     const pm = montaPM(KP ? { ...KP, ...(EXTRA_P[KP.id] || {}) } : null, { st, set: (x) => this.setState(x),
       fechar: () => this.setState({ aberto: null, ...limpaPM }),
       conversas: KP ? (CONVS[KP.id] || []) : [], pedido: mtc.pedido, match: mtc.match,
-      abrirProposta: (pid) => this.setState({ aberto: pid, ...limpaPM }), verPedido: KP && KP.pedido ? () => this.setState({ aberto: KP.pedido, ...limpaPM, pdAba: null, pdAc: null, pdAviso: '' }) : null, clienteHref: KP && KP.cli === 'Rita Gomes' ? 'Cliente.dc.html' : 'Pessoas.dc.html' });
+      abrirProposta: (pid) => this.setState({ aberto: pid, ...limpaPM }), verPedido: KP && KP.pedido ? () => this.setState({ aberto: KP.pedido, ...limpaPM, pdAba: null, pdAc: null, pdAviso: '' }) : null, clienteHref: KP && KP.real ? (KP.cliId ? 'Cliente.dc.html?id=' + KP.cliId : 'Pessoas.dc.html') : KP && KP.cli === 'Rita Gomes' ? 'Cliente.dc.html' : 'Pessoas.dc.html',
+      ...(KP && KP.real ? { mudarFase: (stepId, para, motivo) => mudarFase(stepId, para, motivo, KP.real.donoId), conversas: KP.convId ? [convDoContrato(KP)].filter(Boolean) : [] } : {}) });
     const IA_PED = !EX ? {} : {
       d1: ['ia', 'IA de pedido · Rita Gomes', 'hoje 08:58 · montou este pedido', [['Rita Gomes', '08:50', 'Quero reformar o banheiro social'], ['IA', '08:51', 'Vamos montar juntas. O que você quer trocar: piso, revestimento, louças, box?'], ['Rita Gomes', '08:54', 'Tudo isso. É um banheiro pequeno, uns 5 m²'], ['IA', '08:55', 'Quanto você pretende gastar? Só a equipe vê; os profissionais não.'], ['Rita Gomes', '08:56', 'Uns 9 mil'], ['IA', '08:58', 'Pronto: pedido montado. Quer publicar?']], 'Rita Gomes'],
       d5: ['ia', 'IA de pedido · Rita Gomes', '27/11 08:02 · montou este pedido', [['Rita Gomes', '27/11 07:55', 'Tem uma goteira em cima da cozinha'], ['IA', '27/11 07:56', 'Desde quando? Apareceu depois de chuva forte?'], ['Rita Gomes', '27/11 07:58', 'Desde a chuva de domingo'], ['IA', '27/11 08:02', 'Pronto: pedido para telhadista montado. Quer publicar?']], 'Rita Gomes'],

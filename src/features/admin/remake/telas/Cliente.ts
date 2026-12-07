@@ -1,6 +1,6 @@
 // @ts-nocheck
 /* Lógica da tela Cliente, portada do protótipo (rascunhos/gabinete/painel-admin-remake/Cliente.dc.html, versão 1796621586-3a5e). */
-import { mensagensDaConversa } from '../dados/detalhes';
+import { mensagensDaConversa, contratoParaModal, mudarFase } from '../dados/detalhes';
 import { DCLogic } from '../dc/runtime';
 import { notasDaEquipe, salvarNota, contratosReais, pagamentosReais, pedidosDaFicha, perfilReal, acoesDaConta, corpoDoCadastro, conversasReais } from '../dados/perfil';
 import { painel, fmt, comExemplo } from '../ponte';
@@ -246,6 +246,14 @@ export default class Component extends DCLogic {
         temAcao: !!pend, acTexto, acNota, acMot: st.pmMot || '', acMotDigita: (e) => set({ pmMot: e.target.value }),
         acFalta: acOk ? '' : 'Escreva o motivo interno', acTrava: String(!acOk), acConfirmarEstilo: botao(acOk), acCancelar: () => set({ pmAcao: null, pmMot: '' }),
         acConfirmar: () => { if (!acOk) return; const m = st.pmMot.trim();
+          // Contrato real: a fase muda no servidor (POST /admin/steps/:id/status, auditado). Pausar o prazo não tem rota: não finge que pausou.
+          if (ctx.mudarFase) {
+            if (pend.tipo === 'pausa') return set({ pmAcao: null, pmMot: '', pmFase: null, pmAviso: 'Pausar o prazo do cliente ainda não existe no servidor. Nada foi mudado.' });
+            const stepId = (P.stepIds || [])[pend.fi];
+            if (!stepId) return set({ pmAviso: 'Esta fase ainda não carregou do servidor. Tente de novo em alguns segundos.' });
+            set({ pmAcao: null, pmMot: '', pmFase: null, pmAviso: 'Salvando…' });
+            return ctx.mudarFase(stepId, pend.para, m).then(() => set({ pmAviso: 'Estado da fase alterado e registrado na auditoria.' }), (e) => set({ pmAviso: 'Não deu para mudar a fase: ' + ((e && e.message) || 'erro no servidor') + '. Nada foi mudado.' }));
+          }
           if (pend.tipo === 'pausa') { const pz = { ...(over.pausa || {}), [pend.fi]: pend.para }; set({ pmAcao: null, pmMot: '', pmFase: null }); return salvaOver({ pausa: pz, novoLog: [hora(), (pend.para ? 'Prazo do cliente pausado' : 'Prazo do cliente retomado') + ' na Fase ' + (pend.fi + 1) + ' · ' + fasePend[0] + '. Motivo: ' + m] }, pend.para ? 'Prazo pausado.' : 'Prazo retomado.'); }
           const fst = { ...(over.faseSt || {}), [pend.fi]: pend.para }; const pz = { ...(over.pausa || {}) }; if (pend.para !== 'revisao' && pend.para !== 'disputa') delete pz[pend.fi];
           set({ pmAcao: null, pmMot: '', pmFase: null }); salvaOver({ faseSt: fst, pausa: pz, novoLog: [hora(), acTexto + '. Motivo: ' + m] }, 'Estado da fase alterado.'); },
@@ -256,7 +264,7 @@ export default class Component extends DCLogic {
         ocPedindo: !!ocPed, ocMot: st.pmOcMot || '', ocMotDigita: (e) => set({ pmOcMot: e.target.value, pmOcConf: false }),
         ocFalta: ocOk ? '' : 'Escreva o motivo interno', ocCancelar: () => set({ pmOc: null, pmOcConf: false }),
         ocTrava: String(!ocOk), ocConfirmarEstilo: botao(ocOk, ocPed === 'ocultar'), ocConfirmarTxt: st.pmOcConf ? 'Tem certeza? Sim' : ocPed === 'mostrar' ? 'Mostrar de novo' : 'Ocultar',
-        ocConfirmar: () => { if (!ocOk) return; if (!st.pmOcConf) return set({ pmOcConf: true }); const q = hora(); const ocultar = ocPed === 'ocultar';
+        ocConfirmar: () => { if (!ocOk) return; if (ctx.mudarFase) return set({ pmOc: null, pmOcMot: '', pmOcConf: false, pmAviso: 'Ocultar uma proposta ainda não existe no servidor. Nada foi mudado.' }); if (!st.pmOcConf) return set({ pmOcConf: true }); const q = hora(); const ocultar = ocPed === 'ocultar';
           set({ pmOc: null, pmOcMot: '', pmOcConf: false }); salvaOver({ oculta: ocultar, ocultaEm: q, novoLog: [q, (ocultar ? 'Proposta ocultada. Motivo: ' : 'Proposta voltou a aparecer. Motivo: ') + st.pmOcMot.trim()] }, ocultar ? 'Proposta ocultada.' : 'Proposta visível de novo.'); },
       };
     };
@@ -396,7 +404,7 @@ export default class Component extends DCLogic {
     };
 
     // ---------- Contratos: o mesmo quadro de Negócios › Propostas, só as que chegaram para ela ----------
-    const KP = PROPS.find((k) => k.id === st.pcAberto);
+    const KP = comExemplo() ? PROPS.find((k) => k.id === st.pcAberto) : contratoParaModal(this, this.props.id, PROPS.find((k) => k.id === st.pcAberto) || null);
     const pc = {
       resumo: PROPS.length + ' propostas · ' + brl(PROPS.filter((k) => k.st === 'paga').reduce((t, k) => t + k.valor, 0)) + ' em obra · ' + brl(PROPS.filter((k) => k.st === 'finalizada').reduce((t, k) => t + k.valor, 0)) + ' finalizados',
       colunas: Object.keys(KST).filter((id) => id !== 'gerada').map((id) => { const [titulo, cor, d, sub] = KST[id]; const cs = PROPS.filter((k) => k.st === id);
@@ -411,7 +419,8 @@ export default class Component extends DCLogic {
       fechar: () => this.setState({ pcAberto: null, ...limpaPM }),
       conversas: KP ? (CONVS[KP.id] || []) : [], pedido: pmMatch.pedido, match: pmMatch.match,
       abrirProposta: (pid) => this.setState({ pcAberto: pid, ...limpaPM }),
-      verPedido: KP && KP.pedido ? () => this.setState({ pcAberto: null, ...limpaPM, pdAberto: KP.pedido, ...limpaPD }) : null, clienteHref: 'Cliente.dc.html' });
+      verPedido: KP && KP.pedido ? () => this.setState({ pcAberto: null, ...limpaPM, pdAberto: KP.pedido, ...limpaPD }) : null, clienteHref: 'Cliente.dc.html',
+      ...(comExemplo() ? {} : { mudarFase: (stepId, para, motivo) => mudarFase(stepId, para, motivo, this.props.id) }) });
     const PDa = PEDIDOS.find((x) => x.id === st.pdAberto);
     const pdMatch = PDa ? matchPed(PDa.id) : { pedido: null, match: [] };
     const pd = montaPD(PDa || null, { st, set: (x) => this.setState(x),

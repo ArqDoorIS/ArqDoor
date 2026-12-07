@@ -1,6 +1,6 @@
 // @ts-nocheck
 /* Lógica da tela Perfil, portada do protótipo (rascunhos/gabinete/painel-admin-remake/Perfil.dc.html, versão 1796621586-3a5e). */
-import { mensagensDaConversa } from '../dados/detalhes';
+import { mensagensDaConversa, contratoParaModal, mudarFase } from '../dados/detalhes';
 import { DCLogic } from '../dc/runtime';
 import { notasDaEquipe, salvarNota, acoesDoImpulso, contratosReais, impulsoReal, perfilReal, acoesDaConta, corpoDoCadastro, conversasReais, matchsDaPessoa, recebimentoReal } from '../dados/perfil';
 import { painel, fmt, comExemplo } from '../ponte';
@@ -67,7 +67,9 @@ export default class Component extends DCLogic {
       ['Documento de identificação', DSIT[idSit][0], porDoc],
       ['Data de nascimento', R.a && R.a.birth ? 'Informada' : 'Não informada', R.a && R.a.birth ? 'ok' : 'falta'],
       ['Localização', R.lo && R.lo.city ? R.lo.city + (R.lo.state ? ', ' + R.lo.state : '') : 'Não informada', R.lo && R.lo.city ? 'ok' : 'falta'],
-      ['Perfil completo', R.a && R.a.perfil_completo ? 'Sim' : 'Não', R.a && R.a.perfil_completo ? 'ok' : 'falta'],
+      // O selo de verificado (is_verified) é o que diz que ele está habilitado (Rafael, 07/12/2026). perfil_completo não entra:
+      // só o onboarding do site grava esse campo; o app só lê. Ele fica em Dados e Histórico como dado técnico.
+      ['Selo de verificado da ArqDoor', R.a && R.a.is_verified ? 'Verificado' : 'Ainda sem o selo', R.a && R.a.is_verified ? 'ok' : 'falta'],
     ];
     const IS = { ok: ['✓', 'Enviado', '#7EE0B0'], analise: ['!', 'Em análise', '#F5B84B'], falta: ['×', 'Falta', '#F87171'], depois: ['–', 'Pode ser depois', '#8F8B85'], carregando: ['…', 'Carregando', '#8F8B85'] };
     // Conta de recebimento (GET /admin/users/:id/contas-de-recebimento): aparece na lista, mas não conta na validação
@@ -324,6 +326,14 @@ export default class Component extends DCLogic {
         temAcao: !!pend, acTexto, acNota, acMot: st.pmMot || '', acMotDigita: (e) => set({ pmMot: e.target.value }),
         acFalta: acOk ? '' : 'Escreva o motivo interno', acTrava: String(!acOk), acConfirmarEstilo: botao(acOk), acCancelar: () => set({ pmAcao: null, pmMot: '' }),
         acConfirmar: () => { if (!acOk) return; const m = st.pmMot.trim();
+          // Contrato real: a fase muda no servidor (POST /admin/steps/:id/status, auditado). Pausar o prazo não tem rota: não finge que pausou.
+          if (ctx.mudarFase) {
+            if (pend.tipo === 'pausa') return set({ pmAcao: null, pmMot: '', pmFase: null, pmAviso: 'Pausar o prazo do cliente ainda não existe no servidor. Nada foi mudado.' });
+            const stepId = (P.stepIds || [])[pend.fi];
+            if (!stepId) return set({ pmAviso: 'Esta fase ainda não carregou do servidor. Tente de novo em alguns segundos.' });
+            set({ pmAcao: null, pmMot: '', pmFase: null, pmAviso: 'Salvando…' });
+            return ctx.mudarFase(stepId, pend.para, m).then(() => set({ pmAviso: 'Estado da fase alterado e registrado na auditoria.' }), (e) => set({ pmAviso: 'Não deu para mudar a fase: ' + ((e && e.message) || 'erro no servidor') + '. Nada foi mudado.' }));
+          }
           if (pend.tipo === 'pausa') { const pz = { ...(over.pausa || {}), [pend.fi]: pend.para }; set({ pmAcao: null, pmMot: '', pmFase: null }); return salvaOver({ pausa: pz, novoLog: [hora(), (pend.para ? 'Prazo do cliente pausado' : 'Prazo do cliente retomado') + ' na Fase ' + (pend.fi + 1) + ' · ' + fasePend[0] + '. Motivo: ' + m] }, pend.para ? 'Prazo pausado.' : 'Prazo retomado.'); }
           const fst = { ...(over.faseSt || {}), [pend.fi]: pend.para }; const pz = { ...(over.pausa || {}) }; if (pend.para !== 'revisao' && pend.para !== 'disputa') delete pz[pend.fi];
           set({ pmAcao: null, pmMot: '', pmFase: null }); salvaOver({ faseSt: fst, pausa: pz, novoLog: [hora(), acTexto + '. Motivo: ' + m] }, 'Estado da fase alterado.'); },
@@ -334,7 +344,7 @@ export default class Component extends DCLogic {
         ocPedindo: !!ocPed, ocMot: st.pmOcMot || '', ocMotDigita: (e) => set({ pmOcMot: e.target.value, pmOcConf: false }),
         ocFalta: ocOk ? '' : 'Escreva o motivo interno', ocCancelar: () => set({ pmOc: null, pmOcConf: false }),
         ocTrava: String(!ocOk), ocConfirmarEstilo: botao(ocOk, ocPed === 'ocultar'), ocConfirmarTxt: st.pmOcConf ? 'Tem certeza? Sim' : ocPed === 'mostrar' ? 'Mostrar de novo' : 'Ocultar',
-        ocConfirmar: () => { if (!ocOk) return; if (!st.pmOcConf) return set({ pmOcConf: true }); const q = hora(); const ocultar = ocPed === 'ocultar';
+        ocConfirmar: () => { if (!ocOk) return; if (ctx.mudarFase) return set({ pmOc: null, pmOcMot: '', pmOcConf: false, pmAviso: 'Ocultar uma proposta ainda não existe no servidor. Nada foi mudado.' }); if (!st.pmOcConf) return set({ pmOcConf: true }); const q = hora(); const ocultar = ocPed === 'ocultar';
           set({ pmOc: null, pmOcMot: '', pmOcConf: false }); salvaOver({ oculta: ocultar, ocultaEm: q, novoLog: [q, (ocultar ? 'Proposta ocultada. Motivo: ' : 'Proposta voltou a aparecer. Motivo: ') + st.pmOcMot.trim()] }, ocultar ? 'Proposta ocultada.' : 'Proposta visível de novo.'); },
       };
     };
@@ -356,7 +366,7 @@ export default class Component extends DCLogic {
       pro: cab.nome, cli: '—', valor: 0, st: 'gerada', via: '', quando: g.sub || '', grupos: [], fases: [], ev: [[g.sub || '', g.titulo]] }));
     const PROPS = KR.props.concat(GERADAS);
     const OUTRAS = [];
-    const KP = PROPS.find((k) => k.id === st.pcAberto) || OUTRAS.find((k) => k.id === st.pcAberto);
+    const KP = contratoParaModal(this, this.props.id, PROPS.find((k) => k.id === st.pcAberto) || OUTRAS.find((k) => k.id === st.pcAberto) || null);
     const pc = {
       resumo: PROPS.length + (PROPS.length === 1 ? ' proposta · ' : ' propostas · ') + brl(PROPS.filter((k) => k.st === 'enviada' || k.st === 'assinada').reduce((t, k) => t + k.valor, 0)) + ' esperando o cliente',
       colunas: Object.keys(KST).map((id) => { const [titulo, cor, d, sub] = KST[id]; const cs = PROPS.filter((k) => k.st === id);
@@ -378,7 +388,8 @@ export default class Component extends DCLogic {
     const pm = montaPM(KP ? { ...KP, enviadaEm: KP.quando } : null, { st, set: (x) => this.setState(x),
       fechar: () => this.setState({ pcAberto: null, ...limpaPM }),
       conversas: [], pedido: null, match: [],
-      abrirProposta: (pid) => this.setState({ pcAberto: pid, ...limpaPM }), clienteHref: 'Cliente.dc.html', pedidoHref: 'Negocios.dc.html' });
+      abrirProposta: (pid) => this.setState({ pcAberto: pid, ...limpaPM }), clienteHref: 'Cliente.dc.html', pedidoHref: 'Negocios.dc.html',
+      ...(comExemplo() ? {} : { mudarFase: (stepId, para, motivo) => mudarFase(stepId, para, motivo, this.props.id) }) });
 
     // ---------- Repasses: o mesmo funcionamento de Negócios › Repasses, só os dele ----------
     const REPS = KR.reps; // fases com repasse a fazer ou já registrado (nosso banco; nada chama a Pagar.me)
@@ -682,7 +693,7 @@ export default class Component extends DCLogic {
     // [bloco, [[chave, rótulo, valor, editável, cor]]]
     const DD_BASE = R.dd || [];
     // campos de escolha: o admin troca por uma lista, não digita
-    const DD_OPC = { emailv: ['Sim', 'Não'], tipo: ['Profissional (prestador)', 'Cliente (contratante)'], completo: ['Sim', 'Não, falta verificar'], ativa: ['Sim', 'Não'], oculta: ['Não', 'Sim'], senha: ['Definida', 'Mandar link para criar nova senha'] };
+    const DD_OPC = { emailv: ['Sim', 'Não'], tipo: ['Profissional (prestador)', 'Cliente (contratante)'], completo: ['Sim', 'Não'], ativa: ['Sim', 'Não'], oculta: ['Não', 'Sim'], senha: ['Definida', 'Mandar link para criar nova senha'] };
     const ddAlt = st.ddAlt || {}, ddRasc = st.ddRasc || null, editandoDD = !!ddRasc;
     const ddVal = (k, v) => editandoDD && k in ddRasc ? ddRasc[k] : k in ddAlt ? ddAlt[k] : v;
     const ddTodos = Object.fromEntries(DD_BASE.flatMap(([, cs]) => cs.map(([k, , v]) => [k, ddVal(k, v)])));

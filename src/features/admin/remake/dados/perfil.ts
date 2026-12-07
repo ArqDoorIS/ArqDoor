@@ -40,8 +40,9 @@ export function perfilReal(quem, id, papel) {
     nome, sigla: fmt.sigla(nome), fotoPerfil: a.foto || null, ph: fmt.ph(id), cidade,
     l1: (ehPro ? "Profissional" : "Cliente") + (pr.profession ? " · " + pr.profession : ""),
     l2: cidade, l3: a.created_at ? "Conta desde " + fmt.data(a.created_at) : "", l4: ficha?.ultimo_acesso ? "Último acesso " + fmt.relativo(ficha.ultimo_acesso) : "",
-    selo: a.suspended ? "Suspensa" : ehPro ? (a.is_verified ? "Verificado" : a.perfil_completo ? "Perfil pronto" : "Em habilitação") : a.is_active === false ? "Inativa" : "Cliente",
-    seloCor: a.suspended ? "#F87171" : a.is_verified || a.perfil_completo ? "#7EE0B0" : "#F5B84B",
+    // selo de verificado (is_verified) decide; perfil_completo não é critério (Rafael, 07/12/2026)
+    selo: a.suspended ? "Suspensa" : ehPro ? (a.is_verified ? "Verificado" : "Em habilitação") : a.is_active === false ? "Inativa" : "Cliente",
+    seloCor: a.suspended ? "#F87171" : a.is_verified ? "#7EE0B0" : "#F5B84B",
     erro: !!C.erro ? String(C.erro?.message || C.erro || "") : "",
   };
   cab.seloEstilo = "padding: 3px 10px; border-radius: 999px; background: rgba(255,255,255,0.06); font-size: 12px; font-weight: 700; color: " + cab.seloCor;
@@ -52,7 +53,7 @@ export function perfilReal(quem, id, papel) {
     ["Identificação", [["nome", "Nome", a.name || "", 1], ["tipo", "Tipo de conta", ehPro ? "Profissional (prestador)" : "Cliente (contratante)", 2], ["cpf", "CPF", fmtCpf(a.cpf), 1], ["cnpj", "CNPJ", fmtCnpj(a.cnpj), 1], ["nasc", "Nascimento", a.birth ? a.birth.split("-").reverse().join("/") : "Não informado", 1], ["genero", "Gênero", a.gender || "Não informado", 1]]],
     ["Endereço", [["rua", "Rua e número", [lo.street, lo.number].filter(Boolean).join(", ") || "Não informado", 0], ["bairro", "Bairro", lo.neighborhood || "Não informado", 1], ["cidade", "Cidade", cidade, 0], ["cep", "CEP", fmtCep(lo.cep) || "Não informado", 1], ["tipoend", "Tipo do endereço", lo.typeLocation || "Residencial", 0], ["coord", "Coordenadas", lo.latitude != null ? String(lo.latitude) + ", " + String(lo.longitude) : "sem API", 0]]],
     ...(ehPro ? [["Trabalho", [["prof", "Profissão", pr.profession || "Não informada", 1], ["pref", "Preferência de pagamento", PREF[pr.payment_preference] || pr.payment_preference || "Não informada", 0], ["sobre", "Sobre", pr.about || "Não informado", 0]]]] : []),
-    ["Conta", [["completo", "Perfil completo", a.perfil_completo ? "Sim" : "Não, falta verificar", 2, a.perfil_completo ? "#7EE0B0" : "#F5B84B"], ["verif", "Verificado", simNao(a.is_verified), 0, a.is_verified ? "#7EE0B0" : "#F5B84B"], ["comun", "Comunicados por e-mail", a.comunicados_descadastrado_em ? "Descadastrado em " + fmt.data(a.comunicados_descadastrado_em) : "Recebe", 0], ["ativa", "Conta ativa", simNao(a.is_active), 2], ["oculta", "Conta oculta", simNao(a.is_hidden), 2], ["senha", "Senha", a.password_configured ? "Definida" : "Não definida", 0], ["susp", "Suspensa", simNao(a.suspended), 0, a.suspended ? "#F87171" : undefined]]],
+    ["Conta", [["completo", "perfil_completo (campo técnico: só o onboarding do site grava; o app só lê; não conta para a habilitação)", a.perfil_completo ? "Sim" : "Não", 2], ["verif", "Verificado", simNao(a.is_verified), 0, a.is_verified ? "#7EE0B0" : "#F5B84B"], ["comun", "Comunicados por e-mail", a.comunicados_descadastrado_em ? "Descadastrado em " + fmt.data(a.comunicados_descadastrado_em) : "Recebe", 0], ["ativa", "Conta ativa", simNao(a.is_active), 2], ["oculta", "Conta oculta", simNao(a.is_hidden), 2], ["senha", "Senha", a.password_configured ? "Definida" : "Não definida", 0], ["susp", "Suspensa", simNao(a.suspended), 0, a.suspended ? "#F87171" : undefined]]],
     ["Origem", [["criada", "Conta criada", a.created_at ? fmt.dataHora(a.created_at) : "", 0], ["origem", "Origem", ficha?.origem || "sem registro", 0], ["ph", "Código no PostHog", fmt.ph(id), 0, "#7AA7FF"], ["fatos", "Fatos que a IA lê", dossie?.fatos ? String(dossie.fatos.length) : "0", 0]]],
   ];
 

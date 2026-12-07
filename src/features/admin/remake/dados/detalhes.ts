@@ -109,6 +109,19 @@ export function contratoDetalhe(quem, donoId, ticketId) {
   return { carregando: false, erro: "Contrato não encontrado nas operações da pessoa.", P: null };
 }
 
+/**
+ * Contrato do quadro (id "c123", "ct123" ou item real de Negócios) completado com o detalhe do servidor:
+ * fases com o id de cada uma, estado real, travas e linha do tempo. Enquanto carrega, devolve o próprio item.
+ */
+export function contratoParaModal(quem, donoId, KP, ticketId?) {
+  if (!KP) return null;
+  const n = ticketId ?? (String(KP.id).match(/^c?t?(\d+)$/) || [])[1];
+  if (!donoId || !n) return KP;
+  const D = contratoDetalhe(quem, donoId, n);
+  if (!D.P) return { ...KP, carregandoDetalhe: D.carregando, erroDetalhe: D.erro };
+  return { ...KP, ...D.P, id: KP.id, pedido: KP.pedido ?? null };
+}
+
 /** Conversas de uma pessoa (operações), com o id para abrir as mensagens. */
 export function conversasDaPessoa(quem, id) {
   if (!id) return [];
