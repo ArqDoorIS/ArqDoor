@@ -714,7 +714,7 @@ export default class Component extends DCLogic {
         rotulo: ST_APP[stAtual][0], rotuloEstilo: 'font-size: 16px; font-weight: 800; color: ' + ST_APP[stAtual][1],
         rotuloSub: stAtual === 'inativo' ? (over.encerrado || P.inativadoPor === 'equipe' ? 'encerrado pela equipe' : P.inativadoPor === 'inatividade' ? 'inativado por falta de atividade' : 'a cliente inativou') : stAtual === 'rascunho' ? 'ainda não publicado' : 'desde ' + (P.quando || '—'),
         pretende: P.pretende ? brl0(P.pretende) : 'Não informou', nPropostas: String(nProps), nPropSub: nProps ? 'de ' + match.filter((m) => m.escolhido).length + ' profissionais chamados' : 'nenhuma ainda',
-        sugeridos: String(P.sug + (over.rodadas || 0) * 3), sugSub: P.cham + ' chamados pela cliente' + (over.rodadas ? ' · +' + over.rodadas * 3 + ' do match rodado de novo' : ''),
+        sugeridos: String(P.sug + (over.rodadas || 0) * 3), sugSub: P.cham + (Number(P.cham) === 1 ? ' chamado' : ' chamados') + ' pelo cliente' + (over.rodadas ? ' · +' + over.rodadas * 3 + ' do match rodado de novo' : ''),
         texto: P.texto, tags: [P.prof, P.cidade, P.quando ? 'publicado ' + P.quando : 'não publicado'].filter(Boolean).map((t) => ({ t })),
         passos,
         cliNome: P.cliente, cliSigla: P.cliente.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase(), cliSub: ['Cliente', P.cidade, 'toque na foto para abrir o perfil'].filter(Boolean).join(' · '), cliHref: ctx.clienteHref || '#',
@@ -939,7 +939,7 @@ export default class Component extends DCLogic {
       const ultimo = REGS.length ? REGS[REGS.length - 1] : null;
       const realOver = () => ({
         valor: brl(SR ? SR.do_profissional : RP.valor), pagamento: SR ? 'parte do profissional · o cliente pagou ' + brl(SR.pago) + ' nesta fase' : 'lendo o saldo da fase',
-        entregue: 'sim', entregueSub: RP.prazoTxt || 'fase pronta para repasse', prazo: 'já aprovada',
+        entregue: 'fase aprovada', entregueSub: RP.prazoTxt || 'fase pronta para repasse', prazo: 'já aprovada',
         vence: SR ? 'falta liberar ' + brl(SR.a_liberar) : '—', prazoTxt: SR ? brl(SR.repassado) + ' repassado · ' + brl(SR.estornado) + ' estornado' : '',
         prazoBarra: 'display: block; height: 100%; border-radius: 999px; width: ' + Math.max(4, pct) + '%; background: #7EE0B0',
         podeConfirmar: !!(SR && RPS.d.pode_registrar && !feito), jaFeito: feito, travado: !!(SR && !RPS.d.pode_registrar && !feito),
@@ -1021,6 +1021,7 @@ export default class Component extends DCLogic {
           temRepasse: !!VS.valor, repPendente: false,
           repStatus: pago ? 'Repassado ' + fmt.dataHora(v.payout_paid_at) : contestada ? 'Segurado: contestação aberta' : 'Ainda não repassado',
           repEstilo: 'font-size: 12.5px; font-weight: 700; color: ' + (pago ? '#7EE0B0' : contestada ? '#F59B6A' : '#F5B84B'),
+          destaque: '', resumo: [{ rotulo: 'Sem resumo', texto: 'o servidor não guarda resumo da IA para visita; o combinado fica na conversa entre os dois.' }],
           repNota: 'O registro do repasse de visita não existe no painel novo; aqui fica só a situação.', repNotaEstilo: 'font-size: 12px; color: #8F8B85',
           eventos: linhaEv(H.length ? H.map((h) => [fmt.dataHora(h.quando), h.o_que + (QUEM[h.quem] ? ' · ' + QUEM[h.quem] : '')]) : [['—', VSD.carregando ? 'Lendo o histórico…' : VSD.erro ? 'Não deu para ler: ' + VSD.erro : 'Sem histórico.']]) }; };
       const obj = {
