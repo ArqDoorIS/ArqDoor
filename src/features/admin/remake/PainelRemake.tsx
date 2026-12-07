@@ -30,6 +30,8 @@ const ARQUIVO_DA_TELA: Record<string, string> = {
 };
 /** O revisor vê o resumo inicial e as verificações; o resto do painel só lê, sem Financeiro. */
 const TELAS_DO_REVISOR = new Set(["visao", "pessoas"]);
+/** Telas já ligadas aos dados reais. As outras mostram o aviso de dados de exemplo. */
+const TELAS_LIGADAS = new Set(["visao", "entrada"]);
 
 function telaAtual(): { tela: string; id: string | null } {
   const q = new URLSearchParams(window.location.search);
@@ -148,6 +150,11 @@ export default function PainelRemake() {
   }
   return (
     <div style={{ background: "#0B0C0D", minHeight: "100vh" }}>
+      {!TELAS_LIGADAS.has(tela) && (
+        <div role="status" style={{ padding: "8px 16px", textAlign: "center", fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif", fontSize: 12.5, fontWeight: 700, color: "#141413", background: "#E8611A" }}>
+          Esta tela ainda mostra os dados de exemplo do protótipo. A ligação aos dados reais está em andamento; nada aqui é salvo.
+        </div>
+      )}
       <TelaDC key={arquivo + ":" + versao + ":" + (rota.id ?? "")} nome={arquivo} props={{ id: rota.id }} registro={registro} />
     </div>
   );
