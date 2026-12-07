@@ -3,7 +3,7 @@
  * Perfil profissional e Perfil cliente com dados reais (remake, parte 2). Monta, a partir das rotas que já
  * existem, as mesmas estruturas que o protótipo usava (DD_BASE, UA_D, punições, denúncias, documentos).
  */
-import { api, esquecer, fmt } from "../ponte";
+import { api, esquecer, fmt, ler } from "../ponte";
 import { cadastro, denuncias, documentos, fichaDaPessoa, operacoes, punicoes } from "./pessoas";
 
 const fmtCpf = (c) => (c && c.length === 11 ? c.slice(0, 3) + "." + c.slice(3, 6) + "." + c.slice(6, 9) + "-" + c.slice(9) : c || "Não cadastrado");
@@ -111,6 +111,11 @@ export const acoesDaConta = (id) => ({
     await api("PATCH", "/admin/users/" + id + "/profile", corpo);
     esquecer("/admin/users/" + id);
   },
+  /** DELETE /admin/users/:id: o backend recusa se houver visita ativa ou histórico financeiro. */
+  async excluir() {
+    await api("DELETE", "/admin/users/" + id);
+    esquecer("/admin/analise/pessoas");
+  },
   async decidirDocumento(docId, aprovar, motivo) {
     await api("POST", "/admin/documents/" + docId + "/review", { aprovar, motivo: motivo || undefined });
     esquecer("/admin/documents");
@@ -157,3 +162,109 @@ export function conversasReais(quem, id) {
   const contratos = (d?.conversations ?? []).flatMap((c) => c.contracts ?? []);
   return { conv, papel, contratos, resumo: d?.summary ?? null, carregando: O.carregando };
 }
+
+/**
+ * Contratos e repasses da pessoa, lidos de GET /admin/users/:id/operations (só o que está gravado no
+ * nosso banco; nada aqui fala com a Pagar.me). Formato do quadro de propostas do protótipo:
+ * { id, titulo, pro, cli, valor, st, via, quando, grupos [[nome, valor, pago]], fases [[nome, valor]], ev [[quando, texto]] }.
+ */
+export function contratosReais(quem, id) {
+  if (!id) return { props: [], reps: [], cancelados: 0, carregando: false };
+  const O = operacoes(quem, id);
+  const d = O.ok ? O.valor : null;
+  const props = [];
+  const reps = [];
+  let cancelados = 0;
+  (d?.conversations ?? []).forEach((c) => {
+    (c.contracts ?? []).forEach((k) => {
+      const status = String(k.status || "").toLowerCase();
+      if (status === "cancelada") { cancelados += 1; return; }
+      const fasesRaw = (k.steps ?? []).filter((s) => !s.signature);
+      const grupos = (k.groups ?? []).map((g) => [g.label || "Obra toda", Number(g.total_amount) || 0, g.steps_count > 0 && g.financially_cleared_steps_count >= g.steps_count]);
+      const todosPagos = grupos.length > 0 && grupos.every((g) => g[2]);
+      const st = status.startsWith("conclu") ? "finalizada" : status === "em andamento" ? (todosPagos ? "paga" : "assinada") : "enviada";
+      const ev = [[fmt.dataHora(k.created_at), "Contrato criado"]];
+      if (k.latest_document?.signed) ev.push([fmt.dataHora(k.latest_document.date), "Contrato assinado"]);
+      fasesRaw.forEach((s) => { if (s.payout_paid_at) ev.push([fmt.dataHora(s.payout_paid_at), "Repasse registrado: " + (s.title || "fase")]); });
+      props.push({
+        id: "c" + k.id, titulo: "Contrato #" + k.id, pro: k.provider?.name || "Profissional", cli: k.contractor?.name || "Cliente",
+        valor: Number(k.total_price) || 0, st, via: c.is_negotiation ? "Chat" : "", quando: fmt.relativo(k.updated_at || k.created_at),
+        grupos: grupos.length ? grupos : [["Obra toda", Number(k.total_price) || 0, false]],
+        fases: fasesRaw.map((s) => [s.title || "Fase", Number(s.price) || 0]), ev,
+      });
+      fasesRaw.forEach((s) => {
+        const feito = s.payout_status === "pago" || s.payout_status === "manual";
+        if (!feito && !s.payout_ready && !s.payout_status) return;
+        reps.push({
+          valor: Number(s.price) || 0, contrato: "Contrato #" + k.id, fase: s.title || "Fase",
+          st: s.payout_status === "processando" ? "Processando" : s.payout_reason || "A repassar",
+          feito: feito ? fmt.data(s.payout_paid_at) || "registrado" : null,
+        });
+      });
+    });
+  });
+  return { props, reps, cancelados, carregando: O.carregando };
+}
+
+/** Pedidos da cliente a partir da ficha (GET /admin/analise/pessoas/:id): título, situação e ofertas. */
+export function pedidosDaFicha(ficha) {
+  return ((ficha && ficha.pedidos) || []).map((x, i) => {
+    const sit = String((x.campos && x.campos["Situação"]) || "").toLowerCase();
+    const ofertas = Number((x.campos && x.campos["Ofertas"]) || 0);
+    const st = sit.startsWith("cancel") ? "inativo" : sit.startsWith("conclu") || sit === "em andamento" ? "fechado" : ofertas > 0 ? "propostas" : "publicado";
+    const quando = String(x.sub || "").replace(/^publicado\s*/, "").split(" · ")[0];
+    return { id: "p" + i, titulo: x.titulo || "Pedido", cliente: "", cidade: "", prof: (x.campos && x.campos["Feito com"]) === "IA" ? "Montado com a IA" : "Montado à mão",
+      st, props: ofertas, sug: 0, cham: Number((x.campos && x.campos["Convites"]) || 0), quando, pretende: 0,
+      montadoEm: quando, publicadoEm: quando, propostaEm: "", texto: x.sub || "", ev: [[quando, "Pedido publicado"]] };
+  });
+}
+
+/** Pagamentos e dinheiro protegido da pessoa, fase a fase, a partir dos contratos (nosso banco). */
+export function pagamentosReais(quem, id) {
+  if (!id) return { pagou: [], escrow: [] };
+  const O = operacoes(quem, id);
+  const d = O.ok ? O.valor : null;
+  const vistos = new Set();
+  const pagou = [];
+  const escrow = [];
+  (d?.conversations ?? []).forEach((c) => (c.contracts ?? []).forEach((k) => {
+    const nome = "Contrato #" + k.id;
+    const abertaReclamacao = (k.reclamacoes ?? []).some((r) => !/encerr|resolvid|decidid/i.test(String(r.situacao || r.status || "")));
+    (k.steps ?? []).forEach((s, i) => {
+      const p = s.latest_payment;
+      if (p && p.paid_at && !vistos.has(p.id)) {
+        vistos.add(p.id);
+        pagou.push([fmt.dataHora(p.paid_at), nome, s.group_label ? "Grupo · " + s.group_label : s.title || "Fase", Number(p.amount) || 0, p.method === "pix" ? "Pix" : p.method === "credit_card" || p.method === "cartao" ? "Cartão de crédito" : p.method || "", "c" + k.id, p.paid_at]);
+      }
+      if (s.signature || !s.is_financially_cleared) return;
+      const feito = s.payout_status === "pago" || s.payout_status === "manual" || String(s.status || "").toLowerCase() === "concluido";
+      escrow.push([nome, "Fase " + (i + 1) + " · " + (s.title || "fase"), Number(s.price) || 0, feito ? "concluida" : abertaReclamacao ? "disputa" : "naoiniciada"]);
+    });
+  }));
+  pagou.sort((a, b) => String(a[6]).localeCompare(String(b[6])));
+  return { pagou: pagou.map((x) => x.slice(0, 6)), escrow };
+}
+
+/** Impulsionamento do profissional (GET /admin/impulsionamento/profissionais/:id) e as regras ativas. */
+export function impulsoReal(quem, id) {
+  if (!id) return { ok: false, carregando: false };
+  const P = ler(quem, "/admin/impulsionamento/profissionais/" + id, (j) => j || null);
+  const C = ler(quem, "/admin/impulsionamento/config", (j) => {
+    const a = j?.ativa;
+    return (a && (a.params || (a.faixas ? a : null))) || j?.padrao || null;
+  });
+  return { ok: P.ok, carregando: P.carregando || C.carregando, erro: P.erro, p: P.ok ? P.valor : null, cfg: C.ok ? C.valor : null };
+}
+
+export const acoesDoImpulso = (id) => ({
+  lancar: (tipo, pontos, motivo, validoAte) => api("POST", "/admin/impulsionamento/profissionais/" + id + "/ajustes", { tipo, pontos, motivo, valido_ate: validoAte || null }).then(() => esquecer("/admin/impulsionamento/profissionais/" + id)),
+  revogar: (ajusteId) => api("DELETE", "/admin/impulsionamento/profissionais/" + id + "/ajustes/" + ajusteId).then(() => esquecer("/admin/impulsionamento/profissionais/" + id)),
+});
+
+/** Notas da equipe sobre a pessoa (GET/POST /admin/users/:id/notas). Formato do protótipo: [autor, quando, texto]. */
+export function notasDaEquipe(quem, id) {
+  if (!id) return { notas: [], ok: false, erro: null };
+  const L = ler(quem, "/admin/users/" + id + "/notas", (j) => j?.notas ?? []);
+  return { ok: L.ok, erro: L.erro, notas: (L.ok ? L.valor : []).map((n) => [n.autor || "Equipe", fmt.relativo(n.criada_em), n.texto, n.id]) };
+}
+export const salvarNota = (id, texto) => api("POST", "/admin/users/" + id + "/notas", { texto }).then(() => esquecer("/admin/users/" + id + "/notas"));

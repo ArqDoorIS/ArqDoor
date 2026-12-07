@@ -1,7 +1,7 @@
 // @ts-nocheck
 /* Lógica da tela Cliente, portada do protótipo (rascunhos/gabinete/painel-admin-remake/Cliente.dc.html, versão 1796621586-3a5e). */
 import { DCLogic } from '../dc/runtime';
-import { perfilReal, acoesDaConta, corpoDoCadastro, conversasReais } from '../dados/perfil';
+import { notasDaEquipe, salvarNota, contratosReais, pagamentosReais, pedidosDaFicha, perfilReal, acoesDaConta, corpoDoCadastro, conversasReais } from '../dados/perfil';
 import { painel, fmt } from '../ponte';
 export const definicaoDasProps = {"$preview":{"width":1440,"height":1100}};
 export default class Component extends DCLogic {
@@ -351,17 +351,8 @@ export default class Component extends DCLogic {
     };
     // ---------- Dados da Rita: os mesmos de Negócios (pedidos d1 e d5, propostas k1, k2, k7, k8 e k9) ----------
     const PST = { rascunho: ['Rascunho', '#B5B1AA', 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z', 'Montado com a IA, ainda não publicado'], publicado: ['Publicado', '#7AA7FF', 'M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13', 'No ar, esperando propostas'], propostas: ['Com propostas', '#F5B84B', 'M6 3h8l4 4v14H6zM14 3v4h4M9 13h6M9 17h4', 'Já recebeu proposta'], fechado: ['Fechado', '#7EE0B0', 'M5 12.5l4.5 4.5L19 7', 'Virou contrato'], inativo: ['Inativado', '#F87171', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM5.6 5.6l12.8 12.8', 'Parou de receber propostas'] };
-    const PEDIDOS = [
-      { id: 'd1', titulo: 'Reforma do banheiro social', cliente: 'Rita Gomes', cidade: 'São Paulo', prof: 'Pedreiro, azulejista', st: 'propostas', props: 2, sug: 6, cham: 3, quando: 'hoje 09:12', pretende: 9000,
-        montadoEm: 'hoje 08:58', publicadoEm: 'hoje 09:12', propostaEm: 'hoje 10:55',
-        texto: 'Trocar piso e revestimento, box novo e louças. Banheiro de 5 m², obra liberada de segunda a sábado.', ev: [['hoje 08:58', 'Pedido montado com a IA'], ['hoje 09:12', 'Pedido publicado'], ['hoje 09:13', '6 profissionais sugeridos; a cliente chamou 3'], ['hoje 10:55', '1ª proposta recebida (Ana Prado)'], ['hoje 11:40', '2ª proposta recebida (Diego Ramos)']] },
-      { id: 'd5', titulo: 'Telhado com goteira', cliente: 'Rita Gomes', cidade: 'São Paulo', prof: 'Telhadista', st: 'inativo', props: 1, sug: 3, cham: 2, quando: '27/11', pretende: 1500,
-        montadoEm: '27/11 08:02', publicadoEm: '27/11 08:10', propostaEm: '29/11 16:00',
-        texto: 'Goteira em cima da cozinha depois da última chuva.', ev: [['27/11 08:02', 'Pedido montado com a IA'], ['27/11 08:10', 'Pedido publicado'], ['27/11 08:11', '3 profissionais sugeridos; a cliente chamou 2'], ['29/11 16:00', '1 proposta recebida (Otávio Reis)'], ['03/12 09:00', 'Cliente inativou: resolveu com um conhecido']] },
-      { id: 'd7', titulo: 'Instalação de ar-condicionado', cliente: 'Rita Gomes', cidade: 'São Paulo', prof: 'Técnico de refrigeração', st: 'rascunho', props: 0, sug: 0, cham: 0, quando: '', pretende: 0,
-        montadoEm: '04/12 19:00',
-        texto: 'Split de 12.000 BTUs no quarto, 3º andar. Ainda falta dizer se o ponto elétrico já existe.', ev: [['04/12 19:00', 'Pedido começou a ser montado com a IA'], ['04/12 19:09', 'Parou na pergunta sobre o ponto elétrico']] },
-    ];
+    // Pedidos reais da ficha da pessoa (GET /admin/analise/pessoas/:id).
+    const PEDIDOS = pedidosDaFicha(R.ficha);
     const KST = {
       gerada: ['Gerada', '#8F8B85', 'M6 3h8l4 4v14H6zM14 3v4h4', 'Criada, ainda não foi para ela'],
       enviada: ['Enviada', '#7AA7FF', 'M22 2 11 13M22 2l-7 20-4-9-9-4z', 'Chegou para ela; falta aceitar'],
@@ -370,48 +361,19 @@ export default class Component extends DCLogic {
       finalizada: ['Finalizada', '#7EE0B0', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12l3 3 5-6', 'Todas as fases liberadas'],
     };
     const VIA_D = { Convite: 'M22 12h-6l-2 3h-4l-2-3H2M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z', Chat: 'M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z' };
-    const PROPS = [
-      { id: 'k1', titulo: 'Reforma de banheiro 6 m²', pro: 'Diego Ramos', cli: 'Rita Gomes', valor: 9400, st: 'enviada', via: 'Chat', quando: 'hoje 11:40', pedido: 'd1', grupos: [['Obra toda', 9400, false]], fases: [['Demolição', 1400], ['Piso e revestimento', 5200], ['Louças e box', 2800]], ev: [['hoje 11:02', 'Proposta gerada com a IA'], ['hoje 11:40', 'Enviada no chat do pedido']] },
-      { id: 'k2', titulo: 'Banheiro completo', pro: 'Ana Prado', cli: 'Rita Gomes', valor: 8700, st: 'enviada', via: 'Chat', quando: 'hoje 10:55', pedido: 'd1', grupos: [['Obra toda', 8700, false]], fases: [['Demolição', 1200], ['Revestimento', 5000], ['Acabamento', 2500]], ev: [['hoje 10:30', 'Proposta gerada'], ['hoje 10:55', 'Enviada no chat do pedido']] },
-      { id: 'k9', titulo: 'Conserto do telhado', pro: 'Otávio Reis', cli: 'Rita Gomes', valor: 1380, st: 'enviada', via: 'Chat', quando: '29/11', pedido: 'd5', grupos: [['Serviço', 1380, false]], fases: [['Troca das telhas e calha', 1380]], ev: [['29/11 15:40', 'Proposta gerada com a IA'], ['29/11 16:00', 'Enviada no chat do pedido'], ['03/12 09:00', 'Pedido inativado pela cliente; proposta ficou sem resposta']] },
-      { id: 'k7', extras: [['Massa corrida no teto da varanda', 600, 'Rita Gomes', '28/11 16:20']], titulo: 'Pintura da fachada', pro: 'Bruno Teixeira', cli: 'Rita Gomes', valor: 3450, st: 'paga', via: 'Chat', quando: '25/11', grupos: [['Obra toda', 3450, true]], fases: [['Lixar e selar', 1150], ['Pintura', 1150], ['Acabamento', 1150]], ev: [['25/11 09:00', 'Pagamento entrou'], ['28/11 16:20', 'Cobrança extra de R$ 600 criada a pedido da cliente'], ['03/12 14:10', 'Fim da fase 2 declarado'], ['06/12 06:00', 'Reclamação virou disputa']] },
-      { id: 'k8', titulo: 'Troca de fiação', pro: 'Marcos Lima', cli: 'Rita Gomes', valor: 3000, st: 'finalizada', via: 'Chat', quando: '01/12', grupos: [['Obra toda', 3000, true]], fases: [['Levantamento', 500], ['Passagem de fios', 1500], ['Quadro e testes', 1000]], ev: [['20/11 10:00', 'Pagamento entrou'], ['01/12 18:30', 'Última fase liberada; contrato finalizado']] },
-    ];
-    const EXTRA_P = {
-      k1: { enviadaEm: 'hoje 11:40' }, k2: { enviadaEm: 'hoje 10:55' }, k9: { enviadaEm: '29/11 16:00' },
-      k7: { enviadaEm: '24/11', assinadaEm: '25/11', pagaEm: '25/11 09:00', faseSt: ['concluida', 'disputa', 'naoiniciada'] },
-      k8: { enviadaEm: '19/11', assinadaEm: '20/11', pagaEm: '20/11 10:00' },
-    };
-    const CONVS = {
-      k1: [['ia', 'IA de proposta · Diego Ramos', 'hoje 11:02 · gerou esta proposta', [['Diego Ramos', '11:02', 'Reforma do banheiro da Rita, 6 m²: piso, revestimento, louças e box'], ['IA', '11:03', 'Entendi: reforma completa de banheiro de 6 m². Quais fases você faria, na ordem?'], ['Diego Ramos', '11:06', 'Demolição, piso e revestimento, louças e box'], ['IA', '11:08', 'Pronto: 3 fases, R$ 9.400 em um pagamento. Quer enviar no chat do pedido?']], 'Diego Ramos'],
-        ['normal', 'Chat · Rita Gomes e Diego Ramos', 'hoje 13:04 · em negociação', [['Rita Gomes', '12:51', 'Oi, consegue vir ver o banheiro amanhã?'], ['Diego Ramos', '12:58', 'Consigo sim, de manhã. A proposta já está no chat.'], ['Rita Gomes', '13:04', 'Fechado, obrigada!']], 'Rita Gomes']],
-      k2: [['normal', 'Chat · Rita Gomes e Ana Prado', 'hoje 10:58 · em negociação', [['Ana Prado', '10:55', 'Mandei a proposta com o revestimento incluso'], ['Rita Gomes', '10:58', 'Obrigada! Vou comparar e te falo']], 'Rita Gomes']],
-      k9: [['normal', 'Chat · Rita Gomes e Otávio Reis', '29/11 16:20 · sem resposta', [['Otávio Reis', '29/11 16:00', 'Mandei a proposta: troca das telhas quebradas e limpeza da calha'], ['Rita Gomes', '29/11 16:20', 'Vou ver com meu marido e te aviso']], 'Rita Gomes']],
-      k7: [['normal', 'Chat · Rita Gomes e Bruno Teixeira', '06/12 06:00 · reclamação aberta', [['Rita Gomes', '05/12 20:10', 'A segunda demão ficou manchada perto da janela'], ['Bruno Teixeira', '05/12 21:30', 'Vou ver isso, mas ficou dentro do combinado']], 'Rita Gomes']],
-      k8: [['normal', 'Chat · Rita Gomes e Marcos Lima', '01/12 18:30 · finalizado', [['Marcos Lima', '01/12 17:50', 'Quadro testado, tudo ok. Pode confirmar a última fase?'], ['Rita Gomes', '01/12 18:30', 'Confirmado, obrigada pelo capricho!']], 'Rita Gomes']],
-    };
-    const IA_PED = {
-      d1: ['ia', 'IA de pedido · Rita Gomes', 'hoje 08:58 · montou este pedido', [['Rita Gomes', '08:50', 'Quero reformar o banheiro social'], ['IA', '08:51', 'Vamos montar juntas. O que você quer trocar: piso, revestimento, louças, box?'], ['Rita Gomes', '08:54', 'Tudo isso. É um banheiro pequeno, uns 5 m²'], ['IA', '08:55', 'Quanto você pretende gastar? Só a equipe vê; os profissionais não.'], ['Rita Gomes', '08:56', 'Uns 9 mil'], ['IA', '08:58', 'Pronto: pedido montado. Quer publicar?']], 'Rita Gomes'],
-      d5: ['ia', 'IA de pedido · Rita Gomes', '27/11 08:02 · montou este pedido', [['Rita Gomes', '27/11 07:55', 'Tem uma goteira em cima da cozinha'], ['IA', '27/11 07:56', 'Desde quando? Apareceu depois de chuva forte?'], ['Rita Gomes', '27/11 07:58', 'Desde a chuva de domingo'], ['IA', '27/11 08:02', 'Pronto: pedido para telhadista montado. Quer publicar?']], 'Rita Gomes'],
-      d7: ['ia', 'IA de pedido · Rita Gomes', '04/12 19:09 · não concluiu', [['Rita Gomes', '19:00', 'Quero instalar um ar-condicionado no quarto'], ['IA', '19:01', 'Qual a potência? Se não souber, me diga o tamanho do quarto.'], ['Rita Gomes', '19:05', '12 mil BTUs, já comprei'], ['IA', '19:09', 'Já existe um ponto elétrico exclusivo para o aparelho?']], 'Rita Gomes'],
-    };
-    const RESUMO_IA = {
-      d7: { resumo: [['Escopo', 'instalar split de 12.000 BTUs no quarto'], ['Imóvel', 'apartamento no 3º andar'], ['Falta', 'saber se já existe ponto elétrico exclusivo']], paraOMatch: '', destaque: 'Parou sem dizer se existe ponto elétrico exclusivo; sem isso o orçamento muda bastante.' },
-      d1: { resumo: [['Escopo', 'troca de piso e revestimento, box novo e louças'], ['Medidas', 'banheiro social de cerca de 5 m²'], ['Quando', 'obra liberada de segunda a sábado'], ['A confirmar na visita', 'estado do contrapiso e da impermeabilização']], paraOMatch: 'Pedreiros e azulejistas com obra de banheiro feita e boa nota, atendendo em São Paulo; os três primeiros têm mais encaixe por já terem fases aprovadas nesse tipo de serviço.', destaque: 'Pretende pagar cerca de R$ 9 mil e quer a obra de segunda a sábado; a impermeabilização só se confirma na visita.' },
-      d5: { resumo: [['Escopo', 'achar e consertar a goteira em cima da cozinha'], ['Quando', 'apareceu depois da chuva de domingo'], ['A confirmar na visita', 'telhas quebradas ou calha entupida']], paraOMatch: 'Telhadistas que atendem a zona sul de São Paulo e podem ir ainda esta semana.', destaque: 'Goteira em cima da cozinha desde a chuva de domingo; ela quer alguém ainda esta semana.' },
-    };
-    const NOMES_MATCH = ['Profissional exemplo', 'Paulo Mendes', 'Sérgio Alves', 'Tatiane Luz', 'Otávio Reis', 'Vera Campos'];
+    // Contratos reais (GET /admin/users/:id/operations): só o que está gravado no nosso banco.
+    const KR = contratosReais(this, this.props.id);
+    const PROPS = KR.props;
+    const EXTRA_P = {};
+    const CONVS = {}; // conversa inteira de cada contrato: ver aba Conversas
+    const IA_PED = {};
+    const RESUMO_IA = {};
+    const NOMES_MATCH = []; // sugeridos do match por pedido: ver Negócios > Match
     // Ofertas (convite do profissional ao pedido): o texto que ele manda ao cliente, de 10 a 1.000 caracteres (app: pedidos.tsx)
-    const OFERTAS = {
-      'd1|Diego Ramos': ['Oi, Rita! Sou pedreiro há 12 anos e faço banheiro completo: demolição, contrapiso, impermeabilização, revestimento e louças. Posso visitar amanhã de manhã para medir e ver o contrapiso. Trabalho de segunda a sábado e deixo tudo limpo no fim do dia.', 'hoje 09:40'],
-      'd1|Ana Prado': ['Olá! Sou azulejista e já reformei mais de 30 banheiros em São Paulo. Incluo o revestimento no orçamento e mostro fotos de obras parecidas. Consigo começar na semana que vem.', 'hoje 09:31'],
-      'd5|Otávio Reis': ['Boa tarde! Trabalho com telhado há 15 anos. Goteira em cima da cozinha costuma ser telha quebrada ou calha entupida; levo telhas na visita e, se for simples, já resolvo no mesmo dia.', '27/11 10:05'],
-      'd2|Bruno Teixeira': ['Olá! Sou pintor, atendo Osasco e tenho agenda nesta semana. Como você já tem a tinta, cobro só a mão de obra e protejo os móveis com lona.', '02/12 15:10'],
-      'd6|Lucas Vieira': ['Oi! Faço planejados sob medida há 8 anos. Para a torre quente, preciso conferir os pontos de elétrica na visita antes de fechar o projeto. Mando o 3D em até 2 dias.', '05/12 11:02'],
-    };
+    const OFERTAS = {}; // o texto da oferta de cada profissional não vem nas rotas lidas aqui
     const matchPed = (pid) => { const ped = PEDIDOS.find((d) => d.id === pid); if (!ped) return { pedido: null, match: [] };
       const ps = PROPS.filter((x) => x.pedido === ped.id); const usados = ps.map((x) => x.pro);
-      const livres = NOMES_MATCH.filter((n) => usados.indexOf(n) < 0); const semResp = Math.max(0, ped.cham - ps.length), naoCham = Math.max(0, ped.sug - ped.cham); let n = 0;
+      const livres = NOMES_MATCH.filter((n) => usados.indexOf(n) < 0); const semResp = 0, naoCham = 0; let n = 0;
       const match = ps.map((x) => ({ nome: x.pro, oferta: OFERTAS[ped.id + '|' + x.pro], escolhido: true, propId: x.id, enviada: x.st !== 'gerada', valor: brl(x.valor), st: KST[x.st][0], cor: KST[x.st][1] }))
         .concat(Array.from({ length: semResp }, () => ({ nome: livres[n++], escolhido: true })))
         .concat(Array.from({ length: naoCham }, () => ({ nome: livres[n++], escolhido: false })));
@@ -453,30 +415,26 @@ export default class Component extends DCLogic {
       pedido: pdMatch.pedido, match: pdMatch.match, clienteHref: 'Cliente.dc.html',
       abrirProposta: (pid) => this.setState({ pdAberto: null, ...limpaPD, pcAberto: pid, ...limpaPM }) });
 
+
     // ---------- Pagamentos: o que ela pagou e onde está o dinheiro dela, fase a fase ----------
     const taxaDe = (v) => Math.min(1500, Math.max(25, v * 0.05));
     const brl2 = (v) => 'R$ ' + v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    const PAGOU = [
-      ['20/11 10:00', 'Troca de fiação', 'Grupo · Obra toda', 3000, 'Pix', 'k8'],
-      ['25/11 09:00', 'Pintura da fachada', 'Grupo · Obra toda', 3450, 'Cartão de crédito', 'k7'],
-      ['28/11 16:40', 'Pintura da fachada', 'Cobrança extra · massa corrida', 600, 'Pix', 'k7'],
-    ];
+    // Pagamentos e dinheiro protegido reais (contratos no nosso banco; nada chama a Pagar.me).
+    const PG = pagamentosReais(this, this.props.id);
+    const PAGOU = PG.pagou;
     // [contrato, fase, valor, estado] · estado no mesmo padrão do modal da proposta
-    const ESCROW = [
-      ['Troca de fiação', 'Fase 1 · Levantamento', 500, 'concluida'], ['Troca de fiação', 'Fase 2 · Passagem de fios', 1500, 'concluida'], ['Troca de fiação', 'Fase 3 · Quadro e testes', 1000, 'concluida'],
-      ['Pintura da fachada', 'Fase 1 · Lixar e selar', 1150, 'concluida'], ['Pintura da fachada', 'Fase 2 · Pintura', 1150, 'disputa'], ['Pintura da fachada', 'Fase 3 · Acabamento', 1150, 'naoiniciada'], ['Pintura da fachada', 'Extra · massa corrida', 600, 'naoiniciada'],
-    ];
+    const ESCROW = PG.escrow;
     const EST = { concluida: ['Concluída · liberada ao profissional', '#7EE0B0'], disputa: ['Em disputa · valor retido', '#F87171'], naoiniciada: ['Não iniciada · valor protegido', '#7AA7FF'], reembolsada: ['Reembolsada à cliente', '#C4A7FF'] };
     const soma = (f) => ESCROW.filter(f).reduce((t, e) => t + e[2], 0);
-    const totalPago = PAGOU.reduce((t, p) => t + p[3] + taxaDe(p[3]) + (p[2].indexOf('Extra') < 0 && p[2].indexOf('extra') < 0 ? 3.67 : 0), 0);
+    const totalPago = PAGOU.reduce((t, p) => t + p[3], 0); // valor cobrado, como está gravado
     const pg = {
       tiles: [
-        { l: 'Pagou no total', v: brl2(totalPago), s: 'serviço + taxa ArqDoor + R$ 3,67 por contrato', cor: '#F4F2EE' },
-        { l: 'Retido em disputa', v: brl(soma((e) => e[3] === 'disputa')), s: '1 fase · Pintura da fachada', cor: '#F87171' },
+        { l: 'Pagou no total', v: brl2(totalPago), s: PAGOU.length + (PAGOU.length === 1 ? ' pagamento confirmado' : ' pagamentos confirmados'), cor: '#F4F2EE' },
+        { l: 'Retido em disputa', v: brl(soma((e) => e[3] === 'disputa')), s: (() => { const n = ESCROW.filter((e) => e[3] === 'disputa').length; return n ? n + (n === 1 ? ' fase com reclamação aberta' : ' fases com reclamação aberta') : 'nenhuma fase em disputa'; })(), cor: '#F87171' },
         { l: 'Protegido, fase por vir', v: brl(soma((e) => e[3] === 'naoiniciada')), s: 'volta para ela se a fase não for feita', cor: '#7AA7FF' },
         { l: 'Já liberado aos profissionais', v: brl(soma((e) => e[3] === 'concluida')), s: 'fases que ela confirmou', cor: '#7EE0B0' },
       ].map((t) => ({ ...t, valorEstilo: 'font-size: 22px; font-weight: 800; letter-spacing: -0.5px; white-space: nowrap; color: ' + t.cor })),
-      pagamentos: PAGOU.slice().reverse().map(([quando, contrato, item, v, meio, kid]) => ({ quando, contrato, item, meio, valor: brl2(v + taxaDe(v) + (item.indexOf('xtra') < 0 ? 3.67 : 0)), det: brl(v) + ' do serviço + ' + brl2(taxaDe(v)) + ' de taxa' + (item.indexOf('xtra') < 0 ? ' + R$ 3,67' : ''), abrir: () => this.setState({ pcAberto: kid, ...limpaPM }) })),
+      pagamentos: PAGOU.slice().reverse().map(([quando, contrato, item, v, meio, kid]) => ({ quando, contrato, item, meio, valor: brl2(v), det: 'valor cobrado' + (meio ? ' · ' + meio : ''), abrir: () => this.setState({ pcAberto: kid, ...limpaPM }) })),
       escrow: ESCROW.slice().reverse().map(([contrato, fase, v, e]) => ({ contrato, fase, valor: brl(v), st: EST[e][0], stEstilo: 'font-size: 12px; font-weight: 700; color: ' + EST[e][1], ponto: 'width: 9px; height: 9px; flex: none; border-radius: 99px; background: ' + EST[e][1] })),
     };
 
@@ -611,17 +569,18 @@ export default class Component extends DCLogic {
     }; });
     const tipo = (c) => 'width: 70px; flex: none; font-size: 11.5px; font-weight: 700; color: ' + c;
     const historico = ((R.ficha && R.ficha.trajetoria) || []).filter((x) => x.titulo).slice().reverse().map((x) => [x.em ? fmt.dataHora(x.em) : '', x.tipo === 'ruim' ? 'Alerta' : x.tipo === 'marco' ? 'Marco' : 'App', x.titulo + (x.detalhe ? ': ' + x.detalhe : ''), x.tipo === 'ruim' ? '#F87171' : x.tipo === 'marco' ? '#7EE0B0' : '#7AA7FF']).map(([quando, t, texto, c]) => ({ quando, tipo: t, texto, tipoEstilo: tipo(c) }));
-    const NOTA0 = []; // falta backend: notas da equipe sobre a pessoa não têm rota
+    const NT = notasDaEquipe(this, this.props.id); // GET /admin/users/:id/notas
+    const NOTA0 = NT.notas;
     // ---------- Notas da equipe sobre o perfil: botão abre modal; cada nota mostra quem escreveu ----------
     const EQUIPE = { Rafael: '#2D6E62', Vitor: '#5B6FD8' };
-    const notasEq = (st.notasEq || NOTA0).map(([autor, quando, texto]) => ({ autor, quando, texto, sigla: ((autor.includes(' ') ? autor.split(' ').map((w) => w[0]).join('') : autor).slice(0, 2).toUpperCase()),
+    const notasEq = NOTA0.map(([autor, quando, texto]) => ({ autor, quando, texto, sigla: ((autor.includes(' ') ? autor.split(' ').map((w) => w[0]).join('') : autor).slice(0, 2).toUpperCase()),
       avatar: 'width: 30px; height: 30px; flex: none; border-radius: 15px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; color: #E8F2EE; background: ' + (EQUIPE[autor] || '#5B5753') }));
-    const nnTexto = st.nnTexto || '', nnPode = nnTexto.trim().length > 0;
+    const nnTexto = st.nnTexto || '', nnPode = nnTexto.trim().length >= 3 && !!this.props.id;
     const nn = { notas: notasEq, abrir: () => this.setState({ nnAberto: true, nnTexto: '' }), aberto: !!st.nnAberto, fechar: () => this.setState({ nnAberto: false }),
       texto: nnTexto, digita: (e) => this.setState({ nnTexto: e && e.target ? e.target.value : '' }),
       salvarEstilo: 'height: 38px; padding: 0 18px; border-radius: 10px; border: 0; font-family: inherit; font-size: 13px; font-weight: 700; ' + (nnPode ? 'background: #F3EFD9; color: #141413; cursor: pointer' : 'background: rgba(255,255,255,0.06); color: #6F6C67; cursor: default'),
-      salvar: () => { if (!nnPode) return; this.setState({ nnAberto: false, nnTexto: '', notasEq: [['Rafael', 'agora', nnTexto.trim()]].concat((st.notasEq || NOTA0)) }); },
-      semEstilo: notasEq.length ? 'display: none' : 'font-size: 12.5px; color: #8F8B85' };
+      salvar: () => { if (!nnPode || st.nnSalvando) return; this.setState({ nnSalvando: true, nnErro: '' }); salvarNota(this.props.id, nnTexto.trim()).then(() => this.setState({ nnAberto: false, nnTexto: '', nnSalvando: false }), (e) => this.setState({ nnSalvando: false, nnErro: String((e && e.message) || e) })); },
+      semEstilo: notasEq.length ? 'display: none' : 'font-size: 12.5px; color: #8F8B85', erro: st.nnErro ? 'Não salvou: ' + st.nnErro : (NT.erro ? 'Notas: ' + NT.erro : '') };
     // ---------- Histórico inteiro em modal ----------
     const hsTipo = st.hsTipo || 'todos';
     const histTodo = historico;
