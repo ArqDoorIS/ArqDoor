@@ -1,6 +1,8 @@
 // @ts-nocheck
 /* Lógica da tela Sistema, portada do protótipo (rascunhos/gabinete/painel-admin-remake/Sistema.dc.html, versão 1796621586-3a5e). */
 import { DCLogic } from '../dc/runtime';
+import { comExemplo, fmt, painel } from '../ponte';
+import * as S from '../dados/sistema';
 export const definicaoDasProps = {"$preview":{"width":1440,"height":1000}};
 export default class Component extends DCLogic {
   constructor(p) {
@@ -27,23 +29,46 @@ export default class Component extends DCLogic {
     const L = (rows) => rows.map(([a, b, c, cor]) => ({ a, b, c, seloEstilo: selo(cor) }));
     const ini = (n) => n.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((x) => x[0].toUpperCase()).join('');
     const go = (patch) => () => this.setState(patch);
+    // Dado real (07/12/2026): fora do ?demo nada de exemplo aparece. Cada seção lê só quando está aberta.
+    const EX = comExemplo();
+    const RD = EX ? null : {};
+    const pronto = (l) => !RD || !!(l && l.ok);
+    const dm = (v) => fmt.data(v).slice(0, 5);
+    const falhou = (err) => this.setState({ aviso: 'Não deu certo: ' + (err && err.message ? err.message : 'erro') + '.' });
+    const fazer = (p, aviso, extra) => { p.then(() => this.setState({ aviso, ...(extra || {}) })).catch(falhou); };
 
     // ---------- Equipe ----------
     const PAPEIS = { dono: ['Dono', 'Acesso total ao painel, inclusive equipe e termos.', '#E8611A'], revisor: ['Revisor', 'Vê o resumo inicial e aprova ou recusa verificações de perfis. O resto do painel ele só lê: não edita, não vê Financeiro e não mexe em dinheiro.', '#7AA7FF'] };
-    const MEMBROS = [
+    const MEMBROS_EX = [
       ['Rafael', 'Dono · acesso total', 'dono'],
       ['Vitor', 'Desenvolvimento', 'dono'],
       ['Revisor', 'Resumo, verificação e só leitura no resto', 'revisor'],
     ];
-    const convites = st.convites || [{ id: 'c1', email: 'revisor2@arqdoor.com', papel: 'revisor', quando: 'ontem 16:20' }];
+    const lMb = RD ? S.membros(this) : null; const lSs = RD ? S.sessoes(this) : null;
+    const mbReal = lMb && lMb.ok ? lMb.valor : [];
+    const papelDe = (r) => (r === 'owner' ? 'dono' : 'revisor');
+    const nomeDe = (m) => (m.user && m.user.name) || (m.user && m.user.email) || ('Membro #' + m.id);
+    const MEMBROS = RD ? mbReal.map((m) => [nomeDe(m), (m.user && m.user.email ? m.user.email : '') + (m.last_login_at ? ' · último acesso ' + fmt.relativo(m.last_login_at) : ' · ainda não entrou') + (m.locked_until && new Date(m.locked_until) > new Date() ? ' · travado por senha errada' : ''), papelDe(m.role), m]) : MEMBROS_EX;
+    // Convite pendente não existe no backend: quem é adicionado já entra (POST /admin/members exige conta existente).
+    const convites = RD ? [] : st.convites || [{ id: 'c1', email: 'revisor2@arqdoor.com', papel: 'revisor', quando: 'ontem 16:20' }];
     // Equipe: mudar papel, desativar, encerrar sessões (routerAdmin.js:117,118,125). O backend trava o último dono.
-    const eqX = st.eqX || {}; const eqDe = (nome, p) => ({ papel: p, ativo: true, ...(eqX[nome] || {}) });
-    const SESS = { Rafael: [['MacBook · Chrome', 'IP 10.0.0.12', 'agora'], ['iPhone · Safari', 'IP 10.0.0.31', 'hoje 07:40']], Vitor: [['Linux · Firefox', 'IP 10.0.0.54', 'hoje 09:12']], Revisor: [['Windows · Edge', 'IP 10.0.0.77', 'ontem 18:03']] };
+    const eqX = RD ? {} : st.eqX || {}; const eqDe = (nome, p) => { const m = (MEMBROS.find((x) => x[0] === nome) || [])[3]; return { papel: p, ativo: m ? !!m.active : true, ...(eqX[nome] || {}) }; };
+    const SESS_EX = { Rafael: [['MacBook · Chrome', 'IP 10.0.0.12', 'agora'], ['iPhone · Safari', 'IP 10.0.0.31', 'hoje 07:40']], Vitor: [['Linux · Firefox', 'IP 10.0.0.54', 'hoje 09:12']], Revisor: [['Windows · Edge', 'IP 10.0.0.77', 'ontem 18:03']] };
+    const SESS = RD ? Object.fromEntries(MEMBROS.map(([n, , , m]) => [n, (lSs && lSs.ok ? lSs.valor : []).filter((x) => x.admin_member_id === m.id).map((x) => [S.aparelho(x.user_agent), 'IP ' + (x.ip || '?'), fmt.relativo(x.last_seen_at)])])) : SESS_EX;
     const donosAtivos = MEMBROS.filter(([n, , p]) => { const e = eqDe(n, p); return e.ativo && e.papel === 'dono'; }).length;
     const btE = (cor, conf) => 'height: 32px; padding: 0 12px; border: 0; border-radius: 9px; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; ' + (conf ? 'color: #141413; background: ' + cor : 'color: ' + cor + '; background: ' + rgba(cor, 0.1));
-    const equipe = MEMBROS.map(([nome, sub, p0]) => { const e = eqDe(nome, p0); const p = e.papel; const ab = st.eqAb === nome; const pend = ab ? st.eqPend : null;
+    const equipe = MEMBROS.map(([nome, sub, p0, mReal]) => { const e = eqDe(nome, p0); const p = e.papel; const ab = st.eqAb === nome; const pend = ab ? st.eqPend : null;
       const ultimoDono = e.ativo && p === 'dono' && donosAtivos <= 1; const sess = e.sessOff ? [] : (SESS[nome] || []);
-      const salva = (patch, aviso) => this.setState({ eqX: { ...eqX, [nome]: { ...e, ...patch } }, eqPend: null, aviso });
+      const salva = (patch, aviso) => {
+        if (!RD) return this.setState({ eqX: { ...eqX, [nome]: { ...e, ...patch } }, eqPend: null, aviso });
+        const id = mReal.id;
+        const p = patch.papel ? S.mudarMembro(id, { role: patch.papel === 'dono' ? 'owner' : 'reviewer' })
+          : patch.ativo === false ? S.mudarMembro(id, { active: false }).then(() => S.encerrarSessoes(id))
+          : patch.ativo === true ? S.mudarMembro(id, { active: true })
+          : S.encerrarSessoes(id);
+        this.setState({ eqPend: null });
+        fazer(p, aviso);
+      };
       const acao = (id, txt, txtConf, cor, ok, faz) => ({ txt: pend === id ? txtConf : txt, estilo: ok ? btE(cor, pend === id) : 'height: 32px; padding: 0 12px; border: 0; border-radius: 9px; font-family: inherit; font-size: 12px; font-weight: 700; cursor: default; color: #6F6C67; background: rgba(255,255,255,0.04)', faz: !ok ? () => {} : pend === id ? faz : () => this.setState({ eqPend: id }) });
       return { nome, sub: e.ativo ? sub : 'Desativado · não entra no painel', ini: ini(nome), avEstilo: av(e.ativo ? PAPEIS[p][2] : '#8F8B85'), papel: e.ativo ? PAPEIS[p][0] : 'Desativado', seloEstilo: selo(e.ativo ? PAPEIS[p][2] : '#8F8B85'), pendente: false, membro: true,
         aberto: ab, gerirTxt: ab ? 'Fechar' : 'Gerenciar', gerirEstilo: 'flex: none; height: 30px; padding: 0 12px; border: 0; border-radius: 9px; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; background: rgba(255,255,255,0.06); color: #D9D5CE',
@@ -84,13 +109,18 @@ export default class Component extends DCLogic {
       ['4. Reclamação de fase', 'O cliente pode recusar uma fase explicando por escrito o que está errado. O valor da fase continua guardado até as partes chegarem a uma solução ou a Arqdoor decidir.'],
       ['5. Uso de IA', 'O app usa inteligência artificial para montar propostas, orçamentos e sugestões de profissionais. As sugestões da IA não substituem a decisão das partes.'],
     ];
-    const termos = st.termos || [
+    const lTe = RD ? S.termos(this) : null; const teR = lTe && lTe.ok ? lTe.valor : null;
+    const nAberto = RD && st.termoAberto ? Number(String(st.termoAberto).slice(1)) : null;
+    const lTv = RD && nAberto && teR && (!teR.atual || teR.atual.versao !== nAberto) ? S.termoDaVersao(this, nAberto) : null;
+    const termosReal = teR ? teR.versoes.map((x) => { const conteudo = teR.atual && teR.atual.versao === x.versao ? teR.atual.conteudo : lTv && lTv.ok && lTv.valor && lTv.valor.versao === x.versao ? lTv.valor.conteudo : null;
+      return { v: 'v' + x.versao, n: x.versao, titulo: x.resumo || S.tituloDoTermo(conteudo) || 'Versão ' + x.versao, data: fmt.data(x.publicada_em), aceitos: Number(x.aceites || 0), cl: conteudo ? S.clausulas(conteudo) : [['', 'Abrindo o texto desta versão…']], conteudo: conteudo || '' }; }) : [];
+    const termos = RD ? termosReal : st.termos || [
       { v: 'v4', titulo: 'Pagamento protegido e IA', data: '28/11/2026', aceitos: 38, cl: BASE_CL },
       { v: 'v3', titulo: 'Taxa de 5% com piso', data: '02/11/2026', aceitos: 41, cl: BASE_CL.slice(0, 4) },
       { v: 'v2', titulo: 'Reclamação de fase', data: '19/10/2026', aceitos: 27, cl: BASE_CL.slice(0, 2).concat([BASE_CL[3]]) },
       { v: 'v1', titulo: 'Primeira versão', data: '01/09/2026', aceitos: 12, cl: BASE_CL.slice(0, 2) },
     ];
-    const CONTAS = 44;
+    const CONTAS = RD ? (teR ? teR.total : 0) : 44;
     const tStatus = (i) => (i === 0 ? ['Vigente', '#7EE0B0'] : ['Anterior', '#9A9792']);
     const termosLista = termos.map((t, i) => ({
       v: t.v, titulo: t.titulo, data: t.data, status: tStatus(i)[0], seloEstilo: selo(tStatus(i)[1]),
@@ -99,8 +129,8 @@ export default class Component extends DCLogic {
       abrir: go({ termoAberto: t.v, copiado: false }),
     }));
     const tiAt = Math.max(0, termos.findIndex((t) => t.v === st.termoAberto));
-    const tAt = termos[tiAt];
-    const textoPlano = tAt.cl.map(([t, p]) => t + '\n' + p).join('\n\n');
+    const tAt = termos[tiAt] || { v: '—', titulo: lTe && lTe.erro ? 'Não deu para ler os termos: ' + lTe.erro : RD && !teR ? 'Carregando os termos…' : 'Nenhuma versão publicada', data: '', aceitos: 0, cl: [] };
+    const textoPlano = RD ? (tAt.conteudo || '') : tAt.cl.map(([t, p]) => t + '\n' + p).join('\n\n');
     const tm = {
       v: tAt.v, titulo: tAt.titulo, data: tAt.data, status: tStatus(tiAt)[0], seloEstilo: selo(tStatus(tiAt)[1]),
       iconeEstilo: chipBox(tiAt === 0 ? '#E8611A' : '#9A9792'), iconeCor: tiAt === 0 ? '#E8611A' : '#B5B1AA',
@@ -109,18 +139,22 @@ export default class Component extends DCLogic {
         : tAt.aceitos + ' perfis aceitaram enquanto esta versão era a vigente',
       clausulas: tAt.cl.map(([t, p]) => ({ t, p })),
       versoes: termos.map((t) => ({ label: t.v, on: String(t.v === tAt.v), estilo: seg(t.v === tAt.v), pick: go({ termoAberto: t.v, copiado: false }) })),
-      ...(() => { const NOMES = [['Diego Ramos', 'PH #75', 'Profissional'], ['Bruno Teixeira', 'PH #83', 'Profissional'], ['Ana Prado', 'PH #78', 'Profissional'], ['Marina Alves', 'PH #90', 'Cliente'], ['Renata Costa', 'PH #82', 'Profissional'], ['Paulo Mendes', 'PH #91', 'Cliente'], ['Júlia Serra', 'PH #85', 'Profissional'], ['Carla Nunes', 'PH #94', 'Cliente'], ['Heitor Campos', 'PH #81', 'Profissional'], ['Luana Freitas', 'PH #87', 'Profissional']];
+      ...(RD ? (() => { const b = (st.termBusca || '').trim(); const lq = tAt.n ? S.quemAceitou(this, tAt.n, b) : null; const v = lq && lq.ok ? lq.valor : { total: 0, pessoas: [] };
+        const f = v.pessoas.map((x) => ({ nome: (x.nome || x.email || 'Conta') + ' · ' + fmt.ph(x.user_id), tipo: x.tipo === 'provider' || x.tipo === 'profissional' ? 'Profissional' : 'Cliente', quando: dm(x.aceito_em) }));
+        return { quem: f, quemConta: v.total + (v.total > f.length ? ' (mostrando os ' + f.length + ' mais recentes)' : ''), busca: st.termBusca || '', buscar: (e) => this.setState({ termBusca: e && e.target ? e.target.value : '' }), quemVazio: f.length ? 'display: none' : 'display: block; padding: 8px 0; font-size: 12.5px; color: #8F8B85' }; })() : (() => { const NOMES = [['Diego Ramos', 'PH #75', 'Profissional'], ['Bruno Teixeira', 'PH #83', 'Profissional'], ['Ana Prado', 'PH #78', 'Profissional'], ['Marina Alves', 'PH #90', 'Cliente'], ['Renata Costa', 'PH #82', 'Profissional'], ['Paulo Mendes', 'PH #91', 'Cliente'], ['Júlia Serra', 'PH #85', 'Profissional'], ['Carla Nunes', 'PH #94', 'Cliente'], ['Heitor Campos', 'PH #81', 'Profissional'], ['Luana Freitas', 'PH #87', 'Profissional']];
         const lista = NOMES.slice(0, Math.min(NOMES.length, tAt.aceitos)).map(([n, ph, tipo], i) => ({ nome: n + ' · ' + ph, tipo, quando: (i < 3 ? '0' + (6 - i) : String(30 - i)) + (i < 3 ? '/12' : '/11') }));
         const b = (st.termBusca || '').trim().toLowerCase(); const f = lista.filter((x) => !b || x.nome.toLowerCase().includes(b));
-        return { quem: f, quemConta: tAt.aceitos + (tAt.aceitos > lista.length ? ' (mostrando os ' + lista.length + ' mais recentes)' : ''), busca: st.termBusca || '', buscar: (e) => this.setState({ termBusca: e && e.target ? e.target.value : '' }), quemVazio: f.length ? 'display: none' : 'display: block; padding: 8px 0; font-size: 12.5px; color: #8F8B85' }; })(),
+        return { quem: f, quemConta: tAt.aceitos + (tAt.aceitos > lista.length ? ' (mostrando os ' + lista.length + ' mais recentes)' : ''), busca: st.termBusca || '', buscar: (e) => this.setState({ termBusca: e && e.target ? e.target.value : '' }), quemVazio: f.length ? 'display: none' : 'display: block; padding: 8px 0; font-size: 12.5px; color: #8F8B85' }; })()),
       copiarRotulo: st.copiado ? 'Copiado' : 'Copiar texto sem formatação',
       copiadoTexto: st.copiado ? 'Texto puro na área de transferência. Cole em "Criar nova versão".' : '',
     };
-    const proxV = 'v' + (parseInt(termos[0].v.slice(1), 10) + 1);
+    const proxV = 'v' + ((termos[0] ? parseInt(termos[0].v.slice(1), 10) : 0) + 1);
     const novo = { v: proxV, form: st.novoPasso === 'form', confirma: st.novoPasso === 'confirma' };
 
     // ---------- Avaliações ----------
-    const AVS = [
+    const lAv = RD ? S.avaliacoes(this) : null; const avR = lAv && lAv.ok ? lAv.valor : null;
+    const tipoP = (t) => (t === 'provider' || t === 'profissional' ? 'Profissional' : t === 'client' || t === 'cliente' ? 'Cliente' : 'Conta');
+    const AVS_EX = [
       [5, 'play', 'Profissional · Salvador', '04/12', 'Recebi o pagamento da fase no dia seguinte à confirmação. Passa muita segurança.'],
       [5, 'app', 'Cliente · Lauro de Freitas', '03/12', 'A IA montou o orçamento em poucos minutos e o profissional aceitou do jeito que estava.'],
       [4, 'play', 'Profissional · Camaçari', '01/12', 'Gostei, mas a habilitação pede muito documento de uma vez.'],
@@ -130,16 +164,18 @@ export default class Component extends DCLogic {
       [4, 'play', 'Cliente · Salvador', '22/11', 'Bom, mas queria ver mais fotos dos trabalhos antes de contratar.'],
       [2, 'app', 'Cliente · Candeias', '20/11', 'Não recebi aviso quando o profissional respondeu.'],
     ];
+    const AVS = RD ? (avR ? avR.itens.map((a) => [Number(a.nota) || 0, a.plataforma || 'app', tipoP(a.pessoa && a.pessoa.tipo) + (a.pessoa && a.pessoa.nome ? ' · ' + a.pessoa.nome : '') + (a.versao ? ' · versão ' + a.versao : ''), dm(a.em), a.comentario || 'Sem comentário.']) : []) : AVS_EX;
     const fil = AVS.filter(([n]) => st.fEst === 'todas' || n === Number(st.fEst));
     const soma = AVS.reduce((s, a) => s + a[0], 0);
-    const maxQ = Math.max(...[5, 4, 3, 2, 1].map((n) => AVS.filter((a) => a[0] === n).length));
+    const qDe = (n) => (avR ? Number(avR.distribuicao[n] || 0) : AVS.filter((a) => a[0] === n).length);
+    const maxQ = Math.max(1, ...[5, 4, 3, 2, 1].map(qDe));
     const nFil = st.fEst !== 'todas' ? 1 : 0;
     const pill = (on) => 'border: 0; cursor: pointer; padding: 7px 12px; border-radius: 9px; font-family: inherit; font-size: 12.5px; font-weight: 600; ' + (on ? 'background: #F3EFD9; color: #141413' : 'background: rgba(255,255,255,0.06); color: #CFCAC2');
     const avd = {
-      media: (soma / AVS.length).toFixed(1).replace('.', ','),
-      total: AVS.length + ' avaliações',
+      media: avR ? (avR.media == null ? '—' : String(avR.media).replace('.', ',')) : AVS.length ? (soma / AVS.length).toFixed(1).replace('.', ',') : '—',
+      total: (avR ? avR.total : AVS.length) + ' avaliações' + (avR && avR.total > AVS.length ? ' (as ' + AVS.length + ' mais recentes abaixo)' : ''),
       origens: 'Feitas no app',
-      barras: [5, 4, 3, 2, 1].map((n) => { const q = AVS.filter((a) => a[0] === n).length; return { n: String(n), q: String(q), estilo: 'display: block; height: 100%; border-radius: 3px; background: #F5B84B; width: ' + Math.round((q / maxQ) * 100) + '%' }; }),
+      barras: [5, 4, 3, 2, 1].map((n) => { const q = qDe(n); return { n: String(n), q: String(q), estilo: 'display: block; height: 100%; border-radius: 3px; background: #F5B84B; width: ' + Math.round((q / maxQ) * 100) + '%' }; }),
       mostrando: fil.length === AVS.length ? '' : '· ' + fil.length + ' de ' + AVS.length,
       filtroTexto: nFil ? 'Filtro · ' + nFil : 'Filtrar',
       filtroBtn: 'border: 0; cursor: pointer; display: inline-flex; gap: 7px; align-items: center; padding: 9px 14px; border-radius: 11px; font-family: inherit; font-size: 12.5px; font-weight: 600; ' + (nFil || st.filtroAberto ? 'background: #F3EFD9; color: #141413' : 'background: rgba(255,255,255,0.06); color: #CFCAC2'),
@@ -147,11 +183,23 @@ export default class Component extends DCLogic {
       cards: fil.map(([n, o, quem, data, texto]) => ({ estrelas: '★'.repeat(n), vazias: '★'.repeat(5 - n), quem, data, texto })),
       vazio: fil.length === 0,
     };
-    const textos = [{ b: 'Aviso de pagamento protegido' }, { b: 'Texto da tela de habilitação' }];
+    // Textos do app: no ?demo, só os rótulos do protótipo; de verdade, os textos do servidor com edição (PUT /admin/textos-do-app/:chave).
+    const lTx = RD ? S.textos(this) : null;
+    const txAb = st.txtAb || null;
+    const textos = !RD ? [{ b: 'Aviso de pagamento protegido', sub: '', podeEditar: false }, { b: 'Texto da tela de habilitação', sub: '', podeEditar: false }]
+      : (lTx && lTx.ok ? lTx.valor : []).map((t) => { const ab = txAb && txAb.chave === t.chave; const ok = ab && txAb.titulo.trim() && txAb.texto.trim() && (txAb.titulo !== t.titulo || txAb.texto !== t.texto);
+        return { b: t.rotulo || t.chave, sub: t.personalizado ? 'Personalizado · ' + fmt.dataHora(t.atualizado_em) : 'Texto padrão', podeEditar: true, aberto: !!ab,
+          editarTxt: ab ? 'Fechar' : 'Editar', editar: () => this.setState({ txtAb: ab ? null : { chave: t.chave, titulo: t.titulo || '', texto: t.texto || '' } }),
+          titulo: ab ? txAb.titulo : '', texto: ab ? txAb.texto : '',
+          digitaT: (e) => this.setState({ txtAb: { ...txAb, titulo: e && e.target ? e.target.value : '' } }), digitaX: (e) => this.setState({ txtAb: { ...txAb, texto: e && e.target ? e.target.value : '' } }),
+          salvarEstilo: 'height: 34px; padding: 0 14px; border: 0; border-radius: 10px; font-family: inherit; font-size: 12.5px; font-weight: 700; ' + (ok ? 'cursor: pointer; background: #E8611A; color: #141413' : 'cursor: default; background: rgba(255,255,255,0.06); color: #6F6C67'),
+          salvar: () => { if (!ok) return; fazer(S.salvarTexto(t.chave, txAb.titulo.trim(), txAb.texto.trim()), 'Texto "' + (t.rotulo || t.chave) + '" salvo. O app mostra o novo na próxima abertura.', { txtAb: null }); },
+          padrao: () => this.setState({ txtAb: { ...txAb, titulo: t.padrao && t.padrao.titulo != null ? t.padrao.titulo : txAb.titulo, texto: t.padrao && t.padrao.texto != null ? t.padrao.texto : typeof t.padrao === 'string' ? t.padrao : txAb.texto } }) }; });
 
     // ---------- Indicações ----------
     const IEST = { link: ['Link gerado', '#7AA7FF'], codigo: ['Código gerado', '#C4A7FF'], usado: ['Usado no cadastro', '#7EE0B0'] };
-    const IND = [
+    const lIn = RD ? S.indicacoes(this) : null;
+    const IND_EX = [
       ['Carlos M.', 'Eletricista', 'link', 'arqdoor.com/i/CARLOS12', '05/12', 0, null],
       ['Juliana R.', 'Arquiteta', 'codigo', 'JULI-4821', '05/12', 0, null],
       ['Marcos T.', 'Pedreiro', 'usado', 'MARCOS7', '02/12', 2, ['qualified', 42.5, 170]],
@@ -159,12 +207,14 @@ export default class Component extends DCLogic {
       ['Roberto S.', 'Encanador', 'usado', 'arqdoor.com/i/ROBS90', '28/11', 1, ['registered', 0, 0]],
       ['Fernanda L.', 'Engenheira', 'codigo', 'FERL-1170', '26/11', 0, ['void', 0, 0]],
     ];
+    // De verdade, cada linha é uma indicação usada (Referral). O backend não guarda se veio por link ou código.
+    const IND = RD ? (lIn && lIn.ok ? lIn.valor : []).map((x) => [(x.referrer && x.referrer.name) || 'Conta #' + x.id, 'indicou ' + ((x.referred && x.referred.name) || 'uma conta'), 'usado', x.code || '—', dm(x.created_at), 1, [x.status, Number(x.reward_amount || 0), Number(x.fee_amount || 0)], x.id, x.paid_at]) : IND_EX;
     const formaDe = (r) => (r.indexOf('arqdoor.com') === 0 ? 'link' : 'codigo');
     const indLinhas = IND.filter((r) => st.indFil === 'todos' || formaDe(r[3]) === st.indFil);
     const ind = {
-      filtros: [['todos', 'Todos'], ['link', 'Link'], ['codigo', 'Código']].map(([k, l]) => ({ label: l, on: String(st.indFil === k), estilo: seg(st.indFil === k), pick: go({ indFil: k }) })),
+      filtros: (RD ? [] : [['todos', 'Todos'], ['link', 'Link'], ['codigo', 'Código']]).map(([k, l]) => ({ label: l, on: String(st.indFil === k), estilo: seg(st.indFil === k), pick: go({ indFil: k }) })),
       // recompensa: Referral.js (registered, qualified, paid, void); "Marcar como paga" em routerAdmin.js:232-238
-      linhas: indLinhas.map(([nome, prof, e, ref, data, cad, r0]) => { const pago = (st.indPago || {})[ref]; const r = r0 ? (pago ? ['paid', r0[1], r0[2]] : r0) : null; const conf = st.indConf === ref;
+      linhas: (RD ? IND : indLinhas).map(([nome, prof, e, ref, data, cad, r0, idR, pagoEm]) => { const pago = RD ? (pagoEm ? dm(pagoEm) : null) : (st.indPago || {})[ref]; const r = r0 ? (pago && !RD ? ['paid', r0[1], r0[2]] : r0) : null; const conf = st.indConf === ref;
         const RST = { registered: ['Cadastrou', '#9A9792'], qualified: ['A pagar', '#F5B84B'], paid: ['Paga', '#7EE0B0'], void: ['Anulada', '#F87171'] };
         const brlI = (v) => 'R$ ' + v.toFixed(2).replace('.', ',');
         return { nome, prof, ref, data, cad: String(cad), ini: ini(nome), avEstilo: av('#7AA7FF'), estado: IEST[e][0], seloEstilo: selo(IEST[e][1]),
@@ -172,12 +222,13 @@ export default class Component extends DCLogic {
           recSub: r && r[2] ? 'da taxa de ' + brlI(r[2]) + (pago ? ' · paga ' + pago : '') : r && r[0] === 'registered' ? 'indicado ainda não fechou' : r && r[0] === 'void' ? 'conta saiu dos dados' : '',
           podePagar: !!(r && r[0] === 'qualified'), pagarTxt: conf ? 'Tem certeza? Sim, paga' : 'Marcar como paga',
           pagarEstilo: 'height: 30px; padding: 0 12px; border: 0; border-radius: 9px; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; ' + (conf ? 'background: #E8611A; color: #141413' : 'background: rgba(255,255,255,0.06); color: #D9D5CE'),
-          pagar: conf ? () => this.setState({ indPago: { ...(st.indPago || {}), [ref]: 'agora' }, indConf: null, aviso: 'Recompensa de ' + nome + ' marcada como paga. O pagamento em si é feito fora do sistema.' }) : () => this.setState({ indConf: ref }) }; }),
+          pagar: conf && RD ? () => { this.setState({ indConf: null }); fazer(S.marcarIndicacaoPaga(idR), 'Recompensa de ' + nome + ' marcada como paga. O pagamento em si é feito fora do sistema.'); } : conf ? () => this.setState({ indPago: { ...(st.indPago || {}), [ref]: 'agora' }, indConf: null, aviso: 'Recompensa de ' + nome + ' marcada como paga. O pagamento em si é feito fora do sistema.' }) : () => this.setState({ indConf: ref }) }; }),
     };
 
     // ---------- Auditoria e erros ----------
     const AREA = { ia: ['IA', '#C4A7FF'], pessoas: ['Pessoas', '#7AA7FF'], negocios: ['Negócios', '#7EE0B0'], sistema: ['Sistema', '#F3EFD9'], fin: ['Financeiro', '#F5B84B'] };
-    const AUD = [
+    const lAu = RD ? S.auditoria(this) : null; const lEr = RD ? S.erros(this) : null;
+    const AUD_EX = [
       ['hoje 10:02', 'Rafael ligou o Teste sem conta', 'ia'],
       ['hoje 09:41', 'Rafael aprovou a verificação de um eletricista', 'pessoas'],
       ['hoje 08:15', 'Revisor recusou documento de habilitação', 'pessoas'],
@@ -199,8 +250,10 @@ export default class Component extends DCLogic {
       ['26/11 10:05', 'Rafael pausou um profissional no match', 'negocios'],
       ['25/11 17:50', 'Rafael registrou repasse manual de uma fase', 'fin'],
     ];
-    const ESEV = { aberto: ['Aberto', '#F5B84B'], grave: ['Grave', '#FF9B8A'], ok: ['Resolvido', '#7EE0B0'] };
-    const ERR = [
+    const AUD = RD ? (lAu && lAu.ok ? lAu.valor.itens : []).map(S.linhaDaAuditoria) : AUD_EX;
+    // Erros de verdade têm três estados (novo, investigando, resolvido), os mesmos do painel antigo.
+    const ESEV = RD ? { novo: ['Novo', '#F5B84B'], investigando: ['Investigando', '#7AA7FF'], resolvido: ['Resolvido', '#7EE0B0'] } : { aberto: ['Aberto', '#F5B84B'], grave: ['Grave', '#FF9B8A'], ok: ['Resolvido', '#7EE0B0'] };
+    const ERR_EX = [
       ['hoje 10:20', '/message/conversation/:id · 401 sessão expirada · 11x', 'aberto'],
       ['hoje 09:58', '/demands/invited · falha de rede · 1x', 'aberto'],
       ['hoje 07:31', '/payments/checkout · tempo esgotado no Pix · 2x', 'grave'],
@@ -218,6 +271,7 @@ export default class Component extends DCLogic {
       ['27/11 15:15', '/profile/update · CEP não encontrado · 2x', 'ok'],
       ['25/11 13:03', '/ai/match · sem profissionais no raio · 3x', 'ok'],
     ];
+    const ERR = RD ? (lEr && lEr.ok ? lEr.valor.itens : []).map((x) => [fmt.dataHora(x.ultima_em), (x.rota || x.origem || 'sem rota') + ' · ' + String(x.mensagem || x.tipo || '').slice(0, 120) + ' · ' + (x.ocorrencias || 1) + 'x', ESEV[x.status] ? x.status : 'novo', x.id]) : ERR_EX;
     const ehErro = sec === 'erros';
     const linhaAud = ([a, b, k]) => ({ a, b, c: AREA[k][0], seloEstilo: selo(AREA[k][1]) });
     const errX = st.errX || {};
@@ -252,7 +306,15 @@ export default class Component extends DCLogic {
     const numS = (v) => (Math.round(v * 100) / 100).toLocaleString('pt-BR');
     const lerN = (s) => { const t = String(s == null ? '' : s).trim().replace(/\./g, '').replace(',', '.'); return t === '' ? NaN : Number(t); };
     const IMP0 = { faixas: [[1000, 0.5], [2500, 1], [5000, 2], [10000, 3], [20000, 4], [null, 5]], base: 50, teto: 100, geral: 1, porReclamacao: 1, porReembolso: 3, porCliente: 2, bonusMax: 20, lancAte: '30/04/2027' };
-    const impVers = st.impVers || [{ v: 'v1', motivo: 'Valores iniciais do lançamento', por: 'Rafael', quando: '03/12/2026', cfg: IMP0 }];
+    // Real: GET /admin/impulsionamento/config (params do backend convertidos para a forma do protótipo e de volta).
+    const lIm = RD ? S.impulso(this) : null; const imR = lIm && lIm.ok ? lIm.valor : null;
+    const ymdBr = (v) => { const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '/' + m[2] + '/' + m[1] : ''; };
+    const brYmd = (v) => { const m = String(v || '').match(/^(\d{2})\/(\d{2})\/(\d{4})$/); return m ? m[3] + '-' + m[2] + '-' + m[1] : v; };
+    const paraImp = (p) => ({ faixas: (p.faixas || []).map((f) => [f.ate == null ? null : Number(f.ate), Number(f.pontos)]), base: p.base.inicial, teto: p.base.teto, geral: p.multiplicadores.geral, porReclamacao: p.punicoes.por_reclamacao, porReembolso: p.punicoes.por_reembolso, porCliente: p.lancamento.bonus_por_cliente, bonusMax: p.lancamento.bonus_maximo, lancAte: ymdBr(p.lancamento.previsto_para) });
+    const doImp = (c) => ({ base: { inicial: c.base, teto: c.teto }, faixas: c.faixas.map(([ate, pontos]) => ({ ate, pontos })), multiplicadores: { geral: c.geral }, punicoes: { por_reclamacao: c.porReclamacao, por_reembolso: c.porReembolso }, lancamento: { previsto_para: brYmd(c.lancAte), bonus_por_cliente: c.porCliente, bonus_maximo: c.bonusMax } });
+    const impReal = imR && imR.ativa && imR.ativa.params ? (imR.versoes && imR.versoes.length ? imR.versoes.map((x) => ({ v: 'v' + x.versao, n: x.versao, motivo: x.motivo || '', por: x.criado_por || '', quando: fmt.data(x.criado_em), cfg: paraImp(x.params) })) : [{ v: 'fábrica', n: 0, motivo: 'Regras de fábrica (nenhuma versão salva ainda)', por: 'sistema', quando: '', cfg: paraImp(imR.ativa.params) }]) : null;
+    // IMP0 só serve de molde enquanto o dado real não chega (a seção fica escondida até lá).
+    const impVers = RD ? impReal || [{ v: '', motivo: '', por: '', quando: '', cfg: IMP0 }] : st.impVers || [{ v: 'v1', motivo: 'Valores iniciais do lançamento', por: 'Rafael', quando: '03/12/2026', cfg: IMP0 }];
     const impCfg = impVers[0].cfg;
     const CAMPOS = [['base', 'Base inicial de quem entra'], ['teto', 'Teto de pontos'], ['geral', 'Multiplicador geral'], ['porReclamacao', 'Perde por reclamação'], ['porReembolso', 'Perde por reembolso'], ['porCliente', 'Bônus de lançamento por cliente'], ['bonusMax', 'Bônus de lançamento máximo'], ['lancAte', 'Bônus de lançamento vale até']];
     const impEd = st.impEd || { faixas: impCfg.faixas.map(([l, p]) => [l == null ? '' : String(l), numS(p)]), campos: Object.fromEntries(CAMPOS.map(([k]) => [k, k === 'lancAte' ? impCfg[k] : numS(impCfg[k])])) };
@@ -281,12 +343,16 @@ export default class Component extends DCLogic {
       trava: String(!impOk), salvarTxt: st.impConf ? 'Tem certeza? Sim, publicar' : 'Salvar nova versão',
       salvarEstilo: 'height: 36px; padding: 0 16px; border-radius: 10px; border: 0; font-family: inherit; font-size: 12.5px; font-weight: 700; ' + (impOk ? 'cursor: pointer; background: #E8611A; color: #FFFFFF' : 'cursor: default; background: rgba(255,255,255,0.06); color: #6F6C67'),
       salvar: () => { if (!impOk) return; if (!st.impConf) return this.setState({ impConf: true }); const v = 'v' + (impVers.length + 1);
+        if (RD) return fazer(S.salvarImpulso(doImp(impNovo), st.impMot.trim()), 'Impulsionamento publicado. Vale para as próximas fases aprovadas de quem segue o padrão.', { impEd: null, impMot: '', impConf: false });
         this.setState({ impVers: [{ v, motivo: st.impMot.trim(), por: 'Rafael', quando: '06/12/2026', cfg: impNovo }].concat(impVers), impEd: null, impMot: '', impConf: false, aviso: 'Impulsionamento ' + v + ' publicado. Vale para as próximas fases aprovadas de quem segue o padrão.' }); },
       versoes: impVers.map((x, i) => ({ v: x.v, motivo: x.motivo, sub: x.quando + ' · ' + x.por + (i === 0 ? ' · vigente' : ''), seloEstilo: selo(i === 0 ? '#7EE0B0' : '#8F8B85') })),
     };
 
     // ---------- Taxa da plataforma ----------
-    const txVers = st.txVers || [{ v: 'v1', pct: 5, piso: 25, teto: null, motivo: 'Taxa do lançamento', por: 'Rafael', quando: '03/12/2026' }];
+    const lTa = RD ? S.taxas(this) : null; const taR = lTa && lTa.ok ? lTa.valor : null;
+    const numOuNull = (v) => (v == null || v === '' || Number(v) === 0 ? null : Number(v));
+    // Real: só o valor em vigor (o backend não guarda versões da taxa). Mudar abre o quadro do painel antigo.
+    const txVers = RD ? [{ v: 'atual', pct: taR ? Number(taR.platform_fee_percent || 0) : 0, piso: taR ? Number(taR.platform_fee_min || 0) : 0, teto: taR ? numOuNull(taR.platform_fee_cap) : null, motivo: 'Valor em vigor. O histórico de mudanças fica na Auditoria.', por: '', quando: '' }] : st.txVers || [{ v: 'v1', pct: 5, piso: 25, teto: null, motivo: 'Taxa do lançamento', por: 'Rafael', quando: '03/12/2026' }];
     const txAt = txVers[0];
     const brl2 = (v) => 'R$ ' + (Math.round(v * 100) / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const txEd = st.txEd || { pct: numS(txAt.pct), piso: numS(txAt.piso), teto: txAt.teto == null ? '' : numS(txAt.teto) };
@@ -307,7 +373,7 @@ export default class Component extends DCLogic {
       travaFaixa: 'display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: ' + (lib ? 'rgba(232,97,26,0.08); box-shadow: inset 0 0 0 1px rgba(232,97,26,0.25)' : 'rgba(255,255,255,0.03); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.07)'),
       travaTexto: lib ? 'Alteração liberada. Mude os valores, escreva o motivo e publique.' : 'A taxa está travada para evitar mudança sem querer.',
       liberarEstilo: lib ? 'display: none' : 'height: 34px; padding: 0 14px; border-radius: 10px; border: 0; background: #F3EFD9; color: #141413; font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer',
-      liberar: () => this.setState({ txLib: true, txEd: null, txMot: '', txConf: false, aviso: '' }),
+      liberar: RD ? () => painel.abrirAntigo({ tipo: 'taxa' }) : () => this.setState({ txLib: true, txEd: null, txMot: '', txConf: false, aviso: '' }),
       edicaoEstilo: lib ? 'display: flex; flex-direction: column; gap: 10px' : 'display: none',
       simula: [200, 500, 1000, 5000, 20000].map((v) => { const [t, regra] = txCalc(v); return { valor: brl2(v), regra, taxa: brl2(t), recebe: 'profissional recebe ' + brl2(Math.max(v - t, 0)) }; }),
       motivo: st.txMot || '', digitaMotivo: (e) => this.setState({ txMot: e.target.value, txConf: false }),
@@ -324,35 +390,41 @@ export default class Component extends DCLogic {
     // ---------- Documentos do sistema: SINAPI ----------
     const btnS = (on, cor) => 'height: 34px; padding: 0 12px; border-radius: 10px; border: 0; font-family: inherit; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; ' + (on ? 'cursor: pointer; background: ' + (cor || 'rgba(255,255,255,0.07)') + '; color: ' + (cor ? '#141413' : '#EDEBE7') : 'cursor: default; background: rgba(255,255,255,0.04); color: #6F6C67');
     const SN0 = [{ id: 's2', mes: '10/2026', st: 'ativa', quando: '05/11/2026', por: 'Rafael', itens: 4812 }, { id: 's1', mes: '09/2026', st: 'anterior', quando: '04/10/2026', por: 'Rafael', itens: 4790 }];
-    const snV = st.snV || SN0;
-    const SN_ST = { ativa: ['Ativa: a IA usa esta', '#7EE0B0'], anterior: ['Versão anterior, guardada', '#8F8B85'], lida: ['Lida: falta checar', '#F5B84B'], checada: ['Checada: pode ativar', '#7AA7FF'], falhou: ['Não deu para ler', '#F87171'], guardada: ['Guardada', '#6F6C67'] };
+    const lSn = RD ? S.sinapi(this) : null; const snR = lSn && lSn.ok ? lSn.valor : null;
+    const mesBr = (v) => { const m = String(v || '').match(/^(\d{4})-(\d{2})/); return m ? m[2] + '/' + m[1] : 'mês não lido'; };
+    const antId = snR ? ((snR.versoes.filter((x) => x.status === 'arquivada' && x.ativada_em).sort((a, b) => String(b.ativada_em).localeCompare(String(a.ativada_em)))[0]) || {}).id : null;
+    const stSn = (x) => (x.status === 'ativa' ? 'ativa' : x.status === 'arquivada' ? (x.id === antId ? 'anterior' : 'guardada') : x.status === 'lida' ? 'lida' : x.status === 'checada' ? 'checada' : x.status === 'lendo' ? 'lendo' : 'falhou');
+    const snV = RD ? (snR ? snR.versoes.map((x) => ({ id: x.id, mes: mesBr(x.mes_referencia), st: stSn(x), quando: fmt.data(x.enviado_em), por: x.enviado_por || '', itens: Number(x.composicoes || 0) })) : []) : st.snV || SN0;
+    const SN_ST = { ativa: ['Ativa: a IA usa esta', '#7EE0B0'], anterior: ['Versão anterior, guardada', '#8F8B85'], lida: ['Lida: falta checar', '#F5B84B'], checada: ['Checada: pode ativar', '#7AA7FF'], falhou: ['Não deu para ler', '#F87171'], guardada: ['Guardada', '#6F6C67'], lendo: ['Lendo o arquivo', '#F5B84B'] };
     const snAtiva = snV.find((x) => x.st === 'ativa');
     const snAnt = snV.find((x) => x.st === 'anterior');
     const snSet = (fn) => this.setState({ snV: fn(snV.map((x) => ({ ...x }))), aviso: '' });
+    // Busca de verdade: POST /admin/sinapi/buscar, um pouco depois de parar de digitar.
+    const snBuscaReal = (t) => { clearTimeout(this.__snT); if (t.trim().length < 3) return; this.__snT = setTimeout(() => { S.buscarSinapi(t.trim()).then((j) => { if ((this.state.snBusca || '').trim() === t.trim()) this.setState({ snAchR: Array.isArray(j && j.composicoes) ? j.composicoes : [] }); }).catch(falhou); }, 400); };
     const snMesOk = /^(0[1-9]|1[0-2])\/20\d{2}$/.test((st.snMes || '').trim());
     const snPode = snMesOk && !!st.snArq;
     const SN_TAB = [['87263', 'Revestimento cerâmico para paredes internas, placas de 33x45 cm', 'm²', 68.4], ['87265', 'Revestimento cerâmico para piso, placas de 45x45 cm', 'm²', 61.9], ['97633', 'Demolição de revestimento cerâmico, de forma manual', 'm²', 17.2], ['88489', 'Aplicação manual de pintura com tinta látex acrílica em paredes, duas demãos', 'm²', 18.75], ['86931', 'Vaso sanitário sifonado com caixa acoplada, louça branca', 'un', 512.3], ['98557', 'Impermeabilização de superfície com manta asfáltica, uma camada', 'm²', 94.6]];
     const snQ = (st.snBusca || '').trim().toLowerCase();
     const snPal = snQ.split(/\s+/).filter((w) => w.length > 3).map((w) => w.replace(/s$/, ''));
-    const snAch = snQ.length < 3 ? [] : SN_TAB.filter(([, d]) => snPal.some((w) => d.toLowerCase().includes(w) || (w.startsWith('azulej') && d.includes('cerâmico')) || (w.startsWith('banheir') && /cerâmico|sanitário|impermeab/.test(d))));
+    const snAch = RD ? (snQ.length < 3 ? [] : (st.snAchR || []).slice(0, 12).map((c) => [String(c.codigo), c.descricao, c.unidade, c.custo_mo_unitario])) : snQ.length < 3 ? [] : SN_TAB.filter(([, d]) => snPal.some((w) => d.toLowerCase().includes(w) || (w.startsWith('azulej') && d.includes('cerâmico')) || (w.startsWith('banheir') && /cerâmico|sanitário|impermeab/.test(d))));
     const sn = {
       ativaTxt: snAtiva ? 'Ativa: ' + snAtiva.mes : 'Nenhuma ativa', ativaEstilo: 'font-size: 12.5px; font-weight: 700; color: ' + (snAtiva ? '#7EE0B0' : '#F87171'),
       mes: st.snMes || '', digitaMes: (e) => this.setState({ snMes: e.target.value }),
       arquivo: st.snArq || 'Anexar arquivo do SINAPI (.zip ou .xlsx)',
-      escolher: () => this.setState({ snArq: 'SINAPI_Ref_Insumos_Composicoes_SP_' + ((st.snMes || '11/2026').replace(/(\d{2})\/(\d{4})/, '$2$1')) + '.zip' }),
+      escolher: RD ? () => painel.abrirAntigo({ tipo: 'sinapi' }) : () => this.setState({ snArq: 'SINAPI_Ref_Insumos_Composicoes_SP_' + ((st.snMes || '11/2026').replace(/(\d{2})\/(\d{4})/, '$2$1')) + '.zip' }),
       escolherEstilo: 'height: 36px; padding: 0 14px; border-radius: 10px; font-family: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; border: 1px dashed ' + (st.snArq ? 'rgba(126,224,176,0.5); background: rgba(126,224,176,0.06); color: #A9EBCB' : 'rgba(255,255,255,0.2); background: transparent; color: #D9D5CE'),
-      enviarEstilo: btnS(snPode, '#F3EFD9'),
-      enviar: () => { if (!snPode) return; this.setState({ snV: [{ id: 's' + (snV.length + 1), mes: st.snMes.trim(), st: 'lida', quando: '07/12/2026', por: 'Rafael', itens: 4836 }].concat(snV), snMes: '', snArq: null, aviso: 'Arquivo recebido e lido. Agora rode a checagem antes de ativar.' }); },
-      dica: !snMesOk ? 'Escreva o mês de referência no formato mm/aaaa e anexe o arquivo baixado da Caixa.' : !st.snArq ? 'Agora anexe o arquivo.' : 'Pronto para enviar. Depois de lido, rode a checagem e ative.',
+      enviarEstilo: btnS(RD || snPode, '#F3EFD9'),
+      enviar: RD ? () => painel.abrirAntigo({ tipo: 'sinapi' }) : () => { if (!snPode) return; this.setState({ snV: [{ id: 's' + (snV.length + 1), mes: st.snMes.trim(), st: 'lida', quando: '07/12/2026', por: 'Rafael', itens: 4836 }].concat(snV), snMes: '', snArq: null, aviso: 'Arquivo recebido e lido. Agora rode a checagem antes de ativar.' }); },
+      dica: RD ? 'O envio do arquivo abre o quadro do SINAPI (o mesmo do painel antigo), que lê o .zip da Caixa. Checar, ativar e voltar funcionam aqui.' : !snMesOk ? 'Escreva o mês de referência no formato mm/aaaa e anexe o arquivo baixado da Caixa.' : !st.snArq ? 'Agora anexe o arquivo.' : 'Pronto para enviar. Depois de lido, rode a checagem e ative.',
       versoes: snV.map((x) => ({ mes: x.mes, st: SN_ST[x.st][0], stEstilo: 'font-size: 12.5px; font-weight: 700; color: ' + SN_ST[x.st][1], sub: x.itens.toLocaleString('pt-BR') + ' itens · enviada em ' + x.quando + ' por ' + x.por,
-        checarEstilo: x.st === 'lida' ? btnS(true) : 'display: none', checar: () => snSet((l) => l.map((y) => y.id === x.id ? { ...y, st: 'checada' } : y)),
+        checarEstilo: x.st === 'lida' ? btnS(true) : 'display: none', checar: RD ? () => fazer(S.checarSinapi(x.id), 'Checagem de ' + x.mes + ' feita. Se passou, já dá para ativar.') : () => snSet((l) => l.map((y) => y.id === x.id ? { ...y, st: 'checada' } : y)),
         ativarEstilo: x.st === 'checada' ? btnS(true, '#F3EFD9') : 'display: none',
-        ativar: () => snSet((l) => l.map((y) => y.id === x.id ? { ...y, st: 'ativa' } : y.st === 'ativa' ? { ...y, st: 'anterior' } : y.st === 'anterior' ? { ...y, st: 'guardada' } : y)) })),
+        ativar: RD ? () => fazer(S.ativarSinapi(x.id), 'SINAPI ' + x.mes + ' ativado. A IA passa a usar esta tabela.') : () => snSet((l) => l.map((y) => y.id === x.id ? { ...y, st: 'ativa' } : y.st === 'ativa' ? { ...y, st: 'anterior' } : y.st === 'anterior' ? { ...y, st: 'guardada' } : y)) })),
       voltarEstilo: snAnt ? 'align-self: flex-start; margin-top: 6px; height: 32px; padding: 0 12px; border-radius: 9px; border: 0; background: rgba(255,255,255,0.06); color: #EDEBE7; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer' : 'display: none',
       voltarTxt: snAnt ? 'Voltar para ' + snAnt.mes + ' (a atual fica guardada)' : '',
-      voltar: () => snSet((l) => l.map((y) => y.st === 'ativa' ? { ...y, st: 'anterior' } : y.id === (snAnt || {}).id ? { ...y, st: 'ativa' } : y)),
-      busca: st.snBusca || '', digitaBusca: (e) => this.setState({ snBusca: e.target.value }),
-      achados: snAch.map(([cod, desc, un, p]) => ({ cod, desc, un, preco: 'R$ ' + p.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) })),
+      voltar: RD ? () => fazer(S.voltarSinapi(), 'Voltou para ' + (snAnt ? snAnt.mes : 'a versão anterior') + '.') : () => snSet((l) => l.map((y) => y.st === 'ativa' ? { ...y, st: 'anterior' } : y.id === (snAnt || {}).id ? { ...y, st: 'ativa' } : y)),
+      busca: st.snBusca || '', digitaBusca: (e) => { const t = e.target.value; this.setState({ snBusca: t, ...(RD ? { snAchR: [] } : {}) }); if (RD) snBuscaReal(t); },
+      achados: snAch.map(([cod, desc, un, p]) => ({ cod, desc, un, preco: p == null ? 'sem custo na UF' : 'R$ ' + Number(p).toLocaleString('pt-BR', { minimumFractionDigits: 2 }) + (RD ? ' de mão de obra' : '') })),
       semAchado: snQ.length < 3 ? 'Digite um serviço para ver o preço de referência.' : snAch.length ? '' : 'Nada encontrado na versão ativa.',
       semAchadoEstilo: snQ.length >= 3 && snAch.length ? 'display: none' : 'font-size: 12px; color: #8F8B85',
     };
@@ -378,7 +450,13 @@ export default class Component extends DCLogic {
     ];
     const alClone = (c) => JSON.parse(JSON.stringify(c));
     const AL_V1 = alClone(AL_PAD); AL_V1.regras.espera_pedidos_s = 60;
-    const alVers = st.alVers || [{ v: 'v2', motivo: 'Espera até a aba Pedidos de 60 para 40 segundos', por: 'Rafael', quando: '02/12/2026', cfg: AL_PAD }, { v: 'v1', motivo: 'Primeira versão salva', por: 'Rafael', quando: '25/11/2026', cfg: AL_V1 }];
+    const lAl = RD ? S.algoritmo(this) : null; const alR = lAl && lAl.ok ? lAl.valor : null;
+    // O backend guarda exigir_selo dentro de regras; o protótipo, fora. Converte nos dois sentidos.
+    const paraAl = (p) => { const base = alR && alR.padrao ? alR.padrao : {}; const c = alClone(p || {}); ['regras', 'palpite', 'preco', 'intencao'].forEach((g) => { c[g] = { ...(base[g] || {}), ...(AL_PAD[g] ? Object.fromEntries(Object.keys(AL_PAD[g]).map((k) => [k, (c[g] && c[g][k] != null) ? c[g][k] : base[g] && base[g][k] != null ? base[g][k] : null])) : {}), ...(c[g] || {}) }; }); c.exigir_selo = !!(c.regras && c.regras.exigir_selo); if (c.regras) delete c.regras.exigir_selo; return c; };
+    const doAl = (c) => { const p = alClone(c); p.regras.exigir_selo = !!p.exigir_selo; delete p.exigir_selo; return p; };
+    const alReal = alR && alR.ativa && alR.ativa.params ? (alR.versoes && alR.versoes.length ? alR.versoes.map((x) => ({ v: 'v' + x.versao, n: x.versao, motivo: x.motivo || '', por: x.criado_por || '', quando: fmt.data(x.criado_em), cfg: paraAl(x.params) })) : [{ v: 'fábrica', n: 0, motivo: 'Regras de fábrica (nenhuma versão salva ainda)', por: 'sistema', quando: '', cfg: paraAl(alR.ativa.params) }]) : null;
+    // AL_PAD só serve de molde enquanto o dado real não chega (a seção fica escondida até lá).
+    const alVers = RD ? alReal || [{ v: '', motivo: '', por: '', quando: '', cfg: AL_PAD }] : st.alVers || [{ v: 'v2', motivo: 'Espera até a aba Pedidos de 60 para 40 segundos', por: 'Rafael', quando: '02/12/2026', cfg: AL_PAD }, { v: 'v1', motivo: 'Primeira versão salva', por: 'Rafael', quando: '25/11/2026', cfg: AL_V1 }];
     const alAt = alVers[0].cfg;
     const alEd = st.alEd || { campos: Object.fromEntries(AL_G.flatMap(([, , cs]) => cs.map(([g, k]) => [k, numS(alAt[g][k])]))), selo: alAt.exigir_selo };
     const alLib = !!st.alLib;
@@ -408,10 +486,11 @@ export default class Component extends DCLogic {
       edicaoEstilo: alLib ? 'display: flex; flex-direction: column; gap: 10px' : 'display: none',
       motivo: st.alMot || '', digitaMotivo: (e) => this.setState({ alMot: e.target.value, alConf: false }),
       falta: alRuim ? 'Confira os campos em vermelho. "No grupo" não pode passar da lista, e o mínimo mostrado fica abaixo do máximo.' : !alMudou ? 'Sem mudanças' : (st.alMot || '').trim().length < 5 ? 'Escreva o motivo' : st.alConf ? 'Vale para os próximos pedidos. Listas já entregues não mudam.' : '',
-      fabrica: () => alCarrega(AL_PAD), descartar: go({ alEd: null, alMot: '', alConf: false, alLib: false }),
+      fabrica: () => alCarrega(RD && alR && alR.padrao ? paraAl(alR.padrao) : AL_PAD), descartar: go({ alEd: null, alMot: '', alConf: false, alLib: false }),
       trava: String(!alOk), salvarTxt: st.alConf ? 'Tem certeza? Sim, publicar' : 'Salvar nova versão',
       salvarEstilo: 'height: 36px; padding: 0 16px; border-radius: 10px; border: 0; font-family: inherit; font-size: 12.5px; font-weight: 700; ' + (alOk ? 'cursor: pointer; background: #E8611A; color: #FFFFFF' : 'cursor: default; background: rgba(255,255,255,0.06); color: #6F6C67'),
       salvar: () => { if (!alOk) return; if (!st.alConf) return this.setState({ alConf: true }); const v = 'v' + (alVers.length + 1);
+        if (RD) return fazer(S.salvarAlgoritmo(doAl(alNovo), st.alMot.trim()), 'Algoritmo publicado. Vale para os próximos pedidos.', { alEd: null, alMot: '', alConf: false, alLib: false });
         this.setState({ alVers: [{ v, motivo: st.alMot.trim(), por: 'Rafael', quando: '07/12/2026', cfg: alNovo }].concat(alVers), alEd: null, alMot: '', alConf: false, alLib: false, aviso: 'Algoritmo ' + v + ' publicado. Vale para os próximos pedidos.' }); },
       versoes: alVers.map((x, i) => ({ v: x.v, motivo: x.motivo, sub: x.quando + ' · ' + x.por + (i === 0 ? ' · vigente' : ''), vEstilo: 'width: 34px; font-size: 12.5px; font-weight: 800; color: ' + (i === 0 ? '#7EE0B0' : '#8F8B85'),
         restaurarEstilo: i === 0 ? 'display: none' : 'height: 32px; padding: 0 12px; border-radius: 9px; border: 0; background: rgba(255,255,255,0.06); color: #EDEBE7; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer',
@@ -419,15 +498,19 @@ export default class Component extends DCLogic {
     };
 
     // ---------- Seções ----------
-    const abertos = ERR.filter((e) => e[2] !== 'ok').length;
+    const abertos = RD ? (lEr && lEr.ok ? lEr.valor.itens.filter((x) => x.status !== 'resolvido').length : 0) : ERR.filter((e) => e[2] !== 'ok').length;
     // ---------- Dispositivos da equipe ----------
-    const DV_BASE = [
+    // Real: GET /admin/devices traz os aparelhos de quem está logado (o backend não lista os dos outros).
+    const lDv = RD ? S.dispositivos(this) : null;
+    const DV_EX = [
       ['v1', 'Rafael', 'Chrome no Mac', 'São Paulo, SP', 'agora', '12/10', true],
       ['v2', 'Rafael', 'Safari no iPhone', 'São Paulo, SP', 'hoje 07:10', '03/11', false],
       ['v3', 'Vitor', 'Chrome no Windows', 'Osasco, SP', 'ontem 22:40', '20/10', false],
       ['v4', 'Vitor', 'Firefox no Linux', 'Campinas, SP', '18/11', '18/11', false],
     ];
-    const dvRev = st.dvRev || {}, dvAc = st.dvAc || null, dvMot = st.dvMot || '';
+    const euNome = (painel.membro && (painel.membro.nome || painel.membro.email)) || 'Você';
+    const DV_BASE = RD ? (lDv && lDv.ok ? lDv.valor : []).map((x) => [x.id, euNome, x.label || 'Aparelho', 'IP ' + (x.ip || '?'), fmt.relativo(x.last_seen_at), dm(x.created_at), false]) : DV_EX;
+    const dvRev = RD ? {} : st.dvRev || {}, dvAc = st.dvAc || null, dvMot = st.dvMot || '';
     const dv = {
       lista: DV_BASE.map(([id, quem, aparelho, onde, uso, desde, este]) => { const rev = dvRev[id]; const ab = dvAc && dvAc.id === id; const pode = dvMot.trim().length >= 5;
         return { quem, sigla: quem.slice(0, 2).toUpperCase(), aparelho, sub: onde + ' · último uso ' + uso + ' · confiável desde ' + desde, este: este ? 'Este aparelho' : '', esteEstilo: este ? 'font-size: 11.5px; font-weight: 800; color: #7EE0B0' : 'display: none',
@@ -436,12 +519,15 @@ export default class Component extends DCLogic {
           mot: ab ? dvMot : '', digita: (e) => this.setState({ dvMot: e && e.target ? e.target.value : '', dvAc: { id, conf: false } }),
           confTxt: ab && dvAc.conf ? 'Tem certeza? Sim, revogar' : 'Revogar aparelho',
           confEstilo: 'height: 34px; padding: 0 14px; border: 0; border-radius: 10px; font-family: inherit; font-size: 12.5px; font-weight: 800; ' + (pode ? 'cursor: pointer; color: #141413; background: ' + (ab && dvAc.conf ? '#F87171' : '#F3EFD9') : 'cursor: not-allowed; color: #6F6C67; background: rgba(255,255,255,0.06)'),
-          confirmar: () => { if (!pode) return; if (!dvAc.conf) { this.setState({ dvAc: { id, conf: true } }); return; } this.setState({ dvRev: { ...dvRev, [id]: 'agora' }, dvAc: null, dvMot: '', aviso: aparelho + ' de ' + quem + ' revogado. O próximo acesso desse aparelho pede o código por e-mail de novo.' }); },
+          confirmar: () => { if (!pode) return; if (!dvAc.conf) { this.setState({ dvAc: { id, conf: true } }); return; } if (RD) return fazer(S.revogarDispositivo(id), aparelho + ' revogado. O próximo acesso desse aparelho pede o código por e-mail de novo.', { dvAc: null, dvMot: '' }); this.setState({ dvRev: { ...dvRev, [id]: 'agora' }, dvAc: null, dvMot: '', aviso: aparelho + ' de ' + quem + ' revogado. O próximo acesso desse aparelho pede o código por e-mail de novo.' }); },
           cancelar: () => this.setState({ dvAc: null, dvMot: '' }) }; }),
     };
     // ---------- Telemetria ----------
-    const tmOn = st.tmOn === undefined ? false : st.tmOn, tmPed = st.tmPed || null, tmMot = st.tmMot || '';
-    const TM_VIS = [['vs1', 'Visita de 05/12 · Alphaville, Barueri', 'Heitor Campos', 38], ['vs2', 'Visita de 04/12 · Vila Mariana, São Paulo', 'Diego Ramos', 22], ['vs3', 'Visita de 01/12 · Osasco', 'Paulo Mendes', 6]];
+    const lTm = RD ? S.telemetria(this) : null; const lVi = RD ? S.visitas(this) : null;
+    const tmOn = RD ? !!(lTm && lTm.ok && lTm.valor.ligada) : st.tmOn === undefined ? false : st.tmOn, tmPed = st.tmPed || null, tmMot = st.tmMot || '';
+    const TM_VIS_EX = [['vs1', 'Visita de 05/12 · Alphaville, Barueri', 'Heitor Campos', 38], ['vs2', 'Visita de 04/12 · Vila Mariana, São Paulo', 'Diego Ramos', 22], ['vs3', 'Visita de 01/12 · Osasco', 'Paulo Mendes', 6]];
+    // Real: as 5 visitas mais recentes (o número de pontos fica no detalhe da visita, em Negócios).
+    const TM_VIS = RD ? (lVi && lVi.ok ? lVi.valor : []).slice(0, 5).map((v) => [v.id, 'Visita #' + v.id + (v.scheduled_start ? ' · ' + fmt.data(v.scheduled_start) : ''), (v.profissional && (v.profissional.nome || v.profissional.name)) || 'Profissional', null]) : TM_VIS_EX;
     const tmApag = st.tmApag || {}, tmApC = st.tmApC || null;
     const tl = {
       on: String(tmOn), ligado: tmOn, txt: tmOn ? 'Ligada: o app manda telas, toques e sessões para o PostHog.' : 'Desligada: o app não manda uso para o PostHog. Os dados que já estão lá continuam.',
@@ -451,36 +537,44 @@ export default class Component extends DCLogic {
       mot: tmMot, digita: (e) => this.setState({ tmMot: e && e.target ? e.target.value : '', tmPed: { conf: false } }),
       confTxt: tmPed && tmPed.conf ? 'Tem certeza? Sim, ' + (tmOn ? 'desligar' : 'ligar') : (tmOn ? 'Desligar a telemetria' : 'Ligar a telemetria'),
       confEstilo: 'height: 36px; padding: 0 14px; border: 0; border-radius: 10px; font-family: inherit; font-size: 12.5px; font-weight: 800; ' + (tmMot.trim().length >= 5 ? 'cursor: pointer; color: #141413; background: ' + (tmPed && tmPed.conf ? '#E8611A' : '#F3EFD9') : 'cursor: not-allowed; color: #6F6C67; background: rgba(255,255,255,0.06)'),
-      confirmar: () => { if (tmMot.trim().length < 5) return; if (!tmPed.conf) { this.setState({ tmPed: { conf: true } }); return; } this.setState({ tmOn: !tmOn, tmPed: null, tmMot: '', aviso: 'Telemetria do app ' + (tmOn ? 'desligada' : 'ligada') + '. Fica no histórico com o motivo.' }); },
+      confirmar: () => { if (tmMot.trim().length < 5) return; if (!tmPed.conf) { this.setState({ tmPed: { conf: true } }); return; } if (RD) return fazer(S.mudarTelemetria(!tmOn, tmMot.trim()), 'Telemetria do app ' + (tmOn ? 'desligada' : 'ligada') + '. Fica no histórico com o motivo.', { tmPed: null, tmMot: '' }); this.setState({ tmOn: !tmOn, tmPed: null, tmMot: '', aviso: 'Telemetria do app ' + (tmOn ? 'desligada' : 'ligada') + '. Fica no histórico com o motivo.' }); },
       cancelar: () => this.setState({ tmPed: null, tmMot: '' }),
       visitas: TM_VIS.map(([id, nome, pro, n]) => { const ap = tmApag[id]; const c = tmApC === id;
-        return { nome, sub: pro + ' · ' + (ap ? 'localizações apagadas ' + ap : n + ' pontos de localização'), podeApagar: !ap, botao: c ? 'Tem certeza? Apagar de vez' : 'Apagar localizações',
+        return { nome, sub: pro + ' · ' + (ap ? 'localizações apagadas ' + ap : n == null ? 'localizações guardadas na visita' : n + ' pontos de localização'), podeApagar: !ap, botao: c ? 'Tem certeza? Apagar de vez' : 'Apagar localizações',
           estilo: 'height: 30px; padding: 0 12px; border: 0; border-radius: 9px; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; ' + (c ? 'color: #141413; background: #F87171' : 'color: #FCA5A5; background: rgba(248,113,113,0.1)'),
-          apagar: () => { if (!c) { this.setState({ tmApC: id }); return; } this.setState({ tmApag: { ...tmApag, [id]: 'agora' }, tmApC: null, aviso: 'Localizações apagadas: ' + nome + '. Não dá para desfazer.' }); } }; }),
+          apagar: () => { if (!c) { this.setState({ tmApC: id }); return; } if (RD) { S.apagarLocalizacoes(id).then(() => this.setState({ tmApag: { ...tmApag, [id]: 'agora' }, tmApC: null, aviso: 'Localizações apagadas: ' + nome + '. Não dá para desfazer.' })).catch(falhou); return; } this.setState({ tmApag: { ...tmApag, [id]: 'agora' }, tmApC: null, aviso: 'Localizações apagadas: ' + nome + '. Não dá para desfazer.' }); } }; }),
     };
     // ---------- Lembrete em massa ----------
-    const LB_ENV = st.lbEnv || [['01/12 09:00', 14, 'Rafael']];
+    // Real: a contagem vem da simulação do backend (dry_run) e os envios, da Auditoria (user.phone_reminder.sent).
+    if (RD && sec === 'lembrete' && st.lbN === undefined && !this.__lbPedido) { this.__lbPedido = true; S.previaDoLembrete().then((r) => this.setState({ lbN: r.n, lbDias: r.dias })).catch((err) => this.setState({ lbN: null, aviso: 'Não deu para contar: ' + (err && err.message ? err.message : 'erro') })).finally(() => { this.__lbPedido = false; }); }
+    const lbNum = RD ? (typeof st.lbN === 'number' ? st.lbN : null) : 12;
+    const LB_ENV = RD ? (lAu && lAu.ok ? lAu.valor.itens : []).filter((x) => x.action === 'user.phone_reminder.sent').map((x) => [fmt.dataHora(x.created_at), Number((x.metadata && x.metadata.sent_count) || 0), String(x.admin_email || '').split('@')[0]]) : st.lbEnv || [['01/12 09:00', 14, 'Rafael']];
     const lbC = !!st.lbC;
     const lb = {
-      n: '12', sub: 'perfis sem telefone cadastrado (contas de teste fora)',
+      n: lbNum == null ? '…' : String(lbNum), sub: RD ? 'perfis sem telefone que ainda não receberam o lembrete' + (st.lbDias ? ' (entraram nos últimos ' + st.lbDias + ' dias)' : '') : 'perfis sem telefone cadastrado (contas de teste fora)',
       exemplo: 'Falta o seu telefone na ArqDoor. Cadastre para receber os pedidos e as mensagens dos clientes. Leva um minuto.',
-      enviar: () => { if (!lbC) { this.setState({ lbC: true }); return; } this.setState({ lbC: false, lbEnv: [['agora', 12, 'Rafael']].concat(LB_ENV), aviso: 'Lembrete enviado para 12 perfis sem telefone.' }); },
-      botao: lbC ? 'Tem certeza? Enviar para 12 perfis' : 'Enviar lembrete', cancelar: () => this.setState({ lbC: false }), confirmando: lbC,
+      enviar: () => { if (RD && !lbNum) return; if (!lbC) { this.setState({ lbC: true }); return; }
+        if (RD) { this.setState({ lbC: false, aviso: 'Enviando…' }); S.enviarLembrete().then((r) => this.setState({ lbN: undefined, aviso: 'Lembrete enviado: ' + ((r && r.sent_count) != null ? r.sent_count : (r && r.sent ? r.sent.length : '?')) + ' e-mails saíram' + (r && (r.failed_count || (r.failed && r.failed.length)) ? ', ' + (r.failed_count || r.failed.length) + ' falharam' : '') + '.' })).catch(falhou); return; }
+        this.setState({ lbC: false, lbEnv: [['agora', 12, 'Rafael']].concat(LB_ENV), aviso: 'Lembrete enviado para 12 perfis sem telefone.' }); },
+      botao: lbC ? 'Tem certeza? Enviar para ' + (lbNum == null ? '' : lbNum) + ' perfis' : RD && lbNum === 0 ? 'Ninguém para lembrar' : 'Enviar lembrete', cancelar: () => this.setState({ lbC: false }), confirmando: lbC,
       botaoEstilo: 'height: 40px; padding: 0 18px; border: 0; border-radius: 11px; font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer; color: ' + (lbC ? '#FFFFFF; background: #E8611A' : '#141413; background: #F3EFD9'),
       envios: LB_ENV.map(([q, n, quem]) => ({ t: q + ' · ' + n + ' perfis · por ' + quem })),
     };
     // ---------- Erro aberto (routerAdmin.js:226-227: detalhe, estado e nota) ----------
     const ERow = ERR.find((r) => r[0] + r[1] === st.errAb);
-    const er = (() => { if (!ERow) return { aberto: false }; const id = ERow[0] + ERow[1]; const x = errX[id] || {}; const est = (st.errEd && st.errEd.estado) || x.estado || ERow[2]; const nota = st.errEd && st.errEd.nota != null ? st.errEd.nota : (x.nota || '');
+    const lEd = RD && ERow ? S.erro(this, ERow[3]) : null; const edR = lEd && lEd.ok ? lEd.valor : null;
+    const er = (() => { if (!ERow) return { aberto: false }; const id = ERow[0] + ERow[1]; const x = RD ? { estado: ERow[2], nota: edR ? edR.nota || '' : '' } : errX[id] || {}; const est = (st.errEd && st.errEd.estado) || x.estado || ERow[2]; const nota = st.errEd && st.errEd.nota != null ? st.errEd.nota : (x.nota || '');
       const [rota, ...resto] = ERow[1].split(' · '); const mudou = est !== (x.estado || ERow[2]) || nota !== (x.nota || '');
       return { aberto: true, rota, sub: resto.join(' · ') + ' · último ' + ERow[0], estado: ESEV[est][0], seloEstilo: selo(ESEV[est][1]),
-        contexto: [['Versão do app', '2.0.2 (build 14)'], ['Aparelho', 'Android 14 · Samsung A54'], ['Conta', 'PH #82 · profissional'], ['Passos', 'Abriu a conversa, ficou 40 min parado, mandou mensagem']].map(([l, v]) => ({ l, v })),
-        log: '[' + ERow[0] + '] ' + rota + '\nstatus=' + (resto[0] || '') + '\nrequest_id=req_7f3a91\nat handler (controllers/' + rota.split('/')[1] + '.js:88)\nat middleware/auth.js:41',
+        contexto: RD ? (() => { if (!edR) return [{ l: 'Detalhe', v: lEd && lEd.erro ? 'Não deu para abrir: ' + lEd.erro : 'Abrindo…' }]; const c = (edR.ultimos || [])[(edR.ultimos || []).length - 1] || {}; const a = c.aparelho || {}; const v = c.versao || {}; const u = c.usuario;
+            return [['Versão do app', [v.app, v.atualizacao ? 'atualização ' + String(v.atualizacao).slice(0, 8) : null, v.variante].filter(Boolean).join(' ') || '—'], ['Aparelho', [a.fabricante, a.modelo, a.plataforma, a.versao_do_sistema ? 'sistema ' + a.versao_do_sistema : null].filter(Boolean).join(' · ') || '—'], ['Conta', u ? (u.nome || u.email || 'conta') + ' · ' + fmt.ph(u.id) + (u.tipo ? ' · ' + u.tipo : '') : 'sem conta'], ['Passos', (c.trilha || []).slice(-5).map((t) => t.texto || t.tipo || '').filter(Boolean).join(' → ') || '—'], ['Ocorrências', (edR.ocorrencias || 0) + ' vezes, ' + (edR.pessoas || 0) + ' pessoas']].map(([l, v]) => ({ l, v })); })()
+          : [['Versão do app', '2.0.2 (build 14)'], ['Aparelho', 'Android 14 · Samsung A54'], ['Conta', 'PH #82 · profissional'], ['Passos', 'Abriu a conversa, ficou 40 min parado, mandou mensagem']].map(([l, v]) => ({ l, v })),
+        log: RD ? (edR ? (edR.stack || String(edR.mensagem || '')) : '') : '[' + ERow[0] + '] ' + rota + '\nstatus=' + (resto[0] || '') + '\nrequest_id=req_7f3a91\nat handler (controllers/' + rota.split('/')[1] + '.js:88)\nat middleware/auth.js:41',
         estados: Object.keys(ESEV).map((k) => ({ label: ESEV[k][0], on: String(k === est), estilo: seg(k === est), pick: () => this.setState({ errEd: { estado: k, nota } }) })),
         nota, digita: (e) => this.setState({ errEd: { estado: est, nota: e && e.target ? e.target.value : '' } }),
         falta: mudou ? '' : 'Mude o estado ou escreva uma nota.',
         salvarEstilo: 'height: 36px; padding: 0 16px; border: 0; border-radius: 10px; font-family: inherit; font-size: 13px; font-weight: 700; ' + (mudou ? 'cursor: pointer; background: #E8611A; color: #141413' : 'cursor: default; background: rgba(255,255,255,0.06); color: #6F6C67'),
-        salvar: mudou ? () => this.setState({ errX: { ...errX, [id]: { estado: est, nota } }, errEd: null, errAb: null, aviso: 'Erro atualizado: ' + ESEV[est][0] + '.' }) : () => {},
+        salvar: mudou && RD ? () => fazer(S.salvarErro(ERow[3], { status: est, nota }), 'Erro atualizado: ' + ESEV[est][0] + '.', { errEd: null, errAb: null }) : mudou ? () => this.setState({ errX: { ...errX, [id]: { estado: est, nota } }, errEd: null, errAb: null, aviso: 'Erro atualizado: ' + ESEV[est][0] + '.' }) : () => {},
         fechar: () => this.setState({ errAb: null, errEd: null }) }; })();
     // ---------- Edição travada genérica: liberar, editar, motivo, confirmar ----------
     const travado = (chave, campos, rotuloOk) => { const vals = st[chave + 'V'] || Object.fromEntries(campos.map((c) => [c[0], c[2]])); const ed = st[chave + 'Ed']; const conf = !!st[chave + 'C'];
@@ -499,31 +593,46 @@ export default class Component extends DCLogic {
     const pct = (v) => String(v).replace('.', ',') + '%'; const rs = (v) => 'R$ ' + Number(String(v).replace(',', '.')).toFixed(2).replace('.', ',');
     // PostHog de leitura: routerAdmin.js:218-219
     const phT = travado('ph', [['projeto', 'Projeto', '48213', (v) => v, (v) => /^\d+$/.test(String(v).trim()), 'Número do projeto'], ['host', 'Endereço', 'https://us.posthog.com', (v) => v, (v) => /^https:\/\//.test(String(v).trim()), 'https://…'], ['chave', 'Chave pessoal', 'phx_••••••••ab12', (v) => String(v).startsWith('phx_') && String(v).length > 12 ? 'phx_••••••••' + String(v).slice(-4) : v, (v) => String(v).startsWith('phx_'), 'phx_… (fica cifrada)']], 'Leitura do PostHog atualizada.');
-    const ph = { ...phT, status: st.phTeste === 'falhou' ? 'Sem resposta' : 'Conectado', statusEstilo: selo(st.phTeste === 'falhou' ? '#F87171' : '#7EE0B0'),
+    const lPh = RD ? S.posthog(this) : null; const phR = lPh && lPh.ok ? lPh.valor : null;
+    const ph = RD ? { ...phT, editando: false, lendo: true, campos: [{ l: 'Projeto', v: phR ? phR.projeto || '—' : '…', ed: '', dica: '' }, { l: 'Endereço', v: phR ? phR.host || '—' : '…', ed: '', dica: '' }, { l: 'Chave pessoal', v: phR ? (phR.ligado ? 'Configurada (fica fora do painel novo)' : 'Não configurada') : '…', ed: '', dica: '' }],
+        liberar: () => this.setState({ aviso: 'A leitura do PostHog usa uma chave pessoal, e chaves ficam fora do painel novo. Para trocar, use o painel antigo.' }),
+        status: !phR ? 'Lendo…' : phR.ligado ? 'Chave configurada' : 'Sem chave', statusEstilo: selo(phR && phR.ligado ? '#7EE0B0' : '#F5B84B'), falta: '', testar: () => this.setState({ aviso: 'O teste de conexão usa a chave do PostHog e fica no painel antigo.' }) }
+      : { ...phT, status: st.phTeste === 'falhou' ? 'Sem resposta' : 'Conectado', statusEstilo: selo(st.phTeste === 'falhou' ? '#F87171' : '#7EE0B0'),
       falta: phT.falta || (st.phTeste ? 'Conexão ok: o projeto ' + phT.vals.projeto + ' respondeu agora.' : ''), testar: () => this.setState({ phTeste: 'ok' }) };
     // Gateway e margem: PlatformSettings.js:32-53, PUT /platform-settings
-    const gw = travado('gw', [['gwPct', 'Taxa do gateway', '3.99', pct, nOk(0, 20), 'Quanto a Pagar.me cobra por transação'], ['gwFixo', 'Custo fixo por transação', '0.99', rs, nOk(0, 20), 'Em reais'], ['margem', 'Margem mínima', '1.5', pct, nOk(0, 50), 'O que sobra para a ArqDoor no pior caso'], ['indPct', 'Parte da taxa para a indicação', '25', pct, nOk(0, 100), 'Vira a recompensa de quem indicou']], 'Gateway e margem salvos.');
+    const gwV = RD ? (taR ? { gwPct: taR.gateway_fee_percent, gwFixo: taR.gateway_fixed_fee, margem: taR.platform_min_margin_percent, indPct: taR.referral_fee_share_percent } : { gwPct: '', gwFixo: '', margem: '', indPct: '' }) : { gwPct: '3.99', gwFixo: '0.99', margem: '1.5', indPct: '25' };
+    const gw0 = travado('gw', [['gwPct', 'Taxa do gateway', gwV.gwPct, pct, nOk(0, 20), 'Quanto a Pagar.me cobra por transação'], ['gwFixo', 'Custo fixo por transação', gwV.gwFixo, rs, nOk(0, 20), 'Em reais'], ['margem', 'Margem mínima', gwV.margem, pct, nOk(0, 50), 'O que sobra para a ArqDoor no pior caso'], ['indPct', 'Parte da taxa para a indicação', gwV.indPct, pct, nOk(0, 100), 'Vira a recompensa de quem indicou']], 'Gateway e margem salvos.');
+    // Real: dinheiro não se edita no painel novo; "Liberar" abre o quadro de taxas do painel antigo.
+    const gw = RD ? { ...gw0, editando: false, lendo: true, liberar: () => painel.abrirAntigo({ tipo: 'taxa' }) } : gw0;
+    // Seção cujo dado ainda não chegou (ou falhou) fica escondida, com o aviso no lugar: nada de molde aparecendo.
+    const LEIT = { equipe: lMb, termos: lTe, textos: lAv, indicacoes: lIn, taxa: lTa, algoritmo: lAl, documentos: lSn, dispositivos: lDv, telemetria: lTm, impulso: lIm, auditoria: lAu, erros: lEr };
+    const cont = (id, v) => (RD && !pronto(LEIT[id]) ? '' : v);
     const def = {
-      equipe: ['Equipe', String(equipe.length), 'Quem acessa o painel e com que papel. Contas da equipe não entram nos números.'],
-      termos: ['Termos de uso', termos[0].v, 'Publicar uma versão nova pede o aceite de todas as contas no próximo acesso.'],
-      textos: ['Textos e avaliações', avd.media, 'Avaliações do app e das lojas, e os textos do app que mudam sem atualização.'],
-      indicacoes: ['Indicações', String(IND.length), 'Programa de indicação entre profissionais, por link ou por código.'],
-      taxa: ['Taxa da plataforma', numS(txAt.pct) + '% · ' + brl2(txAt.piso).replace(',00', '') + ' a ' + (txAt.teto == null ? 'sem teto' : brl2(txAt.teto).replace(',00', '')), 'Quanto a ArqDoor fica de cada fase paga: percentual com piso e teto. Mudança vale só para propostas novas; contrato aceito mantém a taxa da época.'],
-      algoritmo: ['Algoritmo do match', alVers[0].v, 'Regras e pesos que montam a lista de profissionais de cada pedido. Quem entra no match fica em Pessoas, Match, Configurações.'],
-      documentos: ['Documentos do sistema', snAtiva ? snAtiva.mes : '', 'Arquivos que o sistema usa por trás. Por enquanto, a tabela do SINAPI.'],
-      dispositivos: ['Dispositivos da equipe', String(DV_BASE.filter(([id]) => !dvRev[id]).length), 'Aparelhos que a equipe usa para entrar no painel. Revogue um aparelho perdido ou estranho.'],
-      telemetria: ['Telemetria', tmOn ? 'ligada' : 'desligada', 'Liga e desliga o envio do uso do app para o PostHog, e apaga a localização de uma visita.'],
+      equipe: ['Equipe', cont('equipe', String(equipe.length)), 'Quem acessa o painel e com que papel. Contas da equipe não entram nos números.'],
+      termos: ['Termos de uso', termos[0] ? termos[0].v : '', 'Publicar uma versão nova pede o aceite de todas as contas no próximo acesso.'],
+      textos: ['Textos e avaliações', cont('textos', avd.media), 'Avaliações do app e das lojas, e os textos do app que mudam sem atualização.'],
+      indicacoes: ['Indicações', cont('indicacoes', String(IND.length)), 'Programa de indicação entre profissionais, por link ou por código.'],
+      taxa: ['Taxa da plataforma', cont('taxa', numS(txAt.pct) + '% · ' + brl2(txAt.piso).replace(',00', '') + ' a ' + (txAt.teto == null ? 'sem teto' : brl2(txAt.teto).replace(',00', ''))), 'Quanto a ArqDoor fica de cada fase paga: percentual com piso e teto. Mudança vale só para propostas novas; contrato aceito mantém a taxa da época.'],
+      algoritmo: ['Algoritmo do match', cont('algoritmo', alVers[0].v), 'Regras e pesos que montam a lista de profissionais de cada pedido. Quem entra no match fica em Pessoas, Match, Configurações.'],
+      documentos: ['Documentos do sistema', cont('documentos', snAtiva ? snAtiva.mes : ''), 'Arquivos que o sistema usa por trás. Por enquanto, a tabela do SINAPI.'],
+      dispositivos: ['Dispositivos da equipe', cont('dispositivos', String(DV_BASE.filter(([id]) => !dvRev[id]).length)), 'Aparelhos que a equipe usa para entrar no painel. Revogue um aparelho perdido ou estranho.'],
+      telemetria: ['Telemetria', cont('telemetria', tmOn ? 'ligada' : 'desligada'), 'Liga e desliga o envio do uso do app para o PostHog, e apaga a localização de uma visita.'],
       lembrete: ['Lembrete em massa', lb.n, 'Lembra de uma vez os perfis que ainda não cadastraram telefone.'],
-      impulso: ['Impulsionamento', impVers[0].v, 'Regras padrão de pontos. Valem para todo perfil que segue o padrão; quem tem faixas próprias não muda.'],
+      impulso: ['Impulsionamento', cont('impulso', impVers[0].v), 'Regras padrão de pontos. Valem para todo perfil que segue o padrão; quem tem faixas próprias não muda.'],
       auditoria: ['Auditoria', '', 'Toda ação da equipe no painel, com quem, quando e o quê.'],
-      erros: ['Auditoria de erros', String(abertos), 'Erros que o app relatou, agrupados por rota.'],
+      erros: ['Auditoria de erros', cont('erros', String(abertos)), 'Erros que o app relatou, agrupados por rota.'],
     };
     const secoes = Object.keys(def).map((id) => ({ label: def[id][0], conta: def[id][1], pick: go({ sec: id, aviso: '', filtroAberto: false, excluir: null }), estilo: 'border: 0; cursor: pointer; display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border-radius: 14px; font-family: inherit; font-size: 13.5px; font-weight: 600; text-align: left; ' + (id === sec ? 'background: #F3EFD9; color: #141413' : 'background: transparent; color: #CFCAC2') }));
     const d = def[sec];
+    const lSec = LEIT[sec];
+    const espera = !!RD && !!lSec && !lSec.ok;
+    const vis = (id) => sec === id && !espera;
+    const esperaTxt = !espera ? '' : lSec.erro ? 'Não deu para ler esta seção: ' + lSec.erro : 'Carregando…';
 
     return {
       secoes, atual: { label: d[0], texto: d[2] }, aviso: st.aviso,
-      verEquipe: sec === 'equipe', verTermos: sec === 'termos', verTextos: sec === 'textos', verIndic: sec === 'indicacoes', verImp: sec === 'impulso', imp, verTaxa: sec === 'taxa', tx, verDocs: sec === 'documentos', sn, verDisp: sec === 'dispositivos', dv, verTele: sec === 'telemetria', tl, verLemb: sec === 'lembrete', lb, verAlg: sec === 'algoritmo', al, verLog: sec === 'auditoria' || sec === 'erros',
+      verEquipe: vis('equipe'), verTermos: vis('termos'), verTextos: vis('textos'), verIndic: vis('indicacoes'), verImp: vis('impulso'), imp, verTaxa: vis('taxa'), tx, verDocs: vis('documentos'), sn, verDisp: vis('dispositivos'), dv, verTele: vis('telemetria'), tl, verLemb: vis('lembrete'), lb, verAlg: vis('algoritmo'), al, verLog: vis('auditoria') || vis('erros'),
+      espera, esperaTxt,
       equipe, er, ph, gw, conv, convAberto: st.convAberto, convEmail: st.convEmail, convAviso: st.convAviso,
       abrirConvite: go({ convAberto: true, convPasso: 'form', convEmail: '', convPapel: 'revisor', convAviso: '' }),
       fecharConvite: go({ convAberto: false }),
@@ -535,7 +644,12 @@ export default class Component extends DCLogic {
         this.setState({ convPasso: 'confirma', convEmail: em });
       },
       voltarConvite: go({ convPasso: 'form' }),
-      confirmarConvite: () => this.setState({ convites: convites.concat([{ id: 'c' + Date.now(), email: st.convEmail, papel: st.convPapel, quando: 'agora' }]), convAberto: false, aviso: 'Convite enviado para ' + st.convEmail + '. O perfil fica aguardando até a pessoa confirmar o código.' }),
+      confirmarConvite: () => {
+        if (!RD) return this.setState({ convites: convites.concat([{ id: 'c' + Date.now(), email: st.convEmail, papel: st.convPapel, quando: 'agora' }]), convAberto: false, aviso: 'Convite enviado para ' + st.convEmail + '. O perfil fica aguardando até a pessoa confirmar o código.' });
+        S.criarMembro(st.convEmail, st.convPapel === 'dono' ? 'owner' : 'reviewer')
+          .then(() => this.setState({ convAberto: false, aviso: st.convEmail + ' entrou na equipe como ' + PAPEIS[st.convPapel][0] + '. Na primeira entrada ele recebe o código por e-mail.' }))
+          .catch((err) => this.setState({ convPasso: 'form', convAviso: err && err.message ? err.message : 'Não deu certo.' }));
+      },
       termosLista, tm, termoAberto: !!st.termoAberto,
       fecharTermo: go({ termoAberto: null, copiado: false }),
       copiarTermo: () => { try { navigator.clipboard && navigator.clipboard.writeText(textoPlano); } catch (e) {} this.setState({ copiado: true }); },
@@ -546,11 +660,14 @@ export default class Component extends DCLogic {
       digitarTxt: (e) => this.setState({ novoTxt: e.target.value, novoAviso: '' }),
       revisarNovo: () => {
         if (!st.novoTit.trim()) return this.setState({ novoAviso: 'Diga o que muda nesta versão.' });
+        if (RD && !/^# \S/m.test(st.novoTxt)) return this.setState({ novoAviso: 'Comece o texto com o título numa linha que começa com "# ".' });
+        if (RD && st.novoTxt.trim().length < ((teR && teR.limites && teR.limites.minimo) || 200)) return this.setState({ novoAviso: 'O texto ficou curto demais: cole os termos completos.' });
         if (st.novoTxt.trim().length < 40) return this.setState({ novoAviso: 'Cole o texto completo dos termos.' });
         this.setState({ novoPasso: 'confirma' });
       },
       voltarNovo: go({ novoPasso: 'form' }),
       publicarNovo: () => {
+        if (RD) { S.publicarTermos(st.novoTxt, st.novoTit.trim()).then(() => this.setState({ novoAberto: false, aviso: 'Termos ' + proxV + ' publicados. Todas as contas vão ver o aceite no próximo acesso.' })).catch((err) => this.setState({ novoPasso: 'form', novoAviso: err && err.message ? err.message : 'Não deu certo.' })); return; }
         const partes = st.novoTxt.trim().split(/\n\s*\n/).map((b) => { const ls = b.split('\n'); return ls.length > 1 ? [ls[0], ls.slice(1).join(' ')] : ['', ls[0]]; });
         this.setState({ termos: [{ v: proxV, titulo: st.novoTit.trim(), data: '06/12/2026', aceitos: 0, cl: partes }].concat(termos), novoAberto: false, aviso: 'Termos ' + proxV + ' publicados. Todas as contas vão ver o aceite no próximo acesso.' });
       },

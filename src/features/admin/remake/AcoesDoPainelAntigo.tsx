@@ -21,6 +21,7 @@ import { AdminVisitasSection } from "../components/AdminVisitasSection";
 import { AdminReferralsSection } from "../components/AdminReferralsSection";
 import { AdminFeesSection } from "../components/AdminFeesSection";
 import { AdminTransfersSection } from "../components/AdminTransfersSection";
+import { TabelaDoSinapi } from "../components/analise/TabelaDoSinapi";
 import type { AdminOperationalTicket, AdminUserOperationsOverview, DashboardData } from "../types";
 import { esquecerTudo, type PedidoDoAntigo } from "./ponte";
 
@@ -29,6 +30,7 @@ const TITULO: Record<PedidoDoAntigo["tipo"], string> = {
   visitas: "Contestações de visita",
   indicacoes: "Indicações",
   taxa: "Taxa da plataforma",
+  sinapi: "Tabela do SINAPI",
   transferencias: "Transferências",
 };
 
@@ -118,6 +120,7 @@ export function AcoesDoPainelAntigo({ pedido, fechar, aoMudar }: { pedido: Pedid
         {pedido.tipo === "visitas" && <AdminVisitasSection />}
         {pedido.tipo === "indicacoes" && <AdminReferralsSection />}
         {pedido.tipo === "taxa" && <AdminFeesSection />}
+        {pedido.tipo === "sinapi" && <TabelaDoSinapi />}
         {pedido.tipo === "transferencias" && <TransferenciasDoAntigo aoMudar={mudou} />}
       </div>
     </div>
