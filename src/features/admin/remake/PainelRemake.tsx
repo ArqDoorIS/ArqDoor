@@ -1,7 +1,7 @@
 /**
  * Painel de admin, remake de 07/12/2026 (protótipo em rascunhos/gabinete/painel-admin-remake).
  *
- * Só abre com o servidor de staging (ver pages/Admin.tsx). Telas pelo endereço:
+ * Abre nos dois ambientes quando a pessoa escolhe o painel novo (ver pages/Admin.tsx). Telas pelo endereço:
  * /admin?tela=pessoas#aba=conversas, /admin?tela=perfil&id=12, etc.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -9,7 +9,8 @@ import { apiRequest } from "@/lib/queryClient";
 import { trocarAmbienteDoPainel } from "@/lib/ambienteDoPainel";
 import { TelaDC, navegacao } from "./dc/runtime";
 import { carregarTela, registro } from "./registro";
-import { esquecerTudo, painel, type Membro } from "./ponte";
+import { esquecerTudo, painel, type Membro, type PedidoDoAntigo } from "./ponte";
+import { AcoesDoPainelAntigo } from "./AcoesDoPainelAntigo";
 import { CSS_DO_MOVIMENTO, usarEntradaEmSequencia } from "./movimento";
 
 /** Arquivo do protótipo -> tela do painel. */
@@ -41,6 +42,12 @@ const TELAS_EM_PARTE: Record<string, string> = {
   negocios: "Dados reais: Match (eventos de match e liberação do pedido para o profissional). O resto desta tela ainda é exemplo; nada dele é salvo.",
 };
 
+/** Quadros do painel antigo que cada tela oferece na barra de cima (só o dono vê). */
+const QUADROS_DA_TELA: Record<string, [Exclude<PedidoDoAntigo["tipo"], "contrato">, string][]> = {
+  negocios: [["visitas", "Contestações de visita"]],
+  financeiro: [["taxa", "Taxa da plataforma"], ["indicacoes", "Indicações"], ["visitas", "Contestações de visita"]],
+};
+
 function telaAtual(): { tela: string; id: string | null } {
   const q = new URLSearchParams(window.location.search);
   const tela = q.get("tela") || "visao";
@@ -68,6 +75,8 @@ export default function PainelRemake() {
   const [versao, setVersao] = useState(0);
   const [, setPronto] = useState(0); // contador: toda chegada de tela redesenha (um booleano repetido não redesenhava)
   const [erroDeCarga, setErroDeCarga] = useState<string | null>(null);
+  const [antigo, setAntigo] = useState<PedidoDoAntigo | null>(null);
+  const mudouNoAntigo = useRef(false);
 
   // Sessão: a mesma do painel antigo (cookie admin_token + token anti-CSRF).
   useEffect(() => {
@@ -105,7 +114,15 @@ export default function PainelRemake() {
       setMembro(null);
     },
     irParaProducao() { trocarAmbienteDoPainel("producao"); },
+    trocarAmbiente(novo: "producao" | "staging") { trocarAmbienteDoPainel(novo); },
+    // Ações de dinheiro: só o dono; o revisor só lê.
+    abrirAntigo(pedido: PedidoDoAntigo) { if (painel.membro?.role === "owner") setAntigo(pedido); },
   });
+  const fecharAntigo = useCallback(() => {
+    setAntigo(null);
+    // Mudou algo pelo quadro antigo: a tela é redesenhada com os dados novos.
+    if (mudouNoAntigo.current) { mudouNoAntigo.current = false; setVersao((v) => v + 1); }
+  }, []);
 
   // Fonte do protótipo.
   useEffect(() => {
@@ -203,7 +220,16 @@ export default function PainelRemake() {
               {TELAS_EM_PARTE[telaVista] ?? "Esta tela ainda mostra os dados de exemplo do protótipo. A ligação aos dados reais está em andamento; nada aqui é salvo."}
             </div>
           )}
+          {membroEfetivo?.role === "owner" && QUADROS_DA_TELA[telaVista] && (
+            <div data-testid="barra-do-painel-antigo" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, padding: "10px 16px", fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif", fontSize: 12.5, color: "#B5B1AA", borderBottom: "1px solid rgba(255,255,255,0.07)" }}>
+              <span>Ações de dinheiro, pelas mesmas rotas do painel antigo:</span>
+              {QUADROS_DA_TELA[telaVista].map(([tipo, rotulo]) => (
+                <button key={tipo} type="button" onClick={() => setAntigo({ tipo } as PedidoDoAntigo)} style={{ height: 30, padding: "0 12px", border: 0, borderRadius: 9, background: "#F3EFD9", color: "#141413", fontFamily: "inherit", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>{rotulo}</button>
+              ))}
+            </div>
+          )}
           <TelaDC key={atual!.chave} nome={atual!.arquivo} props={{ id: atual!.id }} registro={registro} />
+          {antigo && <AcoesDoPainelAntigo pedido={antigo} fechar={fecharAntigo} aoMudar={() => { mudouNoAntigo.current = true; }} />}
         </>
       )}
     </div>

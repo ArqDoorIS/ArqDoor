@@ -115,7 +115,7 @@ a{color:#F3EFD9;text-decoration:none}a:hover{color:#FFFFFF}
           </section>
           <section style="border-radius: 18px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07); padding: 18px 20px; display: flex; flex-direction: column; gap: 12px">
             <div style="display: flex; align-items: flex-start; gap: 10px"><div style="flex: 1"><h2 style="margin: 0; font-size: 15px">Gasto operacional</h2><span style="font-size: 12px; color: #8F8B85">No período. Marketing e custos fixos são lançados à mão.</span></div>
-              <button onClick="{{abrirLanc}}" style="height: 34px; flex: none; padding: 0 14px; border-radius: 10px; border: 0; background: #F3EFD9; color: #141413; font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer">Lançar gasto</button></div>
+              </div>
             <div style="display: flex; align-items: baseline; gap: 8px"><span style="font-size: 28px; font-weight: 700; color: #F4F2EE">{{gastoTotal}}</span><span style="font-size: 12px; color: #8F8B85">{{gastoSub}}</span></div>
             <sc-for list="{{gastos}}" as="g" hint-placeholder-count="5">
               <div style="display: flex; align-items: center; gap: 10px; font-size: 12.5px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.05)"><span style="{{g.ponto}}"></span><span style="flex: 1; color: #D9D5CE">{{g.l}}</span><span style="{{g.origemEstilo}}">{{g.origem}}</span><span style="width: 90px; text-align: right; font-weight: 700; color: #EDEBE7">{{g.v}}</span></div>
@@ -136,7 +136,7 @@ a{color:#F3EFD9;text-decoration:none}a:hover{color:#FFFFFF}
           <div role="group" aria-label="Forma de pagamento" style="display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: rgba(255,255,255,0.04)">
             <sc-for list="{{formas}}" as="t" hint-placeholder-count="3"><button onClick="{{t.pick}}" style="{{t.estilo}}">{{t.label}}</button></sc-for>
           </div>
-          <button onClick="{{abrirEst}}" style="height: 34px; padding: 0 14px; border-radius: 10px; border: 0; background: #F3EFD9; color: #141413; font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer">Lançar estorno</button>
+          
         </div>
         <div style="display: flex; align-items: center; gap: 14px; padding: 8px 10px; font-size: 11px; font-weight: 600; color: #6F6C67; border-top: 1px solid rgba(255,255,255,0.05)">
           <span style="width: 76px; flex: none">Data</span><span style="flex: 1">Quem e contrato</span><span style="width: 140px; flex: none">Tipo</span><span style="width: 150px; flex: none">Repassado</span><span style="width: 96px; flex: none; text-align: right">Valor</span><span style="width: 112px; flex: none; text-align: right">Situação</span>

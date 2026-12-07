@@ -184,6 +184,8 @@ export default class Component extends DCLogic {
       const oculta = !!over.oculta, ocPed = st.pmOc;
       const ocOk = (st.pmOcMot || '').trim().length >= 5;
       return {
+        antPode: /^c\d+$/.test(String(P.id)) && !painel.revisor, antAbrir: () => painel.abrirAntigo({ tipo: 'contrato', donoId: Number(this.props.id), contratoId: Number(String(P.id).slice(1)) }),
+        antTexto: !/^c\d+$/.test(String(P.id)) ? 'Esta proposta ainda não virou contrato gravado: não há ação a fazer.' : painel.revisor ? 'Só o dono mexe no contrato; o revisor só lê.' : 'Abre o mesmo quadro do painel antigo: mudar a fase, decidir reclamação, registrar reembolso feito e encerrar contrato, com as mesmas rotas e confirmações. O repasse é feito só no painel da Pagar.me.',
         aberto: true, fechar: ctx.fechar, titulo: P.titulo, sub: P.pro + ' → ' + P.cli + ' · ' + (P.via === 'Não enviada' ? 'não enviada' : 'via ' + P.via) + ' · ' + P.quando,
         ocultaEstilo: oculta ? seloP('#F87171') : 'display: none', aviso: st.pmAviso || '',
         abas: ABAS.map(([id, label, d, n]) => { const on = id === aba; return { label, d, on: String(on), pick: () => set({ pmAba: id }), conta: n ? String(n) : '', tinta: on ? '#E8611A' : '#8F8B85',
