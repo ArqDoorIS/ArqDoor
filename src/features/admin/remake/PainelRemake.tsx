@@ -44,6 +44,7 @@ const TELAS_EM_PARTE: Record<string, string> = {
   cliente: "Dados reais: topo, resumo de uso, conversas, pedidos, contratos, pagamentos (só o que está gravado), notas da equipe, punições e denúncias, dados cadastrais e histórico. Sem dados ainda: mapa e resumo da IA por pedido.",
   negocios: "Dados reais: pedidos, contratos, fila de repasse, visitas, disputas e Match. Abrir um item abre o quadro do painel antigo. Sem dados ainda (fora da tela): Análise com IA.",
   ia: "Dados reais: uso e gasto por IA, conversas, fichas de cada IA (ligar, modelo, esforço, tamanho, teto, limite por hora, rodadas, exemplos e histórico), padrão e teto por conta e teste sem conta. Sem dados ainda: tempo de resposta, loops, onde a conversa parou e anotações nas conversas. Chaves de API ficam fora do painel novo.",
+  sistema: "Dados reais: equipe e sessões, termos e quem aceitou, textos do app, avaliações, indicações, taxa e gateway (só leitura; mudar abre o quadro do painel antigo), algoritmo, SINAPI, impulsionamento, dispositivos (os seus), telemetria, lembrete, auditoria e erros. Fora do painel novo: a chave do PostHog e o envio do arquivo do SINAPI (abre o quadro antigo).",
   financeiro: "Dados reais: pagamentos e relatório de taxas. Sem dados ainda: parcelas do cartão, gasto operacional e histórico de repasses e estornos.",
 };
 /** Aviso de todas as telas no `npm run dev` com ?demo. */
@@ -52,7 +53,6 @@ const AVISO_DO_EXEMPLO = "Demonstração: esta tela mostra os dados de exemplo d
 const TELAS_SEM_DADOS: Record<string, [string, string]> = {
   online: ["Perfis online", "visao"],
   mapa: ["Mapa", "mapa"],
-  sistema: ["Sistema", "sistema"],
 };
 
 /** Quadros do painel antigo que cada tela oferece na barra de cima (só o dono vê). */
