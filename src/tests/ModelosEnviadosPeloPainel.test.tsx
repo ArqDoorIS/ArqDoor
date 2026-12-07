@@ -143,6 +143,9 @@ describe("modelos de e-mail enviados pelo painel", () => {
     expect(p.getByLabelText("Chave")).toBeDisabled();
     expect(p.getByLabelText("Chave")).toHaveValue("boas_vindas");
     enviarArquivo(p, arquivo("boas_vindas.html", ARQUIVO_ENVIADO.replace("{{texto}}", "{{texto}}<p>Rodapé novo</p>")));
+    // o arquivo é lido sem esperar (FileReader): só segue quando a prévia do arquivo NOVO voltou,
+    // senão o botão já fica liberado com o conteúdo antigo e o PUT sai sem a edição (falha de 07/12)
+    await waitFor(() => expect(apiRequestMock).toHaveBeenCalledWith("POST", "/admin/notificacoes/modelos/previa-upload", expect.objectContaining({ conteudo: expect.stringContaining("Rodapé novo") })));
     fireEvent.change(p.getByLabelText("Motivo"), { target: { value: "Rodapé novo" } });
     await waitFor(() => expect(p.getByRole("button", { name: "Salvar versão nova" })).toBeEnabled());
     fireEvent.click(p.getByRole("button", { name: "Salvar versão nova" }));
