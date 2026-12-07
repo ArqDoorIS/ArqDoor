@@ -391,12 +391,7 @@ const situacaoAgora = (t: AdminOperationalTicket, fases: Fase[], grupos: { nome:
 /** Onde a confirmação abre: "contrato", "grupo:<key>" ou "fase:<id>". */
 type Aberta = { chave: string; lugar: string; fase: Fase | null; acao: Acao } | null;
 
-/**
- * semRepasse (painel novo, 07/12/2026, ordem do Rafael): o repasse só é feito no painel da
- * Pagar.me e, no painel novo, aparece só como informação. Some o "Registrar repasse" do
- * contrato e o "Marcar repasse feito" da reclamação; o resto fica igual ao painel antigo.
- */
-export function DetalheDoContrato({ t: inicial, donoId, aoMudar, semRepasse = false }: { t: AdminOperationalTicket; donoId: number; aoMudar?: () => void; semRepasse?: boolean }) {
+export function DetalheDoContrato({ t: inicial, donoId, aoMudar }: { t: AdminOperationalTicket; donoId: number; aoMudar?: () => void }) {
   const [t, setT] = useState(inicial);
   const [aberta, setAberta] = useState<Aberta>(null);
   const [recado, setRecado] = useState<{ texto: string; ruim?: boolean } | null>(null);
@@ -488,7 +483,7 @@ export function DetalheDoContrato({ t: inicial, donoId, aoMudar, semRepasse = fa
 
       <div className="space-y-2">
         <div className="flex flex-wrap gap-2" aria-label="Ações do contrato">
-          {t.ready_payout_total > 0 && !semRepasse ? botao(repassar, "contrato") : null}
+          {t.ready_payout_total > 0 ? botao(repassar, "contrato") : null}
           {(t.reclamacoes ?? []).map((r) => acaoDeEncerrar(r, t)).filter(Boolean).map((a) => botao(a!, "contrato"))}
           {t.contractor ? botao(mensagem("cliente"), "contrato") : null}
           {t.provider ? botao(mensagem("profissional"), "contrato") : null}
@@ -520,7 +515,7 @@ export function DetalheDoContrato({ t: inicial, donoId, aoMudar, semRepasse = fa
             <ol className="divide-y divide-slate-100">
               {g.fases.map((f) => {
                 const est = ESTADO[f.estado];
-                const acoes = acoesDaFase(f, t).filter((a) => !semRepasse || (!a.repassar && a.reclamacao?.rota !== "repasse-feito"));
+                const acoes = acoesDaFase(f, t);
                 const vence = f.estado === "entregue" ? venceEm(f, prazoDe(t)) : null;
                 return (
                   <li key={f.id} className="px-3 py-3" data-testid="fase">

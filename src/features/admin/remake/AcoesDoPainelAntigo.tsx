@@ -5,11 +5,13 @@
  *
  *   contrato    DetalheDoContrato (mudar fase, decidir reclamação, reembolso feito, encerrar contrato)
  *   visitas     AdminVisitasSection (decidir contestação de visita)
+ *   transferencias  AdminTransfersSection (registro de repasse e estorno por fase, RegistroDaFase)
  *   indicacoes  AdminReferralsSection (marcar indicação como paga)
  *   taxa        AdminFeesSection (taxa da plataforma)
  *
- * O repasse é feito só no painel da Pagar.me: o contrato abre com semRepasse (sem "Registrar repasse",
- * sem registro de repasse por fase e sem "repasse feito" de reclamação). Só o dono abre estes quadros.
+ * Repasse: como no antigo, só REGISTRO interno do que foi feito à mão no painel da Pagar.me ("Registrar
+ * repasse" do contrato, registro por fase e "repasse feito" da reclamação; o saque pela API está
+ * desligado no servidor). Só o dono abre estes quadros.
  */
 import { useEffect, useState } from "react";
 import { apiRequest } from "@/lib/queryClient";
@@ -18,7 +20,8 @@ import { ler } from "../components/analise/comum";
 import { AdminVisitasSection } from "../components/AdminVisitasSection";
 import { AdminReferralsSection } from "../components/AdminReferralsSection";
 import { AdminFeesSection } from "../components/AdminFeesSection";
-import type { AdminOperationalTicket, AdminUserOperationsOverview } from "../types";
+import { AdminTransfersSection } from "../components/AdminTransfersSection";
+import type { AdminOperationalTicket, AdminUserOperationsOverview, DashboardData } from "../types";
 import { esquecerTudo, type PedidoDoAntigo } from "./ponte";
 
 const TITULO: Record<PedidoDoAntigo["tipo"], string> = {
@@ -26,7 +29,51 @@ const TITULO: Record<PedidoDoAntigo["tipo"], string> = {
   visitas: "Contestações de visita",
   indicacoes: "Indicações",
   taxa: "Taxa da plataforma",
+  transferencias: "Transferências",
 };
+
+/** Mesma leitura da aba Transferências do painel antigo (useAdminDashboard: section, page e pageSize 8). */
+function TransferenciasDoAntigo({ aoMudar }: { aoMudar: () => void }) {
+  const [pagina, setPagina] = useState(1);
+  const [versao, setVersao] = useState(0);
+  const [dados, setDados] = useState<{ transfers: DashboardData["transfers"]; total: number } | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+  const [erroDoRepasse, setErroDoRepasse] = useState<string | null>(null);
+  useEffect(() => {
+    let vivo = true;
+    setErro(null);
+    apiRequest("GET", `/admin/dashboard?section=transferencias&page=${pagina}&pageSize=8`)
+      .then(ler)
+      .then((b) => {
+        if (!vivo) return;
+        const d = (b as { data: DashboardData }).data;
+        setDados({ transfers: d.transfers ?? [], total: d.meta?.pagination?.transfers?.total_pages ?? 1 });
+      })
+      .catch((e: unknown) => vivo && setErro(e instanceof Error ? e.message : "Não foi possível abrir as transferências."));
+    return () => { vivo = false; };
+  }, [pagina, versao]);
+  const registrado = () => { setVersao((v) => v + 1); aoMudar(); };
+  // Igual a payTransfer do useAdminDashboard (o componente do antigo recebe, mas hoje registra fase a fase).
+  const registrarContrato = async (ticketId: number) => {
+    setErroDoRepasse(null);
+    try { await apiRequest("POST", `/admin/transfers/${ticketId}/pay`).then(ler); registrado(); }
+    catch (e: unknown) { setErroDoRepasse(e instanceof Error ? e.message : "Erro ao registrar repasse."); }
+  };
+  if (erro) return <p className="text-sm text-red-600">{erro}</p>;
+  if (!dados) return <p className="text-sm text-slate-500">Abrindo as transferências…</p>;
+  return (
+    <>
+      <AdminTransfersSection transfers={dados.transfers} onPayTransfer={registrarContrato} payingTicketId={null} payTransferError={erroDoRepasse} onRegistrado={registrado} />
+      {dados.total > 1 && (
+        <div className="mt-3 flex items-center justify-end gap-2 text-sm">
+          <button type="button" disabled={pagina <= 1} onClick={() => setPagina((p) => p - 1)} className="rounded-lg bg-slate-100 px-3 py-1 disabled:opacity-40">Anterior</button>
+          <span>Página {pagina} de {dados.total}</span>
+          <button type="button" disabled={pagina >= dados.total} onClick={() => setPagina((p) => p + 1)} className="rounded-lg bg-slate-100 px-3 py-1 disabled:opacity-40">Próxima</button>
+        </div>
+      )}
+    </>
+  );
+}
 
 function ContratoDoAntigo({ donoId, contratoId, aoMudar }: { donoId: number; contratoId: number; aoMudar: () => void }) {
   const [t, setT] = useState<AdminOperationalTicket | null>(null);
@@ -47,7 +94,7 @@ function ContratoDoAntigo({ donoId, contratoId, aoMudar }: { donoId: number; con
   }, [donoId, contratoId]);
   if (erro) return <p className="text-sm text-red-600">{erro}</p>;
   if (!t) return <p className="text-sm text-slate-500">Abrindo o contrato…</p>;
-  return <DetalheDoContrato t={t} donoId={donoId} aoMudar={aoMudar} semRepasse />;
+  return <DetalheDoContrato t={t} donoId={donoId} aoMudar={aoMudar} />;
 }
 
 export function AcoesDoPainelAntigo({ pedido, fechar, aoMudar }: { pedido: PedidoDoAntigo; fechar: () => void; aoMudar?: () => void }) {
@@ -65,12 +112,13 @@ export function AcoesDoPainelAntigo({ pedido, fechar, aoMudar }: { pedido: Pedid
           <button type="button" onClick={fechar} className="rounded-lg bg-slate-100 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-200">Fechar</button>
         </div>
         <p className="mb-4 text-xs text-slate-500">
-          Mesmo quadro do painel antigo: mesmas rotas e confirmações. O repasse é feito só no painel da Pagar.me.
+          Mesmo quadro do painel antigo: mesmas rotas e confirmações. O repasse em si é feito no painel da Pagar.me; aqui fica só o registro.
         </p>
         {pedido.tipo === "contrato" && <ContratoDoAntigo donoId={pedido.donoId} contratoId={pedido.contratoId} aoMudar={mudou} />}
         {pedido.tipo === "visitas" && <AdminVisitasSection />}
         {pedido.tipo === "indicacoes" && <AdminReferralsSection />}
         {pedido.tipo === "taxa" && <AdminFeesSection />}
+        {pedido.tipo === "transferencias" && <TransferenciasDoAntigo aoMudar={mudou} />}
       </div>
     </div>
   );

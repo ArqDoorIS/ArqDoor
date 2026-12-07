@@ -1,12 +1,14 @@
 /**
  * Painel novo em produção (07/12/2026): as ações de dinheiro abrem os componentes do painel antigo.
  * Prova por interceptação (nada chama o servidor nem a Pagar.me): a mesma ação feita pelo painel
- * antigo e pelo novo manda a mesma chamada, com os mesmos parâmetros; o repasse não aparece no novo.
+ * antigo e pelo novo manda a mesma chamada, com os mesmos parâmetros, registro de repasse incluído
+ * (Rafael, 07/12/2026: o repasse aqui é só registro interno; o saque pela API está desligado).
  */
 import { render, screen, fireEvent, waitFor, within, cleanup } from "@testing-library/react";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { DetalheDoContrato } from "@/features/admin/components/analise/DetalheDoContrato";
 import { AcoesDoPainelAntigo } from "@/features/admin/remake/AcoesDoPainelAntigo";
+import { AdminTransfersSection } from "@/features/admin/components/AdminTransfersSection";
 import type { AdminOperationalTicket } from "@/features/admin/types";
 
 const { apiRequestMock } = vi.hoisted(() => ({ apiRequestMock: vi.fn() }));
@@ -91,27 +93,102 @@ describe("ações de dinheiro do painel novo", () => {
     expect(doAntigo[0]).toEqual(["POST", "/admin/reclamacoes/31/decidir", { decisao: "reembolso_parcial", motivo: "Desconto aceito pelos dois", valor_reembolso: 300 }]);
   });
 
-  it("repasse: o antigo mostra Registrar repasse; o novo não mostra botão de repasse", async () => {
+  it("Registrar repasse do contrato: o novo mostra o botão e manda a mesma chamada que o antigo", async () => {
     const op = JSON.parse(JSON.stringify(OPERACOES));
     const k = op.data.conversations[0].contracts[0];
     k.ready_payout_total = 1200; k.ready_payout_steps_count = 1;
-    k.steps[0].payout_ready = true; k.steps[0].payout_status = "pendente";
+    k.steps[0].payout_ready = true; k.steps[0].payout_status = null;
+    const registrar = async () => {
+      const botoes = await screen.findAllByRole("button", { name: /Registrar repasse/ });
+      fireEvent.click(botoes[0]);
+      const caixa = screen.getByRole("group", { name: /Confirmar: Registrar repasse/ });
+      fireEvent.change(within(caixa).getByPlaceholderText(/cliente confirmou/), { target: { value: "Feito na Pagar.me" } });
+      fireEvent.click(within(caixa).getByRole("button", { name: "Confirmar" }));
+      await waitFor(() => expect(apiRequestMock).toHaveBeenCalledWith("POST", "/admin/transfers/700/pay"));
+      await waitFor(() => expect(apiRequestMock).toHaveBeenCalledWith("POST", "/admin/message", expect.anything()));
+    };
     servidor(op);
     render(<DetalheDoContrato t={k} donoId={5} />);
-    expect(await screen.findAllByRole("button", { name: /Registrar repasse/ })).not.toHaveLength(0);
+    await registrar();
+    const doAntigo = mudancas();
     cleanup();
     servidor(op);
     render(<AcoesDoPainelAntigo pedido={{ tipo: "contrato", donoId: 5, contratoId: 700 }} fechar={() => {}} />);
-    await screen.findAllByTestId("fase");
-    expect(screen.queryByRole("button", { name: /repasse/i })).toBeNull();
-    expect(apiRequestMock).not.toHaveBeenCalledWith("POST", expect.stringMatching(/\/admin\/(transfers|steps\/\d+\/repasse)/), expect.anything());
+    await registrar();
+    expect(mudancas()).toEqual(doAntigo);
+    expect(doAntigo[0]).toEqual(["POST", "/admin/transfers/700/pay", undefined]);
+  });
+
+  it("repasse feito da reclamação: mesma chamada no antigo e no novo", async () => {
+    const op = JSON.parse(JSON.stringify(OPERACOES));
+    const k = op.data.conversations[0].contracts[0];
+    Object.assign(k.reclamacoes[0], { situacao: "resolvida", decisao: "reembolso_parcial", valor_reembolso: 300, valor_ao_profissional: 900, decisao_motivo: "Acordo", decidida_em: "2026-11-19T10:00:00Z", reembolso_feito_em: "2026-11-20T10:00:00Z" });
+    const marcar = async () => {
+      fireEvent.click(await screen.findByRole("button", { name: /Marcar repasse feito/ }));
+      const caixa = screen.getByRole("group", { name: /Confirmar: Marcar repasse feito/ });
+      fireEvent.click(within(caixa).getByRole("button", { name: "Confirmar" }));
+      await waitFor(() => expect(apiRequestMock).toHaveBeenCalledWith("POST", "/admin/reclamacoes/31/repasse-feito", expect.anything()));
+      await new Promise((r) => setTimeout(r, 50));
+    };
+    servidor(op);
+    render(<DetalheDoContrato t={k} donoId={5} />);
+    await marcar();
+    const doAntigo = mudancas();
+    cleanup();
+    servidor(op);
+    render(<AcoesDoPainelAntigo pedido={{ tipo: "contrato", donoId: 5, contratoId: 700 }} fechar={() => {}} />);
+    await marcar();
+    expect(mudancas()).toEqual(doAntigo);
+  });
+
+  it("Transferências: registro de repasse e estorno por fase igual ao do antigo", async () => {
+    const PARTE = (id: number, name: string) => ({ ...PARTICIPANTE(id, name, "prestador") });
+    const transfers = [{
+      provider_id: 50, provider: PARTE(50, "Carlos Pinto"), active_contracts_count: 1, contracts_count: 1, ready_steps_count: 1, ready_total: 800,
+      contracts: [{
+        ticket_id: 700, conversation_id: 40, status: "em andamento", created_at: null, updated_at: null, total_price: 2400, payment_preference: "per_step",
+        contractor: PARTICIPANTE(5, "Ana Lima", "contratante"), provider_receiving_method: "escrow", provider_receiving_account_label: null,
+        provider_bank_name: null, provider_bank_agency: null, provider_bank_account: null, provider_bank_document: null, provider_pix_key: null,
+        ready_steps_count: 1, ready_total: 800,
+        steps: [{ id: 6, title: "Acabamento", status: "Concluido", price: 800, updated_at: null, group_label: "Grupo 1", payout_reason: "", payout_paid_at: null, do_profissional: 800, pago: 840, repassado: 0, estornado: 0, estornavel: 840, registro_parcial: false }],
+      }],
+    }];
+    const painel = () => {
+      apiRequestMock.mockReset();
+      apiRequestMock.mockImplementation((metodo: string, rota: string) => {
+        if (metodo === "GET" && rota.startsWith("/admin/dashboard?section=transferencias")) return Promise.resolve(ok({ data: { transfers, meta: { pagination: { transfers: { page: 1, page_size: 8, total: 1, total_pages: 1 } } } } }));
+        return Promise.resolve({ ok: true, status: 201, json: async () => ({ success: true }) });
+      });
+    };
+    const registrar = async () => {
+      fireEvent.click(await screen.findByRole("button", { name: "Registrar" }));
+      fireEvent.click(screen.getByText("Repasse parcial e estorno do resto"));
+      for (const [rotulo, v] of [["Valor repassado ao profissional", "400"], ["Valor estornado ao cliente", "420,00"], ["Id da operação na Pagar.me", "tran_9"], ["Motivo ou nota", "Acordo na reclamação"]])
+        fireEvent.change(screen.getByLabelText(rotulo), { target: { value: v } });
+      fireEvent.click(screen.getByText("Revisar registro"));
+      fireEvent.click(screen.getByText("Confirmar registro"));
+      await waitFor(() => expect(apiRequestMock).toHaveBeenCalledWith("POST", "/admin/steps/6/repasse", expect.anything()));
+    };
+    /** Sem a chave e a hora (geradas a cada formulário). */
+    const semChave = () => mudancas().map(([m, r, c]) => [m, r, { ...(c as object), chave: undefined, feito_em: undefined }]);
+    painel();
+    render(<AdminTransfersSection transfers={transfers as never} onPayTransfer={async () => {}} payingTicketId={null} payTransferError={null} />);
+    await registrar();
+    const doAntigo = semChave();
+    cleanup();
+    painel();
+    render(<AcoesDoPainelAntigo pedido={{ tipo: "transferencias" }} fechar={() => {}} />);
+    await registrar();
+    expect(apiRequestMock).toHaveBeenCalledWith("GET", "/admin/dashboard?section=transferencias&page=1&pageSize=8");
+    expect(semChave()).toEqual(doAntigo);
+    expect(doAntigo[0][2]).toMatchObject({ tipo: "repasse_e_estorno", valor_repasse: 400, valor_estorno: 420, pagarme_operacao_id: "tran_9" });
   });
 
   it("abre visitas, indicações e taxa com os componentes do painel antigo", async () => {
     apiRequestMock.mockImplementation(() => Promise.resolve(ok({ success: true, data: [], itens: [], total: 0, pagina: 1, por_pagina: 20, contestacoes_abertas: 0 })));
     for (const tipo of ["visitas", "indicacoes", "taxa"] as const) {
       const { unmount } = render(<AcoesDoPainelAntigo pedido={{ tipo }} fechar={() => {}} />);
-      expect(screen.getByTestId("acoes-do-painel-antigo")).toHaveTextContent("O repasse é feito só no painel da Pagar.me");
+      expect(screen.getByTestId("acoes-do-painel-antigo")).toHaveTextContent("aqui fica só o registro");
       unmount();
     }
     const rotas = apiRequestMock.mock.calls.map((c) => c[1] as string);
