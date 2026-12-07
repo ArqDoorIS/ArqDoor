@@ -260,3 +260,27 @@ function detalhe(quem, st, h, id, resumo) {
     ...recCampos,
   };
 }
+
+/**
+ * Configurações do match com dados reais: cada profissional numa coluna.
+ *   elegível e sem pendência → "match"; tirado pela equipe (match_elegivel = false) → "fora";
+ *   conta suspensa → "pausado"; sem verificação ou sem profissão reconhecida → "pendencia".
+ * Só "match" e "fora" mudam por aqui (PATCH /admin/algoritmo/elegiveis); as outras vêm da conta.
+ */
+export function profissionaisDoMatch(quem) {
+  const E = elegiveis(quem);
+  const lista = (E.valor || []).map((p) => {
+    let col = "match", mot = "";
+    if (p.suspenso) { col = "pausado"; mot = "Conta suspensa"; }
+    else if (p.elegivel === false) { col = "fora"; mot = "A equipe tirou do match"; }
+    else if (!p.verificado) { col = "pendencia"; mot = "Falta a verificação do documento"; }
+    else if (!(p.profissoes_reconhecidas || []).length) { col = "pendencia"; mot = "Sem profissão reconhecida pelo algoritmo"; }
+    return { id: p.user_id, nome: p.nome || "Profissional", ph: "PH #" + p.user_id, prof: p.profissao || "Sem profissão", cidade: p.cidade || "Sem cidade", col, mot, elegivel: p.elegivel !== false, nota: p.nota, avaliacoes: p.avaliacoes || 0 };
+  });
+  return { lista, carregando: E.carregando, ok: E.ok, erro: E.erro };
+}
+export async function marcarElegivel(id, elegivel) {
+  const r = await api("PATCH", "/admin/algoritmo/elegiveis", { ids: [id], elegivel });
+  esquecer("/admin/algoritmo/elegiveis");
+  return r;
+}

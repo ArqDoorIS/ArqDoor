@@ -1,7 +1,7 @@
 // @ts-nocheck
 /* Lógica da tela Match, portada do protótipo (rascunhos/gabinete/painel-admin-remake/Match.dc.html, versão 1796621586-3a5e). */
 import { DCLogic } from '../dc/runtime';
-import { matchReal } from '../dados/match';
+import { matchReal, profissionaisDoMatch, marcarElegivel } from '../dados/match';
 import { painel } from '../ponte';
 export const definicaoDasProps = {"abrirPerfil":{"editor":null},"perfis":{"editor":null},"solto":{"editor":null},"$preview":{"width":1360,"height":1000}};
 export default class Component extends DCLogic {
@@ -42,45 +42,53 @@ export default class Component extends DCLogic {
       pendencia: ['Pendência', '#F5B84B', 'M12 8v5M12 16h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', 'Ainda tem coisas para resolver'],
       pausado: ['Pausado', '#F87171', 'M9 5v14M15 5v14', 'Entrega desativada por emergência'],
     };
-    const maPros = MA_BASE.map(([nome, ph, prof, cidade, col0, mot0, ap]) => { const o = st.mx[nome] || {}; return { nome, ph, prof, cidade, ap, col: o.col || col0, mot: 'mot' in o ? o.mot : mot0 }; });
-    const apTxt = (n) => n ? 'Apareceu para ' + n + (n === 1 ? ' cliente' : ' clientes') : 'Ainda não apareceu para clientes';
-    const maMover = (nome, destino) => { const x = maPros.find((q) => q.nome === nome); if (!x || destino === x.col) { if (st.maSobre) this.setState({ maSobre: '' }); return; }
-      this.setState({ mx: { ...st.mx, [nome]: { col: destino, mot: destino === 'match' ? '' : x.mot } }, maSobre: '', maAviso: nome + ' foi para ' + MA_COL[destino][0] + (destino === 'match' ? ' e pode aparecer para os clientes.' : ' e não aparece para os clientes.') }); };
+    // Profissionais reais (GET /admin/algoritmo/elegiveis). Só "No match" e "Fora do match" mudam por aqui.
+    const MR = profissionaisDoMatch(this);
+    const maPros = MR.lista.map((p) => ({ ...p, chave: String(p.id), ap: null }));
+    const apTxt = (n) => n == null ? (MR.carregando ? 'Carregando…' : 'Aparições por cliente: sem dado no painel') : n ? 'Apareceu para ' + n + (n === 1 ? ' cliente' : ' clientes') : 'Ainda não apareceu para clientes';
+    const maMover = (chave, destino) => { const x = maPros.find((q) => q.chave === chave); if (!x || destino === x.col) { if (st.maSobre) this.setState({ maSobre: '' }); return; }
+      if (painel.revisor) { this.setState({ maSobre: '', maAviso: 'O revisor só consulta.' }); return; }
+      if (destino !== 'match' && destino !== 'fora') { this.setState({ maSobre: '', maAviso: MA_COL[destino][0] + ' vem da conta (verificação ou suspensão). Resolva no perfil de ' + x.nome + '.' }); return; }
+      if (x.col !== 'match' && x.col !== 'fora') { this.setState({ maSobre: '', maAviso: x.nome + ' está em ' + MA_COL[x.col][0] + ' por causa da conta. Resolva no perfil antes.' }); return; }
+      this.setState({ maSobre: '', maAviso: 'Salvando ' + x.nome + '…' });
+      marcarElegivel(x.id, destino === 'match').then(() => this.setState({ maAviso: x.nome + ' foi para ' + MA_COL[destino][0] + (destino === 'match' ? ' e pode aparecer para os clientes.' : ' e não aparece para os clientes.') }))
+        .catch((e) => this.setState({ maAviso: 'Não deu para salvar ' + x.nome + ': ' + ((e && e.message) || 'erro') + '.' })); };
     const sw = (on) => ({ swEstilo: 'flex: none; position: relative; width: 40px; height: 22px; padding: 0; border: 0; border-radius: 999px; cursor: pointer; transition: background .2s; background: ' + (on ? '#E8611A' : 'rgba(255,255,255,0.16)'),
       swBola: 'position: absolute; top: 3px; left: ' + (on ? '21px' : '3px') + '; width: 16px; height: 16px; border-radius: 999px; background: #FFFFFF; transition: left .2s', aria: on ? 'true' : 'false' });
     const maItem = (x) => { const [cl, cor] = MA_COL[x.col];
-      return { nome: x.nome, ph: x.ph, linha: x.prof + ' · ' + x.cidade, sigla: x.nome.split(' ').map((w) => w[0]).join('').slice(0, 2), avatar: av(30), apTxt: apTxt(x.ap), apNum: x.ap + (x.ap === 1 ? ' vez' : ' vezes'),
+      return { nome: x.nome, ph: x.ph, linha: x.prof + ' · ' + x.cidade, sigla: x.nome.split(' ').map((w) => w[0]).join('').slice(0, 2), avatar: av(30), apTxt: apTxt(x.ap), apNum: x.ap == null ? 'sem dado' : x.ap + (x.ap === 1 ? ' vez' : ' vezes'),
         mot: x.mot, motEstilo: x.mot && x.col !== 'match' ? 'font-size: 11.5px; color: #A9A59F; line-height: 1.4' : 'display: none',
         cat: cl, catEstilo: 'display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #D9D5CE', catPonto: 'width: 8px; height: 8px; flex: none; border-radius: 99px; background: ' + cor,
-        arrastar: (e) => { this.maDrag = x.nome; try { if (e && e.dataTransfer) { e.dataTransfer.setData('text/plain', x.nome); e.dataTransfer.effectAllowed = 'move'; } } catch (er) {} },
+        arrastar: (e) => { this.maDrag = x.chave; try { if (e && e.dataTransfer) { e.dataTransfer.setData('text/plain', x.chave); e.dataTransfer.effectAllowed = 'move'; } } catch (er) {} },
         soltar: () => { this.maDrag = null; if (st.maSobre) this.setState({ maSobre: '' }); },
-        abrir: () => this.setState({ maAberto: x.nome, maRasc: { col: x.col, mot: x.mot || '' } }),
-        ...sw(x.col === 'match'), alternar: () => maMover(x.nome, x.col === 'match' ? 'fora' : 'match') }; };
-    const maColunas = Object.keys(MA_COL).map((id) => { const [titulo, cor, d, sub] = MA_COL[id]; const cs = maPros.filter((x) => x.col === id).sort((a, b) => b.ap - a.ap); const alvo = st.maSobre === id;
+        abrir: () => this.setState({ maAberto: x.chave, maRasc: { col: x.col, mot: x.mot || '' } }),
+        ...sw(x.col === 'match'), alternar: () => maMover(x.chave, x.col === 'match' ? 'fora' : 'match') }; };
+    const maColunas = Object.keys(MA_COL).map((id) => { const [titulo, cor, d, sub] = MA_COL[id]; const cs = maPros.filter((x) => x.col === id).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')); const alvo = st.maSobre === id;
       return { titulo, cor, d, sub, chip: chip(cor, 30), total: String(cs.length), cards: cs.map(maItem), vazioEstilo: cs.length ? 'display: none' : 'padding: 14px 6px; font-size: 12px; color: #6F6C67; text-align: center',
         estilo: 'flex: 1 0 260px; box-sizing: border-box; padding: 14px; border-radius: 18px; display: flex; flex-direction: column; gap: 8px; transition: background .15s; ' + (alvo ? 'background: ' + rgba(cor, 0.08) + '; border: 1px solid ' + rgba(cor, 0.5) : 'background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07)'),
         sobre: (e) => { if (e && e.preventDefault) e.preventDefault(); if (st.maSobre !== id) this.setState({ maSobre: id }); },
         solta: (e) => { if (e && e.preventDefault) e.preventDefault(); const nome = this.maDrag || (e && e.dataTransfer && e.dataTransfer.getData && e.dataTransfer.getData('text/plain')); this.maDrag = null; if (nome) maMover(nome, id); } }; });
-    const maNumeros = Object.keys(MA_COL).map((id) => { const cs = maPros.filter((x) => x.col === id); return { l: MA_COL[id][0], v: String(cs.length), sub: id === 'match' ? cs.reduce((t, x) => t + x.ap, 0) + ' aparições para clientes' : MA_COL[id][3], ponto: 'width: 8px; height: 8px; border-radius: 99px; background: ' + MA_COL[id][1] }; });
+    const maNumeros = Object.keys(MA_COL).map((id) => { const cs = maPros.filter((x) => x.col === id); return { l: MA_COL[id][0], v: String(cs.length), sub: MA_COL[id][3], ponto: 'width: 8px; height: 8px; border-radius: 99px; background: ' + MA_COL[id][1] }; });
     const maVistas = [['quadro', 'Quadro'], ['lista', 'Lista']].map(([id, label]) => ({ label, pick: () => this.setState({ maVista: id }), estilo: seg((st.maVista || 'quadro') === id) }));
-    const maLinhas = maPros.slice().sort((a, b) => b.ap - a.ap).map(maItem);
-    const MX = maPros.find((x) => x.nome === st.maAberto);
+    const maLinhas = maPros.slice().sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')).map(maItem);
+    const MX = maPros.find((x) => x.chave === st.maAberto);
     let ma = {};
     if (MX) { const R = st.maRasc || { col: MX.col, mot: MX.mot }; const setR = (patch) => this.setState({ maRasc: { ...R, ...patch } });
-      const mudou = R.col !== MX.col || (R.mot || '') !== (MX.mot || '');
+      const mudou = R.col !== MX.col;
       ma = { nome: MX.nome, ph: MX.ph, linha: MX.prof + ' · ' + MX.cidade, apTxt: apTxt(MX.ap), sigla: MX.nome.split(' ').map((w) => w[0]).join('').slice(0, 2), avatar: av(42),
-        perfilEstilo: temPerfil(MX.nome) ? 'height: 36px; padding: 0 14px; flex: none; border-radius: 10px; border: 0; background: rgba(255,255,255,0.06); color: #D9D5CE; font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer' : 'display: none',
-        abrirPerfil: () => { this.setState({ maAberto: null, maRasc: null }); abrirP(MX.nome); },
+        perfilEstilo: MX.id ? 'height: 36px; padding: 0 14px; flex: none; border-radius: 10px; border: 0; background: rgba(255,255,255,0.06); color: #D9D5CE; font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer' : 'display: none',
+        abrirPerfil: () => { this.setState({ maAberto: null, maRasc: null }); this.ir('Perfil.dc.html?id=' + MX.id); },
         ...sw(R.col === 'match'), alternar: () => setR({ col: R.col === 'match' ? 'fora' : 'match' }),
         matchSub: R.col === 'match' ? 'Pode aparecer para clientes da região e da profissão dele' : 'Não aparece para nenhum cliente',
         cats: Object.keys(MA_COL).map((id) => ({ label: MA_COL[id][0], pick: () => setR({ col: id }), estilo: seg(R.col === id), ponto: 'width: 7px; height: 7px; border-radius: 99px; background: ' + MA_COL[id][1] })),
         catSub: MA_COL[R.col][3] + '.',
-        motivoEstilo: R.col !== 'match' ? 'display: flex; flex-direction: column; gap: 7px' : 'display: none', motivo: R.mot || '',
+        motivoEstilo: 'display: none', // o backend ainda não guarda o motivo
+        motivo: R.mot || '',
         falta: mudou ? '' : 'Nada mudou',
         salvarEstilo: 'height: 38px; padding: 0 18px; border-radius: 10px; border: 0; font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer; ' + (mudou ? 'background: #E8611A; color: #FFFFFF' : 'background: rgba(255,255,255,0.08); color: #6F6C67'),
         _ok: mudou, _R: R };
     }
-    const maSalvar = () => { if (!MX || !ma._ok) return; const R = ma._R; this.setState({ mx: { ...st.mx, [MX.nome]: { col: R.col, mot: R.col === 'match' ? '' : R.mot } }, maAberto: null, maRasc: null, maAviso: 'Salvo: ' + MX.nome + ' em ' + MA_COL[R.col][0] + '.' }); };
+    const maSalvar = () => { if (!MX || !ma._ok) return; const R = ma._R; this.setState({ maAberto: null, maRasc: null }); maMover(MX.chave, R.col); };
     // ---------- Match: eventos (o que o algoritmo fez em cada pedido) ----------
     const mtModo = st.mtModo || 'config';
     // regras do código (services/algoritmo/config.js, de fábrica): até 6 sugestões (3 que mais combinam + 3 outras opções),
@@ -312,7 +320,7 @@ export default class Component extends DCLogic {
       maQuadroEstilo: (st.maVista || 'quadro') === 'quadro' ? 'display: flex; gap: 14px; align-items: flex-start; overflow-x: auto; padding-bottom: 12px' : 'display: none',
       maListaEstilo: st.maVista === 'lista' ? 'border-radius: 18px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07); padding: 14px 16px; display: flex; flex-direction: column' : 'display: none',
       maAviso: st.maAviso || '', maAvisoEstilo: st.maAviso ? 'font-size: 12.5px; color: #F5B84B' : 'display: none',
-      maRodape: (st.maVista === 'lista' ? 'Em ordem de quantas vezes apareceu para clientes. O botão liga e desliga o match; tocar no nome abre os detalhes.' : 'Arraste o card entre as colunas ou toque nele para mudar. Só quem está em No match aparece para os clientes; as outras colunas servem para a equipe se organizar.') + ' Dados de exemplo.',
+      maRodape: (st.maVista === 'lista' ? 'Em ordem alfabética. O botão liga e desliga o match; tocar no nome abre os detalhes.' : 'Arraste o card entre No match e Fora do match, ou toque nele para mudar. Pendência e Pausado vêm da conta (verificação, profissão reconhecida ou suspensão).') + (MR.erro ? ' Erro ao carregar: ' + String((MR.erro && MR.erro.message) || MR.erro) + '.' : ''),
     };
   }
 }

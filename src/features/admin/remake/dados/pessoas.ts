@@ -9,7 +9,7 @@
  *   GET /admin/documents?status=todos             documentos de verificação (o revisor também vê)
  *   GET /admin/impulsionamento/profissionais/:id  pontos de impulsionamento
  */
-import { fmt, ler } from "../ponte";
+import { api, esquecer, fmt, ler } from "../ponte";
 
 const MAX_PAGINAS = 8;
 
@@ -92,4 +92,44 @@ export function filaDeAtencao(quem, revisor) {
     detalhe: (d.motivo_rotulo || "Denúncia") + (d.texto ? ": " + String(d.texto).slice(0, 140) : "") + (d.total_do_denunciado > 1 ? " (" + d.total_do_denunciado + " denúncias no total)" : ""),
     docs: [], acao: "Analisar", quando: fmt.relativo(d.created_at) }));
   return fila.sort((a, b) => b.n - a.n);
+}
+
+/**
+ * Problemas com dados reais: denúncias (GET /admin/denuncias?todas=1) e reclamações de fase
+ * (GET /admin/reclamacoes). Mesmo formato dos casos do protótipo. Só a denúncia se decide por aqui
+ * (POST /admin/denuncias/:id/situacao); a reclamação envolve reembolso e continua no painel antigo.
+ */
+const minutosDesde = (v) => { const t = new Date(String(v || "")).getTime(); return Number.isFinite(t) ? Math.max(0, Math.round((Date.now() - t) / 60000)) : 0; };
+export function problemasReais(quem) {
+  const D = ler(quem, "/admin/denuncias?todas=1", (j) => (j?.denuncias ?? []) as any[]);
+  const R = ler(quem, "/admin/reclamacoes", (j) => (Array.isArray(j?.data) ? j.data : []) as any[]);
+  const den = (D.valor || []).map((d) => {
+    const conta = (u, id, padrao) => u?.name || (id ? "Conta #" + id : padrao);
+    const alvo = conta(d.denunciado, d.denunciado_id, "Conta denunciada"), autor = conta(d.denunciante, d.denunciante_id, "Quem denunciou");
+    const fechada = d.situacao === "resolvida" || d.situacao === "descartada";
+    const grav = /fora/i.test(String(d.motivo_rotulo || d.motivo)) ? "critica" : Number(d.total_do_denunciado || 1) >= 3 ? "alta" : "media";
+    return { id: "d" + d.id, real: { tipo: "denuncia", id: d.id }, tipo: "denuncia", grav, titulo: (d.motivo_rotulo || "Denúncia") + " · " + alvo,
+      env: [[alvo, "denunciado"], [autor, "denunciou"]], ids: { [alvo]: d.denunciado_id, [autor]: d.denunciante_id },
+      origem: "Denúncia de " + autor, aberto: fmt.dataHora(d.created_at), min: minutosDesde(d.created_at), valor: 0,
+      resumo: d.texto || "Sem texto.", eventos: [[fmt.dataHora(d.created_at), "denuncia.criada · motivo=" + (d.motivo || d.motivo_rotulo || "") + (d.situacao === "em_analise" ? " · em análise" : "")]],
+      res: fechada ? [d.situacao === "resolvida" ? "Marcar como resolvido" : "Marcar como falso alarme", d.nota_interna || "Sem nota.", fmt.dataHora(d.decidida_em)] : null };
+  });
+  const rec = (R.valor || []).map((r) => {
+    const cli = r.cliente?.nome || "Cliente", pro = r.profissional?.nome || "Profissional", fase = r.fase?.titulo || "fase";
+    const fechada = r.situacao === "resolvida", disputa = r.situacao === "com_a_arqdoor";
+    const prazoMin = r.prazo_ate ? Math.round((new Date(r.prazo_ate).getTime() - Date.now()) / 60000) : null;
+    const quemResponde = r.situacao === "com_o_profissional" ? pro + " responde" : r.situacao === "com_o_cliente" ? cli + " responde" : disputa ? "Decisão da ArqDoor" : "";
+    return { id: "r" + r.id, real: { tipo: "reclamacao", id: r.id }, tipo: disputa ? "disputa" : "reclamacao", grav: disputa ? "critica" : "media", titulo: "Reclamação na fase " + fase,
+      env: [[cli, "Cliente · reclamou"], [pro, "Profissional"]], ids: { [cli]: r.cliente?.id, [pro]: r.profissional?.id },
+      origem: "Cliente recusou a entrega", aberto: fmt.dataHora(r.created_at), min: minutosDesde(r.created_at), valor: fechada ? 0 : Number(r.fase?.valor || 0), contrato: fase,
+      prazo: !fechada && quemResponde ? quemResponde : undefined, prazoTxt: prazoMin == null ? "sem prazo" : prazoMin < 0 ? "vencido" : "até " + fmt.dataHora(r.prazo_ate), prazoMin: prazoMin == null ? 99999 : prazoMin,
+      resumo: r.texto || "Sem texto.", eventos: [[fmt.dataHora(r.created_at), "fase.recusada · fase=" + fase + " · por=" + cli]].concat(r.resposta ? [[fmt.dataHora(r.updated_at), "reclamacao.resposta · " + r.resposta]] : []),
+      res: fechada ? ["Decisão: " + String(r.decisao || "resolvida").replace(/_/g, " "), r.motivo || "Sem nota.", fmt.dataHora(r.decidida_em || r.updated_at)] : null };
+  });
+  return { lista: den.concat(rec), carregando: D.carregando || R.carregando, erro: (D.erro || R.erro) ? String((D.erro && D.erro.message) || D.erro || (R.erro && R.erro.message) || R.erro) : "" };
+}
+export async function decidirDenuncia(id, situacao, nota) {
+  const r = await api("POST", "/admin/denuncias/" + id + "/situacao", { situacao, nota_interna: nota || undefined });
+  esquecer("/admin/denuncias");
+  return r;
 }
