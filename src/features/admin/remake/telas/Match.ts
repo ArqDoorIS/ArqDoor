@@ -2,7 +2,7 @@
 /* Lógica da tela Match, portada do protótipo (rascunhos/gabinete/painel-admin-remake/Match.dc.html, versão 1796621586-3a5e). */
 import { DCLogic } from '../dc/runtime';
 import { matchReal, profissionaisDoMatch, marcarElegivel } from '../dados/match';
-import { painel } from '../ponte';
+import { painel, ler, comExemplo } from '../ponte';
 export const definicaoDasProps = {"abrirPerfil":{"editor":null},"perfis":{"editor":null},"solto":{"editor":null},"$preview":{"width":1360,"height":1000}};
 export default class Component extends DCLogic {
   constructor(p) { super(p); this.state = { maVista: 'quadro', mx: {}, maAberto: null, maRasc: null, maSobre: '', maAviso: '', mtModo: 'config', mtFil: 'todos', mtAberto: null }; }
@@ -299,7 +299,11 @@ export default class Component extends DCLogic {
 
     // Kirios: a % prevê quem fecha? (routerAdmin.js:220; analise/Kirios.tsx). É código, não IA.
     const KR = [['55 a 70%', 4, 61], ['70 a 80%', 9, 74], ['80 a 90%', 17, 96], ['90 a 98,5%', 29, 58]];
-    const kr = { sub: 'De cada faixa da % mostrada, quantos dos chamados viraram contrato · últimos 90 dias',
+    // Fora do exemplo: calibração real (GET /admin/analise/kirios, 5 faixas: cartões mostrados e % que fechou).
+    const KRR = comExemplo() ? null : ler(this, '/admin/analise/kirios?dias=90', (j) => (Array.isArray(j && j.calibracao) ? j.calibracao : []));
+    const kr = KRR ? { sub: 'De cada faixa da % mostrada, quantos cartões viraram contrato · últimos 90 dias',
+      faixas: (KRR.valor || []).filter((f) => f.cartoes).map((f) => ({ l: f.faixa, v: f.fechou_pct == null ? '—' : f.fechou_pct + '%', n: f.cartoes + (f.cartoes === 1 ? ' cartão' : ' cartões'), barra: 'display: block; height: 100%; border-radius: 6px; width: ' + Math.max(3, Number(f.fechou_pct || 0)) + '%; background: rgba(232,97,26,0.7)' })),
+      leitura: KRR.carregando ? 'Carregando…' : (KRR.valor || []).some((f) => f.cartoes) ? 'Quanto maior a %, mais fecha: a % está separando bem. Se as barras ficarem parecidas, a % deixou de prever e o cálculo precisa de revisão.' : 'Sem dados ainda: nenhum cartão mostrado nos últimos 90 dias.' } : { sub: 'De cada faixa da % mostrada, quantos dos chamados viraram contrato · últimos 90 dias',
       faixas: KR.map(([l, pc, n]) => ({ l, v: pc + '%', n: n + ' chamados', barra: 'display: block; height: 100%; border-radius: 6px; width: ' + Math.max(3, pc / 35 * 100) + '%; background: rgba(232,97,26,' + (0.35 + pc / 50).toFixed(2) + ')' })),
       leitura: 'Quanto maior a %, mais fecha: a % está separando bem. Se as barras ficarem parecidas, a % deixou de prever e o cálculo precisa de revisão.' };
     const solto = this.props.solto !== false;
@@ -311,6 +315,8 @@ export default class Component extends DCLogic {
       mtNumerosR = R.mtNumeros;
     } else {
       Object.assign(mtExtra, { mtCards: [], mtModal: false });
+      // Sem os eventos reais (carregando ou sem rota para quem vê): nada de número do exemplo.
+      if (!comExemplo()) { Object.assign(mtExtra, { mtFiltros: [] }); mtNumerosR = []; }
     }
     return { kr, ...mtExtra, maNumerosVis: mtModo === 'eventos' ? mtNumerosR : maNumeros,
       fundo: solto ? '#0B0C0D' : 'transparent', respiro: solto ? '24px' : '0',

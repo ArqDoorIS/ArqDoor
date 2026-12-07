@@ -3,14 +3,17 @@
 import { DCLogic } from '../dc/runtime';
 import { funil as funilDaAnalise } from '../dados/visao';
 import { linhasDePessoas, filaDeAtencao, todosOsDocumentos, problemasReais, decidirDenuncia } from '../dados/pessoas';
-import { painel, api, esquecer, fmt } from '../ponte';
+import { painel, api, esquecer, fmt, comExemplo } from '../ponte';
 import { API_BASE_URL } from '@/lib/queryClient';
 export const definicaoDasProps = {"$preview":{"width":1440,"height":1000}};
 export default class Component extends DCLogic {
   constructor(p) { super(p); this.state = { aba: 'quadro', tipo: 'Profissional', uf: 'BR', pizza: 'pronto', perfil: null, conv: 'todas', convPerfil: '', conversa: null, docTipo: 'todos', docSt: 'pendente', doc: null, docDecisao: {}, nCanal: 'push', nPublico: 'todos', nDestino: 'inicio', nQuando: 'agora', nAssunto: 'Seu perfil está quase pronto', nTitulo: 'Falta pouco para receber pedidos', nTexto: 'Cadastre sua conta de recebimento e comece a aparecer para clientes da sua região.', nEnviadas: [], nAba: 'auto', nModal: false, nAuto: {}, nMjml: {}, nNovos: [], nHist: null, nHistF: 'todas', nModelosC: [], nPerfis: [], nBusca: '', nData: '2026-12-07', nHora: '09:00', nMjmlNome: '', nMjmlTexto: '', nProprio: false, nPre: 'Veja o que mudou e o que fazer agora.', nSobre: false, nAvisoMjml: '', mm: {}, mNovos: [], mAberto: null, mAviso: '', mSobre: '', nModeloEmail: 'comunicado', maVista: 'quadro', mx: {}, maAberto: null, maRasc: null, maSobre: '', maAviso: '', probSt: 'abertos', probTipo: 'todos', prob: null, probAcao: null, probNota: '', probValor: '', probDec: {}, teste: { 'Profissional exemplo': true, 'Cliente exemplo': true } }; this.state = { ...this.state, ...(() => { const o = {}; try { new URLSearchParams(String(window.location.hash || '').slice(1)).forEach((v, k) => { if (['aba', 'conversa'].includes(k)) o[k] = v; }); } catch (e) { /* sem endereço */ } return o; })() }; }
   renderVals() {
     // Revisor: só a verificação de documentos (o backend não abre a lista de pessoas para ele).
-    const st = painel.revisor ? { ...this.state, aba: 'verificacao' } : this.state;
+    // Fora do `npm run dev` com ?demo: conversas, notificações e o painel de vendas (sem rota no backend) ficam fora da tela.
+    const EX = comExemplo();
+    const SO_EXEMPLO = ['conversas', 'notificacoes'];
+    const st = painel.revisor ? { ...this.state, aba: 'verificacao' } : !EX && SO_EXEMPLO.includes(this.state.aba) ? { ...this.state, aba: 'quadro' } : this.state;
     const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')'; };
     const AZUL = '#7AA7FF';
     const av = (t = 32) => 'width: ' + t + 'px; height: ' + t + 'px; flex: none; border-radius: ' + t / 2 + 'px; background: rgba(122,167,255,0.12); box-shadow: inset 0 0 0 1px rgba(122,167,255,0.22); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: #CFDDFF';
@@ -105,7 +108,7 @@ export default class Component extends DCLogic {
       ['notificacoes', 'Notificações', 'M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10.3 20a2 2 0 0 0 3.4 0', 'Push e e-mails para os usuários'],
       ['problemas', 'Problemas', 'M12 3l9 16H3zM12 10v4M12 17h.01', 'Denúncias, suspeitas, reclamações e disputas'],
     ];
-    const atalhos = ATALHOS.filter((a) => !painel.revisor || a[0] === 'verificacao').map(([id, label, d, dica]) => {
+    const atalhos = ATALHOS.filter((a) => EX || !SO_EXEMPLO.includes(a[0])).filter((a) => !painel.revisor || a[0] === 'verificacao').map(([id, label, d, dica]) => {
       const on = id === 'lista' ? !['funil', 'conversas', 'verificacao', 'match', 'notificacoes', 'problemas'].includes(st.aba) : st.aba === id; const nb = id === 'problemas' ? probAbertosL.length : 0;
       return { label, d, dica, pick: () => this.setState({ aba: id === 'lista' ? (st.aba === 'lista' ? 'lista' : 'quadro') : id }),
         badge: String(nb), badgeDica: nb + ' problemas abertos', badgeEstilo: nb ? 'position: absolute; top: -7px; right: -7px; min-width: 24px; height: 24px; padding: 0 6px; box-sizing: border-box; border-radius: 999px; background: #F87171; color: #141413; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 3px #0F1112' : 'display: none',
@@ -143,12 +146,12 @@ export default class Component extends DCLogic {
       itens: profs.map(([nome, v], i) => ({ nome, valor: String(v), pct: Math.round((v / totProf) * 100) + '%', ponto: 'width: 10px; height: 10px; flex: none; border-radius: 3px; background: ' + CAT[i] })),
       botoes: (ehCli ? [['procuradas', 'Mais procuradas'], ['contratadas', 'Mais contratadas']] : [['pronto', 'Perfil pronto'], ['todos', 'Todos']]).map(([id, label]) => ({ label, pick: () => this.setState({ pizza: id }), estilo: 'border: 0; cursor: pointer; padding: 5px 10px; border-radius: 7px; font-family: inherit; font-size: 12px; font-weight: 600; ' + (id === pz ? 'background: rgba(255,255,255,0.12); color: #F4F2EE' : 'background: transparent; color: #8F8B85') })) };
     const abrirPerfil = (nome, aba) => () => this.setState({ perfil: nome, pfAba: aba || null, pfDe: null, pfRasc: '' });
-    const RANK_ALL = [
+    const RANK_ALL = !EX ? [] : [
       ['Bruno Teixeira', 'Eletricista', 'SP', 2290, 48100], ['Diego Ramos', 'Pedreiro', 'SP', 1840, 38650], ['Renato Alves', 'Pedreiro', 'RJ', 1215, 25500],
       ['Marcos Lima', 'Pintor', 'SP', 640, 13440], ['Luana Prado', 'Pintora', 'MG', 510, 10710], ['Heitor Campos', 'Pedreiro', 'SP', 395, 8300],
       ['Caio Mendes', 'Eletricista', 'PR', 300, 6300], ['Ana Souza', 'Pintora', 'SP', 130, 2730], ['Fábio Nunes', 'Pintor', 'SP', 210, 4410],
     ];
-    const RANK_CLI = [
+    const RANK_CLI = !EX ? [] : [
       ['Cliente exemplo', 'Osasco', 'SP', 980, 20580], ['Rita Gomes', 'São Paulo', 'SP', 610, 12810], ['Marina Lopes', 'Niterói', 'RJ', 455, 9555],
       ['Otávio Reis', 'Belo Horizonte', 'MG', 290, 6090], ['Ivone Rocha', 'Cotia', 'SP', 175, 3675], ['Sérgio Paiva', 'Curitiba', 'PR', 125, 2625], ['Camila Duarte', 'São Paulo', 'SP', 50, 1050],
     ];
@@ -162,7 +165,7 @@ export default class Component extends DCLogic {
     const wr = fech / cad;
     const arco = 251.3;
     const winrate = { pct: Math.round(wr * 100) + '%', detalhe: fech + ' de ' + cad + (ehCli ? ' clientes cadastrados fecharam contrato' : ' cadastros fecharam o primeiro contrato'), traco: (arco * wr).toFixed(1) + ' ' + arco };
-    const DADOS_PRO = {
+    const DADOS_PRO = !EX ? {} : {
       'Bruno Teixeira': ['PH #83', 'Eletricista', 'Guarulhos · SP', 'recorrente', 4.9, [9, 12, 11, 13, 12, 10]],
       'Diego Ramos': ['PH #75', 'Pedreiro', 'Jandira · SP', 'recorrente', 4.9, [21, 19, 22, 20, 18]],
       'Renato Alves': ['PH #87', 'Pedreiro', 'Niterói · RJ', 'recorrente', 4.7, [30, 27, 29]],
@@ -173,7 +176,7 @@ export default class Component extends DCLogic {
       'Ana Souza': ['PH #76', 'Pintora', 'Santo André · SP', 'primeiro', 4.8, [14, 9]],
       'Fábio Nunes': ['PH #84', 'Pintor', 'Santo André · SP', 'abandono', 4.5, [15, 18, 34, 62]],
     };
-    const DADOS_CLI = {
+    const DADOS_CLI = !EX ? {} : {
       'Cliente exemplo': ['PH #70', 'Cliente', 'Osasco · SP', 'ativo', 9, [12, 31, 28, 30], ''],
       'Rita Gomes': ['PH #73', 'Cliente', 'São Paulo · SP', 'ativo', 4, [20, 45, 41], ''],
       'Marina Lopes': ['PH #90', 'Cliente', 'Niterói · RJ', 'ativo', 3, [8, 60, 22], ''],
@@ -183,7 +186,7 @@ export default class Component extends DCLogic {
       'Camila Duarte': ['PH #78', 'Cliente', 'São Paulo · SP', 'atencao', 1, [3], '03/12/2026'],
     };
     const GAP_CLI = Object.keys(DADOS_CLI).map((n) => [n, DADOS_CLI[n][2].slice(-2), DADOS_CLI[n][5], DADOS_CLI[n][6]]);
-    const GAP = ehCli ? GAP_CLI.filter((x) => st.uf === 'BR' || x[1] === st.uf) : [
+    const GAP = !EX ? [] : ehCli ? GAP_CLI.filter((x) => st.uf === 'BR' || x[1] === st.uf) : [
       ['Diego Ramos', 'SP', [21, 19, 22, 20, 18]], ['Bruno Teixeira', 'SP', [9, 12, 11, 13, 12, 10]], ['Renato Alves', 'RJ', [30, 27, 29]],
       ['Marcos Lima', 'SP', [26, 24]], ['Fábio Nunes', 'SP', [15, 18, 34, 62]], ['Luana Prado', 'MG', [40, 22]],
     ].filter((x) => st.uf === 'BR' || x[1] === st.uf);
@@ -206,7 +209,7 @@ export default class Component extends DCLogic {
     // Modal do perfil (versão nova): resumo rápido de uma pessoa, aberto de Problemas, Match e do quadro
     let perfil = {};
     const PP = st.perfil && pessoas.find((x) => x.nome === st.perfil);
-    const PD = st.perfil && (DADOS_PRO[st.perfil] || DADOS_CLI[st.perfil] || (PP ? [PP.ph, PP.papel === 'Cliente' ? 'Cliente' : 'Profissional', PP.cidade, PP.est, PP.papel === 'Cliente' ? 0 : 0, [], ''] : null));
+    const PD = EX && st.perfil && (DADOS_PRO[st.perfil] || DADOS_CLI[st.perfil] || (PP ? [PP.ph, PP.papel === 'Cliente' ? 'Cliente' : 'Profissional', PP.cidade, PP.est, PP.papel === 'Cliente' ? 0 : 0, [], ''] : null));
     if (PD) {
       const cliP = DADOS_CLI[st.perfil] ? true : DADOS_PRO[st.perfil] ? false : !!(PP && PP.papel === 'Cliente');
       const [ph, esp, onde, cat, nota, g, unico] = PD;
@@ -673,7 +676,7 @@ export default class Component extends DCLogic {
         status: PA.res ? 'Resolvido' : stx, statusEstilo: 'font-size: 11.5px; font-weight: 700; color: ' + (PA.res ? '#7EE0B0' : sc), resumo: PA.resumo,
         infos: [{ l: 'Origem', v: PA.origem, estilo: 'font-size: 13px; font-weight: 600; color: #EDEBE7' }, { l: 'Aberto', v: PA.aberto, estilo: 'font-size: 13px; font-weight: 600; color: #EDEBE7' },
           PA.valor ? { l: 'Valor retido' + (PA.contrato ? ' · ' + PA.contrato : ''), v: brl(PA.valor), estilo: 'font-size: 13px; font-weight: 700; color: #F4F2EE' } : PA.prazo ? { l: 'Prazo', v: PA.prazoTxt, estilo: 'font-size: 13px; font-weight: 700; color: #F5B84B' } : { l: 'Dinheiro', v: 'nada retido', estilo: 'font-size: 13px; font-weight: 600; color: #8F8B85' }],
-        env: PA.env.map(([n, papel]) => ({ nome: n, papel, sigla: /^PH/.test(n) ? '#' : n.split(' ').map((x) => x[0]).join('').slice(0, 2), avatar: av(28), abrir: () => { const uid = PA.ids && PA.ids[n]; if (uid) this.ir((/^Cliente/.test(papel) ? 'Cliente.dc.html' : 'Perfil.dc.html') + '?id=' + uid); else if (pessoa(n)) this.setState({ prob: null, perfil: n, pfAba: null, pfDe: PA.id, pfRasc: '' }); } })),
+        env: PA.env.map(([n, papel]) => ({ nome: n, papel, sigla: /^PH/.test(n) ? '#' : n.split(' ').map((x) => x[0]).join('').slice(0, 2), avatar: av(28), abrir: () => { const uid = PA.ids && PA.ids[n]; if (uid) this.ir((/^Cliente/.test(papel) ? 'Cliente.dc.html' : 'Perfil.dc.html') + '?id=' + uid); else if (pessoa(n)) { if (!EX) { if (pessoa(n).id) this.ir(pessoa(n).perfilHref); } else this.setState({ prob: null, perfil: n, pfAba: null, pfDe: PA.id, pfRasc: '' }); } } })),
         eventos: PA.eventos.concat(PA.res ? [[PA.res[2], PA.res[0] === 'Marcar como resolvido' ? 'caso.resolvido' : PA.res[0] === 'Marcar como falso alarme' ? 'caso.falso_alarme' : 'caso.decidido · acao=' + PA.res[0]]] : []).map(([quando, texto], i, arr) => ({ quando, texto, ponto: 'width: 9px; height: 9px; flex: none; margin-top: 4px; border-radius: 99px; background: ' + (i === arr.length - 1 ? PT[PA.tipo][1] : 'rgba(255,255,255,0.2)') })),
         contratoEstilo: PA.contrato ? 'display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,0.025); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.07)' : 'display: none',
         contratoNome: PA.contrato || '', contratoPartes: PA.env.map((e) => e[0]).join(' e ') + (PA.valor && !PA.res ? ' · ' + brl(PA.valor) + ' retido' : ''), contratoChip: chip('#E8611A', 34) + '; color: #E8611A',
@@ -857,7 +860,8 @@ export default class Component extends DCLogic {
       conversas, convTipos, convPerfis, convPerfilValor: convPerfil, convPerfilMudou: (e) => this.setState({ convPerfil: e && e.target ? e.target.value : '' }),
       convResumo: conversas.length + (conversas.length === 1 ? ' conversa' : ' conversas') + (convPerfil ? ' de ' + convPerfil : '') + ' · mais recentes no topo',
       semConversa: conversas.length ? 'display: none' : 'display: block; padding: 18px 10px; font-size: 12.5px; color: #8F8B85',
-      verMatch: st.aba === 'match', perfisMatch: Object.keys(DADOS_PRO).concat(Object.keys(DADOS_CLI)), abrirPerfilMatch: (n) => this.setState({ perfil: n, pfAba: null, pfDe: null, pfRasc: '' }),
+      verVendas: EX, funilSub: EX ? 'Dados de exemplo · desde o início' : 'Últimos 30 dias (análise do funil)',
+      verMatch: st.aba === 'match', perfisMatch: EX ? Object.keys(DADOS_PRO).concat(Object.keys(DADOS_CLI)) : pessoas.map((x) => x.nome), abrirPerfilMatch: !EX ? (n) => { const x = pessoas.find((y) => y.nome === n); if (x && x.id) this.ir((x.papel === 'Cliente' ? 'Cliente' : 'Perfil') + '.dc.html?id=' + x.id); } : (n) => this.setState({ perfil: n, pfAba: null, pfDe: null, pfRasc: '' }),
       verProblemas: st.aba === 'problemas', probTipos, probStatus, probs, semProb: probs.length ? 'display: none' : 'display: block; padding: 18px 8px; font-size: 12.5px; color: #8F8B85',
       probStatusEstilo: st.aba === 'problemas' ? 'display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: rgba(255,255,255,0.04)' : 'display: none',
       probAbertos: String(ab.length), probAbertosSub: ab.length === 1 ? 'problema aberto' : 'problemas abertos', probGravBarra, probNumeros, probPrazos, semPrazo: probPrazos.length ? 'display: none' : 'font-size: 12.5px; color: #8F8B85',

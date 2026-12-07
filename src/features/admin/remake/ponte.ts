@@ -229,6 +229,15 @@ export const fmt = {
 
 /* ---------------------------------------------------------------- só no npm run dev */
 
+/**
+ * Dados de exemplo do protótipo (nomes e números inventados): só no `npm run dev` com ?demo na
+ * barra de endereço. Staging e produção nunca mostram exemplo (Rafael, 07/12/2026): onde não há
+ * rota ou dado real, a tela mostra "sem dados ainda" ou esconde o bloco.
+ */
+export function comExemplo(): boolean {
+  return Boolean(import.meta.env.DEV) && demoLigado();
+}
+
 function demoLigado(): boolean {
   return typeof window !== "undefined" && new URLSearchParams(window.location.search).has("demo");
 }
