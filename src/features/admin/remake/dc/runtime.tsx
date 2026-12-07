@@ -11,6 +11,7 @@
  * (telas/*.ts e dados/*.ts).
  */
 import { createElement, Fragment, useEffect, useLayoutEffect, useReducer, useRef, type ReactNode } from "react";
+import { fotoUrl } from "../dados/foto";
 
 /* ---------------------------------------------------------------- árvore */
 
@@ -323,6 +324,21 @@ function desenhar(nos: No[], escopo: Escopo, ctx: Contexto, chave: string, pai: 
       return;
     }
     const kids = desenhar(filhos, escopo, ctx, k, tag);
+    // Avatar: um <span> que só mostra {{x.sigla}} (ou {{x.ini}}) ganha a foto de {{x.fotoPerfil}} por cima, se houver.
+    // Se a imagem falhar, ela some e as iniciais voltam a aparecer (07/12/2026).
+    if (tag === "span" && filhos.length === 1 && filhos[0].t === "texto") {
+      const am = /^\s*\{\{\s*([\w.]+)\.(sigla|ini)\s*\}\}\s*$/.exec(filhos[0].v);
+      const url = am ? fotoUrl(valorDoCaminho(am[1] + ".fotoPerfil", escopo)) : "";
+      if (url) {
+        const est = (props.style as Record<string, unknown>) || {};
+        props.style = { ...est, position: est.position === "absolute" || est.position === "fixed" ? est.position : "relative", overflow: "hidden" };
+        kids.push(createElement("img", {
+          key: k + ":foto", src: url, alt: "", loading: "lazy", referrerPolicy: "no-referrer",
+          onError: (e: { currentTarget: HTMLImageElement }) => { e.currentTarget.style.display = "none"; },
+          style: { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", borderRadius: "inherit" },
+        }));
+      }
+    }
     if (tag === "textarea") {
       saida.push(createElement(tag, props));
       return;

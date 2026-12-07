@@ -16,6 +16,9 @@
  */
 import { fmt, ler } from "../ponte";
 
+/** Foto do app (User.perfil), com os nomes que cada rota usa. */
+const fotoDe = (u) => u?.foto || u?.perfil || u?.profile_image || null;
+
 const lista = (j) => (Array.isArray(j) ? j : Array.isArray(j?.data) ? j.data : Array.isArray(j?.itens) ? j.itens : []);
 const tempo = (v) => { const t = new Date(String(v || "")).getTime(); return Number.isFinite(t) ? t : 0; };
 const diasDesde = (v) => { const t = tempo(v); return t ? Math.max(0, Math.floor((Date.now() - t) / 86400000)) : 0; };
@@ -62,6 +65,7 @@ export function repassesReais(provedores) {
       id: "rp" + s.id, real: { tipo: "repasse", id: s.id, contratoId: c.ticket_id },
       pag: n ? "P" + n[1] : "PU", pagDica: grupo || "Fase avulsa",
       pro: nome(p.provider || c.provider, "Profissional sem nome"), ph: fmt.ph((p.provider || c.provider)?.id), contrato: "Contrato #" + c.ticket_id,
+      fotoPerfil: fotoDe(p.provider || c.provider),
       fase: s.title || "Fase #" + s.id, valor: Number(s.price || 0), ord: tempo(s.updated_at), entregue: "", conf: "pronta", prazoDias: 0, feito: "",
       prazoTxt: (s.payout_reason || "Pronta para registrar o repasse.") + (s.updated_at ? " · atualizada " + fmt.dataHora(s.updated_at) : ""),
     });
