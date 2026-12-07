@@ -4,6 +4,7 @@ import { DCLogic } from '../dc/runtime';
 import { painel, fmt } from '../ponte';
 import * as V from '../dados/visao';
 import * as EQ from '../dados/equipe';
+import { linhaDaPresenca, presencaAoVivo } from '../dados/presenca';
 export const definicaoDasProps = {"$preview":{"width":1440,"height":1660}};
 export default class Component extends DCLogic {
   constructor(p) { super(p); this.state = { funilAberto: false, pf: 'prestador', mes: 0, dia: null, pessoa: null, sessao: 0 }; }
@@ -237,12 +238,16 @@ export default class Component extends DCLogic {
 
     // ---------- Perfis online ----------
     const A = (hora, texto, icone, area) => ({ hora, texto, ...ic(icone, C[area], 26) });
-    // Presença ao vivo: o backend só guarda quem está conectado, sem rota de admin (falta backend).
+    // Presença ao vivo (dados/presenca.ts): só o dono vê; o modal de sessões fica sem dados ainda.
     const pessoas = [];
-    const online = pessoas.map((p, i) => {
-      const atual = p.sessoes[p.sessoes.length - 1];
-      return { nome: p.nome, sigla: p.sigla, ph: p.ph, papel: p.papel, tela: p.tela, desde: atual.inicio, dur: atual.dur, abrir: () => this.setState({ pessoa: i, sessao: p.sessoes.length - 1, dia: null }) };
-    });
+    const PR = presencaAoVivo(this);
+    const online = PR.online.map(linhaDaPresenca).map((l) => ({
+      nome: l.nome, sigla: l.sigla, ph: l.ph, papel: l.papel, tela: 'app ou site', desde: l.inicio, dur: l.dur, abrir: () => this.ir(l.href),
+    }));
+    const onlineAviso = !PR.disponivel ? 'Presença ao vivo só para o dono do painel.'
+      : PR.erro && !PR.carregou ? 'Não deu para ler a presença agora: ' + PR.erro
+      : !PR.carregou ? 'Carregando quem está online...'
+      : 'Ninguém online agora.';
 
     let modalSessao = { nome: '', sigla: '', ph: '', papel: '', rotulo: '', horario: '', n: 0, total: 0, acoes: [], dados: [], anterior: nada, seguinte: nada, antEstilo: '', segEstilo: '', classe: '', corSinal: '#6F6C67' };
     if (st.pessoa !== null && pessoas[st.pessoa]) {
@@ -352,7 +357,7 @@ export default class Component extends DCLogic {
       mesSeguinte: st.mes < 6 ? () => this.setState({ mes: st.mes + 1 }) : nada,
       diaAberto: !!(st.dia && porDia[st.dia]), modalDia,
       sessaoAberta: st.pessoa !== null, modalSessao,
-      online, totalOnline: online.length, totalGeral: online.length, onlineVazio: !online.length,
+      online: online.slice(0, 6), totalOnline: online.length, totalGeral: online.length, onlineVazio: !online.length, onlineAviso,
       fechar: () => this.setState({ dia: null, pessoa: null, funilAberto: false }),
       funil, periodosFunil, funilAberto: st.funilAberto, abrirFunil: () => this.setState({ funilAberto: true, dia: null, pessoa: null }),
     };
