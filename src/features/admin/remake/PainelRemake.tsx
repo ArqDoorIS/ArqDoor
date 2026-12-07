@@ -39,7 +39,7 @@ const TELAS_LIGADAS = new Set(["visao", "entrada"]);
  * "sem dados ainda"). Fora do `npm run dev` com ?demo, nenhuma tela mostra dado de exemplo.
  */
 const TELAS_EM_PARTE: Record<string, string> = {
-  pessoas: "Dados reais: quadro, lista, fila de atenção, verificação de documentos, Match, funil e problemas. Sem dados ainda (fora da tela): conversas, notificações, divisão por profissão, ranking e intervalo entre contratos.",
+  pessoas: "Dados reais: quadro, lista, fila de atenção, verificação de documentos, Match, funil e problemas. Funil com vendas por estado (perfil pronto ou procura, winrate, ranking e intervalo entre contratos). Sem dados ainda (fora da tela): conversas e notificações.",
   perfil: "Dados reais: topo, habilitação, resumo de uso, conversas, contratos, repasses (só o que está gravado), impulsionamento, notas da equipe, punições e denúncias, dados cadastrais e histórico. Sem dados ainda: mapa, faixas próprias e extra por contrato.",
   cliente: "Dados reais: topo, resumo de uso, conversas, pedidos, contratos, pagamentos (só o que está gravado), notas da equipe, punições e denúncias, dados cadastrais e histórico. Sem dados ainda: mapa e resumo da IA por pedido.",
   negocios: "Dados reais: pedidos, contratos, fila de repasse, visitas, disputas e Match. Pedido, contrato, repasse e visita abrem no modal novo; repasse e reembolso são só registro (o dinheiro se move na Pagar.me). Contestação de visita continua no painel antigo. Sem dados ainda (fora da tela): Análise com IA.",

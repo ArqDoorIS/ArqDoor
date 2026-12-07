@@ -363,7 +363,7 @@ export default class Component extends DCLogic {
       topTitulo: topProf.length ? 'Profissionais que mais geraram taxa:' : 'Nenhum profissional com taxa ainda.', topProf,
       verGastos: false, semGastos: vazio(), gastoHead: 'Marketing, servidores e ferramentas', gastoTotal: '', gastoSub: '', gastos: [], lancamentos: [],
       abrirLanc: () => {}, fecharLanc: () => {}, lancAberto: false, lc: { cats: [], canais: [] },
-      pagTitulo: 'Pagamentos', pagSub: 'Pagamentos registrados no servidor, do mais recente ao mais antigo. Repasse e estorno são feitos na Pagar.me e registrados nos quadros do painel antigo (botões no alto).',
+      pagTitulo: 'Pagamentos', pagSub: 'Pagamentos registrados no servidor, do mais recente ao mais antigo. Repasse e estorno são feitos na Pagar.me; o registro do repasse fica em Negócios, aba Repasses, ou no quadro Transferências (botão no alto).',
       colRep: '', pagamentos, formas, semPagamento: pagamentos.length ? 'display: none' : vazio(), semPagamentoTxt: carregando ? 'Carregando…' : PG.itens.length ? 'Nada com esse filtro.' : 'Sem pagamentos ainda.',
       pagAberto: !!PA, pg, fecharPag: () => this.setState({ pag: null }), estAberto: false, es: { opcoes: [] }, abrirEst: () => {}, fecharEst: () => {},
       parar: (e) => { if (e && e.stopPropagation) e.stopPropagation(); } };
