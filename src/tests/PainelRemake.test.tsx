@@ -47,12 +47,14 @@ describe("motor das telas do remake", () => {
 });
 
 describe("ponte do remake", () => {
-  it("recusa as rotas que chamam a Pagar.me", () => {
+  it("recusa o repasse e o que o painel antigo não faz, e deixa as ações do antigo", () => {
     expect(rotaBloqueada("POST", "/admin/transfers/12/pay")).toMatch(/Pagar\.me/);
+    expect(rotaBloqueada("POST", "/admin/steps/4/repasse")).toMatch(/Pagar\.me/);
     expect(rotaBloqueada("POST", "/admin/visit-transfers/3/pay")).toMatch(/Pagar\.me/);
-    expect(rotaBloqueada("POST", "/admin/visit-disputes/3/resolve")).toMatch(/Pagar\.me/);
     expect(rotaBloqueada("DELETE", "/admin/contracts/9")).toBeTruthy();
-    expect(rotaBloqueada("POST", "/admin/steps/4/repasse")).toBeNull();
+    expect(rotaBloqueada("POST", "/admin/visit-disputes/3/resolve")).toBeNull();
+    expect(rotaBloqueada("POST", "/admin/reclamacoes/3/decidir")).toBeNull();
+    expect(rotaBloqueada("POST", "/admin/steps/4/status")).toBeNull();
     expect(rotaBloqueada("GET", "/admin/visit-disputes")).toBeNull();
   });
 

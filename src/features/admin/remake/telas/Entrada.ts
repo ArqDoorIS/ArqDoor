@@ -1,11 +1,11 @@
 // @ts-nocheck
 /* Lógica da tela Entrada, portada do protótipo (rascunhos/gabinete/painel-admin-remake/Entrada.dc.html, versão 1796621586-3a5e). */
 import { DCLogic } from '../dc/runtime';
-import { painel } from '../ponte';
+import { painel, AMBIENTE } from '../ponte';
 import { apiRequest } from '@/lib/queryClient';
 export const definicaoDasProps = {"$preview":{"width":1440,"height":900}};
 export default class Component extends DCLogic {
-  constructor(p) { super(p); this.state = { amb: 'staging', passo: 'senha', email: '', senha: '', codigo: '', aviso: '', enviando: false, desafio: null }; }
+  constructor(p) { super(p); this.state = { amb: AMBIENTE, passo: 'senha', email: '', senha: '', codigo: '', aviso: '', enviando: false, desafio: null }; }
   // Login real: POST /admin/auth/login (aparelho novo recebe código por e-mail) e /admin/auth/verify-device.
   async entrar(reenvio) {
     if (this.state.enviando) return;
@@ -49,7 +49,7 @@ export default class Component extends DCLogic {
       faixaEstilo: stg ? 'padding: 8px 16px; text-align: center; font-size: 12.5px; font-weight: 800; letter-spacing: 0.4px; color: #141413; background: #F5B84B' : 'display: none',
       faixaTxt: 'STAGING · dados de teste, nada aqui chega aos clientes',
       ambientes: [['producao', 'Produção'], ['staging', 'Staging']].map(([id, label0]) => { let label = label0; const on = st.amb === id; if (id === 'producao' && st.prodConf) label = 'Tem certeza? Ir para Produção';
-        return { label, on: String(on), pick: () => (id === 'producao' ? (st.prodConf ? painel.irParaProducao && painel.irParaProducao() : this.setState({ prodConf: true })) : this.setState({ amb: id, prodConf: false })),
+        return { label, on: String(on), pick: () => (id === st.amb ? this.setState({ prodConf: false }) : id === 'producao' ? (st.prodConf ? painel.trocarAmbiente && painel.trocarAmbiente('producao') : this.setState({ prodConf: true })) : painel.trocarAmbiente && painel.trocarAmbiente('staging')),
         estilo: 'flex: 1; border: 0; cursor: pointer; padding: 8px 12px; border-radius: 8px; font-family: inherit; font-size: 13px; font-weight: 700; ' + (on ? (id === 'staging' ? 'background: rgba(245,184,75,0.18); color: #F5B84B' : 'background: rgba(255,255,255,0.12); color: #F4F2EE') : 'background: transparent; color: #8F8B85') }; }),
       ambNome: stg ? 'staging' : 'produção',
       passoSenha: st.passo === 'senha', passoCodigo: st.passo === 'codigo', passoDentro: st.passo === 'dentro',

@@ -1,5 +1,4 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
-import { NO_STAGING } from "@/features/admin/remake/ponte";
 import { Filter, Loader2, LogOut, Menu, RefreshCcw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TABS } from "@/features/admin/constants";
@@ -41,8 +40,9 @@ import { apiRequest } from "@/lib/queryClient";
 const PainelRemake = lazy(() => import("@/features/admin/remake/PainelRemake"));
 
 /**
- * Remake do painel (07/12/2026): só no staging. Com a API de produção (ou com
- * ?painel=antigo) abre o painel de sempre. Ver features/admin/remake/PainelRemake.tsx.
+ * Painel novo (remake de 07/12/2026) e painel antigo, nos dois ambientes. O antigo é o padrão;
+ * o botão "Abrir o painel novo" (ou ?painel=novo) guarda a escolha neste aparelho e
+ * "Abrir o painel antigo" (ou ?painel=antigo) volta. Ver features/admin/remake/PainelRemake.tsx.
  */
 export default function Admin() {
   const usarRemake = remakeLigado();
@@ -56,15 +56,14 @@ export default function Admin() {
   return <AdminAntigo />;
 }
 
-function remakeLigado(): boolean {
-  if (!NO_STAGING) return false;
+export function remakeLigado(): boolean {
   try {
     const q = new URLSearchParams(window.location.search).get("painel");
     if (q === "antigo") localStorage.setItem("painel_remake", "nao");
-    if (q === "novo") localStorage.removeItem("painel_remake");
-    return localStorage.getItem("painel_remake") !== "nao";
+    if (q === "novo") localStorage.setItem("painel_remake", "sim");
+    return localStorage.getItem("painel_remake") === "sim";
   } catch {
-    return true;
+    return false;
   }
 }
 
@@ -141,16 +140,14 @@ function AdminAntigo() {
   if (!session.isAuthenticated) {
     return (
       <>
-      {NO_STAGING ? (
-        // Também na tela de entrada do painel antigo (pedido do Rafael, 07/12): volta ao painel novo.
-        <a
+      {/* Também na tela de entrada do painel antigo (pedido do Rafael, 07/12): abre o painel novo. */}
+      <a
           href="/admin?painel=novo"
           data-testid="abrir-painel-novo-login"
           className="fixed right-4 top-4 z-50 rounded-full bg-orange-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-orange-700"
         >
           Abrir o painel novo
         </a>
-      ) : null}
       <AdminLoginView
         email={session.email}
         password={session.password}
@@ -385,12 +382,10 @@ function AdminAntigo() {
               </span>
             ) : null}
           </Button>
-          {NO_STAGING ? (
-            // Volta ao remake (só no staging): ?painel=novo apaga a escolha "antigo" guardada no aparelho.
-            <Button asChild size="sm" className="gap-1.5 bg-orange-600 text-white hover:bg-orange-700" data-testid="abrir-painel-novo">
-              <a href="/admin?painel=novo">Abrir o painel novo</a>
-            </Button>
-          ) : null}
+          {/* Abre o painel novo: ?painel=novo guarda a escolha neste aparelho. */}
+          <Button asChild size="sm" className="gap-1.5 bg-orange-600 text-white hover:bg-orange-700" data-testid="abrir-painel-novo">
+            <a href="/admin?painel=novo">Abrir o painel novo</a>
+          </Button>
           <Button
             type="button"
             size="sm"

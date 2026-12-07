@@ -562,25 +562,9 @@ a{color:#F3EFD9;text-decoration:none}a:hover{color:#FFFFFF}
         </sc-if>
 
         <sc-if value="{{pd.emAcoes}}" hint-placeholder-val="{{ false }}">
-          <div style="display: flex; flex-direction: column; gap: 10px">
-            <span style="font-size: 12.5px; color: #8F8B85">Toda ação pede um motivo interno (só a equipe vê) e fica na linha do tempo do pedido.</span>
-            <sc-for list="{{pd.acoes}}" as="a" hint-placeholder-count="3">
-              <section style="display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 18px; background: rgba(255,255,255,0.03); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.07)">
-                <div style="display: flex; align-items: center; gap: 12px">
-                  <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 700; color: #F4F2EE">{{a.titulo}}</span><span style="{{a.textoEstilo}}">{{a.texto}}</span></span>
-                  <sc-if value="{{a.fechada}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{a.abrir}}" aria-disabled="{{a.trava}}" style="{{a.botaoEstilo}}">{{a.botao}}</button></sc-if>
-                </div>
-                <sc-if value="{{a.aberta}}" hint-placeholder-val="{{ false }}">
-                  <textarea aria-label="Motivo interno" rows="2" placeholder="Motivo interno (só a equipe vê)" value="{{a.mot}}" onInput="{{a.motDigita}}" onKeyDown="{{parar}}" onKeyUp="{{parar}}" style="border: 0; outline: 0; width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,0.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08); color: #EDEBE7; font-family: inherit; font-size: 13px; resize: vertical">{{a.mot}}</textarea>
-                  <div style="display: flex; align-items: center; gap: 8px">
-                    <span style="flex: 1; font-size: 12px; color: #8F8B85">{{a.falta}}</span>
-                    <button type="button" onClick="{{a.cancelar}}" style="height: 36px; padding: 0 14px; border-radius: 10px; border: 0; background: rgba(255,255,255,0.06); color: #D9D5CE; font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer">Cancelar</button>
-                    <button type="button" onClick="{{a.confirmar}}" aria-disabled="{{a.confTrava}}" style="{{a.confEstilo}}">{{a.confTxt}}</button>
-                  </div>
-                </sc-if>
-              </section>
-            </sc-for>
-          </div>
+          <section style="display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 18px; background: rgba(255,255,255,0.03); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.07)">
+            <span style="font-size: 12.5px; line-height: 1.5; color: #B5B1AA">Inativar ou reativar um pedido continua no painel antigo, em Publicações. As ações de contrato abrem pela proposta, na aba Ações.</span>
+          </section>
         </sc-if>
       </div>
     </sc-if>
@@ -795,73 +779,11 @@ a{color:#F3EFD9;text-decoration:none}a:hover{color:#FFFFFF}
         </sc-if>
 
         <sc-if value="{{pm.emAcoes}}" hint-placeholder-val="{{ false }}">
-          <div style="display: flex; flex-direction: column; gap: 14px">
-            <section style="padding: 16px; border-radius: 18px; background: rgba(255,255,255,0.03); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.07); display: flex; flex-direction: column; gap: 12px">
-              <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 700">Estado das fases</span><span style="font-size: 12px; color: #8F8B85">Use "Tomar ação" em cada fase para mudar o estado ou pausar o prazo. O valor não muda pelo painel.</span></div>
-              <sc-for list="{{pm.pagamentos}}" as="g" hint-placeholder-count="1">
-                <div style="display: flex; flex-direction: column; gap: 12px; padding: 14px; border-radius: 16px; background: rgba(255,255,255,0.025); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06)">
-                  <div style="display: flex; align-items: center; gap: 10px">
-                    <span style="{{g.iconeP}}"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18v12H3zM3 10h18M7 15h3"></path></svg></span>
-                    <span style="flex: 1; min-width: 0; font-size: 14px; font-weight: 800; color: #F4F2EE">{{g.nome}} · {{g.valor}}</span>
-                    <span style="{{g.stEstilo}}">{{g.st}}</span>
-                  </div>
-                  <span style="height: 1px; background: rgba(255,255,255,0.07)"></span>
-                  <div style="display: flex; flex-direction: column">
-                    <sc-for list="{{g.fases}}" as="f" hint-placeholder-count="3">
-                      <div style="display: flex; gap: 14px">
-                        <div style="width: 36px; flex: none; display: flex; flex-direction: column; align-items: center">
-                          <span style="{{f.bola}}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{f.tinta}}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="{{f.d}}"></path></svg></span>
-                          <span style="{{f.linha}}"></span>
-                        </div>
-                        <div style="{{f.corpoAc}}">
-                          <span style="display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; width: 100%">
-                            <span style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 14px; font-weight: 600; color: #F4F2EE">{{f.num}} · {{f.nome}}</span><span style="{{f.stEstilo}}">{{f.st}}</span></span>
-                            <span style="flex: none; display: flex; align-items: center; gap: 12px"><span style="font-size: 13.5px; font-weight: 700; color: #D9D5CE">{{f.valor}}</span><button type="button" aria-expanded="{{f.aberta}}" onClick="{{f.alternar}}" style="{{f.botaoEstilo}}">{{f.botaoTxt}}<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="{{f.botaoSeta}}"></path></svg></button></span>
-                          </span>
-                          <sc-if value="{{f.aberta}}" hint-placeholder-val="{{ false }}">
-                            <div style="display: flex; flex-direction: column; gap: 6px; margin-top: 10px; padding: 10px; border-radius: 14px; background: rgba(255,255,255,0.025); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08)">
-                              <sc-for list="{{f.opcoes}}" as="o" hint-placeholder-count="4">
-                                <button type="button" onClick="{{o.acao}}" aria-disabled="{{o.trava}}" aria-pressed="{{o.on}}" style="{{o.estilo}}">
-                                  <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{o.tinta}}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="{{o.d}}"></path></svg>
-                                  <span style="display: flex; flex-direction: column; gap: 1px; min-width: 0"><span style="font-size: 13px; font-weight: 700; color: #F4F2EE">{{o.label}}</span><span style="font-size: 11.5px; color: #8F8B85">{{o.desc}}</span></span>
-                                </button>
-                              </sc-for>
-                              <sc-if value="{{f.pendente}}" hint-placeholder-val="{{ false }}">
-                                <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 4px; padding: 12px; border-radius: 12px; background: rgba(232,97,26,0.07); box-shadow: inset 0 0 0 1px rgba(232,97,26,0.35)">
-                                  <span style="font-size: 13px; font-weight: 700; color: #F4F2EE">{{pm.acTexto}}</span>
-                                  <span style="font-size: 12.5px; line-height: 1.5; color: #C9C5BE">{{pm.acNota}}</span>
-                                  <textarea aria-label="Motivo interno" rows="2" placeholder="Motivo interno (só a equipe vê)" value="{{pm.acMot}}" onInput="{{pm.acMotDigita}}" onKeyDown="{{parar}}" onKeyUp="{{parar}}" style="border: 0; outline: 0; width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,0.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08); color: #EDEBE7; font-family: inherit; font-size: 13px; resize: vertical">{{pm.acMot}}</textarea>
-                                  <div style="display: flex; align-items: center; gap: 8px">
-                                    <span style="flex: 1; font-size: 12px; color: #8F8B85">{{pm.acFalta}}</span>
-                                    <button onClick="{{pm.acCancelar}}" style="height: 36px; padding: 0 14px; border-radius: 10px; border: 0; background: rgba(255,255,255,0.06); color: #D9D5CE; font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer">Cancelar</button>
-                                    <button onClick="{{pm.acConfirmar}}" aria-disabled="{{pm.acTrava}}" style="{{pm.acConfirmarEstilo}}">Confirmar</button>
-                                  </div>
-                                </div>
-                              </sc-if>
-                            </div>
-                          </sc-if>
-                        </div>
-                      </div>
-                    </sc-for>
-                  </div>
-                </div>
-              </sc-for>
-            </section>
-            <section style="display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 18px; background: rgba(255,255,255,0.03); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.07)">
-              <div style="display: flex; align-items: center; gap: 12px">
-                <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 700">Ocultar proposta</span><span style="font-size: 12px; color: #8F8B85">{{pm.ocTexto}}</span></span>
-                <button role="switch" aria-checked="{{pm.ocOn}}" aria-label="Ocultar proposta" onClick="{{pm.ocAlternar}}" style="border: 0; padding: 0; background: transparent; cursor: pointer; display: flex"><span style="{{pm.ocTrilho}}"><span style="{{pm.ocBola}}"></span></span></button>
-              </div>
-              <sc-if value="{{pm.ocPedindo}}" hint-placeholder-val="{{ false }}">
-                <textarea aria-label="Motivo interno" rows="2" placeholder="Motivo interno (só a equipe vê)" value="{{pm.ocMot}}" onInput="{{pm.ocMotDigita}}" onKeyDown="{{parar}}" onKeyUp="{{parar}}" style="border: 0; outline: 0; width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,0.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08); color: #EDEBE7; font-family: inherit; font-size: 13px; resize: vertical">{{pm.ocMot}}</textarea>
-                <div style="display: flex; align-items: center; gap: 8px">
-                  <span style="flex: 1; font-size: 12px; color: #8F8B85">{{pm.ocFalta}}</span>
-                  <button onClick="{{pm.ocCancelar}}" style="height: 36px; padding: 0 14px; border-radius: 10px; border: 0; background: rgba(255,255,255,0.06); color: #D9D5CE; font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer">Cancelar</button>
-                  <button onClick="{{pm.ocConfirmar}}" aria-disabled="{{pm.ocTrava}}" style="{{pm.ocConfirmarEstilo}}">{{pm.ocConfirmarTxt}}</button>
-                </div>
-              </sc-if>
-            </section>
-          </div>
+          <section style="display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 18px; background: rgba(255,255,255,0.03); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.07)">
+            <span style="font-size: 14px; font-weight: 700; color: #F4F2EE">Ações do contrato</span>
+            <span style="font-size: 12.5px; line-height: 1.5; color: #B5B1AA">{{pm.antTexto}}</span>
+            <sc-if value="{{pm.antPode}}" hint-placeholder-val="{{ false }}"><button type="button" data-testid="abrir-acoes-do-contrato" onClick="{{pm.antAbrir}}" style="height: 38px; align-self: flex-start; padding: 0 16px; border: 0; border-radius: 11px; font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer; color: #141413; background: #F3EFD9">Abrir as ações do contrato</button></sc-if>
+          </section>
         </sc-if>
       </div>
     </sc-if>
