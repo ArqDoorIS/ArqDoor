@@ -186,6 +186,7 @@ textarea:focus,input:focus{border-color:var(--orange)}
 .nav [data-next].oculto{display:none}
 .nav .btn.ghost:disabled{opacity:.45}
 .papel b{color:var(--ink)}
+.lojas-chamada{font-size:15px;font-weight:500;color:var(--ink-2);text-align:center;margin:22px 0 -8px}
 </style>
 </head>
 <body>
@@ -357,8 +358,7 @@ textarea:focus,input:focus{border-color:var(--orange)}
       </div>
       <div class="campo-opc">
         <label for="preocupacao" data-texto="rotulo_p4"></label>
-        <input type="text" id="preocupacao" name="preocupacao" maxlength="300" autocomplete="off" enterkeyhint="done">
-        <p class="dica" data-texto="dica_p4"></p>
+        <input type="text" id="preocupacao" name="preocupacao" maxlength="300" autocomplete="off" enterkeyhint="done" data-aviso="aviso_p4">
       </div>
       <div class="err">Não conseguimos enviar. Verifique a internet e tente de novo.</div>
       <div class="nav"><button class="btn ghost" data-back aria-label="Voltar">←</button><button class="btn" data-send="cliente" data-texto="botao_final"></button></div>
@@ -478,6 +478,7 @@ textarea:focus,input:focus{border-color:var(--orange)}
         <div class="item"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#e8611a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><div><b>Propostas pelo app</b><span>Os profissionais mandam a proposta com as fases e os valores.</span></div></div>
         <div class="item"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#e8611a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg><div><b>Pagamento protegido</b><span>Você paga pelo app, e o profissional recebe a cada parte pronta.</span></div></div>
       </div>
+      <p class="lojas-chamada" data-texto="chamada_lojas"></p>
       <div class="lojas" data-lojas="cliente">
         <a class="btn" data-loja="google_play" href="https://play.google.com/store/apps/details?id=com.arqdoor.app&amp;hl=pt_BR" target="_blank" rel="noopener">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 2.8v18.4c0 .5.5.8.9.6L20.5 12.6c.4-.2.4-.9 0-1.1L4.9 2.2c-.4-.2-.9.1-.9.6z"/></svg>
@@ -491,15 +492,23 @@ textarea:focus,input:focus{border-color:var(--orange)}
   </main>
 </div>
 <script>
-/* ===== TEXTOS DO CLIENTE: troque aqui (o CMO manda a versão final) ===== */
+/* ===== TEXTOS DO CLIENTE: troque aqui (textos finais do CMO, 08/12) ===== */
 var TEXTOS = {
-  rotulo_p4: "Quer contar mais alguma coisa? (opcional)",
-  dica_p4: "Escreva com as suas palavras.",
+  rotulo_p4: "Quer contar o que mais te preocupa na hora de contratar? (opcional)",
+  aviso_p4: "Escreva com as suas palavras",
   botao_final: "Enviar respostas",
   enviado_selo: "Respostas enviadas. Obrigado!",
-  enviado_eyebrow: "Para quem quer reformar ou construir",
-  enviado_titulo: "Conheça o <em>app</em> da ArqDoor",
-  enviado_texto: "Baixe o app e conte o que precisa. A IA monta o seu pedido."
+  enviado_eyebrow: "Próximo passo",
+  enviado_titulo: "Agora faça o seu pedido no <em>app</em>",
+  enviado_texto: "Baixe o app, crie sua conta e conte o que precisa. A IA monta o pedido.",
+  chamada_lojas: "É só baixar, criar a conta e fazer o pedido."
+};
+/* iPhone/iPad enquanto LINK_IOS estiver vazio: troca só estas chaves.
+   Sem o botão e a frase do Instagram: o perfil não está confirmado no código do site. */
+var TEXTOS_IPHONE = {
+  enviado_titulo: "No iPhone, o <em>app</em> chega em breve",
+  enviado_texto: "Hoje ele está na Google Play, para Android.",
+  chamada_lojas: "Tem Android? Já dá para baixar."
 };
 /* Mesmo Apps Script de antes (o publicado grava na aba "Clientes" e cria coluna nova no fim
    para chave que ainda não existe). O profissional manda as mesmas chaves de sempre. */
@@ -524,7 +533,10 @@ var NAO_COMBINA = ["Não muito", "Não, nada importante"];
 (function(){
   var steps = [].slice.call(document.querySelectorAll('.step'));
   function sec(id){ return document.querySelector('[data-step="'+id+'"]'); }
+  var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if(ios && !LINK_IOS) Object.keys(TEXTOS_IPHONE).forEach(function(k){ TEXTOS[k] = TEXTOS_IPHONE[k]; });
   [].slice.call(document.querySelectorAll('[data-texto]')).forEach(function(el){ var v = TEXTOS[el.dataset.texto]; if(v !== undefined) el.innerHTML = v; });
+  [].slice.call(document.querySelectorAll('[data-aviso]')).forEach(function(el){ var v = TEXTOS[el.dataset.aviso]; if(v !== undefined) el.placeholder = v; });
   var base = {}, qs = new URLSearchParams(location.search);
   ['utm_source','utm_medium','utm_campaign','utm_content','utm_term','fbclid'].forEach(function(k){ if(qs.get(k)) base[k]=qs.get(k); });
   var R = { profissional: {}, cliente: {} };
@@ -690,7 +702,6 @@ var NAO_COMBINA = ["Não muito", "Não, nada importante"];
     });
   }
   /* lojas: no iPhone a App Store vem primeiro; sem link, o botão fica como "em breve" */
-  var ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
   [].slice.call(document.querySelectorAll('.lojas')).forEach(function(box){
     var ap = box.querySelector('[data-loja="app_store"]');
     if(!LINK_IOS){ ap.classList.add('breve'); ap.setAttribute('aria-disabled','true'); ap.removeAttribute('href'); ap.querySelector('small').textContent='Em breve na'; }
