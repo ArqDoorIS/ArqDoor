@@ -10,6 +10,7 @@
  *   GET /admin/impulsionamento/profissionais/:id  pontos de impulsionamento
  */
 import { api, esquecer, fmt, ler } from "../ponte";
+import { presencaAoVivo } from "./presenca";
 
 const MAX_PAGINAS = 8;
 
@@ -54,10 +55,12 @@ export function linhasDePessoas(quem) {
   const cli = pessoasDoPapel(quem, "cliente");
   const linhas = [];
   const totais = { Profissional: pro?.total ?? 0, Cliente: cli?.total ?? 0 };
+  // Sinal ao vivo (dados/presenca.ts): só o dono recebe; para o revisor fica "Desconectado".
+  const PR = presencaAoVivo(quem);
   [[pro, "Profissional"], [cli, "Cliente"]].forEach(([r, papel]) => {
     (r?.pessoas ?? []).forEach((p) => {
       const cidade = p.cidade ? p.cidade + (p.uf ? ", " + p.uf : "") : "sem cidade";
-      linhas.push([p.nome || "Sem nome", fmt.ph(p.id), papel, cidade, colunaDe(p), null, "", p.ultimo_acesso ? fmt.relativo(p.ultimo_acesso) : "nunca", false, "", p.id, p.etapa || "", p.foto || null, "recebimento_em" in p ? p.recebimento_em : undefined, p.coluna_motivo || ""]);
+      linhas.push([p.nome || "Sem nome", fmt.ph(p.id), papel, cidade, colunaDe(p), null, "", PR.estaOnline(p.id) ? "agora" : p.ultimo_acesso ? fmt.relativo(p.ultimo_acesso) : "nunca", PR.estaOnline(p.id), "", p.id, p.etapa || "", p.foto || null, "recebimento_em" in p ? p.recebimento_em : undefined, p.coluna_motivo || ""]);
     });
   });
   return { linhas, totais, carregando: !pro || !cli, cortado: !!(pro?.cortado || cli?.cortado), erro: pro?.erro || cli?.erro || "" };

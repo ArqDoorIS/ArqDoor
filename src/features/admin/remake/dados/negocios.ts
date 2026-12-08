@@ -125,12 +125,38 @@ export function disputaReal(r) {
   };
 }
 /** Visita contestada -> disputa de visita, decidida no próprio card (POST /admin/visit-disputes/:id/resolve). */
+const reaisTxt = (n) => "R$ " + Number(n || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/**
+ * Contestação de visita com motivo fixo (07/12/2026). O card mostra o motivo escolhido, o texto de
+ * "Outro motivo" (só a equipe lê), em que pé está (com o profissional, com o cliente ou com a
+ * ArqDoor), a resposta do profissional e o prazo. Visita contestada antes da regra nova não tem
+ * contestação gravada: cai no texto antigo.
+ */
+export function respostaDaContestacao(c) {
+  if (!c || !c.resposta) return "";
+  let t = c.resposta_rotulo || c.resposta;
+  if (c.resposta === "devolver_parte" && c.resposta_valor != null) t += ": " + reaisTxt(c.resposta_valor);
+  t += ".";
+  if (c.resposta === "devolver_parte" && c.cliente_aceitou === true) t += " O cliente aceitou.";
+  if (c.resposta === "devolver_parte" && c.cliente_aceitou === false) t += " O cliente recusou.";
+  if (c.resposta_texto) t += " Versão do profissional: " + c.resposta_texto;
+  return t;
+}
+
 export function disputaDeVisita(v) {
+  const c = v.contestacao || null;
+  const etapa = c ? c.situacao : "com_a_arqdoor";
+  const motivo = !c ? "visita" : etapa === "com_o_profissional" ? "visita_profissional" : etapa === "com_o_cliente" ? "visita_cliente" : c.motivo_da_disputa ? "visita_" + c.motivo_da_disputa : "visita";
+  const rec = !c ? v.completion_dispute_reason || "Contestação sem motivo escrito."
+    : c.motivo_rotulo + (c.texto ? ". Texto do cliente (só a equipe lê): " + c.texto : ".");
   return {
     id: "dv" + v.id, real: { tipo: "visita", id: v.id }, tipo: "visita", contrato: "Visita #" + v.id, fase: "Visita de " + (fmt.dataHora(v.scheduled_start) || "data não marcada"),
-    valor: Number(v.total_price || 0), cli: nome(v.cliente, "Cliente"), pro: nome(v.profissional, "Profissional"),
-    aberta: fmt.data(v.completion_disputed_at || v.created_at), dias: diasDesde(v.completion_disputed_at || v.created_at), motivo: "visita",
-    rec: v.completion_dispute_reason || "Contestação sem motivo escrito.", resp: "", sug: "", naoExec: [], ini: {},
+    valor: Number(v.total_price || 0), teto: Number(v.original_price || v.total_price || 0), pago: v.payment_status === "paid",
+    cli: nome(v.cliente, "Cliente"), pro: nome(v.profissional, "Profissional"),
+    aberta: fmt.data(v.completion_disputed_at || v.created_at), dias: diasDesde(v.completion_disputed_at || v.created_at), motivo,
+    etapa, prazo: c && c.prazo_ate ? fmt.dataHora(c.prazo_ate) : "", motivoRotulo: c ? c.motivo_rotulo : "",
+    rec, resp: respostaDaContestacao(c), sug: "", naoExec: [], ini: {},
   };
 }
 /** Só vira disputa a reclamação que foi para a ArqDoor ou já tem decisão (as outras ainda estão entre as partes). */
