@@ -4,7 +4,7 @@ import { DCLogic } from '../dc/runtime';
 import { painel, fmt } from '../ponte';
 import * as V from '../dados/visao';
 import * as EQ from '../dados/equipe';
-import { linhaDaPresenca, presencaAoVivo } from '../dados/presenca';
+import { contaNova, hora, linhaDaPresenca, presencaAoVivo } from '../dados/presenca';
 export const definicaoDasProps = {"$preview":{"width":1440,"height":1660}};
 export default class Component extends DCLogic {
   constructor(p) { super(p); this.state = { funilAberto: false, pf: 'prestador', mes: 0, dia: null, pessoa: null, sessao: 0 }; }
@@ -249,6 +249,28 @@ export default class Component extends DCLogic {
       : !PR.carregou ? 'Carregando quem está online...'
       : 'Ninguém online agora.';
 
+    // ---------- Acessaram nas últimas 24 horas (Rafael, 08/12/2026) ----------
+    // Mesma presença: quem está online agora, quem saiu nas últimas 24 h (users.last_seen_at,
+    // gravado no máximo a cada 5 min) e as contas criadas nas últimas 24 h, com o selo "conta nova".
+    // Do acesso mais recente para o mais antigo; tocar abre o perfil, como em Perfis online.
+    const agoraMs = Date.now();
+    const msDe = (v) => { const t = new Date(String(v || '')).getTime(); return Number.isFinite(t) ? t : 0; };
+    const acessos24 = [
+      ...PR.online.map((p) => ({ p, quando: agoraMs })),
+      ...PR.recentes.map((p) => ({ p, quando: Math.max(msDe(p.visto_em), msDe(p.criado_em)) })),
+    ].filter((x) => x.quando > agoraMs - 24 * 3600e3).sort((a, b) => b.quando - a.quando).map(({ p }) => {
+      const l = linhaDaPresenca(p);
+      const quando = p.online ? 'online agora'
+        : p.visto_em ? 'acessou ' + fmt.relativo(p.visto_em) + ' · ' + hora(p.visto_em)
+        : 'criou a conta ' + fmt.relativo(p.criado_em) + ' · ' + hora(p.criado_em);
+      return { nome: l.nome, sigla: l.sigla, ph: l.ph, papel: l.papel, novo: contaNova(p, agoraMs), quando,
+        quandoEstilo: 'font-size: 12px; white-space: nowrap; color: ' + (p.online ? '#F87171' : '#A9A59F'), abrir: () => this.ir(l.href) };
+    });
+    const acessosAviso = !PR.disponivel ? 'Acessos só para o dono do painel.'
+      : PR.erro && !PR.carregou ? 'Não deu para ler os acessos agora: ' + PR.erro
+      : !PR.carregou ? 'Carregando quem acessou...'
+      : 'Ninguém acessou nas últimas 24 horas.';
+
     let modalSessao = { nome: '', sigla: '', ph: '', papel: '', rotulo: '', horario: '', n: 0, total: 0, acoes: [], dados: [], anterior: nada, seguinte: nada, antEstilo: '', segEstilo: '', classe: '', corSinal: '#6F6C67' };
     if (st.pessoa !== null && pessoas[st.pessoa]) {
       const p = pessoas[st.pessoa];
@@ -358,6 +380,7 @@ export default class Component extends DCLogic {
       diaAberto: !!(st.dia && porDia[st.dia]), modalDia,
       sessaoAberta: st.pessoa !== null, modalSessao,
       online: online.slice(0, 6), totalOnline: online.length, totalGeral: online.length, onlineVazio: !online.length, onlineAviso,
+      acessos24, totalAcessos24: acessos24.length, contasNovas24: ((n) => (n === 1 ? '1 conta nova' : n + ' contas novas'))(acessos24.filter((a) => a.novo).length), acessos24Vazio: !acessos24.length, acessosAviso,
       fechar: () => this.setState({ dia: null, pessoa: null, funilAberto: false }),
       funil, periodosFunil, funilAberto: st.funilAberto, abrirFunil: () => this.setState({ funilAberto: true, dia: null, pessoa: null }),
     };
