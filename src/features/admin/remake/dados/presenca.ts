@@ -144,13 +144,20 @@ export const papelDe = (p) => {
 
 export const perfilDe = (p) => (p.papel === "profissional" ? "Perfil.dc.html?id=" : "Cliente.dc.html?id=") + idDe(p);
 
+/** Conta criada nas últimas 24 horas (criado_em vem do backend desde 08/12/2026). */
+export const contaNova = (p, agora = Date.now()) => {
+  const t = new Date(String(p?.criado_em || "")).getTime();
+  return Number.isFinite(t) && agora - t >= 0 && agora - t < 24 * 3600e3;
+};
+
 /** Linha comum das telas: nome, sigla, PH, papel, situação e link do perfil. */
 export function linhaDaPresenca(p) {
   const nome = p.nome || "Sem nome";
   return {
     id: idDe(p), nome, sigla: fmt.sigla(nome), ph: fmt.ph(idDe(p)), papel: papelDe(p), href: perfilDe(p),
     vivo: !!p.online,
-    tela: p.online ? "Conectado" : "Saiu " + fmt.relativo(p.visto_em),
+    // conta nova sem acesso gravado ainda: mostra quando criou, não "saiu nunca"
+    tela: p.online ? "Conectado" : !p.visto_em && p.criado_em ? "Criou a conta " + fmt.relativo(p.criado_em) : "Saiu " + fmt.relativo(p.visto_em),
     inicio: p.online ? hora(p.desde) : "",
     dur: p.online ? duracao(p.desde) : "",
   };
