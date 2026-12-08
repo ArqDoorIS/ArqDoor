@@ -275,6 +275,10 @@ function desenhar(nos: No[], escopo: Escopo, ctx: Contexto, chave: string, pai: 
     let temMudanca = false;
     let valor: unknown;
     let temValor = false;
+    // Link para outra tela do painel ("Negocios.dc.html#aba=x"): navega sem recarregar. Junta com o
+    // onClick do próprio elemento em qualquer ordem dos atributos; antes, um onClick depois do href
+    // tirava a navegação e o navegador abria "/Negocios.dc.html" (o "não encontrado" do sino, 07/12).
+    let telaDoLink: string | null = null;
     for (const [a, bruto] of attrs) {
       if (a.startsWith("hint-")) continue;
       const v = avaliar(bruto, escopo);
@@ -296,11 +300,7 @@ function desenhar(nos: No[], escopo: Escopo, ctx: Contexto, chave: string, pai: 
       if (a === "value") { valor = v; temValor = true; continue; }
       if (a === "href" && typeof v === "string" && /\.dc\.html/.test(v)) {
         props.href = v;
-        props.onClick = (e: MouseEvent) => {
-          if (e.metaKey || e.ctrlKey || e.button !== 0) return;
-          e.preventDefault();
-          navegacao.ir(v);
-        };
+        telaDoLink = v;
         continue;
       }
       const nome = nomeReact(a);
@@ -310,6 +310,16 @@ function desenhar(nos: No[], escopo: Escopo, ctx: Contexto, chave: string, pai: 
       }
       props[nome] = v === true ? true : v;
       if ((nome === "disabled" || nome === "checked" || nome === "readOnly" || nome === "hidden") && typeof v === "string") props[nome] = v !== "false";
+    }
+    if (telaDoLink) {
+      const destino = telaDoLink;
+      const doElemento = typeof props.onClick === "function" ? (props.onClick as (e: MouseEvent) => void) : null;
+      props.onClick = (e: MouseEvent) => {
+        if (doElemento) doElemento(e);
+        if (e.metaKey || e.ctrlKey || e.button !== 0) return;
+        e.preventDefault();
+        navegacao.ir(destino);
+      };
     }
     if (temValor) {
       const vv = valor == null ? "" : valor;

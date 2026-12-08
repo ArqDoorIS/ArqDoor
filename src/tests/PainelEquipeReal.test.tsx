@@ -5,7 +5,7 @@
  */
 import { render, fireEvent, cleanup, act, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import { TelaDC } from "@/features/admin/remake/dc/runtime";
+import { TelaDC, navegacao } from "@/features/admin/remake/dc/runtime";
 import { carregarTela, registro } from "@/features/admin/remake/registro";
 import { esquecerTudo } from "@/features/admin/remake/ponte";
 
@@ -84,6 +84,26 @@ describe("Topbar: sino da equipe", () => {
     fireEvent.click(botao(r.container, "Marcar todas como lidas"));
     await espera();
     expect(apiRequestMock).toHaveBeenCalledWith("POST", "/admin/sino/lidas", { chaves: ["doc:3"] });
+  });
+});
+
+describe("Topbar: aviso do sino abre a tela (o \"não encontrado\" de 07/12)", () => {
+  it("clicar no aviso navega pelo painel, sem seguir o href, e marca como lido", async () => {
+    respostas["GET /admin/sino"] = { itens: [
+      { chave: "dinheiro:estorno_visita:12", tipo: "estorno_visita", titulo: "Estorno de visita a fazer", texto: "Visita #12", quando: agora, link: "Negocios.dc.html#aba=visitas", lida: false },
+    ], nao_lidas: 1 };
+    const ir = vi.spyOn(navegacao, "ir").mockImplementation(() => {});
+    const r = await abrir("Topbar");
+    fireEvent.click(r.container.querySelector('button[aria-haspopup="dialog"]') as HTMLElement);
+    await espera();
+    const aviso = Array.from(r.container.querySelectorAll("a")).find((a) => a.textContent?.includes("Estorno de visita a fazer")) as HTMLAnchorElement;
+    const clique = new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 });
+    act(() => { aviso.dispatchEvent(clique); });
+    await espera();
+    expect(clique.defaultPrevented).toBe(true);
+    expect(ir).toHaveBeenCalledWith("Negocios.dc.html#aba=visitas");
+    expect(apiRequestMock).toHaveBeenCalledWith("POST", "/admin/sino/lidas", { chaves: ["dinheiro:estorno_visita:12"] });
+    ir.mockRestore();
   });
 });
 
