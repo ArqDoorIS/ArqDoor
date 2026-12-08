@@ -2,7 +2,7 @@
 // src/components/AuthForms.tsx
 import React, { useMemo, useState, useRef } from "react";
 import { useForm } from "react-hook-form";
-import { Loader2, Mail, Lock, UserRound, CalendarDays, Eye, EyeOff, BadgeCheck } from "lucide-react";
+import { Loader2, Mail, Lock, UserRound, CalendarDays, Eye, EyeOff, BadgeCheck, Phone } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Dialog,
@@ -24,7 +24,9 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
-import { RegisterInterface, LoginInterface } from "@/lib/Interfaces";
+import { RegisterInterface, LoginInterface, GoogleLoginPayload } from "@/lib/Interfaces";
+import CelularDoGoogle from "@/components/modals/CelularDoGoogle";
+import { celularValido, formatCelular } from "@/lib/utils";
 import { useGoogleLogin } from "@react-oauth/google";
 import { apiRequest } from "@/lib/queryClient";
 
@@ -176,6 +178,7 @@ export const AuthForms: React.FC<{
       defaultValues: {
         name: "",
         email: "",
+        phone: "",
         gender: "",
         birth: "",
         type: "contratante",
@@ -191,6 +194,30 @@ export const AuthForms: React.FC<{
         description: "Não foi possível abrir o login. Verifique se pop-ups estão liberados.",
         variant: "destructive",
       });
+
+    // Conta nova pelo Google precisa do celular (08/12/2026): guarda o pedido e abre a janela
+    // do celular; a confirmação repete o pedido com o mesmo token e o número.
+    const [googleSemCelular, setGoogleSemCelular] = useState<{ payload: GoogleLoginPayload; cadastro: boolean } | null>(null);
+
+    const concluirGoogle = async (payload: GoogleLoginPayload, isRegisterMode: boolean) => {
+      const result = await loginWithGoogle(payload);
+      if (result?.status === "precisa_celular") {
+        setGoogleSemCelular({ payload, cadastro: isRegisterMode });
+        return;
+      }
+      setGoogleSemCelular(null);
+      if (isRegisterMode) {
+        // Registration via Google - don't auto-login
+        if (result?.status === "registered" || result?.status === "already_connected") {
+          onRegisterClose();
+        }
+      } else {
+        // Login via Google
+        if (result?.status === "logged_in" || result?.status === "logged_in_needs_onboarding") {
+          onSuccess?.();
+        }
+      }
+    };
 
     const googleAuth = useGoogleLogin({
       flow: "implicit",
@@ -222,23 +249,14 @@ export const AuthForms: React.FC<{
         }
 
         try {
-          const result = await loginWithGoogle({
-            accessToken: tokenResponse?.access_token,
-            type: userType,
-            mode: mode || "login",
-          });
-
-          if (isRegisterMode) {
-            // Registration via Google - don't auto-login
-            if (result?.status === "registered" || result?.status === "already_connected") {
-              onRegisterClose();
-            }
-          } else {
-          // Login via Google
-            if (result?.status === "logged_in" || result?.status === "logged_in_needs_onboarding") {
-              onSuccess?.();
-            }
-          }
+          await concluirGoogle(
+            {
+              accessToken: tokenResponse?.access_token,
+              type: userType,
+              mode: mode || "login",
+            },
+            isRegisterMode
+          );
         } catch (err) {
           toast({
             title: "Erro no login com Google",
@@ -363,6 +381,8 @@ export const AuthForms: React.FC<{
         return toast({ title: "Nome inválido", description: "Informe pelo menos 3 caracteres no nome.", variant: "destructive" });
       if (!data.email?.trim())
         return toast({ title: "Email inválido", description: "Preencha um email válido.", variant: "destructive" });
+      if (!celularValido(data.phone))
+        return toast({ title: "Celular inválido", description: "Informe o celular com DDD (10 ou 11 dígitos).", variant: "destructive" });
       if (!data.gender)
         return toast({ title: "Gênero não preenchido", description: "Selecione o gênero.", variant: "destructive" });
       if (!data.birth)
@@ -382,6 +402,7 @@ export const AuthForms: React.FC<{
         const registerData: RegisterInterface = {
           name: data.name.trim(),
           email: data.email.trim(),
+          phone: data.phone.replace(/\D/g, ""),
           password: data.password,
           confirmPassword: data.confirmPassword,
           gender: data.gender,
@@ -594,6 +615,30 @@ export const AuthForms: React.FC<{
                     />
                   </div>
 
+                  <FormField
+                    control={registerForm.control}
+                    name="phone"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Celular / WhatsApp</FormLabel>
+                        <FormControl>
+                          <div className="relative">
+                            <FieldIcon icon={Phone} />
+                            <Input
+                              {...field}
+                              onChange={(e) => field.onChange(formatCelular(e.target.value))}
+                              inputMode="tel"
+                              autoComplete="tel"
+                              className="pl-9"
+                              placeholder="(11) 99999-9999"
+                            />
+                          </div>
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
                   <div className="grid gap-4 sm:grid-cols-2">
                     <FormField
                       control={registerForm.control}
@@ -782,6 +827,23 @@ export const AuthForms: React.FC<{
             </DialogShell>
           </DialogContent>
         </Dialog>
+
+        <CelularDoGoogle
+          aberta={!!googleSemCelular}
+          aoFechar={() => setGoogleSemCelular(null)}
+          aoConfirmar={async (celular) => {
+            if (!googleSemCelular) return;
+            try {
+              await concluirGoogle({ ...googleSemCelular.payload, phone: celular }, googleSemCelular.cadastro);
+            } catch (err) {
+              toast({
+                title: "Erro no login com Google",
+                description: (err as Error)?.message || "Não foi possível concluir o login.",
+                variant: "destructive",
+              });
+            }
+          }}
+        />
       </>
     );
   };
