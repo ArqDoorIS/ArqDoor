@@ -299,6 +299,7 @@ describe("cadastro pelo link (teste de rotas, 20/11/2026)", () => {
     fireEvent.change(screen.getByLabelText("Nome completo"), { target: { value: "Julia Rotas" } });
     fireEvent.change(screen.getByLabelText("E-mail"), { target: { value: "julia@example.com" } });
     fireEvent.change(document.querySelector("#cad-cpf")!, { target: { value: "529.982.247-25" } });
+    fireEvent.change(document.querySelector("#cad-celular")!, { target: { value: "(11) 98765-4321" } });
     fireEvent.change(document.querySelector("#cad-nascimento")!, { target: { value: "1990-05-10" } });
     fireEvent.change(document.querySelector("#cad-password")!, { target: { value: "segredo1" } });
     fireEvent.change(document.querySelector("#cad-confirm")!, { target: { value: "segredo1" } });
@@ -308,5 +309,6 @@ describe("cadastro pelo link (teste de rotas, 20/11/2026)", () => {
     const corpo = chamadas.find((c) => c.caminho === "/users")!.corpo;
     expect(["Masculino", "Feminino", "Prefiro não dizer"]).toContain(corpo.gender);
     expect(corpo.termos_aceitos).toBe(true);
+    expect(corpo.phone).toBe("11987654321");
   });
 });

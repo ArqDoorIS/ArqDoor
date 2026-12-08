@@ -172,6 +172,7 @@ export const loginWithGoogleRequest = async (
       accessToken: payload.accessToken,
       type: payload.type,
       mode: payload.mode || "login",
+      ...(payload.phone ? { phone: payload.phone } : {}),
     });
 
     // Check if this was a registration (status 201)
@@ -196,6 +197,9 @@ export const loginWithGoogleRequest = async (
 
     if (res.status === 401 || res.status === 400) {
       const errorBody = await res.json().catch(() => null);
+      // Conta nova pelo Google sem celular (08/12/2026): a conta não nasce; a tela pede o
+      // número e chama de novo com o mesmo token.
+      if (errorBody?.precisa_celular) return { status: "precisa_celular" as const };
       toast({
         title: "Erro no login com Google",
         description: errorBody?.message || "Credenciais inválidas",

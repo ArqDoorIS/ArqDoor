@@ -10,9 +10,11 @@ export interface GoogleLoginPayload {
   accessToken?: string;
   type?: "contratante" | "prestador";
   mode?: "login" | "register";
+  /** celular (só dígitos) de quem cria a conta pelo Google; só vai quando o backend pediu */
+  phone?: string;
 }
 export interface GoogleLoginResult {
-  status: "logged_in" | "logged_in_needs_onboarding" | "already_connected" | "failed" | "registered";
+  status: "logged_in" | "logged_in_needs_onboarding" | "already_connected" | "failed" | "registered" | "precisa_celular";
 }
 export interface RegisterInterface {
   name: string;
@@ -20,6 +22,8 @@ export interface RegisterInterface {
   gender: string;
   birth: string;
   type: "contratante" | "prestador";
+  /** celular com DDD, só dígitos: obrigatório para criar conta (08/12/2026) */
+  phone: string;
   password: string;
   confirmPassword: string;
   termos_aceitos: boolean;
