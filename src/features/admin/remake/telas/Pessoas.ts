@@ -1,7 +1,7 @@
 // @ts-nocheck
 /* Lógica da tela Pessoas, portada do protótipo (rascunhos/gabinete/painel-admin-remake/Pessoas.dc.html, versão 1796621586-3a5e). */
 import { DCLogic } from '../dc/runtime';
-import { funil as funilDaAnalise } from '../dados/visao';
+import { funil as funilDaAnalise, etapasDoFunil, larguraDaBase, pctDaAnterior } from '../dados/visao';
 import { linhasDePessoas, colunasDosProfissionais, filaDeAtencao, todosOsDocumentos, problemasReais, decidirDenuncia } from '../dados/pessoas';
 import { painel, api, esquecer, fmt, comExemplo, ler } from '../ponte';
 import { API_BASE_URL } from '@/lib/queryClient';
@@ -124,7 +124,7 @@ export default class Component extends DCLogic {
     });
     // Funil real dos últimos 30 dias (GET /admin/analise/funil), as etapas que o backend mede.
     const FR = painel.revisor ? null : funilDaAnalise(this, st.tipo === 'Cliente' ? 'cliente' : 'profissional');
-    const FPASSOS = ((FR && FR.valor && FR.valor.passos) || []).filter((x) => x && x.id && !x.ramo);
+    const FPASSOS = etapasDoFunil(FR && FR.valor && FR.valor.passos);
     const FUNIL = { [st.tipo]: FPASSOS.length ? FPASSOS.map((x) => [x.nome, Number(x.n || 0)]) : [[FR && FR.carregando ? 'Carregando…' : 'Sem dados no período', 0]] };
 
     // ---------- Painel de vendas (Funil) ----------
@@ -166,14 +166,14 @@ export default class Component extends DCLogic {
       ['Otávio Reis', 'Belo Horizonte', 'MG', 290, 6090], ['Ivone Rocha', 'Cotia', 'SP', 175, 3675], ['Sérgio Paiva', 'Curitiba', 'PR', 125, 2625], ['Camila Duarte', 'São Paulo', 'SP', 50, 1050],
     ];
     const RANK = !EX ? (VU ? VU.ranking : []).map((x) => [x.nome, x.profissao || (ehCli ? 'Cliente' : 'Profissional'), x.uf || '—', x.taxa, x.total, x.id]) : (ehCli ? RANK_CLI : RANK_ALL).filter((x) => st.uf === 'BR' || x[2] === st.uf).slice(0, 6);
-    const maxTaxa = RANK.length ? RANK[0][3] : 1;
+    const maxTaxa = Math.max(0, ...RANK.map((x) => Number(x[3]) || 0)) || 1;
     const irPara = (id) => () => this.ir((ehCli ? 'Cliente' : 'Perfil') + '.dc.html?id=' + id);
     const ranking = RANK.map(([nome, esp, uf, taxa, total, idR], i) => ({ abrir: idR ? irPara(idR) : abrirPerfil(nome), pos: String(i + 1), nome, sub: esp + ' · ' + uf, taxa: brl(taxa), total: brl(total),
       sigla: nome.split(' ').map((x) => x[0]).join('').slice(0, 2), avatar: av(30),
-      barra: 'display: block; height: 100%; border-radius: 3px; width: ' + Math.round((taxa / maxTaxa) * 100) + '%; background: #E0672A' }));
+      barra: 'display: block; height: 100%; border-radius: 3px; width: ' + Math.round(larguraDaBase(taxa, maxTaxa)) + '%; background: #E0672A' }));
     const somaTaxa = RANK.reduce((a, x) => a + x[3], 0), somaTotal = RANK.reduce((a, x) => a + x[4], 0);
     const cad = Math.max(1, !EX ? (VU ? VU.cadastros : 0) : esc(ehCli ? 19 : 58)), fech = !EX ? (VU ? VU.fecharam : 0) : esc(ehCli ? 7 : 9);
-    const wr = fech / cad;
+    const wr = Math.min(1, Math.max(0, fech / cad));
     const arco = 251.3;
     const winrate = { pct: Math.round(wr * 100) + '%', detalhe: fech + ' de ' + cad + (ehCli ? ' clientes cadastrados fecharam contrato' : ' cadastros fecharam o primeiro contrato'), traco: (arco * wr).toFixed(1) + ' ' + arco };
     const DADOS_PRO = !EX ? {} : {
@@ -324,8 +324,8 @@ export default class Component extends DCLogic {
     const corTipo = st.tipo === 'Profissional' ? '#F07A3A' : '#7AA7FF';
     const fz = FUNIL[st.tipo].map(([n, v]) => [n, esc(v)]);
     const funil = fz.map(([nome, v], i) => ({ nome, valor: String(v),
-      taxa: i ? (fz[i - 1][1] ? Math.round((v / fz[i - 1][1]) * 100) + '% da etapa anterior' : '—') : 'entrada',
-      barra: 'display: block; height: 100%; border-radius: 6px; width: ' + Math.max(v ? 1.5 : 0, (v / fz[0][1]) * 100) + '%; background: ' + rgba(corTipo, 0.35 + 0.6 * (1 - i / 6)),
+      taxa: i ? (pctDaAnterior(v, fz[i - 1][1]) == null ? '—' : pctDaAnterior(v, fz[i - 1][1]) + '% da etapa anterior') : 'entrada',
+      barra: 'display: block; height: 100%; border-radius: 6px; width: ' + Math.max(v ? 1.5 : 0, larguraDaBase(v, fz[0][1])) + '%; background: ' + rgba(corTipo, 0.35 + 0.6 * (1 - i / 6)),
       numEstilo: 'width: 48px; flex: none; text-align: right; font-size: 15px; font-weight: 800; color: ' + (v ? '#F4F2EE' : '#F87171') }));
     const arraste = {
       ini: (e) => { const el = e && e.currentTarget; if (!el) return; this.drag = { x: e.clientX, sl: el.scrollLeft, moveu: false }; el.style.cursor = 'grabbing'; },

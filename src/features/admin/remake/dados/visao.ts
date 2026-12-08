@@ -66,6 +66,35 @@ export function funil(quem: DCLogic, papel: "profissional" | "cliente") {
   return ler(quem, "/admin/analise/funil?papel=" + papel + "&dias=30", (j) => j);
 }
 
+/**
+ * Etapas que os funis do painel mostram (Rafael, 08/12/2026: "percentual esquisito"). Só as
+ * etapas principais (sem ramo) que têm número. "Baixou o app" vem sempre com n: null (nem o
+ * PostHog vê a instalação), como as etapas do PostHog quando ele está desligado; antes elas
+ * entravam como 0, a 1ª etapa ficava 0, o painel dividia por 1 e "10 contas" virava "1000%".
+ */
+export function etapasDoFunil(passos: any): any[] {
+  return (Array.isArray(passos) ? passos : []).filter((x) => x && x.id && !x.ramo && x.n != null && Number.isFinite(Number(x.n)));
+}
+
+/**
+ * Regra única dos percentuais de funil do painel: quanto a etapa é da etapa ANTERIOR, inteiro
+ * de 0 a 100. Sem etapa anterior com gente (0 ou sem número), devolve null e a tela mostra "—".
+ * Nunca passa de 100: etapas de grupos ou fontes diferentes (PostHog e banco) podem ter mais
+ * gente que a de cima, e aí a passagem conta como 100%.
+ */
+export function pctDaAnterior(n: unknown, anterior: unknown): number | null {
+  const a = Number(anterior), v = Number(n);
+  if (!Number.isFinite(a) || a <= 0 || !Number.isFinite(v)) return null;
+  return Math.min(100, Math.max(0, Math.round((v / a) * 100)));
+}
+
+/** Largura de barra em % de uma base (a 1ª etapa), de 0 a 100; base 0 dá 0. */
+export function larguraDaBase(n: unknown, base: unknown): number {
+  const b = Number(base), v = Number(n);
+  if (!Number.isFinite(b) || b <= 0 || !Number.isFinite(v)) return 0;
+  return Math.min(100, Math.max(0, (v / b) * 100));
+}
+
 export function caminhos(quem: DCLogic, papel: "cliente" | "profissional" | "pos") {
   return ler(quem, "/admin/analise/caminhos?papel=" + papel + "&dias=90", (j) => j);
 }
