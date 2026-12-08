@@ -633,8 +633,11 @@ var NAO_COMBINA = ["Não muito", "Não, nada importante"];
   var vv = window.visualViewport;
   function ajustarTeclado(){
     if(!vv) return;
-    var tampa = Math.max(0, Math.round(window.innerHeight - (vv.height + vv.offsetTop)));
-    document.documentElement.style.setProperty('--teclado', (tampa > 80 ? tampa : 0) + 'px');
+    /* teclado aberto = a área visível encolheu bem (não é só a barra do navegador nem zoom de pinça).
+       Aí sobe a barra pelo pedaço da tela que o teclado cobre, por menor que seja. */
+    var teclado = (window.innerHeight - vv.height) > 150 && vv.scale < 1.05;
+    var tampa = teclado ? Math.max(0, Math.round(window.innerHeight - (vv.height + vv.offsetTop))) : 0;
+    document.documentElement.style.setProperty('--teclado', tampa + 'px');
   }
   if(vv){ vv.addEventListener('resize', ajustarTeclado); vv.addEventListener('scroll', ajustarTeclado); }
   function montarPayload(quem, a, eventId){
