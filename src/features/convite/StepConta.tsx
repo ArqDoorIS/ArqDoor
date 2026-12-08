@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useGoogleLogin } from "@react-oauth/google";
-import { Loader2, Eye, EyeOff, Mail, Lock, User, CalendarDays, BadgeCheck } from "lucide-react";
+import { Loader2, Eye, EyeOff, Mail, Lock, User, CalendarDays, BadgeCheck, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -8,8 +8,9 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { formatCpf, validateCpf } from "@/lib/utils";
-import type { User as UserType } from "@/lib/Interfaces";
+import { celularValido, formatCelular, formatCpf, validateCpf } from "@/lib/utils";
+import CelularDoGoogle from "@/components/modals/CelularDoGoogle";
+import type { GoogleLoginPayload, User as UserType } from "@/lib/Interfaces";
 
 type Props = {
   user: UserType | null;
@@ -149,6 +150,7 @@ function FormCadastro({ onSuccess }: { onSuccess: () => void }) {
   const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
   const [cpf, setCpf] = useState("");
+  const [celular, setCelular] = useState("");
   const [nascimento, setNascimento] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -161,6 +163,10 @@ function FormCadastro({ onSuccess }: { onSuccess: () => void }) {
 
     if (!validateCpf(cpfDigits)) {
       toast({ title: "CPF inválido", description: "Verifique os dígitos.", variant: "destructive" });
+      return;
+    }
+    if (!celularValido(celular)) {
+      toast({ title: "Celular inválido", description: "Informe o celular com DDD (10 ou 11 dígitos).", variant: "destructive" });
       return;
     }
     if (password !== confirmPassword) {
@@ -178,6 +184,7 @@ function FormCadastro({ onSuccess }: { onSuccess: () => void }) {
         name: nome.trim(),
         email: email.trim().toLowerCase(),
         cpf: cpfDigits,
+        phone: celular.replace(/\D/g, ""),
         birth: nascimento,
         gender: "Prefiro não dizer",
         type: "contratante",
@@ -266,6 +273,22 @@ function FormCadastro({ onSuccess }: { onSuccess: () => void }) {
           />
         </div>
         <p className="text-xs text-muted-foreground">Necessário para assinar o contrato.</p>
+      </div>
+      <div className="space-y-1.5">
+        <Label htmlFor="cad-celular">Celular / WhatsApp</Label>
+        <div className="relative">
+          <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            id="cad-celular"
+            value={celular}
+            onChange={(e) => setCelular(formatCelular(e.target.value))}
+            placeholder="(11) 99999-9999"
+            autoComplete="tel"
+            inputMode="tel"
+            required
+            className="pl-9"
+          />
+        </div>
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="cad-nascimento">Data de nascimento</Label>
@@ -400,27 +423,38 @@ export function StepConta({ user, onSuccess }: Props) {
   const [googleLoading, setGoogleLoading] = useState(false);
 
   const googleEnabled = !!import.meta.env.VITE_GOOGLE_CLIENT_ID;
+  // Conta nova pelo Google precisa do celular (08/12/2026): guarda o pedido e abre a janela.
+  const [googleSemCelular, setGoogleSemCelular] = useState<GoogleLoginPayload | null>(null);
+
+  const concluirGoogle = async (payload: GoogleLoginPayload) => {
+    setGoogleLoading(true);
+    try {
+      const result = await loginWithGoogle(payload);
+      if (result?.status === "precisa_celular") {
+        setGoogleSemCelular(payload);
+        return;
+      }
+      setGoogleSemCelular(null);
+      if (result?.status === "logged_in" || result?.status === "logged_in_needs_onboarding") {
+        onSuccess();
+      } else if (result?.status === "registered") {
+        toast({
+          title: "Conta criada",
+          description: "Faça login com Google para continuar.",
+        });
+      }
+    } finally {
+      setGoogleLoading(false);
+    }
+  };
 
   const handleGoogleLogin = useGoogleLogin({
     onSuccess: async (tokenResponse) => {
-      setGoogleLoading(true);
-      try {
-        const result = await loginWithGoogle({
-          accessToken: tokenResponse.access_token,
-          type: "contratante",
-          mode: "login",
-        });
-        if (result?.status === "logged_in" || result?.status === "logged_in_needs_onboarding") {
-          onSuccess();
-        } else if (result?.status === "registered") {
-          toast({
-            title: "Conta criada",
-            description: "Faça login com Google para continuar.",
-          });
-        }
-      } finally {
-        setGoogleLoading(false);
-      }
+      await concluirGoogle({
+        accessToken: tokenResponse.access_token,
+        type: "contratante",
+        mode: "login",
+      });
     },
     onError: () => {
       toast({ title: "Erro no login com Google", variant: "destructive" });
@@ -569,6 +603,14 @@ export function StepConta({ user, onSuccess }: Props) {
           </p>
         </div>
       )}
+
+      <CelularDoGoogle
+        aberta={!!googleSemCelular}
+        aoFechar={() => setGoogleSemCelular(null)}
+        aoConfirmar={async (celular) => {
+          if (googleSemCelular) await concluirGoogle({ ...googleSemCelular, phone: celular });
+        }}
+      />
     </div>
   );
 }

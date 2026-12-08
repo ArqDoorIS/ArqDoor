@@ -125,6 +125,9 @@ describe('AuthPage Login Flow', () => {
     fireEvent.change(within(modal).getByPlaceholderText('voce@exemplo.com'), {
       target: { value: 'pessoa.teste@example.com' },
     });
+    fireEvent.change(within(modal).getByPlaceholderText('(11) 99999-9999'), {
+      target: { value: '11987654321' },
+    });
     fireEvent.change(within(modal).getByRole('combobox'), {
       target: { value: 'Feminino' },
     });
@@ -203,6 +206,9 @@ describe('AuthPage Login Flow', () => {
     fireEvent.change(emailInput, {
       target: { value: 'prestador.teste@example.com' },
     });
+    fireEvent.change(screen.getByPlaceholderText('(11) 99999-9999'), {
+      target: { value: '(11) 98765-4321' },
+    });
 
     fireEvent.change(screen.getByRole('combobox'), {
       target: { value: 'Masculino' },
@@ -235,8 +241,64 @@ describe('AuthPage Login Flow', () => {
         expect.objectContaining({
           email: 'prestador.teste@example.com',
           type: 'prestador',
+          phone: '11987654321',
         })
       );
     });
+  });
+
+  // Celular obrigatório para criar conta (08/12/2026).
+  it('cadastro sem celular não chega ao servidor', async () => {
+    render(
+      <QueryClientProvider client={queryClient}>
+        <AuthPage />
+      </QueryClientProvider>
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Criar conta' }));
+    const modal = await screen.findByRole('dialog', { name: 'Criar conta' });
+    fireEvent.change(within(modal).getByPlaceholderText('Seu nome'), { target: { value: 'Pessoa Teste' } });
+    fireEvent.change(within(modal).getByPlaceholderText('voce@exemplo.com'), { target: { value: 'sem.celular@example.com' } });
+    fireEvent.change(within(modal).getByRole('combobox'), { target: { value: 'Feminino' } });
+    fireEvent.change(modal.querySelector('input[type="date"]')!, { target: { value: '1990-01-01' } });
+    fireEvent.change(within(modal).getByPlaceholderText('Mínimo 8 caracteres'), { target: { value: 'Senha123!' } });
+    fireEvent.change(within(modal).getByPlaceholderText('Repita a senha'), { target: { value: 'Senha123!' } });
+    fireEvent.click(document.getElementById('termos_aceitos')!);
+    fireEvent.click(within(modal).getByRole('button', { name: 'Cadastrar' }));
+
+    await new Promise((r) => setTimeout(r, 50));
+    expect(registerMock).not.toHaveBeenCalled();
+  });
+
+  it('Google: conta nova sem celular pede o número e repete com o mesmo token', async () => {
+    vi.stubEnv('VITE_GOOGLE_CLIENT_ID', 'cliente-de-teste');
+    loginGoogleMock
+      .mockResolvedValueOnce({ status: 'precisa_celular' })
+      .mockResolvedValueOnce({ status: 'logged_in_needs_onboarding' });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <AuthPage />
+      </QueryClientProvider>
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Fazer login com Google' }));
+    await act(() => opcoesDoGoogle.onSuccess({ access_token: 'token-de-teste' }));
+
+    const janela = await screen.findByRole('dialog', { name: 'Seu celular' });
+    fireEvent.change(within(janela).getByPlaceholderText('(11) 99999-9999'), { target: { value: '119' } });
+    fireEvent.click(within(janela).getByRole('button', { name: 'Criar conta' }));
+    expect(await within(janela).findByText('Informe o celular com DDD (10 ou 11 dígitos).')).toBeInTheDocument();
+    expect(loginGoogleMock).toHaveBeenCalledTimes(1);
+
+    fireEvent.change(within(janela).getByPlaceholderText('(11) 99999-9999'), { target: { value: '11987654321' } });
+    fireEvent.click(within(janela).getByRole('button', { name: 'Criar conta' }));
+
+    await waitFor(() =>
+      expect(loginGoogleMock).toHaveBeenLastCalledWith(
+        expect.objectContaining({ accessToken: 'token-de-teste', mode: 'login', phone: '11987654321' })
+      )
+    );
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Seu celular' })).not.toBeInTheDocument());
+    vi.unstubAllEnvs();
   });
 });
