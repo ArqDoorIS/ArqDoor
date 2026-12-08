@@ -271,7 +271,7 @@ export default class Component extends DCLogic {
     // ---------- Funil: uma barra, cada pessoa no ponto mais longe que chegou ----------
     const CORES_F = { prestador: ['#3A2A22', '#6B3B22', '#A34E22', '#E8611A', '#F5A36E', '#FFE2C8', '#FFF1E4', '#FFF8F1'], cliente: ['#1E2A3E', '#27406B', '#355FA8', '#5B8CFF', '#9DBBFF', '#7EE0B0', '#B5F0D3', '#DDF8EA'] };
     const fr = dono ? V.funil(this, st.pf === 'cliente' ? 'cliente' : 'profissional') : null;
-    const passosF = ((fr && fr.valor && fr.valor.passos) || []).filter((x) => x && x.id && !x.ramo);
+    const passosF = V.etapasDoFunil(fr && fr.valor && fr.valor.passos);
     const MODOS = { [st.pf]: {
       etapas: passosF.map((x) => x.nome),
       cores: passosF.map((_, i) => CORES_F[st.pf][Math.min(i, 7)]),
@@ -282,7 +282,7 @@ export default class Component extends DCLogic {
     const CORES = MODOS[st.pf].cores;
     const DADOS = MODOS;
     const D = DADOS[st.pf];
-    const tot = D.n[0] || 1;
+    const pctTexto = (p) => (p == null ? '—' : p + '%'); // % da etapa anterior (V.pctDaAnterior)
     const segs = D.n.map((v, i) => {
       const so = v - (D.n[i + 1] || 0);
       const det = [{ k: 'Chegaram nesta etapa', v: v }, { k: 'Pararam aqui', v: so }].concat((D.det[i] || []).map((t) => ({ k: String(t), v: '' })));
@@ -292,7 +292,7 @@ export default class Component extends DCLogic {
     });
     const etapas = D.n.map((v, i) => ({
       nome: ETAPAS[i], valor: v,
-      taxa: i ? Math.round((v / tot) * 100) + '%' : '',
+      taxa: i ? pctTexto(V.pctDaAnterior(v, D.n[i - 1])) : '',
       ponto: 'width: 7px; height: 7px; flex: none; border-radius: 2px; background: ' + CORES[i],
       numEstilo: 'font-size: 16px; font-weight: 800; color: ' + (v ? '#F4F2EE' : '#F87171'),
     }));
@@ -302,11 +302,11 @@ export default class Component extends DCLogic {
         nome: ETAPAS[i], valor: v,
         det: segs[i].det.filter((x) => !/Chegaram/.test(x.k)).map((x) => x.v === '' ? x.k : x.k.toLowerCase() + ': ' + x.v).join(' · '),
         ponto: 'width: 8px; height: 8px; flex: none; border-radius: 2px; background: ' + CORES[i],
-        barra: 'display: block; height: 100%; border-radius: 5px; width: ' + Math.max(v ? 2 : 0, Math.round((v / tot) * 100)) + '%; background: ' + CORES[i],
-        passagem: i ? (D.n[i - 1] ? Math.round((v / D.n[i - 1]) * 100) + '% passou' : '—') : 'entrada',
+        barra: 'display: block; height: 100%; border-radius: 5px; width: ' + Math.max(v ? 2 : 0, Math.round(V.larguraDaBase(v, D.n[0]))) + '%; background: ' + CORES[i],
+        passagem: i ? (V.pctDaAnterior(v, D.n[i - 1]) == null ? '—' : V.pctDaAnterior(v, D.n[i - 1]) + '% passou') : 'entrada',
         passEstilo: 'font-size: 12px; font-weight: 600; text-align: right; color: ' + (i && v === 0 ? '#F87171' : '#A9A59F'),
       })) };
-    funil.nota = !dono ? 'Só o dono vê o funil.' : fr && fr.carregando ? 'Carregando o funil…' : fr && fr.erro ? 'Não foi possível ler o funil: ' + fr.erro : !D.n.length ? 'Sem dados no período.' : travada ? 'Etapa travada: ' + travada.toLowerCase() + '. Passe o mouse na barra para ver o detalhe de cada parte.' : 'Passe o mouse na barra para ver o detalhe de cada parte.';
+    funil.nota = !dono ? 'Só o dono vê o funil.' : fr && fr.carregando ? 'Carregando o funil…' : fr && fr.erro ? 'Não foi possível ler o funil: ' + fr.erro : !D.n.length ? 'Sem dados no período.' : travada ? 'Etapa travada: ' + travada.toLowerCase() + '. Passe o mouse na barra para ver o detalhe de cada parte. O % é sobre a etapa anterior.' : 'Passe o mouse na barra para ver o detalhe de cada parte. O % é sobre a etapa anterior.';
     const periodosFunil = [['prestador', 'Prestador'], ['cliente', 'Cliente']].map(([id, label]) => ({
       label, pick: () => this.setState({ pf: id }),
       estilo: 'border: 0; cursor: pointer; padding: 5px 10px; border-radius: 7px; font-family: inherit; font-size: 12px; font-weight: 600; ' + (id === st.pf ? 'background: ' + (id === 'cliente' ? 'rgba(91,140,255,0.2); color: #CFDDFF' : 'rgba(232,97,26,0.2); color: #FFD9C2') : 'background: transparent; color: #8F8B85'),
@@ -329,7 +329,7 @@ export default class Component extends DCLogic {
       const base0 = E[0][1] || 1;
       const etapas = E.map(([l, n], i) => { const prox = E[i + 1], par = prox ? Math.max(0, n - prox[1]) : 0, on = i === sel, ult = !prox;
         return { label: l, n: String(n), on, parados: ult ? 'chegaram ao fim' : par + ' pararam aqui', paradosCor: ult ? '#7EE0B0' : par >= n * 0.4 ? '#F87171' : '#F5B84B',
-          barra: 'width: ' + Math.round(100 * n / base0) + '%; background: ' + CAM[cam][1],
+          barra: 'width: ' + Math.round(V.larguraDaBase(n, base0)) + '%; background: ' + CAM[cam][1],
           pick: ult ? nada : () => this.setState({ cmSel: i }),
           estilo: 'display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 14px; border: 0; font-family: inherit; cursor: ' + (ult ? 'default' : 'pointer') + '; background: ' + (on ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.03)') + '; box-shadow: inset 0 0 0 1px ' + (on ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.06)') }; });
       const [lab, n] = E[sel], prox = E[sel + 1], qtd = Math.max(0, n - prox[1]);
