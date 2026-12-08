@@ -104,6 +104,8 @@ textarea:focus,input:focus{border-color:var(--orange)}
 .card .t .ds{display:block;font-weight:400;font-size:14px;color:var(--ink-3);margin-top:2px}
 /* Etapa extra: conhecer o aplicativo (depois do envio) */
 .sent{display:flex;align-items:center;gap:8px;background:var(--success-tint);color:var(--success);border-radius:var(--r-lg);padding:10px 12px;font-size:14px;font-weight:500;margin-top:16px}
+/* v3: sem perguntas, o selo "Respostas enviadas" não se aplica */
+.sent{display:none}
 .app h1{font-size:30px;margin-top:4px}
 .hero{border-radius:20px;background:linear-gradient(160deg,var(--orange),var(--orange-deep));display:flex;align-items:center;justify-content:center;padding:30px 0;margin:4px 0 18px;position:relative;overflow:hidden}
 .hero::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 85% 10%,rgba(255,255,255,.18),transparent 45%)}
@@ -521,13 +523,15 @@ var LIMITE_ENVIO_MS = 15000; /* desiste de esperar a resposta (a gravação segu
    Os eventos que iriam ficam em window.__eventosTeste e no console, para o QA conferir. */
 var TESTE = /(^|[?&])teste=1(&|$)/.test(location.search);
 var TRILHAS = {
-  profissional: { passos: ["p1","p2","p3","p4","p5"], fim: "fim_profissional", questionario: "perfil-profissional", lado: "prestador" },
-  cliente: { passos: ["c1","c2","c3","c4"], fim: "fim_cliente", questionario: "perfil-cliente", lado: "cliente" }
+  /* v3 (ordem do Rafael, 08/12): só a pergunta inicial; o toque leva direto à tela de baixar.
+     As perguntas continuam no HTML, sem uso. Para voltar: passos ["p1","p2","p3","p4","p5"] e ["c1","c2","c3","c4"]. */
+  profissional: { passos: [], fim: "fim_profissional", questionario: "perfil-profissional", lado: "prestador" },
+  cliente: { passos: [], fim: "fim_cliente", questionario: "perfil-cliente", lado: "cliente" }
 };
 /* Chaves do cliente na ordem das colunas novas da planilha. Vão sempre, mesmo vazias,
    para as colunas nascerem nessa ordem no fim da aba "Clientes". Não reordene. */
 var CHAVES_CLIENTE = ["servico","servico_outro","cidade","cidade_outra","prazo_v2","tem_profissional","preocupacao","event_id","versao"];
-var VERSAO_CLIENTE = "v2";
+var VERSAO_CLIENTE = "v3";
 /* Igual ao perfil-profissional: só a pergunta 4 do profissional separa "combina" de "nao_combina". */
 var NAO_COMBINA = ["Não muito", "Não, nada importante"];
 (function(){
@@ -587,7 +591,7 @@ var NAO_COMBINA = ["Não muito", "Não, nada importante"];
     steps.forEach(function(x){ x.classList.remove('on'); });
     var s = atual(); s.classList.add('on');
     var bar = document.getElementById('bar');
-    if(trilha && pos >= 0){
+    if(trilha && pos >= 0 && TRILHAS[trilha].passos.length){
       var n = TRILHAS[trilha].passos.length;
       bar.style.display='block';
       if(pos < n){ document.getElementById('prog').style.width = (pos/n)*100+'%'; document.getElementById('count').textContent = 'Pergunta '+(pos+1)+' de '+n; }
@@ -608,6 +612,7 @@ var NAO_COMBINA = ["Não muito", "Não, nada importante"];
       trilha = t.dataset.trilhaEscolha; pos = 0; travaToque = Date.now() + 350;
       [].slice.call(document.querySelectorAll('.papel')).forEach(function(b){ b.classList.toggle('sel', b===t); });
       if(!iniciou[trilha]){ iniciou[trilha]=true; track('PesquisaInicio',{lado:TRILHAS[trilha].lado, questionario:TRILHAS[trilha].questionario, pagina:PAGINA},true); }
+      if(!TRILHAS[trilha].passos.length){ carregarImagens(TRILHAS[trilha].fim); registrar(trilha); }
       mostrar(); return;
     }
     if(t.hasAttribute('data-next')){ if(t.disabled) return; avancar(); return; }
@@ -661,7 +666,7 @@ var NAO_COMBINA = ["Não muito", "Não, nada importante"];
       var v = Array.isArray(a[k]) ? a[k].join('; ') : a[k];
       p[k] = quem === 'cliente' ? seguro(v) : v;
     });
-    if(quem === 'profissional') p.perfil = NAO_COMBINA.indexOf(a.importancia) > -1 ? 'nao_combina' : 'combina';
+    if(quem === 'profissional') p.perfil = !a.importancia ? '' : NAO_COMBINA.indexOf(a.importancia) > -1 ? 'nao_combina' : 'combina';
     else { p.event_id = eventId; p.versao = VERSAO_CLIENTE; }
     p.tipo = quem; p.pagina = PAGINA;
     p.enviado_em = new Date().toISOString();
@@ -676,6 +681,17 @@ var NAO_COMBINA = ["Não muito", "Não, nada importante"];
     var p;
     try { p = fetch(ENDPOINT, opts); } catch(e){ delete opts.keepalive; p = fetch(ENDPOINT, opts); }
     return p.then(function(r){ clearTimeout(lim); return r; }, function(err){ clearTimeout(lim); throw err; });
+  }
+  /* v3: no toque da pergunta inicial, uma vez por lado: Lead/LeadCliente com event_id e a linha
+     na planilha, sem esperar o Google e sem mostrar erro (a tela de baixar já abriu). */
+  function registrar(quem){
+    if(leadEnviado[quem]) return;
+    leadEnviado[quem] = true;
+    if(!ids[quem]) ids[quem] = novoId();
+    var payload = montarPayload(quem, {}, ids[quem]);
+    if(quem==='profissional') track('Lead', {content_name:'perfil_profissional', content_category:'prestador'}, false, ids[quem]);
+    else track('LeadCliente', {content_name:'perfil_cliente', content_category:'cliente'}, true, ids[quem]);
+    try{ postar(JSON.stringify(payload)).catch(function(){}); }catch(e){}
   }
   function enviar(btn){
     if(btn.disabled || !trilha || enviando) return;
