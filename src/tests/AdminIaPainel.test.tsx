@@ -39,6 +39,39 @@ describe("ajustes de cada IA", () => {
   });
 });
 
+describe("caixas de liga/desliga de cada IA (09/12/2026)", () => {
+  const interruptores = [
+    { chave: "prompt_v2", rotulo: "Instruções novas (reforma de 08/12)", descricao: "Tom sem frases prontas.", padrao: true },
+    { chave: "ia_cobranca_incompativel", rotulo: "Jeitos de cobrar que não cabem", descricao: "Aguarda o ok do Rafael.", padrao: false },
+  ];
+  const ia = { tipo: "proposta", nome: "Proposta", onde: "x", padrao: "PADRAO", interruptores, ajuste: { ligada: true, instrucoes: null, extra: null, exemplos: null, modelo: null, esforco: null, max_tokens: null, limite_por_hora: null, teto_diario_usd: null, prompt_v2: true, ia_cobranca_incompativel: false }, historico: [] };
+
+  it("mostra cada chave com rótulo e o que faz, e salva o que mudou junto com o resto", async () => {
+    apiRequestMock.mockResolvedValueOnce(ok({ ajustes: [ia] })).mockResolvedValueOnce(ok({ success: true }));
+    render(<AdminAiAjustesSection />);
+    const nova = (await screen.findByLabelText("Instruções novas (reforma de 08/12)")) as HTMLInputElement;
+    const lista = screen.getByLabelText("Jeitos de cobrar que não cabem") as HTMLInputElement;
+    expect(nova.checked).toBe(true);
+    expect(lista.checked).toBe(false);
+    expect(screen.getByText("Aguarda o ok do Rafael.")).toBeTruthy();
+    fireEvent.click(nova);
+    expect(screen.getByText(/padrão: ligada/)).toBeTruthy();
+    fireEvent.click(screen.getByText("Salvar"));
+    await waitFor(() => expect(apiRequestMock).toHaveBeenCalledTimes(2));
+    expect(apiRequestMock.mock.calls[1][2]).toMatchObject({ prompt_v2: false, ia_cobranca_incompativel: false, instrucoes: null, ligada: true });
+  });
+
+  it("chave que o ajuste salvo não tem aparece no padrão; backend antigo, sem lista, não mostra caixas", async () => {
+    const semValor = { ...ia, ajuste: { ...ia.ajuste, prompt_v2: undefined, ia_cobranca_incompativel: undefined } };
+    const antigo = { ...ia, tipo: "pedido", nome: "Pedido", interruptores: undefined };
+    apiRequestMock.mockResolvedValueOnce(ok({ ajustes: [semValor, antigo] }));
+    render(<AdminAiAjustesSection />);
+    expect(((await screen.findByLabelText("Instruções novas (reforma de 08/12)")) as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByLabelText("Jeitos de cobrar que não cabem") as HTMLInputElement).checked).toBe(false);
+    expect(screen.getAllByText(/Liga e desliga/)).toHaveLength(1);
+  });
+});
+
 describe("versões e uso", () => {
   it("carrega uma versão anterior no formulário sem salvar sozinho", async () => {
     const ia = { tipo: "pedido", nome: "Pedido", onde: "x", padrao: "PADRAO", ajuste: { ligada: true, instrucoes: null, extra: "Atual", exemplos: null, modelo: null, esforco: null, max_tokens: null, limite_por_hora: null, teto_diario_usd: null }, historico: [{ instrucoes: null, extra: "Antiga", em: "2026-11-15T10:00:00Z", por: "a@b.com" }] };
