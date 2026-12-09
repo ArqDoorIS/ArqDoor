@@ -14,15 +14,43 @@
 
 <!-- Meta Pixel -->
 <script>
+/* Dois pixels (ordem do Rafael, 09/12): cada lado do questionário só fala com o seu.
+   PIXEL_PROFISSIONAL: o de sempre (campanha 03 Prestadores). PIXEL_CLIENTE: dataset "ArqDoor Clientes" (04 Clientes).
+   Nenhum fbq('track') solto aqui: ele iria para todos os pixels iniciados. Tudo sai por trackSingle. */
+var PIXEL_PROFISSIONAL = '1330566122500774';
+var PIXEL_CLIENTE = '2626655744483664';
+/* Evento de lead do lado cliente no pixel novo: 'Lead' (padrão) ou 'LeadCliente' (personalizado). Só esta linha muda. */
+var EVENTO_LEAD_CLIENTE = 'Lead';
 !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
 n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
 n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
 t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
 document,'script','https://connect.facebook.net/en_US/fbevents.js');
-fbq('init', '1330566122500774');
-if(!/(^|[?&])teste=1(&|$)/.test(location.search)) fbq('track', 'PageView');
+(function(){
+  /* ?teste=1: nenhum evento vai ao pixel; ficam em window.__eventosTeste (o QA confere). */
+  var TESTE = /(^|[?&])teste=1(&|$)/.test(location.search);
+  var PIXELS = { profissional: PIXEL_PROFISSIONAL, cliente: PIXEL_CLIENTE };
+  var iniciado = {}, abriu = {};
+  window.__eventosTeste = window.__eventosTeste || [];
+  /* Inicia o pixel do lado só quando ele é preciso (o outro nem carrega config) e manda
+     um PageView nele, uma vez. Devolve o id para o trackSingle. */
+  window.pixelDoLado = function(lado){
+    var id = PIXELS[lado]; if(!id) return null;
+    if(!iniciado[id]){ iniciado[id] = true; fbq('init', id); }
+    if(!abriu[id]){
+      abriu[id] = true;
+      if(TESTE) window.__eventosTeste.push({evento:'PageView', params:{}, eventID:null, pixel:id});
+      else fbq('trackSingle', id, 'PageView');
+    }
+    return id;
+  };
+  /* Lado pela URL: &trilha=cliente|profissional, ou a utm_campaign (perfil_cliente_* / perfil_prestador_*).
+     Sem sinal, a abertura é neutra: o PageView sai no pixel do lado que a pessoa tocar. */
+  var qs = new URLSearchParams(location.search), t = qs.get('trilha'), c = (qs.get('utm_campaign') || '').toLowerCase();
+  var lado = (t === 'cliente' || t === 'profissional') ? t : /cliente/.test(c) ? 'cliente' : /prestador|profissional/.test(c) ? 'profissional' : null;
+  if(lado) window.pixelDoLado(lado);
+})();
 </script>
-<noscript><img height="1" width="1" style="display:none" alt="" src="https://www.facebook.com/tr?id=1330566122500774&ev=PageView&noscript=1"></noscript>
 <!-- Fim Meta Pixel -->
 
 <style>
@@ -546,12 +574,16 @@ var NAO_COMBINA = ["Não muito", "Não, nada importante"];
   var R = { profissional: {}, cliente: {} };
   var trilha = null, pos = -1; /* pos -1 = escolha; 0..n-1 = perguntas; n = fim */
   var iniciou = {}, enviando = false, travaToque = 0, timerAuto = null, ids = {}, leadEnviado = {};
-  window.__eventosTeste = [];
+  window.__eventosTeste = window.__eventosTeste || [];
   function A(){ return R[trilha] || {}; }
-  function track(ev, params, custom, eventId){
+  /* Cada evento vai só ao pixel do lado (quem): cliente no PIXEL_CLIENTE, profissional no PIXEL_PROFISSIONAL. */
+  function track(quem, ev, params, custom, eventId){
+    var id = null;
+    try{ id = window.pixelDoLado ? window.pixelDoLado(quem) : null; }catch(e){}
+    if(!id) return;
     var extra = eventId ? {eventID: eventId} : undefined;
-    if(TESTE){ window.__eventosTeste.push({evento: ev, params: params||{}, eventID: eventId||null}); try{ console.info('[teste] evento não enviado ao pixel:', ev, params||{}, eventId||''); }catch(e){} return; }
-    try{ if(window.fbq){ var m = custom ? 'trackCustom' : 'track'; extra ? fbq(m, ev, params||{}, extra) : fbq(m, ev, params||{}); } }catch(e){}
+    if(TESTE){ window.__eventosTeste.push({evento: ev, params: params||{}, eventID: eventId||null, pixel: id}); try{ console.info('[teste] evento não enviado ao pixel:', id, ev, params||{}, eventId||''); }catch(e){} return; }
+    try{ if(window.fbq){ var m = custom ? 'trackSingleCustom' : 'trackSingle'; extra ? fbq(m, id, ev, params||{}, extra) : fbq(m, id, ev, params||{}); } }catch(e){}
   }
   function novoId(){ return 'q' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10); }
   /* texto livre que começa com = + - @ viraria fórmula na planilha */
@@ -611,7 +643,7 @@ var NAO_COMBINA = ["Não muito", "Não, nada importante"];
     if(t.dataset.trilhaEscolha){
       trilha = t.dataset.trilhaEscolha; pos = 0; travaToque = Date.now() + 350;
       [].slice.call(document.querySelectorAll('.papel')).forEach(function(b){ b.classList.toggle('sel', b===t); });
-      if(!iniciou[trilha]){ iniciou[trilha]=true; track('PesquisaInicio',{lado:TRILHAS[trilha].lado, questionario:TRILHAS[trilha].questionario, pagina:PAGINA},true); }
+      if(!iniciou[trilha]){ iniciou[trilha]=true; track(trilha, 'PesquisaInicio',{lado:TRILHAS[trilha].lado, questionario:TRILHAS[trilha].questionario, pagina:PAGINA},true); }
       if(!TRILHAS[trilha].passos.length){ carregarImagens(TRILHAS[trilha].fim); registrar(trilha); }
       mostrar(); return;
     }
@@ -689,8 +721,8 @@ var NAO_COMBINA = ["Não muito", "Não, nada importante"];
     leadEnviado[quem] = true;
     if(!ids[quem]) ids[quem] = novoId();
     var payload = montarPayload(quem, {}, ids[quem]);
-    if(quem==='profissional') track('Lead', {content_name:'perfil_profissional', content_category:'prestador'}, false, ids[quem]);
-    else track('LeadCliente', {content_name:'perfil_cliente', content_category:'cliente'}, true, ids[quem]);
+    if(quem==='profissional') track(quem, 'Lead', {content_name:'perfil_profissional', content_category:'prestador'}, false, ids[quem]);
+    else track(quem, EVENTO_LEAD_CLIENTE, {content_name:'perfil_cliente', content_category:'cliente'}, EVENTO_LEAD_CLIENTE !== 'Lead', ids[quem]);
     try{ postar(JSON.stringify(payload)).catch(function(){}); }catch(e){}
   }
   function enviar(btn){
@@ -705,8 +737,8 @@ var NAO_COMBINA = ["Não muito", "Não, nada importante"];
     /* o evento sai no toque final, uma vez só, sem esperar o Google */
     if(!leadEnviado[quem]){
       leadEnviado[quem] = true;
-      if(quem==='profissional') track('Lead', {content_name:'perfil_profissional', content_category:'prestador', perfil:payload.perfil}, false, ids[quem]);
-      else track('LeadCliente', {content_name:'perfil_cliente', content_category:'cliente', servico:a.servico||'', cidade:a.cidade||'', prazo:a.prazo_v2||''}, true, ids[quem]);
+      if(quem==='profissional') track(quem, 'Lead', {content_name:'perfil_profissional', content_category:'prestador', perfil:payload.perfil}, false, ids[quem]);
+      else track(quem, EVENTO_LEAD_CLIENTE, {content_name:'perfil_cliente', content_category:'cliente', servico:a.servico||'', cidade:a.cidade||'', prazo:a.prazo_v2||''}, EVENTO_LEAD_CLIENTE !== 'Lead', ids[quem]);
     }
     var pronto = false;
     function liberar(){ enviando = false; delete btn.dataset.enviando; btn.innerHTML = rotulo; voltar.forEach(function(b){ b.disabled = false; }); }
@@ -726,7 +758,7 @@ var NAO_COMBINA = ["Não muito", "Não, nada importante"];
   });
   document.addEventListener('click', function(e){
     var l = e.target.closest('[data-loja]'); if(!l || l.classList.contains('breve')) return;
-    track('CliqueDownloadApp', {lado: trilha ? TRILHAS[trilha].lado : '', questionario: trilha ? TRILHAS[trilha].questionario : '', pagina:PAGINA, loja:l.dataset.loja}, true);
+    if(trilha) track(trilha, 'CliqueDownloadApp', {lado: TRILHAS[trilha].lado, questionario: TRILHAS[trilha].questionario, pagina:PAGINA, loja:l.dataset.loja}, true);
   });
   mostrar();
 })();
