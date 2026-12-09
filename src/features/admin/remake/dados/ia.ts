@@ -15,6 +15,9 @@
  */
 import { ler, api, esquecer } from "../ponte";
 
+/** Quem falou, como o painel mostra: a IA, um cartão aberto na conversa ou a pessoa. Exportada para teste. */
+export const autorDaFala = (de: unknown, nome: string) => (de === "ia" ? "IA" : de === "cartao" ? "Cartão" : nome);
+
 export const MODELO_ROTULO = { "claude-haiku-5-5": "Haiku 5.5", "claude-sonnet-5-5": "Sonnet 5.5", "claude-opus-5-5": "Opus 5.5" };
 export const MODELO_CHAVE = Object.fromEntries(Object.entries(MODELO_ROTULO).map(([k, v]) => [v, k]));
 /** Modelo que vale quando o admin não escolheu: o mesmo padrão do servidor (ajustesDaIA.js). */
@@ -134,13 +137,14 @@ export function iaReal(quem, { nB, porHora, aberta, agora = new Date() }) {
     const ultima = new Date(String(c.ultima_em || c.criada_em || "")).getTime();
     let msgs = [];
     if (det?.valor && String(det.valor.id) === String(c.id)) {
-      msgs = (det.valor.mensagens || []).map((m) => [m.de === "ia" ? "IA" : nome, hora(m.em), String(m.texto || ""), m]);
+      // linha de cartão aberto na conversa: "Cartão", não o nome da pessoa (E1, 08/12/2026)
+      msgs = (det.valor.mensagens || []).map((m) => [autorDaFala(m.de, nome), hora(m.em), String(m.texto || ""), m]);
     }
     const ult = c.ultima_mensagem;
     msgs.id = c.id;
     msgs.n = msgs.length || Number(c.mensagens_total || 0);
     msgs.custo = Number(c.custo_usd || 0);
-    msgs.previa = ult ? (ult.de === "ia" ? "IA" : nome) + ": " + ult.texto : c.primeira_mensagem ? nome + ": " + c.primeira_mensagem : "";
+    msgs.previa = ult ? autorDaFala(ult.de, nome) + ": " + ult.texto : c.primeira_mensagem ? nome + ": " + c.primeira_mensagem : "";
     msgs.carregando = Boolean(aberta && String(aberta) === String(c.id) && det?.carregando);
     const extra = c.publica && c.conta ? ["a conta criada", 0] : "";
     return ["ia", ROTULO_DA_CONVERSA[c.tipo] || nomeDe[c.tipo] || c.tipo, [nome], Number.isFinite(ultima) ? Math.max(0, Math.round((agora.getTime() - ultima) / 60000)) : 0,

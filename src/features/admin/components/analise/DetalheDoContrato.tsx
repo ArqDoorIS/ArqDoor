@@ -20,6 +20,7 @@ import { acaoDeEncerrar, acoesDaReclamacao, CartaoDaReclamacao, ondeEsta, reclam
  *   POST /admin/steps/:id/status     muda a fase (o servidor recusa mudar fase já repassada)
  *   POST /admin/transfers/:id/registrar  registra o repasse das fases prontas (nunca chama a Pagar.me)
  *   POST /admin/message              mensagem da ArqDoor no chat de cada pessoa
+ *   POST /admin/reclamacoes/fase/:id fase recusada sem reclamação: abre a reclamação já com a ArqDoor
  * "Liberar" aprova a fase (entrega e aprovação) e deixa o valor pronto para repasse; o
  * registro do repasse fica no botão "Registrar repasse"; a transferência é feita à mão na Pagar.me.
  */
@@ -86,6 +87,8 @@ export type Acao = {
   bloqueada?: string;
   /** Ação da reclamação: POST /admin/reclamacoes/:id/<rota> (com a decisão, quando decide). */
   reclamacao?: { id: number; rota: string; decisao?: string };
+  /** Fase recusada sem reclamação: POST /admin/reclamacoes/fase/:id com o texto (09/12/2026). */
+  abrirReclamacao?: boolean;
   /** Pede um valor em reais (reembolso parcial). */
   valor?: { rotulo: string; inicial: number; max: number };
   /** Ação de marcar o que já foi feito: não pede motivo. */
@@ -177,8 +180,12 @@ const acoesDaFase = (f: Fase, t: AdminOperationalTicket): Acao[] => {
           aviso: `ArqDoor: registramos uma reclamação sobre a ${ref.replace("a fase", "fase")}. O profissional responde no app.`, para: "dois" },
       ];
     case "recusada":
-      // recusada antes de existir a reclamação (19/11/2026): reabrir ou liberar
+      // recusada sem reclamação (antes de 19/11/2026, ou a reclamação não gravou): abrir a
+      // reclamação com a ArqDoor para decidir (reembolso inclusive), reabrir ou liberar
       return [
+        { chave: "abrir_reclamacao", rotulo: "Abrir reclamação com a ArqDoor", icone: <AlertTriangle className="h-3.5 w-3.5" />, jeito: "normal", abrirReclamacao: true, minimoMotivo: 10,
+          explica: ["Abre a reclamação desta fase já com a ArqDoor para decidir: reabrir, reembolso total ou parcial, ou liberar sem reembolso.", "O que você escrever vira o texto da reclamação (pelo menos 10 letras). O dinheiro continua guardado até a decisão."],
+          aviso: `ArqDoor: abrimos uma reclamação sobre a ${ref.replace("a fase", "fase")} e vamos decidir. Avisamos vocês quando decidirmos.`, para: "dois" },
         { chave: "refazer", rotulo: "Reabrir para refazer", icone: <RotateCcw className="h-3.5 w-3.5" />, jeito: "principal", status: "Pendente",
           explica: ["A fase volta para o profissional: ele aperta Iniciar, refaz e entrega de novo, e o cliente confere de novo.", "O dinheiro continua guardado."],
           aviso: `ArqDoor: ${ref} foi reaberta para ser refeita. Quando terminar, o profissional entrega de novo e o cliente confere.`, para: "dois" },
@@ -244,7 +251,7 @@ function Confirmar({ acao, t, fase, aoTerminar, aoCancelar }: {
 
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
-  const mexe = Boolean(acao.status || acao.repassar || acao.reclamacao);
+  const mexe = Boolean(acao.status || acao.repassar || acao.reclamacao || acao.abrirReclamacao);
   const pedeMotivo = mexe && !acao.semMotivo;
   const minimo = acao.minimoMotivo ?? 3;
   const destinos = ([acao.para !== "profissional" ? t.contractor : null, acao.para !== "cliente" ? t.provider : null].filter(Boolean) as Participant[]);
@@ -262,6 +269,10 @@ function Confirmar({ acao, t, fase, aoTerminar, aoCancelar }: {
         // recusar pelo painel abre a reclamação: o motivo é o texto dela, sem prefixo
         const reason = acao.status === "Recusado" ? motivo.trim() : `${acao.rotulo}: ${motivo.trim()}`;
         await apiRequest("POST", `/admin/steps/${fase.id}/status`, { status: acao.status, reason }).then(ler);
+        mudou = true;
+      }
+      if (acao.abrirReclamacao && fase) {
+        await apiRequest("POST", `/admin/reclamacoes/fase/${fase.id}`, { texto: motivo.trim() }).then(ler);
         mudou = true;
       }
       if (acao.reclamacao) {
@@ -302,7 +313,7 @@ function Confirmar({ acao, t, fase, aoTerminar, aoCancelar }: {
       ) : null}
       {pedeMotivo ? (
         <label className="block">
-          <span className="text-xs font-semibold text-slate-600">{acao.status === "Recusado" ? "O que o cliente reclamou (vira o texto da reclamação)" : "Motivo (fica no registro do painel)"}{minimo > 3 ? ` · pelo menos ${minimo} letras` : ""}</span>
+          <span className="text-xs font-semibold text-slate-600">{acao.status === "Recusado" ? "O que o cliente reclamou (vira o texto da reclamação)" : acao.abrirReclamacao ? "O que aconteceu (vira o texto da reclamação)" : "Motivo (fica no registro do painel)"}{minimo > 3 ? ` · pelo menos ${minimo} letras` : ""}</span>
           <textarea value={motivo} onChange={(e) => setMotivo(e.target.value)} rows={2} placeholder="Ex.: cliente confirmou por telefone que está tudo certo"
             className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm outline-none focus:border-orange-400" />
         </label>
@@ -369,7 +380,7 @@ const situacaoAgora = (t: AdminOperationalTicket, fases: Fase[], grupos: { nome:
   const correndo = reclamacoes.find((x) => x.r.situacao !== "resolvida");
   if (correndo) return { texto: `Reclamação de "${correndo.fase?.title ?? "fase"}". ${correndo.onde.texto}`, cor: "border-amber-200 bg-amber-50 text-amber-900" };
   const recusada = fases.find((f) => f.estado === "recusada");
-  if (recusada) return { texto: `"${recusada.title}" foi recusada antes da reclamação existir. Reabra para refazer ou libere com a concordância dos dois.`, cor: "border-rose-200 bg-rose-50 text-rose-800" };
+  if (recusada) return { texto: `"${recusada.title}" foi recusada sem reclamação. Abra a reclamação com a ArqDoor para decidir (inclusive reembolso), reabra para refazer ou libere com a concordância dos dois.`, cor: "border-rose-200 bg-rose-50 text-rose-800" };
   const entregue = fases.find((f) => f.estado === "entregue");
   if (entregue) {
     const v = venceEm(entregue, dias);
