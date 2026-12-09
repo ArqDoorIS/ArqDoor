@@ -615,6 +615,35 @@ describe("Pergunte à IA, planilha e conversa inteira", () => {
     expect((within(demolicao).getByLabelText("Aviso para o cliente") as HTMLTextAreaElement).value).toContain("o prazo de 3 dias para você conferir");
   });
 
+  it("fase recusada sem reclamação: abrir a reclamação com a ArqDoor manda o texto para a rota da fase", async () => {
+    const op = JSON.parse(JSON.stringify(OPERACOES));
+    const t = op.data.conversations[0].contracts[0];
+    t.reclamacoes = [];
+    Object.assign(t.steps[1], { status: "Recusado", confirm_freelancer: false, confirm_contractor: false });
+    const padrao = apiRequestMock.getMockImplementation()!;
+    apiRequestMock.mockImplementation((m: string, rota: string, c?: any) => (rota === "/admin/users/5/operations" ? Promise.resolve(ok(op)) : padrao(m, rota, c)));
+    render(<AdminAnaliseSection />);
+    fireEvent.click(screen.getByRole("tab", { name: /Pessoas/ }));
+    fireEvent.click(await screen.findByText("Ana Lima"));
+    fireEvent.click(await screen.findByRole("button", { name: "Conta" }));
+    fireEvent.click(await screen.findByText(/contrato 700 · com Carlos Pinto/));
+    const janela = await screen.findByRole("dialog");
+    expect(within(janela).getByTestId("situacao-agora")).toHaveTextContent("Abra a reclamação com a ArqDoor");
+    const piso = within(janela).getAllByTestId("fase")[1];
+    expect(botoes(piso)).toEqual(["Abrir reclamação com a ArqDoor", "Reabrir para refazer", "Liberar: os dois concordaram"]);
+    fireEvent.click(within(piso).getByRole("button", { name: /Abrir reclamação com a ArqDoor/ }));
+    const caixa = within(piso).getByRole("group", { name: /Confirmar: Abrir reclamação com a ArqDoor/ });
+    const confirmar = within(caixa).getByRole("button", { name: "Confirmar" });
+    const texto = within(caixa).getByPlaceholderText(/cliente confirmou/);
+    fireEvent.change(texto, { target: { value: "curto" } });
+    expect(confirmar).toBeDisabled();
+    fireEvent.change(texto, { target: { value: "Cliente recusou o piso desnivelado e pede reembolso" } });
+    fireEvent.click(confirmar);
+    await waitFor(() => expect(apiRequestMock).toHaveBeenCalledWith("POST", "/admin/reclamacoes/fase/2", { texto: "Cliente recusou o piso desnivelado e pede reembolso" }));
+    expect(apiRequestMock).not.toHaveBeenCalledWith("POST", expect.stringContaining("/admin/steps/"), expect.anything());
+    await waitFor(() => expect(apiRequestMock).toHaveBeenCalledWith("POST", "/admin/message", expect.objectContaining({ userId: 5 })));
+  });
+
   it("reclamação resolvida com reembolso: marcar reembolso feito; cliente sem querer continuar: encerrar", async () => {
     const op = JSON.parse(JSON.stringify(OPERACOES));
     const t = op.data.conversations[0].contracts[0];
