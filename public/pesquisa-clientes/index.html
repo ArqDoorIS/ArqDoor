@@ -18,10 +18,10 @@ n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
 t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
 document,'script','https://connect.facebook.net/en_US/fbevents.js');
 /* Página só de clientes: pixel "ArqDoor Clientes", o mesmo do lado cliente do /questionario/ (09/12). */
-fbq('init', 'PIXEL_CLIENTE_A_DEFINIR');
+fbq('init', '2626655744483664');
 fbq('track', 'PageView');
 </script>
-<noscript><img height="1" width="1" style="display:none" alt="" src="https://www.facebook.com/tr?id=PIXEL_CLIENTE_A_DEFINIR&ev=PageView&noscript=1"></noscript>
+<noscript><img height="1" width="1" style="display:none" alt="" src="https://www.facebook.com/tr?id=2626655744483664&ev=PageView&noscript=1"></noscript>
 <!-- Fim Meta Pixel -->
 
 <style>
@@ -236,7 +236,8 @@ var LADO = "cliente";
     payload.enviado_em = new Date().toISOString();
     fetch(ENDPOINT, {method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(payload)})
       .then(function(){
-        track('Lead', {content_name:'pesquisa_validacao', content_category:LADO});
+        /* PesquisaCliente (personalizado) e não Lead: o Lead do pixel de clientes é o que a 04 otimiza (09/12). Para voltar: track('Lead', ...). */
+        try{ if(window.fbq) fbq('trackSingleCustom', '2626655744483664', 'PesquisaCliente', {content_name:'pesquisa_validacao', content_category:LADO}); }catch(e){}
         show(steps.indexOf(document.querySelector('[data-step="fim"]')));
       })
       .catch(function(){
