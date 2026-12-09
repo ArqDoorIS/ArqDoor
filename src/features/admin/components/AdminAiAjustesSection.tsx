@@ -23,7 +23,11 @@ type Ajuste = {
   teto_diario_usd: number | null;
   /** idas e voltas com a IA numa resposta (fase 5 da spec sugestoes-com-ia, item 1.l) */
   max_rodadas?: number | null;
+  /** chaves de liga/desliga (E3 a E5 e contexto público): a lista vem do backend em `interruptores` */
+  [chave: string]: unknown;
 };
+/** Uma caixa de liga/desliga: o backend diz quais valem para cada IA, com rótulo e o que faz (09/12/2026). */
+type Interruptor = { chave: string; rotulo: string; descricao: string; padrao: boolean };
 type Versao = { instrucoes: string | null; extra: string | null; exemplos?: string | null; em: string | null; por: string | null };
 type TipoDeIA = {
   tipo: string;
@@ -33,6 +37,8 @@ type TipoDeIA = {
   padroes?: { esforco: string; max_tokens: number; teto_diario_usd?: number | null; max_rodadas?: number };
   ajuste: Ajuste;
   historico?: Versao[];
+  /** backend antigo não manda: sem caixas */
+  interruptores?: Interruptor[];
 };
 
 const MODELOS: [string, string][] = [
@@ -138,6 +144,26 @@ function CartaoDaIA({ ia, aoSalvar }: { ia: TipoDeIA; aoSalvar: (tipo: string, a
       <p className="mt-1 text-[11px] text-slate-500">
         O teto é em dólar porque a Anthropic cobra em dólar. Ao chegar nele, esta IA para até o dia seguinte e o app mostra um aviso.
       </p>
+      {ia.interruptores?.length ? (
+        <fieldset className="mt-3 rounded-lg border border-slate-200 p-3">
+          <legend className="px-1 text-sm font-medium text-slate-700">Liga e desliga (vale em até 30 segundos depois de Salvar)</legend>
+          <div className="grid gap-2 md:grid-cols-2">
+            {ia.interruptores.map((i) => {
+              const ligada = typeof a[i.chave] === "boolean" ? (a[i.chave] as boolean) : i.padrao;
+              return (
+                <label key={i.chave} className="flex items-start gap-2 text-sm text-slate-700">
+                  <input type="checkbox" className="mt-1" aria-label={i.rotulo} checked={ligada} onChange={(e) => setA({ ...a, [i.chave]: e.target.checked })} />
+                  <span>
+                    <span className="font-medium">{i.rotulo}</span>
+                    {ligada !== i.padrao ? <span className="ml-1 text-[11px] font-semibold text-amber-700">({i.padrao ? "desligada" : "ligada"}; padrão: {i.padrao ? "ligada" : "desligada"})</span> : null}
+                    <span className="block text-[11px] text-slate-500">{i.descricao}</span>
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
+      ) : null}
       <label className="mt-3 block text-sm font-medium text-slate-700">
         Instruções da IA {proprias ? <span className="text-amber-700">(alteradas)</span> : <span className="text-slate-400">(as do código)</span>}
         <textarea value={instrucoes} onChange={(e) => setInstrucoes(e.target.value)} rows={12} className={`${campo} py-2 font-mono text-xs leading-5`} />
