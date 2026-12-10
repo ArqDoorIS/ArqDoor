@@ -1,13 +1,13 @@
 // @ts-nocheck
 /* Lógica da tela Negocios, portada do protótipo (rascunhos/gabinete/painel-admin-remake/Negocios.dc.html, versão 1796621586-3a5e). */
 import { DCLogic } from '../dc/runtime';
-import { comExemplo, painel, fmt } from '../ponte';
+import { comExemplo, painel, fmt, ler } from '../ponte';
 import { negociosReais, respostaDaContestacao } from '../dados/negocios';
 import { registroDaVisita, registrarRepasseDaVisita, registrarEstornoDaVisita } from '../dados/equipe';
 import { contratoParaModal, situacaoDoExtra, mudarFase, mensagensDaConversa, pedidoDetalhe, acoesDoPedido, candidatosDaOferta, saldoDaFase, registrarRepasse, saldoDoExtra, registrarRepasseDoExtra, visitaDetalhe, acoesDaReclamacao, acoesDaContestacao } from '../dados/detalhes';
 export const definicaoDasProps = {"$preview":{"width":1440,"height":1000}};
 export default class Component extends DCLogic {
-  constructor(p) { super(p); this.state = { aba: 'pedidos', fPed: 'todos', fProp: 'todos', fVis: 'todas', fRep: 'todos', aberto: null, repVer: false }; this.state = { ...this.state, ...(() => { const o = {}; try { new URLSearchParams(String(window.location.hash || '').slice(1)).forEach((v, k) => { if (['aba', 'aberto'].includes(k)) o[k] = v; }); } catch (e) { /* sem endereço */ } return o; })() }; }
+  constructor(p) { super(p); this.state = { aba: 'pedidos', fPed: 'todos', fProp: 'todos', fVis: 'todas', fRep: 'todos', aberto: null, repVer: false }; this.state = { ...this.state, ...(() => { const o = {}; try { new URLSearchParams(String(window.location.hash || '').slice(1)).forEach((v, k) => { if (['aba', 'aberto', 'pessoa'].includes(k)) o[k] = v; }); } catch (e) { /* sem endereço */ } return o; })() }; }
   renderVals() {
     // Fora do `npm run dev` com ?demo, tudo vem do backend (dados/negocios.ts); nada de exemplo.
     const EX = comExemplo();
@@ -387,6 +387,9 @@ export default class Component extends DCLogic {
       ['disputas', 'Disputas', 'M12 3v18M5 7h14M5 7l-3 6a3 3 0 0 0 6 0zM19 7l-3 6a3 3 0 0 0 6 0zM8 21h8', 'Reclamações que viraram disputa: decidir e registrar'],
       ['analise', 'Análise com IA', 'M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z', 'Pergunte à IA sobre os dados do painel e baixe tudo'],
       ['match', 'Match', 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 12h.01', 'Quem entra nas recomendações e o que o algoritmo fez em cada pedido'],
+      // 10/12/2026: o que o profissional monta antes do contrato (leitura da equipe, GET /admin/negocios/...)
+      ['rascunhos', 'Rascunhos', 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4', 'Rascunhos em andamento: propostas que os profissionais estão montando com a IA'],
+      ['links', 'Por link', 'M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7', 'Propostas por link: enviadas antes de existir contrato'],
     ];
     // Análise com IA: conversa da equipe com a IA sobre o painel, sem rota no backend. Só no exemplo.
     const atalhos = ATALHOS.filter((a) => EX || a[0] !== 'analise').map(([id, label, d, dica]) => { const on = st.aba === id; const nb = id === 'repasses' ? repProntos.length : id === 'disputas' ? dsPara : 0;
@@ -1178,7 +1181,25 @@ export default class Component extends DCLogic {
             citarEstilo: 'width: 28px; height: 28px; flex: none; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 14px; cursor: pointer; ' + (citado ? 'color: #141413; background: #E8611A' : 'color: #8F8B85; background: rgba(255,255,255,0.05)'),
             marcasEstilo: marcas.length ? 'display: flex; gap: 4px' : 'display: none',
             marcas: marcas.map((j) => ({ t: 'Nota ' + (j + 1), ver: () => this.setState({ notaFoco: j, convFoco: i }) })) }; }) }; })() : { aberta: false, msgs: [], niveis: [], notas: [], citas: [] };
-    return { nc, verAnalise: EX && st.aba === 'analise', analise, exportar, painelIA, verDisputas: st.aba === 'disputas', disputas, dsFiltros, dsAviso, verMatch: st.aba === 'match', atalhos, filtros, resumo, filtrosEstilo: filtros.length ? 'display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: rgba(255,255,255,0.04)' : 'display: none', verPedidos: st.aba === 'pedidos', verPropostas: st.aba === 'propostas', verRepasses: st.aba === 'repasses', verVisitas: st.aba === 'visitas',
+    // ---------- Rascunhos em andamento e Propostas por link (10/12/2026) ----------
+    const pessoaF = /^\d+$/.test(String(st.pessoa || '')) ? String(st.pessoa) : '';
+    const qsPessoa = pessoaF ? '&user_id=' + pessoaF : '';
+    const SIT_RASC = { em_andamento: ['Em andamento', '#F5B84B'], virou_proposta: ['Virou proposta', '#7EE0B0'], descartado: ['Descartado', '#8F8B85'] };
+    const SIT_LINK = { draft: ['Rascunho', '#8F8B85'], active: ['Enviada', '#F5B84B'], accepted: ['Aceita', '#7EE0B0'], cancelled: ['Cancelada', '#F87171'] };
+    const fRasc = st.fRasc || 'em_andamento', fLink = st.fLink || 'todas';
+    const LR = EX || st.aba !== 'rascunhos' ? null : ler(this, '/admin/negocios/rascunhos?por_pagina=50&situacao=' + fRasc + qsPessoa, (j) => (Array.isArray(j && j.dados) ? j.dados : []));
+    const LL = EX || st.aba !== 'links' ? null : ler(this, '/admin/negocios/propostas-por-link?por_pagina=50' + (fLink === 'todas' ? '' : '&situacao=' + fLink) + qsPessoa, (j) => (Array.isArray(j && j.dados) ? j.dados : []));
+    const linhaNeg = (titulo, linha, quem, sit, mapa, total, quando, extra) => { const s = mapa[sit] || [sit || '—', '#8F8B85'];
+      return { titulo: titulo || 'Sem título', linha, quem: quem || '—', st: s[0], stEstilo: 'display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #D9D5CE', stPonto: ponto(s[1]), total: total ? brl(Number(total)) : '—', extra: extra || '', quando: quando ? fmt.data(quando) : '' }; };
+    const rascunhos = (LR && LR.valor ? LR.valor : []).map((r) => linhaNeg(r.titulo, 'Etapa: ' + (r.etapa || '—') + (r.versao ? ' · versão ' + r.versao : ''), r.profissional && r.profissional.nome, r.situacao, SIT_RASC, r.total, r.atualizado_em, ''));
+    const links = (LL && LL.valor ? LL.valor : []).map((r) => linhaNeg(r.titulo, (r.fases ? r.fases + (r.fases === 1 ? ' fase' : ' fases') : 'sem fases') + (r.cliente && r.cliente.nome ? ' · cliente ' + r.cliente.nome : ''), r.profissional && r.profissional.nome, r.situacao, SIT_LINK, r.total, r.atualizado_em, r.aceito_em ? 'aceita ' + fmt.data(r.aceito_em) : ''));
+    const L_ATUAL = st.aba === 'rascunhos' ? LR : LL;
+    const negAviso = !L_ATUAL ? '' : L_ATUAL.carregando ? 'Carregando do servidor…' : L_ATUAL.erro ? 'Não foi possível carregar: ' + L_ATUAL.erro : '';
+    if (st.aba === 'rascunhos') { filtros = Object.keys(SIT_RASC).map((id) => { const on = fRasc === id; return { label: SIT_RASC[id][0], conta: on ? String(rascunhos.length) : '', contaEstilo: conta(on), estilo: seg(on), pick: () => this.setState({ fRasc: id }) }; }); resumo = negAviso || (rascunhos.length + (rascunhos.length === 1 ? ' rascunho' : ' rascunhos') + (pessoaF ? ' desta pessoa' : '')); }
+    if (st.aba === 'links') { filtros = [['todas', 'Todas']].concat(Object.keys(SIT_LINK).map((k) => [k, SIT_LINK[k][0]])).map(([id, label]) => { const on = fLink === id; return { label, conta: on ? String(links.length) : '', contaEstilo: conta(on), estilo: seg(on), pick: () => this.setState({ fLink: id }) }; }); resumo = negAviso || (links.length + (links.length === 1 ? ' proposta por link' : ' propostas por link') + (pessoaF ? ' desta pessoa' : '')); }
+    const negPessoa = { tem: !!pessoaF, texto: 'Filtrando pela conta ' + pessoaF, limpar: () => this.setState({ pessoa: '' }), estilo: pessoaF ? 'display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: #D9D5CE' : 'display: none' };
+    return { verRascunhos: st.aba === 'rascunhos', verLinks: st.aba === 'links', rascunhos, links, negPessoa, semRascunho: rascunhos.length ? 'display: none' : 'padding: 18px 8px; font-size: 13px; color: #8F8B85', semLink: links.length ? 'display: none' : 'padding: 18px 8px; font-size: 13px; color: #8F8B85',
+      nc, verAnalise: EX && st.aba === 'analise', analise, exportar, painelIA, verDisputas: st.aba === 'disputas', disputas, dsFiltros, dsAviso, verMatch: st.aba === 'match', atalhos, filtros, resumo, filtrosEstilo: filtros.length ? 'display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: rgba(255,255,255,0.04)' : 'display: none', verPedidos: st.aba === 'pedidos', verPropostas: st.aba === 'propostas', verRepasses: st.aba === 'repasses', verVisitas: st.aba === 'visitas',
       pedidos, semPedido: pedidos.length ? 'display: none' : 'display: block; padding: 18px 8px; font-size: 12.5px; color: #8F8B85', colunas,
       repAbertos, repFeitos: repFeitosL.map(repFmt), semRepasse: repAbertos.length ? 'display: none' : 'display: block; padding: 18px 8px; font-size: 12.5px; color: #8F8B85',
       repFeitosTitulo: 'Já repassados (' + repFeitosL.length + ')', repSeta: 'display: inline-block; font-size: 16px; transition: transform .2s; transform: rotate(' + (st.repVer ? '90' : '0') + 'deg)',

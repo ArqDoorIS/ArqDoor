@@ -319,6 +319,11 @@ a{color:#F3EFD9;text-decoration:none}a:hover{color:#FFFFFF}
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7EE0B0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18v12H3zM3 10h18M7 15h3"></path></svg>
           <span style="flex: 1">Conta de recebimento <strong style="color: #7EE0B0">cadastrada</strong>: {{rp.recTexto}}. <span style="color: #8F8B85">{{rp.recSituacao}}</span></span>
         </div>
+        <div style="{{pc2.estilo}}">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#D9D5CE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18v12H3zM3 10h18"></path></svg>
+          <span style="flex: 1; display: flex; flex-direction: column; gap: 4px"><span>{{pc2.texto}}</span><span style="{{pc2.avisoEstilo}}">{{pc2.aviso}}</span><span style="font-size: 12px"><a href="{{pc2.rascunhos}}" style="color: #E8611A; font-weight: 700">Rascunhos desta pessoa</a> · <a href="{{pc2.links}}" style="color: #E8611A; font-weight: 700">Propostas por link</a></span></span>
+          <button onClick="{{pc2.mudar}}" style="{{pc2.botaoEstilo}}">{{pc2.botao}}</button>
+        </div>
         <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
           <sc-for list="{{rp.abertos}}" as="r" hint-placeholder-count="1">
             <div style="{{r.cardEstilo}}">
