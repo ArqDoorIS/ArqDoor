@@ -87,7 +87,7 @@ export async function enviarLembrete() {
 /** Rótulo curto de cada ação do registro do painel. Sem rótulo, mostra o código da ação. */
 export const ACAO = {
   "admin_member.create": ["adicionou um membro à equipe", "sistema"], "admin_member.update": ["mudou um membro da equipe", "sistema"], "admin_member.revoke_sessions": ["encerrou as sessões de um membro", "sistema"],
-  "ai_conversa.view": ["abriu uma conversa da IA", "ia"], "ai_settings.ajuste": ["salvou a ficha de uma IA", "ia"], "ai_settings.teste_sem_conta": ["mudou o teste sem conta", "ia"], "ai_settings.update": ["mudou os ajustes da IA", "ia"],
+  "ai_conversa.view": ["abriu uma conversa da IA", "ia"], "ai_settings.ajuste": ["salvou a ficha de uma IA", "ia"], "ai_settings.teste_sem_conta": ["mudou o teste sem conta", "ia"], "ai_settings.convite_pedido_link": ["mudou o link do pedido", "ia"], "ai_settings.update": ["mudou os ajustes da IA", "ia"],
   "ia.teto_por_conta.individual": ["mudou o teto de IA de uma conta", "ia"], "ia.teto_por_conta.padrao": ["mudou o teto padrão de IA", "ia"],
   "algoritmo.config": ["publicou regras do algoritmo", "sistema"], "algoritmo.config.restaurar": ["restaurou regras do algoritmo", "sistema"], "algoritmo.elegiveis": ["mudou quem entra no match", "negocios"],
   "analise.exportar": ["exportou uma análise", "pessoas"], "analise.lote": ["rodou análise em lote", "pessoas"], "analise.perguntar": ["perguntou à IA de análise", "ia"], "analise.posthog": ["mudou a leitura do PostHog", "sistema"], "analise.rodar": ["rodou uma análise", "pessoas"], "analise.ver": ["abriu uma análise", "pessoas"],

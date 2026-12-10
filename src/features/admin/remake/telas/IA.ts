@@ -295,17 +295,18 @@ export default class Component extends DCLogic {
           tipo: tl, tipoEstilo: tagEstilo(tc), usos: u + (u === 1 ? ' uso' : ' usos'), gasto: usd(gs), barra: 'display: block; height: 100%; width: ' + (gs / maxU * 100) + '%; border-radius: 999px; background: ' + gc }; }) }; }
 
     // ---------- Ajustes ----------
-    const ias = [['pedido', 'IA do pedido (cliente)', 'Monta o pedido com o cliente.'], ['proposta', 'IA da proposta', 'Monta fases, valores, pagamento e prazos.'], ['perfil', 'IA do perfil de demanda', 'Define que pedidos chegam ao profissional.'], ['teste', 'Teste sem conta', 'Proposta e pedido antes do cadastro. Limite por IP e teto diário.']].map(([id, nome, texto]) => {
-      const on = !RD ? !st.desligadas[id] : (st.iaSalvando || {})[id] !== undefined ? st.iaSalvando[id] : id === 'teste' ? !!(RD.teste && RD.teste.ligado_no_painel) : RD.ligadas[id] !== false;
+    const ias = [['pedido', 'IA do pedido (cliente)', 'Monta o pedido com o cliente.'], ['proposta', 'IA da proposta', 'Monta fases, valores, pagamento e prazos.'], ['perfil', 'IA do perfil de demanda', 'Define que pedidos chegam ao profissional.'], ['teste', 'Teste sem conta', 'Proposta e pedido antes do cadastro. Limite por IP e teto diário.'], ['convite_link', 'Cliente manda o pedido por link', 'O cliente manda o pedido pelo WhatsApp a um profissional que conhece. Desligado: o botão some do app e o link não abre.']].map(([id, nome, texto]) => {
+      // interruptores do sistema (não são IAs): teste sem conta e link do pedido (10/12/2026, padrão desligado)
+      const on = !RD ? (id === 'convite_link' ? !!(st.desligadas || {}).convite_link_ligado : !st.desligadas[id]) : (st.iaSalvando || {})[id] !== undefined ? st.iaSalvando[id] : id === 'teste' ? !!(RD.teste && RD.teste.ligado_no_painel) : id === 'convite_link' ? !!(RD.teste && RD.teste.convite_pedido_link) : RD.ligadas[id] !== false;
       const alternarReal = () => { if ((st.iaSalvando || {})[id] !== undefined) return; const novo = !on;
         this.setState({ iaSalvando: { ...(this.state.iaSalvando || {}), [id]: novo }, iaErro: null });
         const fim = (erro) => { const x = { ...(this.state.iaSalvando || {}) }; delete x[id]; this.setState({ iaSalvando: x, iaErro: erro || null }); };
         const linhaDaFicha = RD.DIR.find((d) => d[0] === id);
-        if (id !== 'teste' && !linhaDaFicha) { fim('a ficha desta IA ainda não carregou'); return; }
+        if (id !== 'teste' && id !== 'convite_link' && !linhaDaFicha) { fim('a ficha desta IA ainda não carregou'); return; }
         const ficha = (linhaDaFicha || {}).ajuste || {};
-        (id === 'teste' ? api('PUT', '/admin/ai-settings', { teste_sem_conta: novo }).then(() => esquecer('/admin/ai-painel')) : salvarAjuste(id, { ...ficha, ligada: novo, motivo: novo ? 'Ligada no painel novo' : 'Desligada no painel novo' }))
+        (id === 'teste' || id === 'convite_link' ? api('PUT', '/admin/ai-settings', id === 'teste' ? { teste_sem_conta: novo } : { convite_pedido_link: novo }).then(() => esquecer('/admin/ai-painel')) : salvarAjuste(id, { ...ficha, ligada: novo, motivo: novo ? 'Ligada no painel novo' : 'Desligada no painel novo' }))
           .then(() => fim(null)).catch((e) => fim(e && e.message ? e.message : 'erro')); };
-      return { nome, texto: RD && st.iaErro ? texto + ' Não salvou: ' + st.iaErro : texto, aria: on ? 'true' : 'false', alternar: RD ? alternarReal : () => this.setState({ desligadas: { ...st.desligadas, [id]: on } }),
+      return { nome, texto: RD && st.iaErro ? texto + ' Não salvou: ' + st.iaErro : texto, aria: on ? 'true' : 'false', alternar: RD ? alternarReal : () => this.setState({ desligadas: id === 'convite_link' ? { ...st.desligadas, convite_link_ligado: !on } : { ...st.desligadas, [id]: on } }),
         swEstilo: sw(on), swBola: bola(on) }; });
 
     // ---------- Limites ----------

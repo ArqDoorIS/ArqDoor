@@ -44,6 +44,7 @@ const Messages = lazy(() => import("@/pages/Messages"));
 const Admin = lazy(() => import("@/pages/Admin"));
 const Invites = lazy(() => import("@/pages/Invites"));
 const InvitePublic = lazy(() => import("@/pages/InvitePublic"));
+const PedidoConvitePublic = lazy(() => import("@/pages/PedidoConvitePublic"));
 const Connections = lazy(() => import("@/pages/Connections"));
 const KanbanPage = lazy(() => import("@/pages/KanbanPage"));
 const ResetPasswordPage = lazy(() => import("@/pages/ResetPasswordPage"));
@@ -92,6 +93,7 @@ function Router() {
         <Route path="/admin"><RouteBoundary><Admin /></RouteBoundary></Route>
         <Route path="/convites"><RouteBoundary><Invites /></RouteBoundary></Route>
         <Route path="/convite/:token"><RouteBoundary><InvitePublic /></RouteBoundary></Route>
+        <Route path="/pedido-convite/:token"><RouteBoundary><PedidoConvitePublic /></RouteBoundary></Route>
         <Route path="/kanban"><RouteBoundary><KanbanPage /></RouteBoundary></Route>
         <Route path="/nova-senha"><RouteBoundary><ResetPasswordPage /></RouteBoundary></Route>
         <Route path="/termos-de-uso"><RouteBoundary><TermosDeUso /></RouteBoundary></Route>
@@ -105,7 +107,8 @@ function AppContent() {
   const [location, navigate] = useLocation();
   const { isLoggedIn, isInitialized } = useAuth();
 
-  const isInvitePublic = location.startsWith("/convite/");
+  // o link do pedido (10/12/2026) usa o mesmo topo próprio, sem a navbar do site
+  const isInvitePublic = location.startsWith("/convite/") || location.startsWith("/pedido-convite/");
   // Sem o segundo termo, a raiz do host do painel cairia no LandingLayout e apareceria
   // com a navbar do site em volta do admin.
   const isAdminRoute =

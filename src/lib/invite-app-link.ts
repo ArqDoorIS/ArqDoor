@@ -13,13 +13,18 @@ export const siteDeStaging = (host: string) =>
 
 export const navegadorAndroid = (userAgent: string) => /android/i.test(userAgent);
 
-export function linkDoAppParaConvite(token: string, host: string, fallbackUrl: string) {
+/** Link "Abrir no app" para qualquer tela do app (caminho sem barra inicial, ex.: "pedido-convite/abc"). */
+export function linkDoApp(caminho: string, host: string, fallbackUrl: string) {
   const staging = siteDeStaging(host);
   const scheme = staging ? "arqdoormobile-staging" : "arqdoormobile";
   const pacote = staging ? "com.arqdoor.app.staging" : "com.arqdoor.app";
   return (
-    `intent://convite/${encodeURIComponent(token)}` +
+    `intent://${caminho.replace(/^\/+/, "")}` +
     `#Intent;scheme=${scheme};package=${pacote};` +
     `S.browser_fallback_url=${encodeURIComponent(fallbackUrl)};end`
   );
+}
+
+export function linkDoAppParaConvite(token: string, host: string, fallbackUrl: string) {
+  return linkDoApp(`convite/${encodeURIComponent(token)}`, host, fallbackUrl);
 }
