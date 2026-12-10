@@ -162,7 +162,7 @@ export default function PedidoConvitePublic() {
             <div className="de">{dono ? TEXTOS.donoTitulo : TEXTOS.titulo}</div>
             <h1>{titulo}</h1>
             <div className="meta">
-              {dados.pedido.local && <span><MapPin className="ico" style={{ width: 13, height: 13, verticalAlign: -2 }} /> {dados.pedido.local}</span>}
+              {dados.pedido.local && <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><MapPin className="ico" style={{ width: 13, height: 13 }} />{dados.pedido.local}</span>}
               {diasDesde(dados.pedido.publicado_em) != null && <span>{TEXTOS.publicado(diasDesde(dados.pedido.publicado_em) as number)}</span>}
             </div>
           </section>
@@ -173,8 +173,8 @@ export default function PedidoConvitePublic() {
             <div className="rotulo">O pedido</div>
             <div style={{ whiteSpace: "pre-line" }}>{dados.pedido.descricao || TEXTOS.semDescricao}</div>
             {dados.pedido.pontos.length > 0 && (
-              <ul style={{ margin: 0, paddingLeft: 18, display: "flex", flexDirection: "column", gap: 4 }}>
-                {dados.pedido.pontos.map((p, i) => <li key={i}>{p}</li>)}
+              <ul style={{ margin: 0, paddingLeft: 18, display: "flex", flexDirection: "column", gap: 4, listStyle: "disc" }}>
+                {dados.pedido.pontos.map((p, i) => <li key={i} style={{ display: "list-item" }}>{p}</li>)}
               </ul>
             )}
             {dados.pedido.fotos > 0 && (
