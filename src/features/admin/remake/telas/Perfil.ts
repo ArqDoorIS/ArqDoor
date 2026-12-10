@@ -3,7 +3,7 @@
 import { mensagensDaConversa, contratoParaModal, situacaoDoExtra, mudarFase } from '../dados/detalhes';
 import { DCLogic } from '../dc/runtime';
 import { notasDaEquipe, salvarNota, acoesDoImpulso, contratosReais, impulsoReal, perfilReal, acoesDaConta, corpoDoCadastro, conversasReais, matchsDaPessoa, recebimentoReal } from '../dados/perfil';
-import { painel, fmt, comExemplo } from '../ponte';
+import { painel, fmt, comExemplo, ler, api, esquecer } from '../ponte';
 export const definicaoDasProps = {"$preview":{"width":1440,"height":1100}};
 export default class Component extends DCLogic {
   constructor(p) { super(p); this.state = { aba: 'resumo', tempAberto: false }; }
@@ -405,6 +405,24 @@ export default class Component extends DCLogic {
     const REPS = KR.reps; // fases com repasse a fazer ou já registrado (nosso banco; nada chama a Pagar.me)
     const repFmt = (r) => ({ valor: brl(r.valor), contrato: r.contrato, fase: r.fase, st: r.feito ? 'Repassado · ' + r.feito : r.st, stEstilo: 'font-size: 12px; font-weight: 700; color: ' + (r.feito ? '#7EE0B0' : '#F5B84B'), valorEstilo: 'font-size: 24px; font-weight: 700; color: #F4F2EE', cardEstilo: 'display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 18px; background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.08)' });
     const repAb = REPS.filter((r) => !r.feito), repFt = REPS.filter((r) => r.feito);
+    // Parcelamento liberado por conta (10/12/2026): padrão à vista; o dono libera aqui (PUT /admin/users/:id/parcelamento)
+    const PCL = comExemplo() ? null : ler(this, '/admin/users/' + this.props.id + '/parcelamento', (j) => (j && j.data) || null);
+    const pcl = PCL && PCL.valor ? PCL.valor : null;
+    const pclLigado = !!(pcl && pcl.liberado);
+    const pclMudar = async () => {
+      if (!pcl || this.state.pclSalvando) return;
+      this.setState({ pclSalvando: true, pclAviso: '' });
+      try { await api('PUT', '/admin/users/' + this.props.id + '/parcelamento', { liberado: !pclLigado }); esquecer('/admin/users/' + this.props.id + '/parcelamento'); this.setState({ pclSalvando: false, pclAviso: !pclLigado ? 'Parcelado liberado para esta conta.' : 'Esta conta voltou para à vista.' }); }
+      catch (e) { this.setState({ pclSalvando: false, pclAviso: 'Não deu para salvar: ' + (e && e.message ? e.message : 'erro') }); }
+    };
+    const pc2 = {
+      estilo: comExemplo() ? 'display: none' : 'display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,0.03); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08); font-size: 13px; color: #D9D5CE',
+      texto: !PCL ? '' : PCL.carregando ? 'Carregando o parcelamento…' : PCL.erro ? 'Não deu para ler o parcelamento: ' + PCL.erro : pclLigado ? 'Parcelamento liberado: as propostas novas desta conta podem oferecer cartão em até ' + (pcl.limite || 12) + 'x.' : 'À vista (padrão): as propostas novas desta conta saem em 1 pagamento, no Pix ou no cartão.',
+      botao: pclLigado ? 'Voltar para à vista' : 'Liberar parcelamento', mudar: pclMudar,
+      botaoEstilo: pcl && !painel.revisor ? 'flex: none; height: 32px; padding: 0 14px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.12); background: ' + (pclLigado ? 'rgba(255,255,255,0.05)' : '#E8611A') + '; color: #F4F2EE; font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer' + (this.state.pclSalvando ? '; opacity: 0.6' : '') : 'display: none',
+      aviso: this.state.pclAviso || '', avisoEstilo: this.state.pclAviso ? 'font-size: 12px; color: #8F8B85' : 'display: none',
+      rascunhos: 'Negocios.dc.html#aba=rascunhos&pessoa=' + this.props.id, links: 'Negocios.dc.html#aba=links&pessoa=' + this.props.id,
+    };
     const rp = {
       recTem: !!REC.ativa, recCarregando: !!REC.carregando, recTexto: REC.ativa ? REC.texto : '', recSituacao: REC.ativa ? REC.situacao + (REC.desde ? ' · cadastrada em ' + REC.desde : '') : '', recErro: REC.erro || '',
       recSemEstilo: REC.ativa || REC.carregando || REC.erro ? 'display: none' : 'display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: rgba(248,113,113,0.06); box-shadow: inset 0 0 0 1px rgba(248,113,113,0.2); font-size: 13px; color: #D9D5CE',
@@ -862,6 +880,6 @@ export default class Component extends DCLogic {
       foraTxt: cabPend === 'fora' ? 'Tem certeza? Sim, tirar' : 'Tirar dos dados', fora: cabFaz('fora', () => AC.foraDosDados(true), 'Conta tirada dos dados do painel. Nada foi apagado.'),
       verificarTxt: R.a && R.a.is_verified ? 'Verificado' : cabPend === 'verif' ? 'Tem certeza? Sim, verificar' : 'Verificar perfil',
       verificar: R.a && R.a.is_verified ? () => {} : cabFaz('verif', () => AC.verificar(), 'Perfil verificado.') };
-    return { conversaAberta: cv.aberta, sessVazio, jmOculto: comExemplo() ? '' : '; display: none', cab: cabAcoes, mx, mp, ua, jm, ss, hs, nn, dd, pm, mapa, pc, rp, cv, im, pn, hab, dm, parar: (e) => { if (e && e.stopPropagation) e.stopPropagation(); }, tempAberto: this.state.tempAberto, abrirTemp: () => this.setState({ tempAberto: true }), fecharTemp: () => this.setState({ tempAberto: false }), abas, em, kpis, sessoes, legenda, mediaSessao, temp, historico };
+    return { pc2, conversaAberta: cv.aberta, sessVazio, jmOculto: comExemplo() ? '' : '; display: none', cab: cabAcoes, mx, mp, ua, jm, ss, hs, nn, dd, pm, mapa, pc, rp, cv, im, pn, hab, dm, parar: (e) => { if (e && e.stopPropagation) e.stopPropagation(); }, tempAberto: this.state.tempAberto, abrirTemp: () => this.setState({ tempAberto: true }), fecharTemp: () => this.setState({ tempAberto: false }), abas, em, kpis, sessoes, legenda, mediaSessao, temp, historico };
   }
 }
