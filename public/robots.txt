@@ -11,6 +11,7 @@ Allow: /convite/
 Allow: /pesquisa-clientes/
 Allow: /pesquisa-profissionais/
 Allow: /perfil-profissional/
+Allow: /baixar/
 Disallow: /
 
 Sitemap: https://arqdoor.com/sitemap.xml

@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ArqDoor · Baixe o app</title>
+<meta name="description" content="Conte o que precisa. A IA da ArqDoor monta o pedido e você recebe propostas de profissionais da sua região.">
+<meta property="og:title" content="ArqDoor · Contrate profissionais com segurança">
+<meta property="og:description" content="Conte o que precisa. A IA da ArqDoor monta o pedido e você recebe propostas de profissionais da sua região.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#f4f1ee">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500&display=swap" rel="stylesheet"></noscript>
+
+<!-- Meta Pixel: só o "ArqDoor Clientes" (campanha 05, cliente). Página de tela única, sem pergunta
+     e sem planilha: é a tela final do /questionario/ do cliente, para anúncio de tráfego
+     (a Meta recusa link direto da Play fora de campanha de instalação, erro 1487810). -->
+<script>
+var PIXEL_CLIENTE = '2626655744483664';
+/* Evento do clique no botão: o mesmo do /questionario/ (CliqueDownloadApp), com pagina "baixar". */
+var EVENTO_CLIQUE = 'CliqueDownloadApp';
+!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
+n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
+document,'script','https://connect.facebook.net/en_US/fbevents.js');
+/* ?teste=1: nenhum evento vai ao pixel; ficam em window.__eventosTeste (o QA confere). */
+var TESTE = /(^|[?&])teste=1(&|$)/.test(location.search);
+window.__eventosTeste = window.__eventosTeste || [];
+function pixel(ev, params, custom){
+  if(TESTE){ window.__eventosTeste.push({evento: ev, params: params || {}, pixel: PIXEL_CLIENTE}); return; }
+  try{ fbq(custom ? 'trackSingleCustom' : 'trackSingle', PIXEL_CLIENTE, ev, params || {}); }catch(e){}
+}
+fbq('init', PIXEL_CLIENTE);
+pixel('PageView');
+</script>
+<!-- Fim Meta Pixel -->
+
+<style>
+:root{
+  --orange:#e8611a; --orange-deep:#b8460c; --orange-tint:#fbe3d4;
+  --ink:#1f1b18; --ink-2:#3a332e; --ink-3:#5d544e; --line:#e6dfd9;
+  --bg:#f4f1ee; --panel:#ffffff; --r-lg:12px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:"Poppins",Helvetica,Arial,sans-serif;font-weight:400;
+  font-size:16px;line-height:1.45;min-height:100vh;min-height:100dvh}
+.wrap{max-width:520px;margin:0 auto;padding:16px 16px calc(20px + env(safe-area-inset-bottom));min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+header{display:flex;align-items:center;padding:4px 0 12px;border-bottom:1px solid var(--line)}
+header img{height:40px;width:auto;display:block}
+main{flex:1;display:flex;flex-direction:column}
+h1{font-size:29px;line-height:1.15;font-weight:500;letter-spacing:-.02em;margin:22px 0 12px}
+p.lead{font-size:16px;color:var(--ink-2);margin:0 0 20px}
+.list{display:flex;flex-direction:column;gap:8px}
+.item{display:flex;gap:12px;align-items:center;background:var(--panel);border:1.5px solid var(--line);border-radius:var(--r-lg);padding:12px 14px;font-size:15px;line-height:1.35}
+.item svg{flex:none}
+.acao{padding-top:24px}
+.btn{width:100%;min-height:56px;border:0;border-radius:999px;background:var(--orange);color:var(--ink);font-weight:500;font-size:17px;
+  display:flex;align-items:center;justify-content:center;gap:10px;text-decoration:none;cursor:pointer}
+.nota{font-size:13px;color:var(--ink-3);text-align:center;margin:10px 0 0}
+/* celular com proporção real (390x844, 9:19,5), igual ao da tela final do /questionario/: só o topo do Início do cliente */
+.hero{border-radius:20px;background:linear-gradient(160deg,var(--orange),var(--orange-deep));display:flex;justify-content:center;align-items:flex-start;
+  height:330px;padding:26px 0 0;margin:20px 0 0;position:relative;overflow:hidden}
+.phone-cut{height:304px;overflow:hidden;position:relative;z-index:1;-webkit-mask-image:linear-gradient(to bottom,#000 62%,transparent 97%);mask-image:linear-gradient(to bottom,#000 62%,transparent 97%)}
+.phone{width:236px;aspect-ratio:390/844;border-radius:38px;background:#151210;padding:4px;box-sizing:border-box;box-shadow:0 0 0 1.5px #3a332e,0 18px 40px rgba(0,0,0,.28)}
+.screen{height:100%;border-radius:34px;overflow:hidden;background:#f5efea}
+.sbar{height:32px;display:flex;align-items:center;justify-content:space-between;padding:0 16px 0 27px;color:#1f1b18;position:relative;font:600 12.5px/1 -apple-system,"SF Pro Text",system-ui,sans-serif;letter-spacing:-.01em}
+.sbar .island{position:absolute;left:50%;top:7px;width:74px;height:22px;margin-left:-37px;border-radius:11px;background:#000}
+.sbar .sicons{display:flex;align-items:center;gap:3px}
+.screen img{display:block;width:100%;height:auto}
+.ex-hero{position:absolute;right:12px;bottom:8px;font-size:10px;color:rgba(255,255,255,.85);z-index:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img src="data:image/webp;base64,UklGRmIRAABXRUJQVlA4TFYRAAAv2MAdEOpQ0LaRk/CHffMHgIiYAKJdTvoo8cxidhiJE7J/QgYKChTYxBwVFZViSFbTs6KCQEDd5P8/H4Xdd/vz9z3d2/cRVQk1BbKbJVJFGpN2/0AKKPObRJFGoW81mWS6Rw2MJhmUnn8zbdvmBmZv0tZMbRvnNzA7f7VroYJJAUcyYTSRYQLw2v+v2tqTXNp7E08ZT56RV07OXnPO/3+u876Rcz25yQBr7bX2Ps/DPjhzJBX6VLg/g4o2LR5r8d1htXv5VjhVxvCkw/V0uFcOC3eorIrV7knJBbiV7lC6tO4O92Clc7DKNTafgUvlTqfPmNAzuAUr3d1d9qClOxVeeed+A3YJYcyRkiugTIv8cIdLeK3KSOfJPWzc3R0qP2U63N02LgvrGKlwd59VPKlxLd2hcojOlKTGHeLJRsbov29JkixJkmxbln9H3as776pCROLW17f4iZRA27apLaN+27Zt27Zt20a2bddvG7l+27btz987E2Ca5/wkSUZYfBOf744iMfYfFtMfJoeZGNcekgfz27GOpfkdwtLfWCRrJEhgPiuANFD3aqcgWFUC5rMJoAM5V46kPXEvTFZQyWmnrpG3JiB3W5E290XWgaHSIXECLrugnEl+o+q8HAty3jdGq5HOBJTqCpXGX+c7sCjnkukMu9LFHBEOKbiJDjEA114OOgX5hZXcGluIE1wLEaAgtnVtb5De6hAUNNJc5T3VnQkuuiPmnQKtQBLKxdyU3n2jNjIPEiw7hHlSTWwanmsXl89MUqUpYwE7fA6TFCO59pBs28iyTVKW+CANy70htXls2cyqXuc6sVW9zrfdzDnkyptnordJwf5sE3nQKShk0y1gi9rOFnKlUpQnO3d+u4rHtrCBcocgMIm+/VYCqBjwis9EZdMhqGuoxGFCzmACz5AEOVYd1YTuvGY8DioT+AgV4uCidtQQ3eOAonM0EQeXdh+xBKERiVTzJhCqVivAirHuENRokXMJS/OkmOVhEGwK5pNZuobWno9yvpFhhzD+QTr+X3r9MMyLcx+G05HcfUjl/0Qe/kp32q2+yw5hnr0jxdvlFqiSuQ+1mZx+JZ9/Ufl5zm9UkxOb+5ApPq/Afl7dX5QdGyNxbI2j084DCW0lE+mC4vmHfuj56D42udLTncEg3aKxxZPYtnJnAgyq/57oOryuLvk/VYegLalDewGEie65hk6BLfaY39ojEcZwBZ3dQnmZvanmZsulNxTjVUeXWVNiby62foiO7j961A7UeoGmqpWAjk5WW+gnK4PTOZId9JYfk5/frqBr+Z4O4Z7JpISE+S1NEud4l53BkYty5BNFI8HRK/9TPzWy0ksdznnqLkcPfzJyP9U4isuMpHxY23JjcgUefq2jstKzbXeeYEz+V/B8Y+SL8jqNxoB7IOd+QcltVRqvSXKYWzHFb82b4v6kLZLHSgyJ1u2mjSlqmHhKjHTgLioeXFfzX1NGnAAdznX9JGGaUqvFXCV/pM5xh49GnnJb6Q4ry8szH6a1Hn3FbfKvboE8Om4SxW3rBpXF6QYv+3CVUjpRD6+rufS+8KYsgdJZUG4z3M9fjPGYuDfTpXSpx9SPzVMhXgA3zuWsv5ROW1vx39GGIITZ0PWR2P2ccyiR/vztm4sFPUVQro9twdN/TysIvdQKEhN9CLMhhH5k199XIdQKzmzMJiUh2hBmBRC60bNzyrz1FxoY6vnmYsHjqR+b69GFLXVoy4hjxKLh3Kxyj76LlVIl2gaIa45kAN0zIfsI5WLjDzXvTfa0hgMcsi5EbkkWUCx1Sq4F13zGYdhniWntjH2pkU/0ujvcqYcDHByAGwhRu5DgWWq77AsW4+EAh6zrxrShXy/GPvKuIByuOFKtaYLFBopPEYCLiovlfAICVP1cGwD0dDMK2SIXn1oWAwAbOYIW/XuvEysA1f9rLw0KsWtdYNjPtV0A6C1mLy/xIi22zFdutikCgK05PIf6PRaJVwygu1iVMyh2Dql/IwD4yOJOfrGPFQCbekKEWt0BB9h+bgXARV3b6OUodA7kVgCAih1ODnMrgrJfVUXWZHW/qF0PuKiqu7Fma/hKx9WeyQxgD6lrS7im8pZa3KwwWM5jvcO+cgg6IHPLBDkbitIsWaFrZaelhDgEEMn74y/SIsn/mRWt8QYAS+LSfidzReGp1vRmJaGC19rJfgDgFVmFnpjtqHcLeArFtTS4QLndMmUtjZR+4Gb9EKh+r3plBAlR0U5VPfuzP/uzk7Xcf/LMArvVC9SdAUaW7h2GAdioyK0Ml+ids5IAM50942fT+4khAgJEQZTXrMn0C0YH+If7mc2a3OQwb5tcsAB0eDGBJby4tSb3xtYCO6GnfELtWGAmkpkF5j5k1KfogL72x92escm9eCKBW7MAWLw4LojV/UXJltfAjL/QY7sjk9t4uNgMcs8CoTa/QcGd/A+b6exmR9HgGiwA5QFfKcTIf+mVgxWGghMJOsCqGgYlVImZtEDTdIr65h1qxbMmcqz2CNyA5z7Kh9UUTEeY+uUdFHDJ51BCTH1e9qd0bRYIxPFPNVP6PqXDH3jeJ5s1BdVb/uEsUGmn5pA0KTpgo//2Pabgh+rGLHCqzOVWcLvma2aaLuD+WMzUF4IQ2L8aEF+OqO8hrChUaosRq6A8A/rCtnW9SHJ2pfhjgb6qdB+m8JbI4QouvmDrzJbYPgtXS79O5z02MWQBf3rjh9wUFoqTkxYu/oAV2IUunD+EKTowlOJbVEhe5TSXUdiRRCBKCqAtWeaB33sridfegHhqg7Z8ITXURcWOLjlMOa9xrA5dbuZ5TMnGNWSPJQC8hfwuwGfE1VacBIDbTZTJu/a9AdVz34cpuUkCAwzf59DOagdLdMz9B0MhYwzrt1Hns92Ua+SKbDGg91HjJrtQngBW2XaXT0zOVRgqlxvfuYqddYYKLLCAHbxiVORYOkw5ko814JXJpuTAEG9q4GLPrA0D5csa0MFBc+6SLPIAhwj8TdlpWbXHDXjCK2dKzG8L/MmbmLIjnyiUTRbY42MVmqgxLcJuB/SoVkh4L864mok2RvKwhouS6BZ8cAE6il8wC5vw/y4zazzMW+8Cj5Qc0TLGXCuLBThgXk+3ztBY/zHgXyZn5BMbsdRFl5x//FLmGCxcFDzPeTftWkAlGX2HUkYZxCFAZLJa9eVXDPQFBZZ/e+vrIpDLz2OMHJX3D+jd6n7bsGjDPbh6PyYrR5LYC7CrrO6DstyW2PmALtf2PW14MnJ7iN6BpzPyqCnxQF9MtSl/EMVeQE/5YyrzwyQeiNyzQbmVdEeA33mL9MPwsRY3UN8PwBPkgXimxpipC/XAH8vMSvlnXOKD9I6yc3+h1iNHllhg9jg2kaN+aGwNiH9jyi8S9FhUitmFbdivmBmLSjK9amgyvPZ/4pxX3muBfFhTR7ro6u0738xZ9IGYmGLKr1+6PoRV/V7361whuubruaM7uqM7WrRfufrkj8phuF5e7tAixW8L/DelY4wxZ6YlAv6ezACHWWW/rkpbc9CDHpSt/WTlUQ/AmRzVZeQoND4EiMm8b4ER/OxhqNhYfxvuUjJgUUnW7iNno8556loLTjutu4uubnT9mWv3QL8xMS1YIGe+ggokvdMF/PKxXPVBD3rQgz7/sRLongMudmcmnIwBhQIs2XJHmYWKySECubPUETXIt/S7BSqbe8VwwJmc5DOY3MZRVKJmEZUlLbhLYVcPQ+XiksPUhvG/KOVMVqgEiwszYk1IApwnH7fgb9mRLrp6+2JmFHsL6EDcrBb8rXCtgiX+D5ol7ja/C7hh/IupQYh8FSEG+kJfk/uOEYiy9FK5AgSAkyLsCXvvsU3+QVJXAypd2/LltrT9AHuZy7dhBF7JZoC9lLvM/LMcdEBf0NSCA5N7s/B7WU+mkc4+gJp9O11uF9QR4G/XFCro/uRhL/GOTH4jQeX2EN07W3KY8p5XuxlQKYZOG3HWmcpmA1Apx3hVTfPNXqZFIA/lSJYb1UKLAXTAvZnzk6QNP7wY8FzBINOIUTk5xHC9z1dOjbcF4hWY7PNwiwFdcnLJYSqXEFLPQAdUthkUqWw2AFb5K32LmuZycusZVNIBLkubm2Xz0nIk8xXc3oQeBd7SO9eVPVRvO5XDrb2GwEW6WgHczpcVMIJH0bl4neXILx7YW+P6mcCD10Dkok12+pRrgEN+rNRdSlss8DpyHHOmpbV9uNeR16/UfslfFiAxI2NgshmAwF76Rm7t1kjbn5CeBgRues/NFnKDFYBh7fOHAKyiYaqY1fqa7Cl4wF/29xSQ6ipwwPCslhnJMoTlroEhsbIlAZH2ZwcEcu94c0wjGw4HdInZEXjLaN05LFDd+JLDlGMIfwtUv33xZZQRFrBk136LOB3q6012xx7QwSkPmmzEIuuaIntMyVUt8cE52/3tCn/gD15gSlnjgT7ZuLBY8hYlJyxclN4yfFt6uB5crSgc5H2PotPCeW3Z9xS7hv+XAFDfsMlPDvNeLOCZN1PFRo8uu9HFbr0s3BTa9QFz6Ipw6wFg0ArjvGlFlQeqWDgAXvHADFpgNvU6Dl12ak/NzFtxh0EA6Osa9lxkE4/cA6qf1g9/iWQaijCa2m4LQHW0kmkqru1/A85TBesvQmOgm7KAfbglh6mJoQncKAB/yguLnCu5UgGe/P+FLTGKnNrBsv82mzOiEnsIdMk5QY6YjOZy0t9RsT9EIJbocJpWLGLrPFBfSQHz5jWAPjejC4s5gz1d+s/1AJAYdZ1MCUHtEh+kU9lXuA+5VqqPL1kBYsBzaab59IOlQjII4FUjRzd+aHOmf1V7RbffBcLDEHqm+ZwXydPpYLdAn+omXOY+1Dl3+aLEw51WwJDdSo66ac3FP0QXzkuic8grEYhvbgpr3/UxwyLiBrfEjI7+4hngBxPVC6zuL8q0jxFA178s+TSZ8GeVOd6P9v3G6gAMOQKZZEoMJRtcpa5yX/val7aG+ydZfbUYAMS/OPUCZrNc6ZkAsK+jGmTvJgQk45BcJ2lc2lfJJguzQDh5ZZAp+rdHEQHYa2S7VLc/7tBS50s4o1+JAKqdUm6mReb+/Qyq9W3JmHlDxfwQ4b2frZg4RrsGLPH7e1oyYD97wG93ziFvZvZ7VBwSHFxV920v+qEDgvLkvwZlEHzW2iEAWA7z8lOm8BdS3+pZAFcc+9b2vQIAZ9kDmY8pfntcfQSAKvZtP3oA8MuL62Fa9j1nYYH4gsaMmoi93YDz0iJTfB+Kf9VunZLwy01sA9hy1cxs55/gHEOUeBUwp6436hv7AYXDNx6vKUSuBlcUwW+U/UtjbcqOfKL4tOX7wTnkOlRR2ynVNWUXXP8xxVmHfIcqrrJLU0j30LotU6hmJtH85OFAniU/9GyzqR3LLvgYb6eE+bEVvF/uDScylUOkrmDtCrwhzYy4u4L3D3mPWypgzPFyrx6276sABFv7AGfZxvGHuki61O2ciS/YH+qWTrLaXBnjT1FftPt1rwpAsH2fOvnmjRhNC6/VXfa49lVACLa2evuomM2aYmnPftH7dAnVCWiaKFvB++XekPZH/4PhpMe8xF3fAXljrNTNlhn7xpJ28fN3sIOx0h87R6s7tjdU1w+1bNcPUWD0cnzK5+/gULu/mULG0HexdCMfQM5Y6vItfeNF3Lf0HZmrOA1A/4eK7K9Ie2MHzcn8bb/E8xlurcwY8US1YvxjdVvf+M2KXt1rpftJm9Yu1ZX/dmmTdIJ3WbetW/9pSaf2sc5myWEyZc813Zs72MHYXjlCZkxx3uufv4Md6L2x9DdxM7/8hvOUK924Ulu6MWNuogbEwCNcawHNjy1XYK3I/vPzLTJt1Q/Dk12DUHz9p24Ovz62W6wAS46e9LzQ+d7LRgFs7iYmI4uupra3xb668smI+aldvp3K0ExSH3S/pjME" alt="ArqDoor" width="72" height="40">
+  </header>
+  <main>
+    <!-- ===== TEXTOS (CMO, 11/12/2026): troque direto aqui ===== -->
+    <h1>Contrate profissionais com segurança.</h1>
+    <p class="lead">Conte o que precisa. A IA da ArqDoor monta o pedido e você recebe propostas de profissionais da sua região.</p>
+    <div class="list">
+      <div class="item"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#e8611a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><span>Proposta com fases e valores no app</span></div>
+      <div class="item"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#e8611a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.1-7-11a7 7 0 0 1 14 0c0 4.9-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span>Você escolhe quem chamar</span></div>
+      <div class="item"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#e8611a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg><span>Pagamento protegido, a cada parte pronta</span></div>
+    </div>
+    <div class="acao">
+      <a class="btn" id="play" href="https://play.google.com/store/apps/details?id=com.arqdoor.app&amp;hl=pt_BR" target="_blank" rel="noopener">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 2.8v18.4c0 .5.5.8.9.6L20.5 12.6c.4-.2.4-.9 0-1.1L4.9 2.2c-.4-.2-.9.1-.9.6z"/></svg>
+        Baixar na Google Play</a>
+      <p class="nota">App da ArqDoor para Android.</p>
+    </div>
+    <div class="hero" aria-hidden="true">
+      <div class="phone-cut">
+        <div class="phone">
+          <div class="screen">
+            <div class="sbar"><span class="clock">9:41</span><span class="island"></span><span class="sicons"><svg width="14" height="9" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx=".8"/><rect x="4.5" y="5" width="3" height="6" rx=".8"/><rect x="9" y="2.5" width="3" height="8.5" rx=".8"/><rect x="13.5" y="0" width="3" height="11" rx=".8"/></svg><svg width="12.5" height="9" viewBox="0 0 15 11" fill="currentColor"><path d="M7.5 2.3c2.1 0 4 .8 5.4 2.1l1.1-1.1A9.2 9.2 0 0 0 7.5.7 9.2 9.2 0 0 0 1 3.3l1.1 1.1a7.7 7.7 0 0 1 5.4-2.1zm0 3.2c1.2 0 2.3.5 3.2 1.2l1.1-1.1a6.1 6.1 0 0 0-8.6 0l1.1 1.1c.9-.7 2-1.2 3.2-1.2zm0 3.2c.4 0 .8.1 1.1.4L7.5 10.2 6.4 9.1c.3-.3.7-.4 1.1-.4z"/></svg><svg width="20" height="9.6" viewBox="0 0 25 12"><rect x=".5" y=".5" width="21" height="11" rx="3.2" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="18" height="8" rx="2" fill="currentColor"/><path d="M23 4v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2z" fill="currentColor" opacity=".45"/></svg></span></div>
+            <img src="/baixar/assets/inicio-cliente-ia.webp" alt="" width="542" height="1030" decoding="async">
+          </div>
+        </div>
+      </div>
+      <span class="ex-hero">*tela do app com dados de exemplo</span>
+    </div>
+    <!-- ===== fim dos textos ===== -->
+  </main>
+</div>
+<script>
+(function(){
+  /* As utm_* do anúncio seguem para a Play no referrer (lido pelo Play Console), no formato
+     do ReferralLanding: &referrer=encodeURIComponent("utm_source=...&utm_content=...").
+     Sem utm_source/utm_medium na URL, entram os padrões abaixo. */
+  var PADRAO = { utm_source: 'arqdoor_site', utm_medium: 'pagina_baixar' };
+  var CHAVES = ['utm_source','utm_medium','utm_campaign','utm_content','utm_term'];
+  var qs = new URLSearchParams(location.search), utm = {};
+  CHAVES.forEach(function(k){ var v = qs.get(k) || PADRAO[k]; if(v) utm[k] = v; });
+  var ref = CHAVES.filter(function(k){ return utm[k]; }).map(function(k){ return k + '=' + encodeURIComponent(utm[k]); }).join('&');
+  var a = document.getElementById('play');
+  a.href = 'https://play.google.com/store/apps/details?id=com.arqdoor.app&hl=pt_BR&referrer=' + encodeURIComponent(ref);
+  a.addEventListener('click', function(){
+    pixel(EVENTO_CLIQUE, {lado: 'cliente', pagina: 'baixar', loja: 'google_play', utm_content: utm.utm_content || ''}, true);
+  });
+})();
+</script>
+</body>
+</html>
