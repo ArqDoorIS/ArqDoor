@@ -15,7 +15,7 @@
 <noscript><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500&display=swap" rel="stylesheet"></noscript>
 
 <!-- Meta Pixel: só o "ArqDoor Clientes" (campanha 05, cliente). Página de tela única, sem pergunta
-     e sem planilha: é a tela final do /questionario/ do cliente, para anúncio de tráfego
+     (o clique no botão vai à aba "Cliques /baixar" da planilha, no fim do script): é a tela final do /questionario/ do cliente, para anúncio de tráfego
      (a Meta recusa link direto da Play fora de campanha de instalação, erro 1487810). -->
 <script>
 var PIXEL_CLIENTE = '2626655744483664';
@@ -122,7 +122,40 @@ p.lead{font-size:16px;color:var(--ink-2);margin:0 0 20px}
   a.href = 'https://play.google.com/store/apps/details?id=com.arqdoor.app&hl=pt_BR&referrer=' + encodeURIComponent(ref);
   a.addEventListener('click', function(){
     pixel(EVENTO_CLIQUE, {lado: 'cliente', pagina: 'baixar', loja: 'google_play', utm_content: utm.utm_content || ''}, true);
+    clique();
   });
+
+  /* Cada clique vira uma linha na aba "Cliques /baixar" da planilha do /questionario/.
+     Vai por GET com tipo=clique_baixar: o doPost do questionário não é tocado, e enquanto o
+     Apps Script novo não estiver publicado o doGet antigo só responde "Arqdoor ok" e não grava.
+     Sem esperar resposta e sem erro na tela: a ida para a Play não depende disto. Nenhum dado pessoal. */
+  var ENDPOINT = 'https://script.google.com/macros/s/AKfycbyzGN6X6LCwYV3Wk7jTmWeVDfPTki5u5BSANW_5oOJanAn-Y0_xN6yNxAs_PO1PTiTUQw/exec';
+  function sistema(){
+    var ua = navigator.userAgent || '';
+    if(/android/i.test(ua)) return 'Android';
+    if(/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'iOS';
+    return 'outro';
+  }
+  function visita(){
+    try{
+      var v = sessionStorage.getItem('arqdoor_visita');
+      if(!v){ v = Date.now().toString(36) + Math.random().toString(36).slice(2, 8); sessionStorage.setItem('arqdoor_visita', v); }
+      return v;
+    }catch(e){ return ''; }
+  }
+  function clique(){
+    try{
+      var p = new URLSearchParams({
+        tipo: 'clique_baixar',
+        utm_source: utm.utm_source || '', utm_medium: utm.utm_medium || '',
+        utm_campaign: utm.utm_campaign || '', utm_content: utm.utm_content || '',
+        sistema: sistema(), visita: visita(), teste: TESTE ? 'sim' : 'nao', t: String(Date.now())
+      });
+      var url = ENDPOINT + '?' + p.toString();
+      window.__cliqueBaixar = url;
+      fetch(url, {method: 'GET', mode: 'no-cors', keepalive: true, credentials: 'omit'}).catch(function(){});
+    }catch(e){}
+  }
 })();
 </script>
 </body>
