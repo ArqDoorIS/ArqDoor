@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>ArqDoor · Monte seu pedido com a IA</title>
+<meta name="description" content="Conte a sua obra do seu jeito. A IA da ArqDoor monta o pedido e chama os profissionais certos.">
+<meta property="og:title" content="ArqDoor · Monte seu pedido com a IA">
+<meta property="og:description" content="Conte a sua obra do seu jeito. A IA da ArqDoor monta o pedido e chama os profissionais certos.">
+<meta name="theme-color" content="#F5F1ED">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.staging.arqdoor.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<!-- Página /pedir/: prévia da IA do cliente para quem vem do anúncio, com a estética da tela
+     "Pedido com IA" do app (cliente-ia.tsx + Chat.tsx): aurora, esfera, balões, cartão "Seu pedido".
+     Mais leve que o app: aurora mais fraca, sem desfoque pesado, desliga com "reduzir movimento".
+     IA própria da página (backend /ai/publico/pedir/*, Haiku), só texto. Antes da 1ª mensagem a
+     página resolve um desafio de prova de trabalho (proteção contra robôs sem conta nova) e
+     recebe um token de visita. Quando o pedido fica pronto (o servidor decide), o backend guarda
+     o rascunho e devolve o código, que vai no referrer da Play (pedido_codigo=...) para o app
+     abrir o pedido já montado. Sem pixel.
+     API: staging.arqdoor.com usa a API de staging; localhost usa /__api (servidor local de teste).
+     Em qualquer outro endereço (inclusive o de produção) a IA fica desligada e a página só leva
+     ao app: ligar em produção é uma mudança deliberada, junto com a subida do backend. -->
+<style>
+:root{
+  --ia-laranja:#FF6A26; --ia-ambar:#FFB25C; --ia-rosa:#FF5A8A; --ia-violeta:#B86BFF;
+  --laranja:#E2642A; --tinta:#1A1714; --texto:#1A1714; --suave:#6B645E; --fraco:#A39A92;
+  --fundo:#F5F1ED; --apoio:#F9F6F3; --afundado:#F1ECE7; --linha:#E6DED6; --card:#FFFFFF;
+  --anel:0 0 0 1px rgba(128,110,95,.16); --ok:#1B7A43; --okfundo:#E6F4EA;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%}
+body{background:var(--fundo);color:var(--texto);font-family:"Plus Jakarta Sans",system-ui,-apple-system,sans-serif;font-size:15px;line-height:1.45;overflow:hidden}
+button{font:inherit;color:inherit}
+
+/* aurora: 5 manchas desfocadas que passeiam devagar (mais fracas que no app) */
+.aurora{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0;transition:opacity .8s}
+.aurora i{position:absolute;border-radius:50%;filter:blur(60px);will-change:transform}
+.aurora .a{left:-130px;top:90px;width:320px;height:280px;background:var(--ia-laranja);opacity:.22;animation:auA 16s ease-in-out infinite alternate}
+.aurora .b{right:-140px;top:170px;width:320px;height:300px;background:var(--ia-violeta);opacity:.16;animation:auB 19s ease-in-out infinite alternate}
+.aurora .c{left:-30px;top:430px;width:300px;height:240px;background:var(--ia-ambar);opacity:.22;animation:auC 17s ease-in-out infinite alternate}
+.aurora .d{right:-70px;top:30px;width:240px;height:220px;background:var(--ia-rosa);opacity:.15;animation:auD 21s ease-in-out infinite alternate}
+.aurora .e{right:-10px;top:540px;width:220px;height:200px;background:#FF8A4C;opacity:.15;animation:auE 18s ease-in-out infinite alternate}
+@keyframes auA{to{transform:translate(60px,40px) scale(1.12)}}
+@keyframes auB{to{transform:translate(-50px,60px) scale(.9)}}
+@keyframes auC{to{transform:translate(70px,-50px) scale(1.1)}}
+@keyframes auD{to{transform:translate(-40px,50px) scale(1.15)}}
+@keyframes auE{to{transform:translate(-60px,-40px) scale(.92)}}
+body.conversando .aurora{opacity:.55}
+
+.app{position:relative;z-index:1;max-width:560px;margin:0 auto;height:100vh;height:100dvh;display:flex;flex-direction:column}
+header{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:rgba(245,241,237,.8);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);position:relative;z-index:3}
+header img{height:32px;width:auto;display:block}
+.selo{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--suave)}
+
+/* esfera da IA: gradiente cônico laranja→âmbar→rosa→violeta com a faísca */
+.esfera{position:relative;border-radius:50%;flex:none;background:conic-gradient(from 210deg,var(--ia-laranja),var(--ia-ambar),var(--ia-rosa),var(--ia-violeta),var(--ia-laranja));display:flex;align-items:center;justify-content:center}
+.esfera svg{position:relative;z-index:1}
+.esfera.grande{width:64px;height:64px;box-shadow:0 0 34px rgba(255,106,38,.55);animation:nasce .6s cubic-bezier(.3,1.6,.5,1) both}
+.esfera.mini{width:28px;height:28px;box-shadow:0 0 12px rgba(255,106,38,.45)}
+.esfera.selo-mini{width:18px;height:18px;box-shadow:0 0 8px rgba(255,106,38,.4)}
+@keyframes nasce{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+
+.rolagem{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 16px 12px;scroll-behavior:smooth}
+
+/* boas-vindas (igual ao ChatVazio do app) */
+.bv{display:flex;flex-direction:column;align-items:center;text-align:center;padding:44px 8px 8px}
+.bv h1{font-size:24px;line-height:29px;font-weight:800;letter-spacing:-.48px;margin:18px 0 10px}
+.bv p{font-size:14.5px;line-height:21.75px;color:var(--suave);margin:0}
+.bv .w{display:inline-block;opacity:0;transform:translateY(6px);animation:palavra .3s ease-out forwards}
+@keyframes palavra{to{opacity:1;transform:none}}
+.sugs{align-self:stretch;display:flex;flex-direction:column;gap:8px;margin-top:22px}
+.sug{display:flex;align-items:center;gap:14px;text-align:left;padding:13px 14px;border-radius:20px;background:rgba(255,255,255,.72);box-shadow:var(--anel);opacity:0;transform:translateY(10px);animation:palavra .3s ease-out forwards}
+.sug .n{flex:none;width:30px;height:30px;border-radius:50%;background:var(--tinta);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800}
+.sug b{display:block;font-size:14px;font-weight:700}
+.sug small{display:block;font-size:12px;line-height:17px;color:var(--suave)}
+.sug span{flex:1}
+.comecar{margin-top:14px;font-size:12.5px;font-weight:600;color:var(--suave);opacity:0;animation:palavra .3s ease-out forwards;animation-delay:2000ms}
+body.conversando .bv{display:none}
+
+/* conversa */
+.conversa{display:flex;flex-direction:column;gap:12px;padding-top:16px}
+.linha-ia{display:flex;gap:8px;align-self:flex-start;max-width:90%;animation:surge .28s ease-out}
+.linha-ia .esfera{margin-top:2px}
+.balao{padding:10px 14px;font-size:14px;line-height:20px;white-space:pre-wrap;word-wrap:break-word}
+.balao.ia{background:var(--card);border-radius:18px;border-top-left-radius:4px;box-shadow:var(--anel)}
+.balao.ia b{font-weight:700}
+.balao.eu{align-self:flex-end;max-width:82%;background:var(--tinta);color:#fff;border-radius:18px;border-bottom-right-radius:4px;animation:surge .28s ease-out}
+@keyframes surge{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.pontos{display:flex;gap:4px;padding:6px 2px}
+.pontos span{width:6px;height:6px;border-radius:50%;background:var(--fraco);animation:ponto .9s ease-in-out infinite alternate}
+.pontos span:nth-child(2){animation-delay:.15s}.pontos span:nth-child(3){animation-delay:.3s}
+@keyframes ponto{from{opacity:.25;transform:none}to{opacity:1;transform:translateY(-2px)}}
+.atalhos{display:flex;flex-wrap:wrap;gap:8px;padding-left:36px;animation:surge .28s ease-out}
+.atalhos button{height:36px;padding:0 14px;border:0;border-radius:18px;background:var(--card);box-shadow:var(--anel);font-size:12.5px;font-weight:600;cursor:pointer}
+.atalhos button:active{background:var(--afundado)}
+
+/* cartão "Seu pedido" (CartaoDoPedido do app) */
+.pedido{background:var(--card);border-radius:20px;box-shadow:var(--anel),0 6px 20px rgba(60,40,20,.06);padding:16px;display:flex;flex-direction:column;gap:12px;animation:surge .3s ease-out}
+.pedido-topo{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pedido-rot{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--suave)}
+.estado{height:22px;display:flex;align-items:center;border-radius:999px;padding:0 8px;font-size:10.5px;font-weight:800;color:#fff;background:var(--laranja)}
+.estado.pronto{background:var(--ok)}
+.pedido h2{margin:0;font-size:18px;line-height:23px;font-weight:800;letter-spacing:-.2px}
+.pedido .desc{margin:4px 0 0;font-size:13.5px;line-height:19px;color:var(--suave)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips span{padding:5px 10px;border-radius:999px;background:var(--fundo);font-size:12px;font-weight:600}
+.dados div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--linha);font-size:13px}
+.dados div span:first-child{color:var(--suave)}
+.dados div span:last-child{font-weight:700;text-align:right}
+.dados div span.vazio{font-weight:400;color:var(--fraco)}
+
+/* cartão flutuante enquanto monta: aparece no topo da conversa */
+.vivo{position:sticky;top:0;z-index:2;margin:0 -16px;padding:10px 16px 8px;background:linear-gradient(var(--fundo) 70%,rgba(245,241,237,0));display:none}
+.vivo.on{display:block}
+.vivo .pedido{padding:12px 14px;gap:8px;cursor:pointer}
+.vivo .pedido h2{font-size:15px;line-height:20px}
+.vivo .mais{display:none;flex-direction:column;gap:10px}
+.vivo.aberto .mais{display:flex}
+.vivo .seta{transition:transform .2s;color:var(--suave)}
+.vivo.aberto .seta{transform:rotate(180deg)}
+
+/* fim: pedido pronto + código + criar conta */
+.final{margin-top:4px}
+.codigo{display:flex;align-items:center;gap:12px;background:var(--apoio);border-radius:14px;padding:12px 14px;box-shadow:inset 0 0 0 1px var(--linha)}
+.codigo .num{font-size:20px;font-weight:800;letter-spacing:2px;font-variant-numeric:tabular-nums}
+.codigo small{display:block;font-size:11.5px;color:var(--suave);font-weight:600}
+.codigo button{margin-left:auto;height:34px;padding:0 12px;border:0;border-radius:17px;background:var(--card);box-shadow:var(--anel);font-size:12.5px;font-weight:700;cursor:pointer}
+.passo{display:flex;gap:10px;font-size:13px;line-height:19px;color:var(--suave)}
+.passo .esfera{margin-top:1px}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;border-radius:999px;background:var(--tinta);color:#fff;text-decoration:none;font-size:15.5px;font-weight:700;border:0;cursor:pointer}
+.btn:active{transform:scale(.99)}
+.nota{margin:-4px 0 0;text-align:center;font-size:12px;color:var(--fraco)}
+
+/* caixa de texto (CaixaTexto do app): pílula branca com botão laranja redondo */
+.base{padding:8px 16px calc(10px + env(safe-area-inset-bottom));position:relative;z-index:2}
+.caixa{display:flex;align-items:flex-end;gap:6px;background:var(--card);border-radius:26px;padding:5px;box-shadow:var(--anel),0 8px 24px rgba(60,40,20,.08)}
+textarea{flex:1;border:0;outline:0;resize:none;background:transparent;font:inherit;font-size:16px;line-height:22px;padding:9px 6px 9px 12px;max-height:120px;color:var(--texto)}
+textarea::placeholder{color:var(--fraco)}
+.enviar{flex:none;width:40px;height:40px;border-radius:20px;border:0;background:var(--ia-laranja);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:opacity .2s}
+.enviar:disabled{opacity:.55;cursor:default}
+.aviso{text-align:center;font-size:11px;color:var(--fraco);margin:7px 0 0}
+
+@media (prefers-reduced-motion:reduce){
+  .aurora i,.esfera.grande,.bv .w,.sug,.linha-ia,.balao.eu,.pedido,.atalhos,.pontos span{animation:none!important;opacity:inherit;transform:none}
+  .bv .w,.sug,.comecar{opacity:1}
+}
+</style>
+</head>
+<body>
+<div class="aurora" aria-hidden="true"><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><i class="e"></i></div>
+<div class="app">
+  <header>
+    <img src="data:image/webp;base64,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" alt="ArqDoor" width="72" height="40">
+    <span class="selo"><span class="esfera selo-mini"><svg width="11" height="11" viewBox="0 0 24 24" fill="#fff"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg></span>Pedido com IA</span>
+  </header>
+
+  <div class="rolagem" id="rolagem">
+    <div class="vivo" id="vivo"></div>
+    <section class="bv" id="bv">
+      <div class="esfera grande"><svg width="23" height="23" viewBox="0 0 24 24" fill="#fff"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg></div>
+      <h1 data-revelar="350" data-passo="110">Oi! Vamos montar seu pedido?</h1>
+      <p data-revelar="900" data-passo="35">Me conte o serviço ou obra do seu jeito: o que fazer, em qual cômodo, o tamanho e quando quer começar. Eu monto o pedido e chamo os profissionais certos.</p>
+      <div class="sugs" id="sugs"></div>
+      <p class="comecar">Escreva aqui embaixo para começar</p>
+    </section>
+    <div class="conversa" id="conversa" aria-live="polite"></div>
+  </div>
+
+  <div class="base">
+    <form class="caixa" id="form" autocomplete="off">
+      <textarea id="texto" rows="1" placeholder="Me conte o serviço ou obra" maxlength="600" aria-label="Sua mensagem"></textarea>
+      <button class="enviar" id="enviar" type="submit" aria-label="Enviar" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+    </form>
+  </div>
+</div>
+<script>
+(function(){
+  /* API da IA da página, pelo endereço em que ela abriu (ver o comentário do topo) */
+  var HOST = location.hostname;
+  var API = HOST === 'staging.arqdoor.com' ? 'https://api.staging.arqdoor.com'
+    : (HOST === 'localhost' || HOST === '127.0.0.1' || /^192\.168\./.test(HOST)) ? '/__api'
+    : null;
+  var PLAY = 'https://play.google.com/store/apps/details?id=com.arqdoor.app&hl=pt_BR';
+  var FAISCA = '<svg width="%" height="%" viewBox="0 0 24 24" fill="#fff"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>';
+  /* tutorial da boas-vindas: 3 passos (só explicam, não são botões) */
+  var PASSOS = [
+    ['Conte a sua obra', 'Escreva do seu jeito o que precisa fazer na sua casa.'],
+    ['A IA monta o pedido', 'Ela pergunta o que falta: cômodo, tamanho, prazo e quanto quer gastar.'],
+    ['Envie pelo app', 'Crie sua conta, coloque o endereço e os detalhes e receba propostas.']
+  ];
+
+  var rolagem = document.getElementById('rolagem'), conversa = document.getElementById('conversa');
+  var vivo = document.getElementById('vivo'), form = document.getElementById('form');
+  var texto = document.getElementById('texto'), enviar = document.getElementById('enviar');
+  var historico = [], pedido = {}, ocupado = false, prontoMostrado = false, atalhosEl = null;
+
+  /* utm do anúncio seguem para a Play (mesmo formato da /baixar/) */
+  var CHAVES = ['utm_source','utm_medium','utm_campaign','utm_content','utm_term'];
+  var PADRAO = { utm_source: 'arqdoor_site', utm_medium: 'pagina_pedir' };
+  var qs = new URLSearchParams(location.search), utm = {};
+  CHAVES.forEach(function(k){ var v = qs.get(k) || PADRAO[k]; if(v) utm[k] = v; });
+  function linkDaPlay(codigo){
+    var partes = CHAVES.filter(function(k){ return utm[k]; }).map(function(k){ return k + '=' + encodeURIComponent(utm[k]); });
+    if(codigo) partes.push('pedido_codigo=' + encodeURIComponent(codigo.replace('-', '')));
+    return PLAY + '&referrer=' + encodeURIComponent(partes.join('&'));
+  }
+
+  function el(tag, cls, txt){ var e = document.createElement(tag); if(cls) e.className = cls; if(txt != null) e.textContent = txt; return e; }
+  function esfera(cls, px){ var s = el('span', 'esfera ' + cls); s.innerHTML = FAISCA.replace(/%/g, px); return s; }
+  function rolar(){ requestAnimationFrame(function(){ rolagem.scrollTop = rolagem.scrollHeight; }); }
+  function seguro(t){ return String(t).replace(/[&<>"]/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  /* palavras que aparecem uma a uma (Revelar do app) */
+  document.querySelectorAll('[data-revelar]').forEach(function(n){
+    var ini = +n.dataset.revelar, passo = +n.dataset.passo;
+    n.innerHTML = n.textContent.split(' ').map(function(p, i){ return '<span class="w" style="animation-delay:' + (ini + i * passo) + 'ms">' + seguro(p) + '</span>'; }).join(' ');
+  });
+  var sugs = document.getElementById('sugs');
+  PASSOS.forEach(function(s, k){
+    var b = el('div', 'sug'); b.style.animationDelay = (1500 + k * 140) + 'ms';
+    b.innerHTML = '<span class="n">' + (k + 1) + '</span><span><b>' + seguro(s[0]) + '</b><small>' + seguro(s[1]) + '</small></span>';
+    sugs.appendChild(b);
+  });
+
+  function falaIA(t){
+    var l = el('div', 'linha-ia'); l.appendChild(esfera('mini', 13));
+    var b = el('div', 'balao ia');
+    b.innerHTML = seguro(t).replace(/\*\*\s*([^*]+?)\s*\*\*/g, '<b>$1</b>').replace(/\*\*/g, '');
+    l.appendChild(b); conversa.appendChild(l);
+    historico.push({ de: 'ia', texto: t }); rolar();
+  }
+  function falaEu(t){ conversa.appendChild(el('div', 'balao eu', t)); rolar(); }
+  function digitando(on){
+    var d = document.getElementById('digitando');
+    if(on && !d){ d = el('div', 'linha-ia'); d.id = 'digitando'; d.appendChild(esfera('mini', 13)); var b = el('div', 'balao ia'); b.innerHTML = '<div class="pontos"><span></span><span></span><span></span></div>'; d.appendChild(b); conversa.appendChild(d); rolar(); }
+    if(!on && d) d.remove();
+  }
+  function mostrarAtalhos(lista){
+    limparAtalhos(); if(!lista || !lista.length) return;
+    atalhosEl = el('div', 'atalhos');
+    lista.forEach(function(s){ var b = el('button', null, s); b.type = 'button'; b.addEventListener('click', function(){ mandar(s); }); atalhosEl.appendChild(b); });
+    conversa.appendChild(atalhosEl); rolar();
+  }
+  function limparAtalhos(){ if(atalhosEl){ atalhosEl.remove(); atalhosEl = null; } }
+
+  var tem = function(v){ return v != null && v !== '' && !(Array.isArray(v) && !v.length); };
+
+  /* monta o cartão "Seu pedido" (o mesmo do app) */
+  function cartao(p, pronto, compacto){
+    var c = el('div', 'pedido');
+    var topo = el('div', 'pedido-topo');
+    var rot = el('span', 'pedido-rot');
+    rot.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#6B645E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>Seu pedido';
+    topo.appendChild(rot);
+    var dir = el('span'); dir.style.cssText = 'display:flex;align-items:center;gap:8px';
+    dir.appendChild(el('span', 'estado' + (pronto ? ' pronto' : ''), pronto ? 'Pronto' : 'Montando'));
+    if(compacto){ var s = el('span', 'seta'); s.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>'; dir.appendChild(s); }
+    topo.appendChild(dir); c.appendChild(topo);
+    var cab = el('div'); cab.appendChild(el('h2', null, p.titulo || 'Sua obra'));
+    var corpo = compacto ? el('div', 'mais') : c;
+    if(p.descricao){ var d = el('p', 'desc', p.descricao); (compacto ? corpo : cab).appendChild(d); }
+    c.appendChild(cab);
+    if(p.itens && p.itens.length){ var ch = el('div', 'chips'); p.itens.forEach(function(i){ ch.appendChild(el('span', null, i)); }); corpo.appendChild(ch); }
+    var dados = el('div', 'dados');
+    [['Ambiente', p.local, 'Falta dizer o cômodo e o tamanho'], ['Quando', p.prazo, 'A combinar']].forEach(function(l){
+      var r = el('div'); r.appendChild(el('span', null, l[0])); r.appendChild(el('span', l[1] ? null : 'vazio', l[1] || l[2])); dados.appendChild(r);
+    });
+    corpo.appendChild(dados);
+    if(compacto) c.appendChild(corpo);
+    return c;
+  }
+  function atualizarVivo(p){
+    if(!tem(p.titulo) && !tem(p.itens) && !tem(p.local)) return;
+    var aberto = vivo.classList.contains('aberto');
+    vivo.innerHTML = ''; vivo.appendChild(cartao(p, false, true));
+    vivo.classList.add('on'); vivo.classList.toggle('aberto', aberto);
+    vivo.firstChild.addEventListener('click', function(){ vivo.classList.toggle('aberto'); });
+  }
+
+  function mostrarFinal(p, codigo){
+    vivo.classList.remove('on');
+    var c = cartao(p, true, false); c.classList.add('final');
+    if(codigo){
+      var box = el('div', 'codigo');
+      var lado = el('div'); lado.appendChild(el('small', null, 'Código do seu pedido')); lado.appendChild(el('span', 'num', codigo));
+      box.appendChild(lado);
+      var copiar = el('button', null, 'Copiar'); copiar.type = 'button';
+      copiar.addEventListener('click', function(){
+        try{ navigator.clipboard.writeText(codigo).then(function(){ copiar.textContent = 'Copiado'; }); }catch(e){}
+      });
+      box.appendChild(copiar); c.appendChild(box);
+    }
+    var passo = el('div', 'passo'); passo.appendChild(esfera('mini', 13));
+    passo.appendChild(el('span', null, codigo
+      ? 'Falta só criar sua conta no app. Seu pedido já vai estar lá, montado: é só revisar, colocar o endereço e enviar aos profissionais da sua região.'
+      : 'Falta só criar sua conta no app. Lá a IA confere o pedido com você, você coloca o endereço e envia aos profissionais da sua região.'));
+    c.appendChild(passo);
+    var prot = el('div', 'passo');
+    prot.innerHTML = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#1B7A43" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;padding:3px"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>';
+    prot.appendChild(el('span', null, 'Pagamento protegido: o profissional só recebe depois que você confirma a entrega, dentro do prazo combinado.'));
+    c.appendChild(prot);
+    var a = el('a', 'btn'); a.href = linkDaPlay(codigo); a.target = '_blank'; a.rel = 'noopener';
+    a.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 2.8v18.4c0 .5.5.8.9.6L20.5 12.6c.4-.2.4-.9 0-1.1L4.9 2.2c-.4-.2-.9.1-.9.6z"/></svg>Criar conta e enviar pedido';
+    c.appendChild(a);
+    c.appendChild(el('p', 'nota', codigo ? 'App para Android, na Google Play. Se o pedido não aparecer, abra "Pedido com IA" no app e escreva o código.' : 'App para Android, na Google Play.'));
+    conversa.appendChild(c); rolar();
+  }
+
+  /* ---- Visita: desafio de prova de trabalho (SHA-256 com N bits zero), sem conta nova ---- */
+  function sha256(str){
+    var K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+    var b = unescape(encodeURIComponent(str)), n = b.length, words = [], i;
+    for(i = 0; i < n; i++) words[i >> 2] |= b.charCodeAt(i) << (24 - (i % 4) * 8);
+    words[n >> 2] |= 0x80 << (24 - (n % 4) * 8);
+    var total = ((n + 8) >> 6 << 4) + 16; words[total - 1] = n * 8;
+    for(i = 0; i < total; i++) words[i] = words[i] | 0;
+    var H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19], W = new Array(64);
+    function r(x, k){ return (x >>> k) | (x << (32 - k)); }
+    for(var o = 0; o < total; o += 16){
+      var a = H[0], bb = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+      for(i = 0; i < 64; i++){
+        if(i < 16) W[i] = words[o + i];
+        else W[i] = (r(W[i-15],7) ^ r(W[i-15],18) ^ (W[i-15] >>> 3)) + W[i-16] + (r(W[i-2],17) ^ r(W[i-2],19) ^ (W[i-2] >>> 10)) + W[i-7] | 0;
+        var t1 = h + (r(e,6) ^ r(e,11) ^ r(e,25)) + ((e & f) ^ (~e & g)) + K[i] + W[i] | 0;
+        var t2 = (r(a,2) ^ r(a,13) ^ r(a,22)) + ((a & bb) ^ (a & c) ^ (bb & c)) | 0;
+        h = g; g = f; f = e; e = d + t1 | 0; d = c; c = bb; bb = a; a = t1 + t2 | 0;
+      }
+      H[0] = H[0] + a | 0; H[1] = H[1] + bb | 0; H[2] = H[2] + c | 0; H[3] = H[3] + d | 0; H[4] = H[4] + e | 0; H[5] = H[5] + f | 0; H[6] = H[6] + g | 0; H[7] = H[7] + h | 0;
+    }
+    return H;
+  }
+  function zeros(H){ var z = 0; for(var i = 0; i < 8; i++){ if(H[i] === 0){ z += 32; continue; } return z + Math.clz32(H[i]); } return z; }
+  /* resolve aos poucos para não travar a tela; devolve uma Promise com o número achado */
+  function resolverDesafio(desafio, bits){
+    return new Promise(function(ok){
+      var n = 0;
+      (function lote(){
+        var fim = n + 4000;
+        for(; n < fim; n++){ if(zeros(sha256(desafio + ':' + n)) >= bits) return ok(String(n)); }
+        setTimeout(lote, 0);
+      })();
+    });
+  }
+  function pedirJSON(url, opcoes){
+    return fetch(url, opcoes).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ return { ok: r.ok, status: r.status, j: j }; }); });
+  }
+  var visita = null, visitaEmCurso = null;
+  function abrirVisita(){
+    if(!API) return Promise.reject({ status: 503 });
+    if(visitaEmCurso) return visitaEmCurso;
+    visitaEmCurso = pedirJSON(API + '/ai/publico/pedir/desafio', { method: 'GET' })
+      .then(function(res){
+        if(!res.ok || !res.j.data) throw { status: res.status };
+        var d = res.j.data;
+        return resolverDesafio(d.desafio, d.bits).then(function(nonce){
+          return pedirJSON(API + '/ai/publico/pedir/visita', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ desafio: d.desafio, nonce: nonce }) });
+        });
+      })
+      .then(function(res){
+        if(!res.ok || !res.j.data) throw { status: res.status };
+        visita = res.j.data.visita; return visita;
+      })
+      .catch(function(e){ visitaEmCurso = null; throw e; });
+    return visitaEmCurso;
+  }
+  /* já começa enquanto a pessoa lê a boas-vindas */
+  if(API) abrirVisita().catch(function(){});
+
+  /* ---- Um turno: streaming (a fala aparece enquanto a IA escreve), com plano B em JSON ---- */
+  function balaoAoVivo(){
+    var l = el('div', 'linha-ia'); l.appendChild(esfera('mini', 13));
+    var b = el('div', 'balao ia'); l.appendChild(b);
+    return { linha: l, balao: b, mostrado: false };
+  }
+  function turno(corpo, aoTexto){
+    var url = API + '/ai/publico/pedir/conversa?fluxo=1';
+    return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) }).then(function(r){
+      var tipo = r.headers.get('content-type') || '';
+      if(!r.ok || tipo.indexOf('event-stream') < 0 || !r.body || !r.body.getReader){
+        return r.json().catch(function(){ return {}; }).then(function(j){ return { ok: r.ok && !!j.data, status: r.status, data: j.data }; });
+      }
+      var leitor = r.body.getReader(), dec = new TextDecoder(), resto = '', acumulado = '', final = null;
+      return (function ler(){
+        return leitor.read().then(function(p){
+          if(p.done) return final || { ok: false, status: 0 };
+          resto += dec.decode(p.value, { stream: true });
+          var linhas = resto.split('\n'); resto = linhas.pop();
+          linhas.forEach(function(lin){
+            if(lin.indexOf('data: ') !== 0) return;
+            var ev; try{ ev = JSON.parse(lin.slice(6)); }catch(e){ return; }
+            if(ev.t === 'delta'){ acumulado += ev.delta || ''; aoTexto(acumulado); }
+            else if(ev.t === 'recomecar'){ acumulado = ''; aoTexto(''); }
+            else if(ev.t === 'fim'){ final = { ok: true, status: 200, data: ev.data }; }
+            else if(ev.t === 'erro'){ final = { ok: false, status: ev.status || 500 }; }
+          });
+          return ler();
+        });
+      })();
+    });
+  }
+
+  var codigoDoPedido = null;
+  function mandar(t){
+    t = String(t || '').trim().slice(0, 600);
+    if(!t || ocupado) return;
+    if(!document.body.classList.contains('conversando')){
+      document.body.classList.add('conversando');
+      historico.push({ de: 'ia', texto: 'Oi! Vamos montar seu pedido? Me conte o serviço ou obra do seu jeito. Aqui eu só monto o pedido: endereço e detalhes específicos você coloca depois, no app, quando criar sua conta. Não vou pedir o seu endereço.' });
+    }
+    limparAtalhos();
+    var anterior = historico.slice(-8);
+    falaEu(t); historico.push({ de: 'eu', texto: t });
+    texto.value = ''; ajustar();
+    ocupado = true; enviar.disabled = true; digitando(true);
+    var vivoB = balaoAoVivo();
+    function aoTexto(acc){
+      if(!acc){ if(vivoB.mostrado){ vivoB.linha.remove(); vivoB.mostrado = false; digitando(true); } return; }
+      if(!vivoB.mostrado){ digitando(false); conversa.appendChild(vivoB.linha); vivoB.mostrado = true; }
+      vivoB.balao.textContent = acc.replace(/\*\*/g, ''); rolar();
+    }
+    function tentar(segunda){
+      return abrirVisita().then(function(v){
+        return turno({ visita: v, mensagem: t, historico: anterior, pedido: pedido, utm: utm }, aoTexto);
+      }).then(function(res){
+        /* visita vencida (deploy ou 6 h): abre outra e tenta uma vez */
+        if(res.status === 401 && !segunda){ visita = null; visitaEmCurso = null; if(vivoB.mostrado){ vivoB.linha.remove(); vivoB.mostrado = false; } return tentar(true); }
+        return res;
+      });
+    }
+    tentar(false)
+      .then(function(res){
+        digitando(false);
+        if(vivoB.mostrado){ vivoB.linha.remove(); vivoB.mostrado = false; }
+        if(!res.ok || !res.data) return erro(res.status);
+        var d = res.data;
+        pedido = d.pedido || pedido;
+        if(d.codigo) codigoDoPedido = d.codigo;
+        falaIA(d.fala);
+        if(d.pronto && !prontoMostrado){ prontoMostrado = true; mostrarFinal(pedido, codigoDoPedido); }
+        else { if(!prontoMostrado) atualizarVivo(pedido); mostrarAtalhos(d.sugestoes); }
+      })
+      .catch(function(e){ digitando(false); if(vivoB.mostrado) vivoB.linha.remove(); erro(e && e.status || 0); })
+      .then(function(){ ocupado = false; enviar.disabled = !texto.value.trim(); });
+  }
+
+  function erro(status){
+    historico.pop();
+    var cheio = status === 429 || status === 503 || status === 403;
+    falaIA(cheio ? 'Estou com muita gente agora. No app você monta o pedido e envia para os profissionais da sua região.' : 'Não consegui responder agora. Tente mandar de novo em instantes.');
+    historico.pop();
+    if(cheio){ var a = el('a', 'btn', 'Baixar o app'); a.href = linkDaPlay(null); a.target = '_blank'; a.rel = 'noopener'; conversa.appendChild(a); rolar(); }
+  }
+
+  function ajustar(){ texto.style.height = 'auto'; texto.style.height = Math.min(texto.scrollHeight, 120) + 'px'; }
+  texto.addEventListener('input', function(){ ajustar(); enviar.disabled = ocupado || !texto.value.trim(); });
+  texto.addEventListener('keydown', function(e){ if(e.key === 'Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); mandar(texto.value); } });
+  form.addEventListener('submit', function(e){ e.preventDefault(); mandar(texto.value); });
+})();
+</script>
+</body>
+</html>
