@@ -9,7 +9,7 @@
 <meta property="og:description" content="Conte a sua obra do seu jeito. A IA da ArqDoor monta o pedido e chama os profissionais certos.">
 <meta name="theme-color" content="#F5F1ED">
 <meta name="robots" content="noindex">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.staging.arqdoor.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.arqdoor.com https://api.staging.arqdoor.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -22,9 +22,10 @@
      recebe um token de visita. Quando o pedido fica pronto (o servidor decide), o backend guarda
      o rascunho e devolve o código, que vai no referrer da Play (pedido_codigo=...) para o app
      abrir o pedido já montado. Sem pixel.
-     API: staging.arqdoor.com usa a API de staging; localhost usa /__api (servidor local de teste).
-     Em qualquer outro endereço (inclusive o de produção) a IA fica desligada e a página só leva
-     ao app: ligar em produção é uma mudança deliberada, junto com a subida do backend. -->
+     API: staging.arqdoor.com usa a API de staging; arqdoor.com e www.arqdoor.com usam a de
+     produção (ligada na subida do pacote sem conta, 12/12/2026, junto com o backend);
+     localhost usa /__api (servidor local de teste). Em qualquer outro endereço a IA fica
+     desligada e a página só leva ao app. -->
 <style>
 :root{
   --ia-laranja:#FF6A26; --ia-ambar:#FFB25C; --ia-rosa:#FF5A8A; --ia-violeta:#B86BFF;
@@ -249,6 +250,7 @@ textarea::placeholder{color:var(--fraco)}
   /* API da IA da página, pelo endereço em que ela abriu (ver o comentário do topo) */
   var HOST = location.hostname;
   var API = HOST === 'staging.arqdoor.com' ? 'https://api.staging.arqdoor.com'
+    : (HOST === 'arqdoor.com' || HOST === 'www.arqdoor.com') ? 'https://api.arqdoor.com'
     : (HOST === 'localhost' || HOST === '127.0.0.1' || /^192\.168\./.test(HOST)) ? '/__api'
     : null;
   var PLAY = 'https://play.google.com/store/apps/details?id=com.arqdoor.app&hl=pt_BR';
