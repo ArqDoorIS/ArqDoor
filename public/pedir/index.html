@@ -129,7 +129,10 @@ body.conversando .bv{display:none}
 .codigo{display:flex;align-items:center;gap:12px;background:var(--apoio);border-radius:14px;padding:12px 14px;box-shadow:inset 0 0 0 1px var(--linha)}
 .codigo .num{font-size:20px;font-weight:800;letter-spacing:2px;font-variant-numeric:tabular-nums}
 .codigo small{display:block;font-size:11.5px;color:var(--suave);font-weight:600}
-.codigo button{margin-left:auto;height:34px;padding:0 12px;border:0;border-radius:17px;background:var(--card);box-shadow:var(--anel);font-size:12.5px;font-weight:700;cursor:pointer}
+.codigo button{margin-left:auto;height:34px;padding:0 12px;border:0;border-radius:17px;background:var(--card);box-shadow:var(--anel);font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap;flex:none;min-width:112px}
+.codigo{flex-wrap:wrap;row-gap:6px}
+.codigo .guarde{flex-basis:100%;margin:0;display:flex;align-items:center;gap:5px;font-size:11.5px;line-height:15px;color:var(--fraco);font-weight:600}
+.codigo .guarde svg{flex:none}
 .passo{display:flex;gap:10px;font-size:13px;line-height:19px;color:var(--suave)}
 .passo .esfera{margin-top:1px}
 .btn{display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;border-radius:999px;background:var(--tinta);color:#fff;text-decoration:none;font-size:15.5px;font-weight:700;border:0;cursor:pointer}
@@ -530,11 +533,25 @@ textarea::placeholder{color:var(--fraco)}
       var box = el('div', 'codigo');
       var lado = el('div'); lado.appendChild(el('small', null, 'Código do seu pedido')); lado.appendChild(el('span', 'num', codigo));
       box.appendChild(lado);
-      var copiar = el('button', null, 'Copiar'); copiar.type = 'button';
+      var copiar = el('button', null, 'Copiar código'); copiar.type = 'button';
+      var volta = null;
+      function copiado(){ copiar.textContent = 'Copiado!'; clearTimeout(volta); volta = setTimeout(function(){ copiar.textContent = 'Copiar código'; }, 2000); }
+      /* sem HTTPS (ex.: IP local) não há navigator.clipboard: copia por um campo escondido */
+      function copiarAntigo(){
+        var t = el('textarea'); t.value = codigo; t.setAttribute('readonly', ''); t.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+        document.body.appendChild(t); t.select();
+        var ok = false; try{ ok = document.execCommand('copy'); }catch(e){}
+        t.remove(); if(ok) copiado();
+      }
       copiar.addEventListener('click', function(){
-        try{ navigator.clipboard.writeText(codigo).then(function(){ copiar.textContent = 'Copiado'; }); }catch(e){}
+        if(navigator.clipboard && window.isSecureContext){ navigator.clipboard.writeText(codigo).then(copiado, copiarAntigo); }
+        else copiarAntigo();
       });
-      box.appendChild(copiar); c.appendChild(box);
+      box.appendChild(copiar);
+      var guarde = el('p', 'guarde');
+      guarde.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>';
+      guarde.appendChild(document.createTextNode('Guarde este código para continuar no app.'));
+      box.appendChild(guarde); c.appendChild(box);
     }
     var passo = el('div', 'passo'); passo.appendChild(esfera('mini', 13));
     passo.appendChild(el('span', null, codigo
