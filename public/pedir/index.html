@@ -4,200 +4,305 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>ArqDoor · Monte seu pedido com a IA</title>
-<meta name="description" content="Conte o que precisa na sua casa. A IA da ArqDoor monta o pedido e você envia para profissionais da sua região.">
+<meta name="description" content="Conte a sua obra do seu jeito. A IA da ArqDoor monta o pedido e chama os profissionais certos.">
 <meta property="og:title" content="ArqDoor · Monte seu pedido com a IA">
-<meta property="og:description" content="Conte o que precisa na sua casa. A IA da ArqDoor monta o pedido e você envia para profissionais da sua região.">
-<meta name="theme-color" content="#f4f1ee">
+<meta property="og:description" content="Conte a sua obra do seu jeito. A IA da ArqDoor monta o pedido e chama os profissionais certos.">
+<meta name="theme-color" content="#F5F1ED">
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500&display=swap" rel="stylesheet">
-<!-- Página /pedir/: prévia da IA do cliente para quem vem do anúncio.
-     A pessoa conversa com a mesma IA do app (POST /ai/publico/cliente/conversa), a IA monta o pedido
-     e, quando ele fica pronto, a página pede para criar a conta no app para enviar aos profissionais.
-     PRIMEIRA VERSÃO LOCAL (12/12/2026): sem Meta Pixel e sem planilha; a IA vai pelo proxy local /__ia
-     (o CORS do backend não aceita localhost). Para ir ao ar falta ligar o endereço da API e o pixel. -->
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<!-- Página /pedir/: prévia da IA do cliente para quem vem do anúncio, com a estética da tela
+     "Pedido com IA" do app (cliente-ia.tsx + Chat.tsx): aurora, esfera, balões, cartão "Seu pedido".
+     Mais leve que o app: aurora mais fraca, sem desfoque pesado, desliga com "reduzir movimento".
+     VERSÃO LOCAL (12/12/2026): IA pelo proxy /__ia (staging); sem pixel; o CÓDIGO DO PEDIDO é
+     SIMULADO (gerado no navegador). No ar, o backend guarda o rascunho e devolve o código, que
+     vai no referrer da Play (pedido_codigo=...) para o app abrir o pedido já montado. -->
 <style>
 :root{
-  --orange:#e8611a; --orange-deep:#b8460c; --orange-tint:#fbe3d4;
-  --ink:#1f1b18; --ink-2:#3a332e; --ink-3:#5d544e; --line:#e6dfd9;
-  --bg:#f4f1ee; --panel:#ffffff; --r-lg:12px;
+  --ia-laranja:#FF6A26; --ia-ambar:#FFB25C; --ia-rosa:#FF5A8A; --ia-violeta:#B86BFF;
+  --laranja:#E2642A; --tinta:#1A1714; --texto:#1A1714; --suave:#6B645E; --fraco:#A39A92;
+  --fundo:#F5F1ED; --apoio:#F9F6F3; --afundado:#F1ECE7; --linha:#E6DED6; --card:#FFFFFF;
+  --anel:0 0 0 1px rgba(128,110,95,.16); --ok:#1B7A43; --okfundo:#E6F4EA;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;height:100%}
-body{background:var(--bg);color:var(--ink);font-family:"Poppins",Helvetica,Arial,sans-serif;font-size:16px;line-height:1.45}
-.app{max-width:560px;margin:0 auto;height:100vh;height:100dvh;display:flex;flex-direction:column}
-header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px 10px;border-bottom:1px solid var(--line);background:var(--bg)}
-header img{height:36px;width:auto;display:block}
-.tag{font-size:12px;font-weight:500;color:var(--orange-deep);background:var(--orange-tint);border-radius:999px;padding:5px 10px;display:flex;align-items:center;gap:6px}
-.tag i{width:7px;height:7px;border-radius:50%;background:var(--orange);display:block;animation:pulso 1.6s ease-in-out infinite}
-@keyframes pulso{0%,100%{opacity:1}50%{opacity:.35}}
+body{background:var(--fundo);color:var(--texto);font-family:"Plus Jakarta Sans",system-ui,-apple-system,sans-serif;font-size:15px;line-height:1.45;overflow:hidden}
+button{font:inherit;color:inherit}
 
-/* faixa do pedido: mostra o que a IA já entendeu */
-.faixa{display:none;align-items:center;gap:10px;padding:9px 16px;border-bottom:1px solid var(--line);background:var(--panel);font-size:13px;color:var(--ink-2)}
-.faixa.on{display:flex}
-.faixa b{font-weight:500;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
-.passos{display:flex;gap:4px;flex:none}
-.passos span{width:22px;height:5px;border-radius:3px;background:var(--line);transition:background .3s}
-.passos span.ok{background:var(--orange)}
+/* aurora: 5 manchas desfocadas que passeiam devagar (mais fracas que no app) */
+.aurora{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0;transition:opacity .8s}
+.aurora i{position:absolute;border-radius:50%;filter:blur(60px);will-change:transform}
+.aurora .a{left:-130px;top:90px;width:320px;height:280px;background:var(--ia-laranja);opacity:.22;animation:auA 16s ease-in-out infinite alternate}
+.aurora .b{right:-140px;top:170px;width:320px;height:300px;background:var(--ia-violeta);opacity:.16;animation:auB 19s ease-in-out infinite alternate}
+.aurora .c{left:-30px;top:430px;width:300px;height:240px;background:var(--ia-ambar);opacity:.22;animation:auC 17s ease-in-out infinite alternate}
+.aurora .d{right:-70px;top:30px;width:240px;height:220px;background:var(--ia-rosa);opacity:.15;animation:auD 21s ease-in-out infinite alternate}
+.aurora .e{right:-10px;top:540px;width:220px;height:200px;background:#FF8A4C;opacity:.15;animation:auE 18s ease-in-out infinite alternate}
+@keyframes auA{to{transform:translate(60px,40px) scale(1.12)}}
+@keyframes auB{to{transform:translate(-50px,60px) scale(.9)}}
+@keyframes auC{to{transform:translate(70px,-50px) scale(1.1)}}
+@keyframes auD{to{transform:translate(-40px,50px) scale(1.15)}}
+@keyframes auE{to{transform:translate(-60px,-40px) scale(.92)}}
+body.conversando .aurora{opacity:.55}
 
-.chat{flex:1;overflow-y:auto;padding:18px 16px 8px;display:flex;flex-direction:column;gap:10px;scroll-behavior:smooth}
-.intro h1{font-size:24px;line-height:1.2;font-weight:500;letter-spacing:-.02em;margin:4px 0 6px}
-.intro p{margin:0 0 6px;color:var(--ink-2);font-size:15px}
-.msg{max-width:86%;padding:10px 14px;border-radius:18px;font-size:15.5px;line-height:1.4;white-space:pre-wrap;word-wrap:break-word;animation:entra .25s ease-out}
-@keyframes entra{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-.msg.ia{align-self:flex-start;background:var(--panel);border:1.5px solid var(--line);border-bottom-left-radius:6px}
-.msg.eu{align-self:flex-end;background:var(--orange);color:var(--ink);border-bottom-right-radius:6px}
-.quem{align-self:flex-start;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-3);margin:4px 0 -4px 4px}
-.quem svg{flex:none}
-.digitando{align-self:flex-start;background:var(--panel);border:1.5px solid var(--line);border-radius:18px;border-bottom-left-radius:6px;padding:13px 16px;display:flex;gap:5px}
-.digitando span{width:7px;height:7px;border-radius:50%;background:var(--ink-3);animation:pula 1.1s infinite ease-in-out}
-.digitando span:nth-child(2){animation-delay:.15s}.digitando span:nth-child(3){animation-delay:.3s}
-@keyframes pula{0%,60%,100%{transform:none;opacity:.45}30%{transform:translateY(-4px);opacity:1}}
-.sugestoes{display:flex;flex-wrap:wrap;gap:8px;padding:2px 0 4px}
-.sugestoes button{font:inherit;font-size:14px;border:1.5px solid var(--orange);background:transparent;color:var(--orange-deep);border-radius:999px;padding:7px 13px;cursor:pointer}
-.sugestoes button:active{background:var(--orange-tint)}
+.app{position:relative;z-index:1;max-width:560px;margin:0 auto;height:100vh;height:100dvh;display:flex;flex-direction:column}
+header{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:rgba(245,241,237,.8);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);position:relative;z-index:3}
+header img{height:32px;width:auto;display:block}
+.selo{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--suave)}
 
-/* cartão do pedido pronto */
-.pedido{align-self:stretch;background:var(--panel);border:1.5px solid var(--orange);border-radius:16px;padding:16px;animation:entra .3s ease-out;margin-top:4px}
-.pedido .rot{font-size:12px;font-weight:500;color:var(--orange-deep);text-transform:uppercase;letter-spacing:.04em;margin:0 0 4px}
-.pedido h2{font-size:19px;font-weight:500;margin:0 0 8px;line-height:1.25}
-.pedido p{margin:0 0 10px;font-size:14.5px;color:var(--ink-2)}
-.pedido ul{margin:0 0 10px;padding:0 0 0 18px;font-size:14.5px;color:var(--ink-2)}
-.pedido .linha{display:flex;gap:8px;font-size:14px;color:var(--ink-2);margin:0 0 4px}
-.pedido .linha span:first-child{color:var(--ink-3);min-width:62px}
-.pedido .falta{background:var(--bg);border-radius:12px;padding:12px;margin:12px 0 12px;font-size:14px;color:var(--ink-2);display:flex;gap:10px;align-items:flex-start}
-.pedido .falta svg{flex:none;margin-top:1px}
-.btn{width:100%;min-height:54px;border:0;border-radius:999px;background:var(--orange);color:var(--ink);font:500 16.5px "Poppins",Helvetica,Arial,sans-serif;
-  display:flex;align-items:center;justify-content:center;gap:10px;text-decoration:none;cursor:pointer}
-.nota{font-size:12.5px;color:var(--ink-3);text-align:center;margin:8px 0 0}
+/* esfera da IA: gradiente cônico laranja→âmbar→rosa→violeta com a faísca */
+.esfera{position:relative;border-radius:50%;flex:none;background:conic-gradient(from 210deg,var(--ia-laranja),var(--ia-ambar),var(--ia-rosa),var(--ia-violeta),var(--ia-laranja));display:flex;align-items:center;justify-content:center}
+.esfera svg{position:relative;z-index:1}
+.esfera.grande{width:64px;height:64px;box-shadow:0 0 34px rgba(255,106,38,.55);animation:nasce .6s cubic-bezier(.3,1.6,.5,1) both}
+.esfera.mini{width:28px;height:28px;box-shadow:0 0 12px rgba(255,106,38,.45)}
+.esfera.selo-mini{width:18px;height:18px;box-shadow:0 0 8px rgba(255,106,38,.4)}
+@keyframes nasce{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
 
-/* caixa de texto */
-form{display:flex;gap:8px;align-items:flex-end;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg)}
-textarea{flex:1;font:inherit;font-size:16px;line-height:1.35;resize:none;border:1.5px solid var(--line);border-radius:22px;padding:11px 16px;background:var(--panel);color:var(--ink);max-height:120px;outline:none}
-textarea:focus{border-color:var(--orange)}
-form button{flex:none;width:46px;height:46px;border-radius:50%;border:0;background:var(--orange);display:flex;align-items:center;justify-content:center;cursor:pointer}
-form button:disabled{opacity:.4;cursor:default}
-.rodape{font-size:11.5px;color:var(--ink-3);text-align:center;padding:0 16px 6px;background:var(--bg)}
+.rolagem{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 16px 12px;scroll-behavior:smooth}
+
+/* boas-vindas (igual ao ChatVazio do app) */
+.bv{display:flex;flex-direction:column;align-items:center;text-align:center;padding:44px 8px 8px}
+.bv h1{font-size:24px;line-height:29px;font-weight:800;letter-spacing:-.48px;margin:18px 0 10px}
+.bv p{font-size:14.5px;line-height:21.75px;color:var(--suave);margin:0}
+.bv .w{display:inline-block;opacity:0;transform:translateY(6px);animation:palavra .3s ease-out forwards}
+@keyframes palavra{to{opacity:1;transform:none}}
+.sugs{align-self:stretch;display:flex;flex-direction:column;gap:8px;margin-top:22px}
+.sug{display:flex;align-items:center;gap:12px;text-align:left;padding:13px 14px;border:0;border-radius:20px;background:rgba(255,255,255,.72);box-shadow:var(--anel);cursor:pointer;opacity:0;transform:translateY(10px);animation:palavra .3s ease-out forwards}
+.sug:active{transform:scale(.985)}
+.sug b{display:block;font-size:14px;font-weight:700}
+.sug small{display:block;font-size:12px;color:var(--suave)}
+.sug span{flex:1}
+body.conversando .bv{display:none}
+
+/* conversa */
+.conversa{display:flex;flex-direction:column;gap:12px;padding-top:16px}
+.linha-ia{display:flex;gap:8px;align-self:flex-start;max-width:90%;animation:surge .28s ease-out}
+.linha-ia .esfera{margin-top:2px}
+.balao{padding:10px 14px;font-size:14px;line-height:20px;white-space:pre-wrap;word-wrap:break-word}
+.balao.ia{background:var(--card);border-radius:18px;border-top-left-radius:4px;box-shadow:var(--anel)}
+.balao.ia b{font-weight:700}
+.balao.eu{align-self:flex-end;max-width:82%;background:var(--tinta);color:#fff;border-radius:18px;border-bottom-right-radius:4px;animation:surge .28s ease-out}
+@keyframes surge{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.pontos{display:flex;gap:4px;padding:6px 2px}
+.pontos span{width:6px;height:6px;border-radius:50%;background:var(--fraco);animation:ponto .9s ease-in-out infinite alternate}
+.pontos span:nth-child(2){animation-delay:.15s}.pontos span:nth-child(3){animation-delay:.3s}
+@keyframes ponto{from{opacity:.25;transform:none}to{opacity:1;transform:translateY(-2px)}}
+.atalhos{display:flex;flex-wrap:wrap;gap:8px;padding-left:36px;animation:surge .28s ease-out}
+.atalhos button{height:36px;padding:0 14px;border:0;border-radius:18px;background:var(--card);box-shadow:var(--anel);font-size:12.5px;font-weight:600;cursor:pointer}
+.atalhos button:active{background:var(--afundado)}
+
+/* cartão "Seu pedido" (CartaoDoPedido do app) */
+.pedido{background:var(--card);border-radius:20px;box-shadow:var(--anel),0 6px 20px rgba(60,40,20,.06);padding:16px;display:flex;flex-direction:column;gap:12px;animation:surge .3s ease-out}
+.pedido-topo{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pedido-rot{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--suave)}
+.estado{height:22px;display:flex;align-items:center;border-radius:999px;padding:0 8px;font-size:10.5px;font-weight:800;color:#fff;background:var(--laranja)}
+.estado.pronto{background:var(--ok)}
+.pedido h2{margin:0;font-size:18px;line-height:23px;font-weight:800;letter-spacing:-.2px}
+.pedido .desc{margin:4px 0 0;font-size:13.5px;line-height:19px;color:var(--suave)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips span{padding:5px 10px;border-radius:999px;background:var(--fundo);font-size:12px;font-weight:600}
+.dados div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--linha);font-size:13px}
+.dados div span:first-child{color:var(--suave)}
+.dados div span:last-child{font-weight:700;text-align:right}
+.dados div span.vazio{font-weight:400;color:var(--fraco)}
+
+/* cartão flutuante enquanto monta: aparece no topo da conversa */
+.vivo{position:sticky;top:0;z-index:2;margin:0 -16px;padding:10px 16px 8px;background:linear-gradient(var(--fundo) 70%,rgba(245,241,237,0));display:none}
+.vivo.on{display:block}
+.vivo .pedido{padding:12px 14px;gap:8px;cursor:pointer}
+.vivo .pedido h2{font-size:15px;line-height:20px}
+.vivo .mais{display:none;flex-direction:column;gap:10px}
+.vivo.aberto .mais{display:flex}
+.vivo .seta{transition:transform .2s;color:var(--suave)}
+.vivo.aberto .seta{transform:rotate(180deg)}
+
+/* fim: pedido pronto + código + criar conta */
+.final{margin-top:4px}
+.codigo{display:flex;align-items:center;gap:12px;background:var(--apoio);border-radius:14px;padding:12px 14px;box-shadow:inset 0 0 0 1px var(--linha)}
+.codigo .num{font-size:20px;font-weight:800;letter-spacing:2px;font-variant-numeric:tabular-nums}
+.codigo small{display:block;font-size:11.5px;color:var(--suave);font-weight:600}
+.codigo button{margin-left:auto;height:34px;padding:0 12px;border:0;border-radius:17px;background:var(--card);box-shadow:var(--anel);font-size:12.5px;font-weight:700;cursor:pointer}
+.passo{display:flex;gap:10px;font-size:13px;line-height:19px;color:var(--suave)}
+.passo .esfera{margin-top:1px}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;border-radius:999px;background:var(--tinta);color:#fff;text-decoration:none;font-size:15.5px;font-weight:700;border:0;cursor:pointer}
+.btn:active{transform:scale(.99)}
+.nota{margin:-4px 0 0;text-align:center;font-size:12px;color:var(--fraco)}
+
+/* caixa de texto (CaixaTexto do app): pílula branca com botão laranja redondo */
+.base{padding:8px 16px calc(10px + env(safe-area-inset-bottom));position:relative;z-index:2}
+.caixa{display:flex;align-items:flex-end;gap:6px;background:var(--card);border-radius:26px;padding:5px;box-shadow:var(--anel),0 8px 24px rgba(60,40,20,.08)}
+textarea{flex:1;border:0;outline:0;resize:none;background:transparent;font:inherit;font-size:16px;line-height:22px;padding:9px 6px 9px 12px;max-height:120px;color:var(--texto)}
+textarea::placeholder{color:var(--fraco)}
+.enviar{flex:none;width:40px;height:40px;border-radius:20px;border:0;background:var(--ia-laranja);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:opacity .2s}
+.enviar:disabled{opacity:.55;cursor:default}
+.aviso{text-align:center;font-size:11px;color:var(--fraco);margin:7px 0 0}
+
+@media (prefers-reduced-motion:reduce){
+  .aurora i,.esfera.grande,.bv .w,.sug,.linha-ia,.balao.eu,.pedido,.atalhos,.pontos span{animation:none!important;opacity:inherit;transform:none}
+  .bv .w,.sug{opacity:1}
+}
 </style>
 </head>
 <body>
+<div class="aurora" aria-hidden="true"><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><i class="e"></i></div>
 <div class="app">
   <header>
     <img src="data:image/webp;base64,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" alt="ArqDoor" width="72" height="40">
-    <span class="tag"><i></i>IA da ArqDoor</span>
+    <span class="selo"><span class="esfera selo-mini"><svg width="11" height="11" viewBox="0 0 24 24" fill="#fff"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg></span>Pedido com IA</span>
   </header>
-  <div class="faixa" id="faixa">
-    <b id="faixaTitulo">Seu pedido</b>
-    <div class="passos" aria-label="Progresso do pedido"><span id="p1"></span><span id="p2"></span><span id="p3"></span><span id="p4"></span></div>
+
+  <div class="rolagem" id="rolagem">
+    <div class="vivo" id="vivo"></div>
+    <section class="bv" id="bv">
+      <div class="esfera grande"><svg width="23" height="23" viewBox="0 0 24 24" fill="#fff"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg></div>
+      <h1 data-revelar="350" data-passo="110">Oi! Vamos montar seu pedido?</h1>
+      <p data-revelar="900" data-passo="35">Me conte a obra do seu jeito: o que fazer, onde, o tamanho e quando quer começar. Eu monto o pedido e chamo os profissionais certos.</p>
+      <div class="sugs" id="sugs"></div>
+    </section>
+    <div class="conversa" id="conversa" aria-live="polite"></div>
   </div>
-  <div class="chat" id="chat" aria-live="polite">
-    <div class="intro">
-      <h1>Conte o que precisa na sua casa.</h1>
-      <p>A IA monta o seu pedido em poucos minutos. Depois, você envia para profissionais da sua região.</p>
-    </div>
+
+  <div class="base">
+    <form class="caixa" id="form" autocomplete="off">
+      <textarea id="texto" rows="1" placeholder="Me conte a sua obra" maxlength="600" aria-label="Sua mensagem"></textarea>
+      <button class="enviar" id="enviar" type="submit" aria-label="Enviar" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+    </form>
+    <p class="aviso">Conversa com inteligência artificial. Não envie documentos nem dados pessoais.</p>
   </div>
-  <form id="form" autocomplete="off">
-    <textarea id="texto" rows="1" placeholder="Escreva aqui" maxlength="600" aria-label="Sua mensagem"></textarea>
-    <button type="submit" id="enviar" aria-label="Enviar" disabled><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1f1b18" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
-  </form>
-  <div class="rodape">Conversa com inteligência artificial. Não compartilhe documentos nem dados pessoais.</div>
 </div>
 <script>
 (function(){
   /* Endereço da IA. Local: proxy do servidor de teste (/__ia). No ar: trocar pela API certa. */
   var IA_URL = '/__ia';
   var PLAY = 'https://play.google.com/store/apps/details?id=com.arqdoor.app&hl=pt_BR';
-  var PRIMEIRA = 'Oi! Sou a IA da ArqDoor. Me conta: o que você quer fazer na sua casa?';
+  var FAISCA = '<svg width="%" height="%" viewBox="0 0 24 24" fill="#fff"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>';
+  var SUGESTOES = [
+    ['Reforma de banheiro', 'Troca de piso e louças, 6 m²', 'Quero reformar o banheiro de 6 m², trocar piso e louças'],
+    ['Pintar o apartamento', 'Paredes e teto, 70 m²', 'Quero pintar o apartamento todo, 70 m², paredes e teto'],
+    ['Consertar um vazamento', 'Na cozinha ou no banheiro', 'Tenho um vazamento em casa e preciso de alguém para consertar']
+  ];
 
-  var chat = document.getElementById('chat'), form = document.getElementById('form');
+  var rolagem = document.getElementById('rolagem'), conversa = document.getElementById('conversa');
+  var vivo = document.getElementById('vivo'), form = document.getElementById('form');
   var texto = document.getElementById('texto'), enviar = document.getElementById('enviar');
-  var historico = [], pedido = {}, ocupado = false, prontoMostrado = false, sugestoesEl = null;
+  var historico = [], pedido = {}, ocupado = false, prontoMostrado = false, atalhosEl = null;
 
   /* utm do anúncio seguem para a Play (mesmo formato da /baixar/) */
   var CHAVES = ['utm_source','utm_medium','utm_campaign','utm_content','utm_term'];
   var PADRAO = { utm_source: 'arqdoor_site', utm_medium: 'pagina_pedir' };
   var qs = new URLSearchParams(location.search), utm = {};
   CHAVES.forEach(function(k){ var v = qs.get(k) || PADRAO[k]; if(v) utm[k] = v; });
-  var ref = CHAVES.filter(function(k){ return utm[k]; }).map(function(k){ return k + '=' + encodeURIComponent(utm[k]); }).join('&');
-  var linkPlay = PLAY + '&referrer=' + encodeURIComponent(ref);
+  function linkDaPlay(codigo){
+    var partes = CHAVES.filter(function(k){ return utm[k]; }).map(function(k){ return k + '=' + encodeURIComponent(utm[k]); });
+    if(codigo) partes.push('pedido_codigo=' + encodeURIComponent(codigo.replace('-', '')));
+    return PLAY + '&referrer=' + encodeURIComponent(partes.join('&'));
+  }
 
   function el(tag, cls, txt){ var e = document.createElement(tag); if(cls) e.className = cls; if(txt != null) e.textContent = txt; return e; }
-  function rolar(){ requestAnimationFrame(function(){ chat.scrollTop = chat.scrollHeight; }); }
+  function esfera(cls, px){ var s = el('span', 'esfera ' + cls); s.innerHTML = FAISCA.replace(/%/g, px); return s; }
+  function rolar(){ requestAnimationFrame(function(){ rolagem.scrollTop = rolagem.scrollHeight; }); }
+  function seguro(t){ return String(t).replace(/[&<>"]/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
-  function quem(){
-    var q = el('div', 'quem');
-    q.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="#e8611a"><path d="M12 2l2.2 6.3L20.5 10l-6.3 2.2L12 18.5l-2.2-6.3L3.5 10l6.3-1.7z"/></svg>';
-    q.appendChild(document.createTextNode('IA da ArqDoor'));
-    return q;
-  }
-  function falaIA(t, primeira){
-    if(primeira) chat.appendChild(quem());
-    var m = el('div', 'msg ia');
-    /* a IA às vezes marca **negrito**: escapa o texto e troca só isso */
-    m.innerHTML = t.replace(/[&<>"]/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; })
-      .replace(/\*\*\s*([^*]+?)\s*\*\*/g, '<b style="font-weight:500">$1</b>').replace(/\*\*/g, '');
-    chat.appendChild(m);
-    historico.push({ de: 'ia', texto: t });
-    rolar();
-  }
-  function falaEu(t){
-    chat.appendChild(el('div', 'msg eu', t));
-    rolar();
-  }
-  function mostrarSugestoes(lista){
-    limparSugestoes();
-    if(!lista || !lista.length) return;
-    sugestoesEl = el('div', 'sugestoes');
-    lista.forEach(function(s){
-      var b = el('button', null, s); b.type = 'button';
-      b.addEventListener('click', function(){ mandar(s); });
-      sugestoesEl.appendChild(b);
-    });
-    chat.appendChild(sugestoesEl); rolar();
-  }
-  function limparSugestoes(){ if(sugestoesEl){ sugestoesEl.remove(); sugestoesEl = null; } }
+  /* palavras que aparecem uma a uma (Revelar do app) */
+  document.querySelectorAll('[data-revelar]').forEach(function(n){
+    var ini = +n.dataset.revelar, passo = +n.dataset.passo;
+    n.innerHTML = n.textContent.split(' ').map(function(p, i){ return '<span class="w" style="animation-delay:' + (ini + i * passo) + 'ms">' + seguro(p) + '</span>'; }).join(' ');
+  });
+  var sugs = document.getElementById('sugs');
+  SUGESTOES.forEach(function(s, k){
+    var b = el('button', 'sug'); b.type = 'button'; b.style.animationDelay = (1500 + k * 120) + 'ms';
+    b.innerHTML = '<span><b>' + seguro(s[0]) + '</b><small>' + seguro(s[1]) + '</small></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1A1714" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+    b.addEventListener('click', function(){ mandar(s[2]); });
+    sugs.appendChild(b);
+  });
 
-  function atualizarFaixa(p){
-    var tem = function(v){ return v != null && v !== '' && !(Array.isArray(v) && !v.length); };
-    var o = p.orcamento || {};
-    var marcas = [tem(p.itens) || tem(p.descricao), tem(p.local), tem(p.prazo), tem(o.ideal_ate) || tem(o.negociavel_ate) || tem(p.faixa_preco)];
-    if(!marcas.some(Boolean) && !tem(p.titulo)) return false;
-    document.getElementById('faixa').classList.add('on');
-    document.getElementById('faixaTitulo').textContent = p.titulo || 'Seu pedido';
-    marcas.forEach(function(ok, i){ document.getElementById('p' + (i + 1)).classList.toggle('ok', !!ok); });
-    /* completo = o quê, onde, quando e orçamento preenchidos (a IA nem sempre marca "pronto") */
-    return marcas.every(Boolean);
+  function falaIA(t){
+    var l = el('div', 'linha-ia'); l.appendChild(esfera('mini', 13));
+    var b = el('div', 'balao ia');
+    b.innerHTML = seguro(t).replace(/\*\*\s*([^*]+?)\s*\*\*/g, '<b>$1</b>').replace(/\*\*/g, '');
+    l.appendChild(b); conversa.appendChild(l);
+    historico.push({ de: 'ia', texto: t }); rolar();
   }
-
-  function cartaoPedido(p){
-    var c = el('div', 'pedido');
-    c.appendChild(el('p', 'rot', 'Seu pedido está pronto'));
-    c.appendChild(el('h2', null, p.titulo || 'Seu pedido'));
-    if(p.descricao) c.appendChild(el('p', null, p.descricao));
-    if(p.itens && p.itens.length){
-      var ul = el('ul'); p.itens.forEach(function(i){ ul.appendChild(el('li', null, i)); }); c.appendChild(ul);
-    }
-    [['Onde', p.local], ['Quando', p.prazo]].forEach(function(l){
-      if(!l[1]) return; var d = el('div', 'linha'); d.appendChild(el('span', null, l[0])); d.appendChild(el('span', null, l[1])); c.appendChild(d);
-    });
-    var f = el('div', 'falta');
-    f.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e8611a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>';
-    f.appendChild(el('span', null, 'Falta só um passo: crie sua conta no app da ArqDoor para enviar este pedido aos profissionais da sua região. O profissional só recebe depois que você aprova a entrega.'));
-    c.appendChild(f);
-    var a = el('a', 'btn'); a.href = linkPlay; a.target = '_blank'; a.rel = 'noopener';
-    a.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 2.8v18.4c0 .5.5.8.9.6L20.5 12.6c.4-.2.4-.9 0-1.1L4.9 2.2c-.4-.2-.9.1-.9.6z"/></svg>';
-    a.appendChild(document.createTextNode('Criar conta e enviar pedido'));
-    a.addEventListener('click', function(){ try{ localStorage.setItem('arqdoor_pedido_previa', JSON.stringify({ pedido: p, em: Date.now() })); }catch(e){} });
-    c.appendChild(a);
-    c.appendChild(el('p', 'nota', 'App da ArqDoor para Android, na Google Play. Você ainda pode ajustar o pedido aqui na conversa.'));
-    chat.appendChild(c); rolar();
-  }
-
+  function falaEu(t){ conversa.appendChild(el('div', 'balao eu', t)); rolar(); }
   function digitando(on){
     var d = document.getElementById('digitando');
-    if(on && !d){ d = el('div', 'digitando'); d.id = 'digitando'; d.innerHTML = '<span></span><span></span><span></span>'; chat.appendChild(d); rolar(); }
+    if(on && !d){ d = el('div', 'linha-ia'); d.id = 'digitando'; d.appendChild(esfera('mini', 13)); var b = el('div', 'balao ia'); b.innerHTML = '<div class="pontos"><span></span><span></span><span></span></div>'; d.appendChild(b); conversa.appendChild(d); rolar(); }
     if(!on && d) d.remove();
+  }
+  function mostrarAtalhos(lista){
+    limparAtalhos(); if(!lista || !lista.length) return;
+    atalhosEl = el('div', 'atalhos');
+    lista.forEach(function(s){ var b = el('button', null, s); b.type = 'button'; b.addEventListener('click', function(){ mandar(s); }); atalhosEl.appendChild(b); });
+    conversa.appendChild(atalhosEl); rolar();
+  }
+  function limparAtalhos(){ if(atalhosEl){ atalhosEl.remove(); atalhosEl = null; } }
+
+  var tem = function(v){ return v != null && v !== '' && !(Array.isArray(v) && !v.length); };
+  function completo(p){
+    var o = p.orcamento || {};
+    return (tem(p.itens) || tem(p.descricao)) && tem(p.local) && tem(p.prazo) && (tem(o.ideal_ate) || tem(o.negociavel_ate) || tem(p.faixa_preco));
+  }
+
+  /* monta o cartão "Seu pedido" (o mesmo do app) */
+  function cartao(p, pronto, compacto){
+    var c = el('div', 'pedido');
+    var topo = el('div', 'pedido-topo');
+    var rot = el('span', 'pedido-rot');
+    rot.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#6B645E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>Seu pedido';
+    topo.appendChild(rot);
+    var dir = el('span'); dir.style.cssText = 'display:flex;align-items:center;gap:8px';
+    dir.appendChild(el('span', 'estado' + (pronto ? ' pronto' : ''), pronto ? 'Pronto' : 'Montando'));
+    if(compacto){ var s = el('span', 'seta'); s.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>'; dir.appendChild(s); }
+    topo.appendChild(dir); c.appendChild(topo);
+    var cab = el('div'); cab.appendChild(el('h2', null, p.titulo || 'Sua obra'));
+    var corpo = compacto ? el('div', 'mais') : c;
+    if(p.descricao){ var d = el('p', 'desc', p.descricao); (compacto ? corpo : cab).appendChild(d); }
+    c.appendChild(cab);
+    if(p.itens && p.itens.length){ var ch = el('div', 'chips'); p.itens.forEach(function(i){ ch.appendChild(el('span', null, i)); }); corpo.appendChild(ch); }
+    var dados = el('div', 'dados');
+    [['Ambiente', p.local, 'Falta dizer o cômodo e o tamanho'], ['Quando', p.prazo, 'A combinar']].forEach(function(l){
+      var r = el('div'); r.appendChild(el('span', null, l[0])); r.appendChild(el('span', l[1] ? null : 'vazio', l[1] || l[2])); dados.appendChild(r);
+    });
+    corpo.appendChild(dados);
+    if(compacto) c.appendChild(corpo);
+    return c;
+  }
+  function atualizarVivo(p){
+    if(!tem(p.titulo) && !tem(p.itens) && !tem(p.local)) return;
+    var aberto = vivo.classList.contains('aberto');
+    vivo.innerHTML = ''; vivo.appendChild(cartao(p, false, true));
+    vivo.classList.add('on'); vivo.classList.toggle('aberto', aberto);
+    vivo.firstChild.addEventListener('click', function(){ vivo.classList.toggle('aberto'); });
+  }
+
+  /* SIMULAÇÃO: no ar, o código vem do backend ao guardar o rascunho */
+  function gerarCodigo(){
+    var A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', s = '';
+    var r = new Uint32Array(6); (window.crypto || window.msCrypto).getRandomValues(r);
+    for(var i = 0; i < 6; i++) s += A[r[i] % A.length];
+    return s.slice(0, 3) + '-' + s.slice(3);
+  }
+
+  function mostrarFinal(p){
+    vivo.classList.remove('on');
+    var codigo = gerarCodigo();
+    try{ localStorage.setItem('arqdoor_pedido_previa', JSON.stringify({ codigo: codigo, pedido: p, em: Date.now() })); }catch(e){}
+    var c = cartao(p, true, false); c.classList.add('final');
+    var box = el('div', 'codigo');
+    box.innerHTML = '<div><small>Código do seu pedido</small><span class="num">' + codigo + '</span></div>';
+    var copiar = el('button', null, 'Copiar'); copiar.type = 'button';
+    copiar.addEventListener('click', function(){
+      try{ navigator.clipboard.writeText(codigo).then(function(){ copiar.textContent = 'Copiado'; }); }catch(e){}
+    });
+    box.appendChild(copiar); c.appendChild(box);
+    var passo = el('div', 'passo'); passo.appendChild(esfera('mini', 13));
+    passo.appendChild(el('span', null, 'Falta só criar sua conta no app. Seu pedido já vai estar lá, montado: é só revisar, colocar o endereço e enviar aos profissionais da sua região.'));
+    c.appendChild(passo);
+    var a = el('a', 'btn'); a.href = linkDaPlay(codigo); a.target = '_blank'; a.rel = 'noopener';
+    a.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 2.8v18.4c0 .5.5.8.9.6L20.5 12.6c.4-.2.4-.9 0-1.1L4.9 2.2c-.4-.2-.9.1-.9.6z"/></svg>Criar conta e enviar pedido';
+    c.appendChild(a);
+    c.appendChild(el('p', 'nota', 'App para Android, na Google Play. Se o pedido não aparecer, digite o código no app.'));
+    conversa.appendChild(c); rolar();
   }
 
   function hoje(){ var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
@@ -205,10 +310,13 @@ form button:disabled{opacity:.4;cursor:default}
   function mandar(t){
     t = String(t || '').trim();
     if(!t || ocupado) return;
-    limparSugestoes();
+    if(!document.body.classList.contains('conversando')){
+      document.body.classList.add('conversando');
+      historico.push({ de: 'ia', texto: 'Oi! Vamos montar seu pedido? Me conte a obra do seu jeito.' });
+    }
+    limparAtalhos();
     var anterior = historico.slice();
-    falaEu(t);
-    historico.push({ de: 'eu', texto: t });
+    falaEu(t); historico.push({ de: 'eu', texto: t });
     texto.value = ''; ajustar();
     ocupado = true; enviar.disabled = true; digitando(true);
     fetch(IA_URL, {
@@ -217,13 +325,12 @@ form button:disabled{opacity:.4;cursor:default}
     }).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ return { ok: r.ok, status: r.status, j: j }; }); })
       .then(function(res){
         digitando(false);
-        if(!res.ok || !res.j || !res.j.data){ return erro(res.status); }
+        if(!res.ok || !res.j || !res.j.data) return erro(res.status);
         var d = res.j.data;
         pedido = d.pedido || pedido;
         falaIA(d.fala);
-        var completo = atualizarFaixa(pedido);
-        if((d.pronto || completo) && !prontoMostrado){ prontoMostrado = true; cartaoPedido(pedido); }
-        else mostrarSugestoes(d.sugestoes);
+        if((d.pronto || completo(pedido)) && !prontoMostrado){ prontoMostrado = true; mostrarFinal(pedido); }
+        else { if(!prontoMostrado) atualizarVivo(pedido); mostrarAtalhos(d.sugestoes); }
       })
       .catch(function(){ digitando(false); erro(0); })
       .then(function(){ ocupado = false; enviar.disabled = !texto.value.trim(); });
@@ -231,26 +338,16 @@ form button:disabled{opacity:.4;cursor:default}
 
   function erro(status){
     historico.pop();
-    var t = (status === 429 || status === 503)
-      ? 'A prévia da IA está com muita gente agora. No app você continua de onde parou e envia o pedido para os profissionais.'
-      : 'Não consegui responder agora. Tente mandar de novo em instantes.';
-    chat.appendChild(el('div', 'msg ia', t));
-    if(status === 429 || status === 503){
-      var a = el('a', 'btn', 'Baixar o app'); a.href = linkPlay; a.target = '_blank'; a.rel = 'noopener'; a.style.marginTop = '4px';
-      chat.appendChild(a);
-    }
-    rolar();
+    var cheio = status === 429 || status === 503;
+    falaIA(cheio ? 'Estou com muita gente agora. No app você continua de onde parou e envia o pedido para os profissionais.' : 'Não consegui responder agora. Tente mandar de novo em instantes.');
+    historico.pop();
+    if(cheio){ var a = el('a', 'btn', 'Baixar o app'); a.href = linkDaPlay(null); a.target = '_blank'; a.rel = 'noopener'; conversa.appendChild(a); rolar(); }
   }
 
   function ajustar(){ texto.style.height = 'auto'; texto.style.height = Math.min(texto.scrollHeight, 120) + 'px'; }
   texto.addEventListener('input', function(){ ajustar(); enviar.disabled = ocupado || !texto.value.trim(); });
   texto.addEventListener('keydown', function(e){ if(e.key === 'Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); mandar(texto.value); } });
   form.addEventListener('submit', function(e){ e.preventDefault(); mandar(texto.value); });
-
-  setTimeout(function(){
-    falaIA(PRIMEIRA, true);
-    mostrarSugestoes(['Reformar o banheiro', 'Pintar a casa', 'Trocar o piso']);
-  }, 350);
 })();
 </script>
 </body>
