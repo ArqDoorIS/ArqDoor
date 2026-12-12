@@ -3,6 +3,7 @@ import { AdminAiSection } from "./AdminAiSection";
 import { AdminAiAjustesSection } from "./AdminAiAjustesSection";
 import { AdminAiConversasSection } from "./AdminAiConversasSection";
 import { AdminAiUsoSection } from "./AdminAiUsoSection";
+import { LimitesDoPedidoSemConta } from "./LimitesDoPedidoSemConta";
 
 /** Aba "IA" do painel: a chave, a ficha de cada IA, o uso e custo, e as conversas. */
 export function AdminIaPainel() {
@@ -17,7 +18,7 @@ export function AdminIaPainel() {
           </button>
         ))}
       </div>
-      {parte === "chave" ? <AdminAiSection /> : parte === "ajustes" ? <AdminAiAjustesSection /> : parte === "uso" ? <AdminAiUsoSection /> : <AdminAiConversasSection />}
+      {parte === "chave" ? <><AdminAiSection /><LimitesDoPedidoSemConta /></> : parte === "ajustes" ? <AdminAiAjustesSection /> : parte === "uso" ? <AdminAiUsoSection /> : <AdminAiConversasSection />}
     </div>
   );
 }
