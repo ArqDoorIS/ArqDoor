@@ -149,9 +149,10 @@ textarea::placeholder{color:var(--fraco)}
 .vivo.palco-on{padding-bottom:14px;background:linear-gradient(var(--fundo) calc(100% - 14px),rgba(245,241,237,0))}
 .palco{position:relative;overflow:hidden;border-radius:22px}
 .palco.morfando{overflow:visible}
-.palco .pedido{position:absolute;left:0;right:0;top:0;z-index:2;transition:opacity .16s}
-.palco .pedido.derrete{opacity:0}
-.liquido{position:absolute;left:0;top:0;pointer-events:none;z-index:1;overflow:visible}
+.palco .pedido{position:absolute;left:0;right:0;top:0;z-index:2}
+.palco.morfando .pedido{background:transparent;box-shadow:none}
+.palco .pedido.sai>*{transition:opacity .18s ease-out,filter .18s ease-out;opacity:0;filter:blur(6px)}
+.casca{position:absolute;top:0;z-index:1;background:var(--card);box-shadow:var(--anel),0 0 0 1px rgba(255,106,38,var(--brilho,0)),0 8px 24px rgba(60,40,20,.08);will-change:width,height}
 .carrossel{position:relative;z-index:2;background:var(--card);border-radius:22px;box-shadow:var(--anel),0 8px 24px rgba(60,40,20,.08);padding:12px 0 12px;outline:0}
 .carrossel.escondido{position:absolute;left:0;right:0;top:0;visibility:hidden}
 .carrossel:focus-visible{box-shadow:0 0 0 2px var(--ia-laranja)}
@@ -169,9 +170,10 @@ textarea::placeholder{color:var(--fraco)}
 .pontos-car button i{display:block;width:7px;height:7px;border-radius:4px;background:var(--linha);transition:width .3s,background .3s}
 .pontos-car button[aria-current="true"] i{width:20px;background:linear-gradient(90deg,var(--ia-laranja),var(--ia-rosa))}
 .palco .btn{margin:10px 16px 0;min-height:46px;font-size:15px}
-.carrossel.aparece>*{animation:aparece .32s ease-out both}
-.carrossel.aparece>.pontos-car{animation-delay:.06s}.carrossel.aparece>.btn{animation-delay:.1s}
-@keyframes aparece{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.carrossel.em-mola{position:absolute;left:0;right:0;top:0;background:transparent;box-shadow:none;overflow:hidden}
+.carrossel.em-mola>*{opacity:0;transform:scale(.96);filter:blur(3px)}
+.carrossel.em-mola.entra>*{transition:opacity .26s ease-out,transform .32s cubic-bezier(.2,.9,.3,1.1),filter .26s ease-out;opacity:1;transform:none;filter:none}
+.carrossel.em-mola.entra>.pontos-car{transition-delay:.04s}.carrossel.em-mola.entra>.btn{transition-delay:.07s}
 /* movimento sutil das ilustrações */
 .ilus *{transform-box:fill-box;transform-origin:center}
 .flutua{animation:flutua 2.6s ease-in-out infinite alternate}
@@ -207,7 +209,7 @@ textarea::placeholder{color:var(--fraco)}
 @media (prefers-reduced-motion:reduce){
   .aurora i,.esfera.grande,.bv .w,.sug,.linha-ia,.balao.eu,.pedido,.atalhos,.pontos span{animation:none!important;opacity:inherit;transform:none}
   .bv .w,.sug,.comecar{opacity:1}
-  .ilus *,.carrossel.aparece>*{animation:none!important}
+  .ilus *{animation:none!important}
   .trilho,.palco .pedido{transition:none!important}
 }
 </style>
@@ -460,66 +462,42 @@ textarea::placeholder{color:var(--fraco)}
     return car;
   }
 
-  /* metamorfose: o próprio cartão "Seu pedido" vira massa. O conteúdo some, o contorno branco
-     (superelipse que ondula, encolhe, estica e escorre nos cantos de baixo) se remodela até o
-     tamanho e os cantos do cartão do carrossel, e o conteúdo novo aparece. O gradiente da IA
-     só aparece como brilho na borda enquanto deforma. */
-  function transicaoLiquida(palco, cartaoEl, car, h0, h1, fim){
-    var W = palco.clientWidth, NS = 'http://www.w3.org/2000/svg', M = 28, N = 120;
-    var altSvg = Math.max(h0, h1) + 2 * M + 40;
-    var svg = document.createElementNS(NS, 'svg');
-    svg.setAttribute('class', 'liquido'); svg.setAttribute('width', W + 2 * M); svg.setAttribute('height', altSvg);
-    svg.setAttribute('viewBox', '0 0 ' + (W + 2 * M) + ' ' + altSvg); svg.setAttribute('aria-hidden', 'true');
-    svg.style.left = -M + 'px'; svg.style.top = -M + 'px';
-    svg.innerHTML = '<defs>' + GRAD.replace('%g', 'gliq') + '<filter id="brilhoLiq" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="5"/></filter></defs>' +
-      '<path class="liq-brilho" fill="none" stroke="url(#gliq)" stroke-width="7" filter="url(#brilhoLiq)"/>' +
-      '<path class="liq-corpo" fill="#fff" stroke="rgba(128,110,95,.16)" stroke-width="1"/>';
-    var brilho = svg.firstChild.nextSibling, corpo = svg.lastChild;
+  /* transição de bloco menor para maior, no espírito dos controles do iOS 26 que viram painel e
+     da Dynamic Island (sem vidro): uma casca branca de verdade anima largura, altura e raio
+     juntos por uma mola amortecida (passa ~5% e assenta). Borda sempre lisa; um estreitar sutil
+     na largura enquanto cresce rápido. O conteúdo antigo sai com desfoque e fade, o novo entra
+     com fade e leve zoom. Cerca de 0,75 s. */
+  function transicaoMola(palco, cartaoEl, car, h0, h1, fim){
+    var W = palco.clientWidth, K = 170, ZETA = .68, C = 2 * Math.sqrt(K) * ZETA;
+    var casca = el('div', 'casca');
     palco.classList.add('morfando');
-    palco.insertBefore(svg, palco.firstChild);
-    cartaoEl.classList.add('derrete');
-    /* expoente da superelipse que imita um retângulo de cantos r (mesmo recuo na diagonal) */
-    function expo(a, b, r){ var k = Math.min(.5, .414 * r / Math.hypot(a, b)); return -1 / Math.log2(1 - k); }
-    var pIni = expo(W / 2, h0 / 2, 20), pFim = expo(W / 2, h1 / 2, 22), PMOLE = 2.8;
-    function suave(x){ x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
-    function volta(x){ x = Math.max(0, Math.min(1, x)); var c = 1.5; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); }
-    function caminho(cx, cy, a, b, p, amp, t, pinga){
-      var pts = [];
-      for(var i = 0; i < N; i++){
-        var th = i / N * Math.PI * 2, co = Math.cos(th), si = Math.sin(th);
-        var x = a * Math.sign(co) * Math.pow(Math.abs(co), 2 / p), y = b * Math.sign(si) * Math.pow(Math.abs(si), 2 / p);
-        var d = amp * (.55 * Math.sin(3 * th + t * .011) + .3 * Math.sin(5 * th - t * .017) + .15 * Math.sin(8 * th + t * .023));
-        var nx = x / a, ny = y / b, nl = Math.hypot(nx, ny) || 1;
-        x += d * nx / nl; y += d * ny / nl;
-        /* cantos de baixo escorrem (gotas que descem e voltam) */
-        [Math.PI * .22, Math.PI * .78].forEach(function(c, k){ var g = Math.exp(-Math.pow((th - c) / .1, 2)); y += pinga * (k ? .8 : 1) * g; });
-        pts.push([cx + x, cy + y]);
-      }
-      var s = 'M' + pts[0][0].toFixed(1) + ' ' + pts[0][1].toFixed(1);
-      for(var j = 0; j < N; j++){
-        var p0 = pts[(j - 1 + N) % N], p1 = pts[j], p2 = pts[(j + 1) % N], p3 = pts[(j + 2) % N];
-        s += 'C' + (p1[0] + (p2[0] - p0[0]) / 6).toFixed(1) + ' ' + (p1[1] + (p2[1] - p0[1]) / 6).toFixed(1) + ' ' +
-          (p2[0] - (p3[0] - p1[0]) / 6).toFixed(1) + ' ' + (p2[1] - (p3[1] - p1[1]) / 6).toFixed(1) + ' ' + p2[0].toFixed(1) + ' ' + p2[1].toFixed(1);
-      }
-      return s + 'Z';
+    palco.insertBefore(casca, palco.firstChild);
+    cartaoEl.classList.add('sai');
+    car.classList.remove('escondido'); car.classList.add('em-mola');
+    var x = 0, v = 0, ant = performance.now(), t0 = ant, entrou = false;
+    function pinta(){
+      var h = h0 + (h1 - h0) * x, rapidez = Math.min(1, Math.abs(v) / 4);
+      var w = W * (1 - .03 * rapidez), r = 20 + 2 * Math.min(1, Math.max(0, x));
+      casca.style.width = w.toFixed(1) + 'px'; casca.style.left = ((W - w) / 2).toFixed(1) + 'px';
+      casca.style.height = h.toFixed(1) + 'px'; casca.style.borderRadius = r.toFixed(1) + 'px';
+      casca.style.setProperty('--brilho', (.22 * rapidez).toFixed(3));
+      palco.style.height = Math.max(h0, h).toFixed(1) + 'px';
+      car.style.height = h.toFixed(1) + 'px';   /* o conteúdo novo fica dentro da casca */
     }
-    var t0 = performance.now(), T = 1250, MORF = 1000, abriu = false;
+    pinta();
     function quadro(){
-      var t = performance.now() - t0, u = Math.min(1, t / MORF);
-      var env = Math.sin(Math.PI * u);                              /* 0 → 1 → 0 */
-      var h = h0 + (h1 - h0) * volta(suave((t - 120) / 760));       /* estica com leve passada */
-      var w = W * (1 - .1 * Math.sin(Math.PI * suave(u / .55)) + .03 * Math.sin(Math.PI * suave((u - .5) / .4)));  /* encolhe e alarga */
-      var p = u < .4 ? pIni + (PMOLE - pIni) * suave(u / .4) : PMOLE + (pFim - PMOLE) * suave((u - .4) / .5);
-      var amp = 14 * env, pinga = 22 * Math.pow(Math.sin(Math.PI * suave((u - .15) / .6)), 2);
-      var d = caminho(M + W / 2, M + h / 2, w / 2, h / 2, p, amp, t, pinga);
-      corpo.setAttribute('d', d); brilho.setAttribute('d', d);
-      brilho.style.opacity = String(.85 * env);
-      palco.style.height = Math.max(h0, h) + 'px';
-      if(t > 160 && cartaoEl.parentNode) cartaoEl.remove();
-      if(t > MORF - 40 && !abriu){ abriu = true; car.classList.remove('escondido'); car.classList.add('aparece'); }
-      svg.style.opacity = String(1 - suave((t - MORF) / (T - MORF)));
-      if(t < T){ requestAnimationFrame(quadro); return; }
-      svg.remove(); palco.classList.remove('morfando'); palco.style.height = ''; fim();
+      var agora = performance.now(), dt = Math.min(.05, (agora - ant) / 1000); ant = agora;
+      for(var n = 0; n < 4; n++){ var a = -K * (x - 1) - C * v; v += a * dt / 4; x += v * dt / 4; }
+      pinta();
+      var t = agora - t0;
+      if(!entrou && (x > .55 || t > 380)){ entrou = true; car.classList.add('entra'); }
+      if((Math.abs(x - 1) < .002 && Math.abs(v) < .02) || t > 1100){
+        x = 1; v = 0; pinta();
+        casca.remove(); if(cartaoEl.parentNode) cartaoEl.remove();
+        car.classList.remove('em-mola', 'entra'); car.style.height = '';
+        palco.classList.remove('morfando'); palco.style.height = ''; fim(); return;
+      }
+      requestAnimationFrame(quadro);
     }
     requestAnimationFrame(quadro);
   }
@@ -531,15 +509,15 @@ textarea::placeholder{color:var(--fraco)}
     var palco = el('div', 'palco'), car = montarCarrossel(botao);
     palco.appendChild(car); vivo.appendChild(palco);
     if(REDUZ){ return; }
-    /* sem cartão vivo (pedido pronto logo no 1º turno): nasce um compacto para derreter */
+    /* sem cartão vivo (pedido pronto logo no 1º turno): nasce um compacto para crescer */
     if(!cartaoAtual) cartaoAtual = cartao(p, true, true);
     var est = cartaoAtual.querySelector('.estado'); if(est){ est.className = 'estado pronto'; est.textContent = 'Pronto'; }
     car.classList.add('escondido'); palco.appendChild(cartaoAtual);
     var h0 = cartaoAtual.offsetHeight, h1 = car.offsetHeight;
     palco.style.height = h0 + 'px';
-    /* o "Pronto" fica um instante à vista antes de derreter */
+    /* o "Pronto" fica um instante à vista antes de crescer */
     setTimeout(function(){
-      transicaoLiquida(palco, cartaoAtual, car, h0, h1, function(){
+      transicaoMola(palco, cartaoAtual, car, h0, h1, function(){
         /* dica de arraste: o trilho espia o próximo bloco uma vez */
         setTimeout(function(){ if(car.dataset.atual === '0'){ car.irPara(0, -34); setTimeout(function(){ if(car.dataset.atual === '0') car.irPara(0); }, 380); } }, 500);
       });
