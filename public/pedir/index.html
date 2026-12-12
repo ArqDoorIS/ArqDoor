@@ -301,6 +301,10 @@ textarea::placeholder{color:var(--fraco)}
     var passo = el('div', 'passo'); passo.appendChild(esfera('mini', 13));
     passo.appendChild(el('span', null, 'Falta só criar sua conta no app. Seu pedido já vai estar lá, montado: é só revisar, colocar o endereço e enviar aos profissionais da sua região.'));
     c.appendChild(passo);
+    var prot = el('div', 'passo');
+    prot.innerHTML = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#1B7A43" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;padding:3px"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>';
+    prot.appendChild(el('span', null, 'Pagamento protegido: o profissional só recebe depois que você confirma a entrega, dentro do prazo combinado.'));
+    c.appendChild(prot);
     var a = el('a', 'btn'); a.href = linkDaPlay(codigo); a.target = '_blank'; a.rel = 'noopener';
     a.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 2.8v18.4c0 .5.5.8.9.6L20.5 12.6c.4-.2.4-.9 0-1.1L4.9 2.2c-.4-.2-.9.1-.9.6z"/></svg>Criar conta e enviar pedido';
     c.appendChild(a);
