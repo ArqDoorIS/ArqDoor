@@ -129,7 +129,10 @@ body.conversando .bv{display:none}
 .codigo{display:flex;align-items:center;gap:12px;background:var(--apoio);border-radius:14px;padding:12px 14px;box-shadow:inset 0 0 0 1px var(--linha)}
 .codigo .num{font-size:20px;font-weight:800;letter-spacing:2px;font-variant-numeric:tabular-nums}
 .codigo small{display:block;font-size:11.5px;color:var(--suave);font-weight:600}
-.codigo button{margin-left:auto;height:34px;padding:0 12px;border:0;border-radius:17px;background:var(--card);box-shadow:var(--anel);font-size:12.5px;font-weight:700;cursor:pointer}
+.codigo button{margin-left:auto;height:34px;padding:0 12px;border:0;border-radius:17px;background:var(--card);box-shadow:var(--anel);font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap;flex:none;min-width:112px}
+.codigo{flex-wrap:wrap;row-gap:6px}
+.codigo .guarde{flex-basis:100%;margin:0;display:flex;align-items:center;gap:5px;font-size:11.5px;line-height:15px;color:var(--fraco);font-weight:600}
+.codigo .guarde svg{flex:none}
 .passo{display:flex;gap:10px;font-size:13px;line-height:19px;color:var(--suave)}
 .passo .esfera{margin-top:1px}
 .btn{display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;border-radius:999px;background:var(--tinta);color:#fff;text-decoration:none;font-size:15.5px;font-weight:700;border:0;cursor:pointer}
@@ -145,9 +148,72 @@ textarea::placeholder{color:var(--fraco)}
 .enviar:disabled{opacity:.55;cursor:default}
 .aviso{text-align:center;font-size:11px;color:var(--fraco);margin:7px 0 0}
 
+/* depois do pedido pronto: o espaço do cartão vira palco (transição líquida + carrossel) */
+.vivo.palco-on{padding-bottom:14px;background:linear-gradient(var(--fundo) calc(100% - 14px),rgba(245,241,237,0))}
+.palco{position:relative;overflow:hidden;border-radius:22px}
+.palco.morfando{overflow:visible}
+.palco .pedido{position:absolute;left:0;right:0;top:0;z-index:2}
+.palco.morfando .pedido{background:transparent;box-shadow:none}
+.palco .pedido.sai>*{transition:opacity .18s ease-out,filter .18s ease-out;opacity:0;filter:blur(6px)}
+.casca{position:absolute;top:0;z-index:1;background:var(--card);box-shadow:var(--anel),0 0 0 1px rgba(255,106,38,var(--brilho,0)),0 8px 24px rgba(60,40,20,.08);will-change:width,height}
+.carrossel{position:relative;z-index:2;background:var(--card);border-radius:22px;box-shadow:var(--anel),0 8px 24px rgba(60,40,20,.08);padding:12px 0 12px;outline:0}
+.carrossel.escondido{position:absolute;left:0;right:0;top:0;visibility:hidden}
+.carrossel:focus-visible{box-shadow:0 0 0 2px var(--ia-laranja)}
+.janela{overflow:hidden;touch-action:pan-y;cursor:grab;-webkit-user-select:none;user-select:none}
+.janela.arrastando{cursor:grabbing}
+.trilho{display:flex;will-change:transform;transition:transform .42s cubic-bezier(.22,.8,.24,1)}
+.trilho.solto{transition:none}
+.bloco{flex:0 0 100%;padding:0 16px;display:flex;flex-direction:column;align-items:center;text-align:center}
+.ilus{width:100%;height:118px;border-radius:16px;background:radial-gradient(120% 90% at 20% 10%,rgba(255,178,92,.22),rgba(255,178,92,0) 60%),radial-gradient(110% 90% at 90% 100%,rgba(184,107,255,.16),rgba(184,107,255,0) 60%),var(--apoio);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.ilus svg{width:100%;height:100%;display:block}
+.bloco h3{margin:10px 0 2px;font-size:16px;line-height:21px;font-weight:800;letter-spacing:-.2px}
+.bloco p{margin:0;font-size:13px;line-height:18px;color:var(--suave);min-height:36px}
+.pontos-car{display:flex;justify-content:center;gap:2px;margin-top:6px}
+.pontos-car button{width:28px;height:24px;border:0;background:none;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.pontos-car button i{display:block;width:7px;height:7px;border-radius:4px;background:var(--linha);transition:width .3s,background .3s}
+.pontos-car button[aria-current="true"] i{width:20px;background:linear-gradient(90deg,var(--ia-laranja),var(--ia-rosa))}
+.palco .btn{margin:10px 16px 0;min-height:46px;font-size:15px}
+.carrossel.em-mola{position:absolute;left:0;right:0;top:0;background:transparent;box-shadow:none;overflow:hidden}
+.carrossel.em-mola>*{opacity:0;transform:scale(.96);filter:blur(3px)}
+.carrossel.em-mola.entra>*{transition:opacity .26s ease-out,transform .32s cubic-bezier(.2,.9,.3,1.1),filter .26s ease-out;opacity:1;transform:none;filter:none}
+.carrossel.em-mola.entra>.pontos-car{transition-delay:.04s}.carrossel.em-mola.entra>.btn{transition-delay:.07s}
+/* movimento sutil das ilustrações */
+.ilus *{transform-box:fill-box;transform-origin:center}
+.flutua{animation:flutua 2.6s ease-in-out infinite alternate}
+@keyframes flutua{to{transform:translateY(-5px)}}
+.brilha{animation:brilha 1.8s ease-in-out infinite}
+.brilha.b2{animation-delay:.6s}.brilha.b3{animation-delay:1.2s}
+@keyframes brilha{0%,100%{opacity:.2;transform:scale(.6)}50%{opacity:1;transform:scale(1)}}
+.fluxo{stroke-dasharray:3 5;animation:fluxo 1s linear infinite}
+@keyframes fluxo{to{stroke-dashoffset:-16}}
+.chega{animation:chega 3.6s ease-in-out infinite}
+.chega.c2{animation-delay:.5s}.chega.c3{animation-delay:1s}
+@keyframes chega{0%,8%{opacity:0;transform:scale(.4)}20%,80%{opacity:1;transform:scale(1)}92%,100%{opacity:0;transform:scale(.4)}}
+.respira{animation:respira 2.4s ease-in-out infinite}
+@keyframes respira{50%{transform:scale(1.05)}}
+/* bloco 2, ciclo de 4,8 s: entra (0-30%), guardada (30-62%), confirma (50%), check (54-62%), segue (64-86%) */
+.moeda2{animation:moeda2 4.8s ease-in-out infinite}
+@keyframes moeda2{0%{transform:translateX(0);opacity:0}6%{transform:translateX(0);opacity:1}30%,64%{transform:translateX(62px);opacity:1}86%{transform:translateX(142px);opacity:1}94%,100%{transform:translateX(142px);opacity:0}}
+.risca2{stroke-dasharray:44;stroke-dashoffset:44;animation:risca2 4.8s ease-in-out infinite}
+@keyframes risca2{0%,54%{stroke-dashoffset:44;opacity:1}62%,90%{stroke-dashoffset:0;opacity:1}96%,100%{stroke-dashoffset:0;opacity:0}}
+.confirma{animation:confirma 4.8s ease-in-out infinite}
+@keyframes confirma{0%,46%{opacity:0;transform:scale(.3)}52%,90%{opacity:1;transform:scale(1)}96%,100%{opacity:0;transform:scale(.3)}}
+.pro-recebe{animation:prorecebe 4.8s ease-in-out infinite}
+@keyframes prorecebe{0%,80%{stroke:#E6DED6}86%,94%{stroke:#1B7A43}100%{stroke:#E6DED6}}
+.msg{animation:msg 4.2s ease-out infinite}
+.msg.m2{animation-delay:.7s}.msg.m3{animation-delay:1.4s}
+@keyframes msg{0%{opacity:0;transform:translateY(6px)}10%,85%{opacity:1;transform:none}100%{opacity:0;transform:none}}
+.barra{transform-origin:left center!important;animation:barra 4.2s ease-in-out infinite}
+@keyframes barra{0%,15%{transform:scaleX(.08)}70%,90%{transform:scaleX(1)}100%{transform:scaleX(.08)}}
+.etapa{animation:etapa 4.2s ease-in-out infinite}
+.etapa.e2{animation-delay:.8s}.etapa.e3{animation-delay:1.6s}
+@keyframes etapa{0%,20%{fill:#E6DED6}35%,90%{fill:#1B7A43}100%{fill:#E6DED6}}
+
 @media (prefers-reduced-motion:reduce){
   .aurora i,.esfera.grande,.bv .w,.sug,.linha-ia,.balao.eu,.pedido,.atalhos,.pontos span{animation:none!important;opacity:inherit;transform:none}
   .bv .w,.sug,.comecar{opacity:1}
+  .ilus *{animation:none!important}
+  .trilho,.palco .pedido{transition:none!important}
 }
 </style>
 </head>
@@ -282,18 +348,210 @@ textarea::placeholder{color:var(--fraco)}
     vivo.firstChild.addEventListener('click', function(){ vivo.classList.toggle('aberto'); });
   }
 
-  function mostrarFinal(p, codigo){
-    vivo.classList.remove('on');
+
+  /* ---- Pedido pronto: o espaço do cartão vira palco. Transição líquida (manchas nas cores da IA
+     que se juntam e se espalham) e depois um carrossel de 3 blocos, fechando com o botão do app.
+     Com "reduzir movimento": sem líquido, troca simples. ---- */
+  var REDUZ = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var GRAD = '<linearGradient id="%g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF6A26"/><stop offset=".38" stop-color="#FFB25C"/><stop offset=".7" stop-color="#FF5A8A"/><stop offset="1" stop-color="#B86BFF"/></linearGradient>';
+  var ILUS = [
+    /* 1: casa isométrica, a esfera da IA e os profissionais chamados */
+    '<svg viewBox="0 0 240 118" aria-hidden="true"><defs>' + GRAD.replace('%g', 'gi1') + '</defs>' +
+      '<path class="fluxo" d="M60 30 C 120 4, 160 10, 186 26" fill="none" stroke="#FF6A26" stroke-width="1.6" stroke-linecap="round"/>' +
+      '<path class="fluxo" d="M60 30 C 130 30, 160 50, 192 58" fill="none" stroke="#FF5A8A" stroke-width="1.6" stroke-linecap="round"/>' +
+      '<path class="fluxo" d="M60 30 C 120 60, 150 84, 184 90" fill="none" stroke="#B86BFF" stroke-width="1.6" stroke-linecap="round"/>' +
+      '<ellipse cx="104" cy="104" rx="46" ry="8" fill="#1A1714" opacity=".07"/>' +
+      '<g class="flutua" style="animation-duration:3.4s"><polygon points="66,80 104,102 104,72 66,50" fill="#F1ECE7"/><polygon points="104,102 142,80 142,50 104,72" fill="#fff"/>' +
+      '<polygon points="66,50 104,72 104,20" fill="#e8611a"/><polygon points="104,72 142,50 104,20" fill="#FF8A4C"/>' +
+      '<polygon points="118,94 130,87 130,70 118,77" fill="#1A1714" opacity=".82"/><polygon points="76,66 90,74 90,62 76,54" fill="#B86BFF" opacity=".35"/><polygon points="76,66 90,74 90,62 76,54" fill="none" stroke="#fff" stroke-width="1.2"/></g>' +
+      '<g class="flutua"><circle cx="48" cy="30" r="15" fill="url(#gi1)"/><circle cx="48" cy="30" r="15" fill="none" stroke="#fff" stroke-opacity=".5"/>' +
+      '<path d="M48 22l1.6 4.6 4.6 1.6-4.6 1.6-1.6 4.6-1.6-4.6-4.6-1.6 4.6-1.6z" fill="#fff"/></g>' +
+      '<g class="chega"><circle cx="196" cy="26" r="11" fill="#fff" stroke="#E6DED6"/><circle cx="196" cy="23" r="3.6" fill="#e8611a"/><path d="M189.5 32.5a6.5 6.5 0 0 1 13 0" fill="#e8611a"/></g>' +
+      '<g class="chega c2"><circle cx="203" cy="58" r="11" fill="#fff" stroke="#E6DED6"/><circle cx="203" cy="55" r="3.6" fill="#FF5A8A"/><path d="M196.5 64.5a6.5 6.5 0 0 1 13 0" fill="#FF5A8A"/></g>' +
+      '<g class="chega c3"><circle cx="194" cy="90" r="11" fill="#fff" stroke="#E6DED6"/><circle cx="194" cy="87" r="3.6" fill="#B86BFF"/><path d="M187.5 96.5a6.5 6.5 0 0 1 13 0" fill="#B86BFF"/></g>' +
+      '<circle class="brilha" cx="28" cy="58" r="2.4" fill="#FFB25C"/><circle class="brilha b2" cx="76" cy="12" r="2" fill="#FF5A8A"/><circle class="brilha b3" cx="156" cy="100" r="2.2" fill="#B86BFF"/></svg>',
+    /* 2: escudo protegido. A moeda sai do cliente e entra por trás do escudo (fica guardada lá
+       dentro, vista pela transparência); o cliente confirma a entrega, o check se desenha no escudo
+       e só então a moeda segue, ainda por trás, até o profissional. A moeda vem antes do escudo
+       no SVG, então nunca passa por cima dele. */
+    '<svg viewBox="0 0 240 118" aria-hidden="true"><defs>' + GRAD.replace('%g', 'gi2') + '</defs>' +
+      '<line x1="44" y1="70" x2="196" y2="70" stroke="#E6DED6" stroke-width="2" stroke-dasharray="4 5"/>' +
+      '<g><circle cx="40" cy="70" r="16" fill="#fff" stroke="#E6DED6"/><circle cx="40" cy="65" r="5" fill="#1A1714"/><path d="M31 80a9 9 0 0 1 18 0" fill="#1A1714"/></g>' +
+      '<g><circle class="pro-recebe" cx="200" cy="70" r="16" fill="#fff" stroke="#E6DED6" stroke-width="1.5"/><circle cx="200" cy="65" r="5" fill="#e8611a"/><path d="M191 80a9 9 0 0 1 18 0" fill="#e8611a"/></g>' +
+      '<g class="moeda2"><circle cx="58" cy="70" r="9" fill="url(#gi2)"/><text x="58" y="72.7" text-anchor="middle" font-size="7.6" font-weight="800" fill="#fff" font-family="Plus Jakarta Sans, system-ui, sans-serif">R$</text></g>' +
+      '<g class="respira"><path d="M120 22l30 11v22c0 17-12.6 30.6-30 33.4C102.6 85.6 90 72 90 55V33z" fill="#E6F4EA" fill-opacity=".86" stroke="#1B7A43" stroke-width="2.4" stroke-linejoin="round"/>' +
+      '<path class="risca2" d="M106 54l9.5 9.5L134 45" fill="none" stroke="#1B7A43" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></g>' +
+      '<g class="confirma"><circle cx="54" cy="54" r="7.5" fill="#1B7A43"/><path d="M50.6 54l2.4 2.4 4.3-4.5" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></g>' +
+      '<circle class="brilha" cx="160" cy="24" r="2.2" fill="#FFB25C"/><circle class="brilha b2" cx="80" cy="20" r="2" fill="#FF5A8A"/><circle class="brilha b3" cx="150" cy="100" r="2" fill="#1B7A43"/></svg>',
+    /* 3: o app no celular: proposta, conversa e etapas da obra */
+    '<svg viewBox="0 0 240 118" aria-hidden="true"><defs>' + GRAD.replace('%g', 'gi3') + '</defs>' +
+      '<g class="flutua" style="animation-duration:3s"><rect x="84" y="8" width="72" height="118" rx="13" fill="#1A1714"/><rect x="88" y="12" width="64" height="110" rx="10" fill="#F5F1ED"/>' +
+      '<rect x="110" y="15" width="20" height="4" rx="2" fill="#1A1714"/>' +
+      '<g class="msg"><rect x="93" y="25" width="54" height="22" rx="6" fill="#fff"/><circle cx="101" cy="36" r="4.5" fill="url(#gi3)"/><rect x="109" y="31" width="30" height="3.5" rx="1.75" fill="#1A1714"/><rect x="109" y="38" width="20" height="3" rx="1.5" fill="#A39A92"/></g>' +
+      '<g class="msg m2"><rect x="93" y="52" width="38" height="12" rx="6" fill="#fff"/><rect x="113" y="67" width="34" height="12" rx="6" fill="#1A1714"/></g>' +
+      '<g class="msg m3"><rect x="93" y="85" width="54" height="26" rx="6" fill="#fff"/><rect x="98" y="91" width="44" height="4" rx="2" fill="#E6DED6"/><rect class="barra" x="98" y="91" width="44" height="4" rx="2" fill="#1B7A43"/>' +
+      '<circle class="etapa" cx="103" cy="103" r="3.2"/><circle class="etapa e2" cx="120" cy="103" r="3.2"/><circle class="etapa e3" cx="137" cy="103" r="3.2"/></g></g>' +
+      '<g class="chega"><rect x="22" y="30" width="50" height="20" rx="10" fill="#fff" stroke="#E6DED6"/><circle cx="33" cy="40" r="4" fill="#e8611a"/><rect x="41" y="37.5" width="24" height="5" rx="2.5" fill="#E6DED6"/></g>' +
+      '<g class="chega c2"><rect x="168" y="44" width="52" height="20" rx="10" fill="#fff" stroke="#E6DED6"/><path d="M178 54l3 3 6-6" fill="none" stroke="#1B7A43" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="192" y="51.5" width="22" height="5" rx="2.5" fill="#E6DED6"/></g>' +
+      '<g class="chega c3"><rect x="28" y="76" width="44" height="20" rx="10" fill="#fff" stroke="#E6DED6"/><circle cx="39" cy="86" r="4" fill="#B86BFF"/><rect x="47" y="83.5" width="18" height="5" rx="2.5" fill="#E6DED6"/></g>' +
+      '<circle class="brilha" cx="178" cy="22" r="2.2" fill="#FFB25C"/><circle class="brilha b2" cx="62" cy="108" r="2" fill="#FF5A8A"/><circle class="brilha b3" cx="200" cy="96" r="2.2" fill="#B86BFF"/></svg>'
+  ];
+  var BLOCOS = [
+    ['A IA faz o trabalho', 'A IA monta o pedido e chama os profissionais certos.'],
+    ['Pagamento protegido', 'O profissional só recebe depois que você confirma a entrega, no prazo combinado.'],
+    ['Tudo pelo app', 'Acompanhe propostas, conversa e etapas da obra.']
+  ];
+
+  function montarCarrossel(botao){
+    var car = el('div', 'carrossel');
+    car.tabIndex = 0; car.setAttribute('role', 'region'); car.setAttribute('aria-roledescription', 'carrossel'); car.setAttribute('aria-label', 'Como funciona');
+    var janela = el('div', 'janela'), trilho = el('div', 'trilho'), pts = el('div', 'pontos-car'), atual = 0, botoes = [];
+    BLOCOS.forEach(function(b, k){
+      var s = el('div', 'bloco'); s.setAttribute('role', 'group'); s.setAttribute('aria-roledescription', 'bloco'); s.setAttribute('aria-label', (k + 1) + ' de 3');
+      var il = el('div', 'ilus'); il.innerHTML = ILUS[k]; s.appendChild(il);
+      s.appendChild(el('h3', null, b[0])); s.appendChild(el('p', null, b[1]));
+      trilho.appendChild(s);
+      var d = el('button'); d.type = 'button'; d.setAttribute('aria-label', 'Ver bloco ' + (k + 1)); d.appendChild(el('i'));
+      d.addEventListener('click', function(){ ir(k); });
+      pts.appendChild(d); botoes.push(d);
+    });
+    janela.appendChild(trilho); car.appendChild(janela); car.appendChild(pts);
+    if(botao) car.appendChild(botao);
+    function ir(k, dx){
+      atual = Math.max(0, Math.min(2, k));
+      trilho.style.transform = 'translateX(calc(' + (-atual * 100) + '% + ' + (dx || 0) + 'px))';
+      botoes.forEach(function(b, i){ b.setAttribute('aria-current', i === atual ? 'true' : 'false'); });
+      car.dataset.atual = atual;
+    }
+    ir(0);
+    /* arrastar: toque e mouse pelos eventos de ponteiro; rolagem vertical continua com o navegador */
+    var ini = null;
+    janela.addEventListener('pointerdown', function(e){
+      if(e.pointerType === 'mouse' && e.button !== 0) return;
+      ini = { x: e.clientX, y: e.clientY, t: Date.now(), id: e.pointerId, eixo: null, w: janela.clientWidth };
+    });
+    janela.addEventListener('pointermove', function(e){
+      if(!ini || e.pointerId !== ini.id) return;
+      var dx = e.clientX - ini.x, dy = e.clientY - ini.y;
+      if(!ini.eixo){
+        if(Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+        ini.eixo = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+        if(ini.eixo === 'x'){ try{ janela.setPointerCapture(e.pointerId); }catch(_){} trilho.classList.add('solto'); janela.classList.add('arrastando'); }
+      }
+      if(ini.eixo !== 'x'){ ini = null; return; }
+      e.preventDefault();
+      var borda = (atual === 0 && dx > 0) || (atual === 2 && dx < 0);
+      ir(atual, borda ? dx * .35 : dx);
+    });
+    function soltar(e){
+      if(!ini || e.pointerId !== ini.id) return;
+      var dx = e.clientX - ini.x, rapido = Math.abs(dx) / Math.max(1, Date.now() - ini.t) > .4;
+      if(ini.eixo === 'x'){
+        trilho.classList.remove('solto'); janela.classList.remove('arrastando');
+        if(dx < -ini.w * .18 || (rapido && dx < -20)) ir(atual + 1);
+        else if(dx > ini.w * .18 || (rapido && dx > 20)) ir(atual - 1);
+        else ir(atual);
+      }
+      ini = null;
+    }
+    janela.addEventListener('pointerup', soltar);
+    janela.addEventListener('pointercancel', function(e){ if(ini && e.pointerId === ini.id){ trilho.classList.remove('solto'); janela.classList.remove('arrastando'); ir(atual); ini = null; } });
+    janela.addEventListener('dragstart', function(e){ e.preventDefault(); });
+    car.addEventListener('keydown', function(e){
+      if(e.key === 'ArrowRight'){ e.preventDefault(); ir(atual + 1); }
+      else if(e.key === 'ArrowLeft'){ e.preventDefault(); ir(atual - 1); }
+    });
+    car.irPara = ir;
+    return car;
+  }
+
+  /* transição de bloco menor para maior, no espírito dos controles do iOS 26 que viram painel e
+     da Dynamic Island (sem vidro): uma casca branca de verdade anima largura, altura e raio
+     juntos por uma mola amortecida (passa ~5% e assenta). Borda sempre lisa; um estreitar sutil
+     na largura enquanto cresce rápido. O conteúdo antigo sai com desfoque e fade, o novo entra
+     com fade e leve zoom. Cerca de 0,75 s. */
+  function transicaoMola(palco, cartaoEl, car, h0, h1, fim){
+    var W = palco.clientWidth, K = 170, ZETA = .68, C = 2 * Math.sqrt(K) * ZETA;
+    var casca = el('div', 'casca');
+    palco.classList.add('morfando');
+    palco.insertBefore(casca, palco.firstChild);
+    cartaoEl.classList.add('sai');
+    car.classList.remove('escondido'); car.classList.add('em-mola');
+    var x = 0, v = 0, ant = performance.now(), t0 = ant, entrou = false;
+    function pinta(){
+      var h = h0 + (h1 - h0) * x, rapidez = Math.min(1, Math.abs(v) / 4);
+      var w = W * (1 - .03 * rapidez), r = 20 + 2 * Math.min(1, Math.max(0, x));
+      casca.style.width = w.toFixed(1) + 'px'; casca.style.left = ((W - w) / 2).toFixed(1) + 'px';
+      casca.style.height = h.toFixed(1) + 'px'; casca.style.borderRadius = r.toFixed(1) + 'px';
+      casca.style.setProperty('--brilho', (.22 * rapidez).toFixed(3));
+      palco.style.height = Math.max(h0, h).toFixed(1) + 'px';
+      car.style.height = h.toFixed(1) + 'px';   /* o conteúdo novo fica dentro da casca */
+    }
+    pinta();
+    function quadro(){
+      var agora = performance.now(), dt = Math.min(.05, (agora - ant) / 1000); ant = agora;
+      for(var n = 0; n < 4; n++){ var a = -K * (x - 1) - C * v; v += a * dt / 4; x += v * dt / 4; }
+      pinta();
+      var t = agora - t0;
+      if(!entrou && (x > .55 || t > 380)){ entrou = true; car.classList.add('entra'); }
+      if((Math.abs(x - 1) < .002 && Math.abs(v) < .02) || t > 1100){
+        x = 1; v = 0; pinta();
+        casca.remove(); if(cartaoEl.parentNode) cartaoEl.remove();
+        car.classList.remove('em-mola', 'entra'); car.style.height = '';
+        palco.classList.remove('morfando'); palco.style.height = ''; fim(); return;
+      }
+      requestAnimationFrame(quadro);
+    }
+    requestAnimationFrame(quadro);
+  }
+
+  function montarPalco(p, botao){
+    var cartaoAtual = vivo.querySelector('.pedido');
+    vivo.classList.remove('aberto'); vivo.classList.add('on', 'palco-on');
+    vivo.innerHTML = '';
+    var palco = el('div', 'palco'), car = montarCarrossel(botao);
+    palco.appendChild(car); vivo.appendChild(palco);
+    if(REDUZ){ return; }
+    /* sem cartão vivo (pedido pronto logo no 1º turno): nasce um compacto para crescer */
+    if(!cartaoAtual) cartaoAtual = cartao(p, true, true);
+    var est = cartaoAtual.querySelector('.estado'); if(est){ est.className = 'estado pronto'; est.textContent = 'Pronto'; }
+    car.classList.add('escondido'); palco.appendChild(cartaoAtual);
+    var h0 = cartaoAtual.offsetHeight, h1 = car.offsetHeight;
+    palco.style.height = h0 + 'px';
+    /* o "Pronto" fica um instante à vista antes de crescer */
+    setTimeout(function(){
+      transicaoMola(palco, cartaoAtual, car, h0, h1, function(){
+        /* dica de arraste: o trilho espia o próximo bloco uma vez */
+        setTimeout(function(){ if(car.dataset.atual === '0'){ car.irPara(0, -34); setTimeout(function(){ if(car.dataset.atual === '0') car.irPara(0); }, 380); } }, 500);
+      });
+    }, 450);
+  }
+
+  function mostrarFinal(p, codigo, demo){
     var c = cartao(p, true, false); c.classList.add('final');
     if(codigo){
       var box = el('div', 'codigo');
       var lado = el('div'); lado.appendChild(el('small', null, 'Código do seu pedido')); lado.appendChild(el('span', 'num', codigo));
       box.appendChild(lado);
-      var copiar = el('button', null, 'Copiar'); copiar.type = 'button';
+      var copiar = el('button', null, 'Copiar código'); copiar.type = 'button';
+      var volta = null;
+      function copiado(){ copiar.textContent = 'Copiado!'; clearTimeout(volta); volta = setTimeout(function(){ copiar.textContent = 'Copiar código'; }, 2000); }
+      /* sem HTTPS (ex.: IP local) não há navigator.clipboard: copia por um campo escondido */
+      function copiarAntigo(){
+        var t = el('textarea'); t.value = codigo; t.setAttribute('readonly', ''); t.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+        document.body.appendChild(t); t.select();
+        var ok = false; try{ ok = document.execCommand('copy'); }catch(e){}
+        t.remove(); if(ok) copiado();
+      }
       copiar.addEventListener('click', function(){
-        try{ navigator.clipboard.writeText(codigo).then(function(){ copiar.textContent = 'Copiado'; }); }catch(e){}
+        if(navigator.clipboard && window.isSecureContext){ navigator.clipboard.writeText(codigo).then(copiado, copiarAntigo); }
+        else copiarAntigo();
       });
-      box.appendChild(copiar); c.appendChild(box);
+      box.appendChild(copiar);
+      var guarde = el('p', 'guarde');
+      guarde.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>';
+      guarde.appendChild(document.createTextNode('Guarde este código para continuar no app.'));
+      box.appendChild(guarde); c.appendChild(box);
     }
     var passo = el('div', 'passo'); passo.appendChild(esfera('mini', 13));
     passo.appendChild(el('span', null, codigo
@@ -304,11 +562,12 @@ textarea::placeholder{color:var(--fraco)}
     prot.innerHTML = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#1B7A43" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;padding:3px"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>';
     prot.appendChild(el('span', null, 'Pagamento protegido: o profissional só recebe depois que você confirma a entrega, dentro do prazo combinado.'));
     c.appendChild(prot);
-    var a = el('a', 'btn'); a.href = linkDaPlay(codigo); a.target = '_blank'; a.rel = 'noopener';
+    var a = el('a', 'btn'); a.href = linkDaPlay(demo ? null : codigo); a.target = '_blank'; a.rel = 'noopener';
     a.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 2.8v18.4c0 .5.5.8.9.6L20.5 12.6c.4-.2.4-.9 0-1.1L4.9 2.2c-.4-.2-.9.1-.9.6z"/></svg>Criar conta e enviar pedido';
-    c.appendChild(a);
+    /* o botão de baixar o app fecha o carrossel do palco, no topo */
     c.appendChild(el('p', 'nota', codigo ? 'App para Android, na Google Play. Se o pedido não aparecer, abra "Pedido com IA" no app e escreva o código.' : 'App para Android, na Google Play.'));
     conversa.appendChild(c); rolar();
+    montarPalco(p, a);
   }
 
   /* ---- Visita: desafio de prova de trabalho (SHA-256 com N bits zero), sem conta nova ---- */
@@ -355,21 +614,22 @@ textarea::placeholder{color:var(--fraco)}
     if(visitaEmCurso) return visitaEmCurso;
     visitaEmCurso = pedirJSON(API + '/ai/publico/pedir/desafio', { method: 'GET' })
       .then(function(res){
-        if(!res.ok || !res.j.data) throw { status: res.status };
+        if(!res.ok || !res.j.data) throw { status: res.status, msg: res.j && res.j.message };
         var d = res.j.data;
         return resolverDesafio(d.desafio, d.bits).then(function(nonce){
           return pedirJSON(API + '/ai/publico/pedir/visita', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ desafio: d.desafio, nonce: nonce }) });
         });
       })
       .then(function(res){
-        if(!res.ok || !res.j.data) throw { status: res.status };
+        if(!res.ok || !res.j.data) throw { status: res.status, msg: res.j && res.j.message };
         visita = res.j.data.visita; return visita;
       })
       .catch(function(e){ visitaEmCurso = null; throw e; });
     return visitaEmCurso;
   }
   /* já começa enquanto a pessoa lê a boas-vindas */
-  if(API) abrirVisita().catch(function(){});
+  var DEMO = qs.get('demo') === 'pronto';
+  if(API && !DEMO) abrirVisita().catch(function(){});
 
   /* ---- Um turno: streaming (a fala aparece enquanto a IA escreve), com plano B em JSON ---- */
   function balaoAoVivo(){
@@ -382,7 +642,7 @@ textarea::placeholder{color:var(--fraco)}
     return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) }).then(function(r){
       var tipo = r.headers.get('content-type') || '';
       if(!r.ok || tipo.indexOf('event-stream') < 0 || !r.body || !r.body.getReader){
-        return r.json().catch(function(){ return {}; }).then(function(j){ return { ok: r.ok && !!j.data, status: r.status, data: j.data }; });
+        return r.json().catch(function(){ return {}; }).then(function(j){ return { ok: r.ok && !!j.data, status: r.status, data: j.data, msg: j.message }; });
       }
       var leitor = r.body.getReader(), dec = new TextDecoder(), resto = '', acumulado = '', final = null;
       return (function ler(){
@@ -396,7 +656,7 @@ textarea::placeholder{color:var(--fraco)}
             if(ev.t === 'delta'){ acumulado += ev.delta || ''; aoTexto(acumulado); }
             else if(ev.t === 'recomecar'){ acumulado = ''; aoTexto(''); }
             else if(ev.t === 'fim'){ final = { ok: true, status: 200, data: ev.data }; }
-            else if(ev.t === 'erro'){ final = { ok: false, status: ev.status || 500 }; }
+            else if(ev.t === 'erro'){ final = { ok: false, status: ev.status || 500, msg: ev.erro }; }
           });
           return ler();
         });
@@ -436,7 +696,7 @@ textarea::placeholder{color:var(--fraco)}
       .then(function(res){
         digitando(false);
         if(vivoB.mostrado){ vivoB.linha.remove(); vivoB.mostrado = false; }
-        if(!res.ok || !res.data) return erro(res.status);
+        if(!res.ok || !res.data) return erro(res.status, res.msg);
         var d = res.data;
         pedido = d.pedido || pedido;
         if(d.codigo) codigoDoPedido = d.codigo;
@@ -444,16 +704,44 @@ textarea::placeholder{color:var(--fraco)}
         if(d.pronto && !prontoMostrado){ prontoMostrado = true; mostrarFinal(pedido, codigoDoPedido); }
         else { if(!prontoMostrado) atualizarVivo(pedido); mostrarAtalhos(d.sugestoes); }
       })
-      .catch(function(e){ digitando(false); if(vivoB.mostrado) vivoB.linha.remove(); erro(e && e.status || 0); })
+      .catch(function(e){ digitando(false); if(vivoB.mostrado) vivoB.linha.remove(); erro(e && e.status || 0, e && e.msg); })
       .then(function(){ ocupado = false; enviar.disabled = !texto.value.trim(); });
   }
 
-  function erro(status){
+  /* erro com o motivo real. O backend (routerAi + pedidoDaWebController) responde:
+     429 "Muitas visitas seguidas..." / "Você mandou muitas mensagens..." = limite por IP (12 visitas
+     e 40 turnos por hora); 429 "Esta conversa ficou longa demais..." = teto de mensagens da visita;
+     429 "Estou com muita gente agora..." = teto do dia; 403 = origem recusada; 503 = página
+     desligada; 401 = visita vencida (já tentou abrir outra). "Muita gente" só no teto do dia. */
+  function motivoDoErro(status, msg){
+    msg = typeof msg === 'string' ? msg.trim().slice(0, 240) : '';
+    if(status === 429){
+      if(/muita gente/i.test(msg)) return { texto: msg, app: true };
+      if(/longa demais/i.test(msg)) return { texto: msg, app: true };
+      return { texto: 'Muitas mensagens desta rede agora. Tente de novo em alguns minutos ou continue no app.', app: true };
+    }
+    if(status === 403) return { texto: 'Não consegui conectar agora.', app: false };
+    if(status === 503) return { texto: msg || 'A IA desta página não está disponível agora. Baixe o app para montar seu pedido.', app: true };
+    if(status >= 400 && status < 500 && msg) return { texto: msg, app: false };
+    return { texto: 'Não consegui responder agora. Tente mandar de novo em instantes.', app: false };
+  }
+  function erro(status, msg){
     historico.pop();
-    var cheio = status === 429 || status === 503 || status === 403;
-    falaIA(cheio ? 'Estou com muita gente agora. No app você monta o pedido e envia para os profissionais da sua região.' : 'Não consegui responder agora. Tente mandar de novo em instantes.');
+    var m = motivoDoErro(status, msg);
+    falaIA(m.texto);
     historico.pop();
-    if(cheio){ var a = el('a', 'btn', 'Baixar o app'); a.href = linkDaPlay(null); a.target = '_blank'; a.rel = 'noopener'; conversa.appendChild(a); rolar(); }
+    if(m.app){ var a = el('a', 'btn', 'Baixar o app'); a.href = linkDaPlay(null); a.target = '_blank'; a.rel = 'noopener'; conversa.appendChild(a); rolar(); }
+  }
+
+  /* ?demo=pronto: pedido de exemplo, sem chamar API nenhuma, para ver a transição e o carrossel */
+  if(DEMO){
+    document.body.classList.add('conversando');
+    var ex = { titulo: 'Troca do piso da sala', descricao: 'Tirar o piso antigo e assentar porcelanato.', itens: ['Porcelanato', 'Rodapé'], local: 'Sala, cerca de 20 m²', prazo: 'Mês que vem' };
+    setTimeout(function(){ falaEu('Quero trocar o piso da sala, uns 20 m²'); }, 300);
+    setTimeout(function(){ falaIA('Boa! Qual piso você quer colocar e quando quer começar?'); atualizarVivo({ titulo: ex.titulo, itens: ['Piso'], local: ex.local }); }, 900);
+    setTimeout(function(){ falaEu('Porcelanato, com rodapé. Mês que vem'); }, 1900);
+    setTimeout(function(){ pedido = ex; atualizarVivo(ex); falaIA('Pronto! Montei o seu pedido. Agora é só criar sua conta no app e enviar.'); }, 2600);
+    setTimeout(function(){ prontoMostrado = true; mostrarFinal(ex, 'K7M-4QD', true); }, 3300);
   }
 
   function ajustar(){ texto.style.height = 'auto'; texto.style.height = Math.min(texto.scrollHeight, 120) + 'px'; }
