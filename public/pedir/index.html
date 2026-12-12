@@ -619,14 +619,14 @@ textarea::placeholder{color:var(--fraco)}
     if(visitaEmCurso) return visitaEmCurso;
     visitaEmCurso = pedirJSON(API + '/ai/publico/pedir/desafio', { method: 'GET' })
       .then(function(res){
-        if(!res.ok || !res.j.data) throw { status: res.status };
+        if(!res.ok || !res.j.data) throw { status: res.status, msg: res.j && res.j.message };
         var d = res.j.data;
         return resolverDesafio(d.desafio, d.bits).then(function(nonce){
           return pedirJSON(API + '/ai/publico/pedir/visita', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ desafio: d.desafio, nonce: nonce }) });
         });
       })
       .then(function(res){
-        if(!res.ok || !res.j.data) throw { status: res.status };
+        if(!res.ok || !res.j.data) throw { status: res.status, msg: res.j && res.j.message };
         visita = res.j.data.visita; return visita;
       })
       .catch(function(e){ visitaEmCurso = null; throw e; });
@@ -647,7 +647,7 @@ textarea::placeholder{color:var(--fraco)}
     return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) }).then(function(r){
       var tipo = r.headers.get('content-type') || '';
       if(!r.ok || tipo.indexOf('event-stream') < 0 || !r.body || !r.body.getReader){
-        return r.json().catch(function(){ return {}; }).then(function(j){ return { ok: r.ok && !!j.data, status: r.status, data: j.data }; });
+        return r.json().catch(function(){ return {}; }).then(function(j){ return { ok: r.ok && !!j.data, status: r.status, data: j.data, msg: j.message }; });
       }
       var leitor = r.body.getReader(), dec = new TextDecoder(), resto = '', acumulado = '', final = null;
       return (function ler(){
@@ -661,7 +661,7 @@ textarea::placeholder{color:var(--fraco)}
             if(ev.t === 'delta'){ acumulado += ev.delta || ''; aoTexto(acumulado); }
             else if(ev.t === 'recomecar'){ acumulado = ''; aoTexto(''); }
             else if(ev.t === 'fim'){ final = { ok: true, status: 200, data: ev.data }; }
-            else if(ev.t === 'erro'){ final = { ok: false, status: ev.status || 500 }; }
+            else if(ev.t === 'erro'){ final = { ok: false, status: ev.status || 500, msg: ev.erro }; }
           });
           return ler();
         });
@@ -701,7 +701,7 @@ textarea::placeholder{color:var(--fraco)}
       .then(function(res){
         digitando(false);
         if(vivoB.mostrado){ vivoB.linha.remove(); vivoB.mostrado = false; }
-        if(!res.ok || !res.data) return erro(res.status);
+        if(!res.ok || !res.data) return erro(res.status, res.msg);
         var d = res.data;
         pedido = d.pedido || pedido;
         if(d.codigo) codigoDoPedido = d.codigo;
@@ -709,16 +709,33 @@ textarea::placeholder{color:var(--fraco)}
         if(d.pronto && !prontoMostrado){ prontoMostrado = true; mostrarFinal(pedido, codigoDoPedido); }
         else { if(!prontoMostrado) atualizarVivo(pedido); mostrarAtalhos(d.sugestoes); }
       })
-      .catch(function(e){ digitando(false); if(vivoB.mostrado) vivoB.linha.remove(); erro(e && e.status || 0); })
+      .catch(function(e){ digitando(false); if(vivoB.mostrado) vivoB.linha.remove(); erro(e && e.status || 0, e && e.msg); })
       .then(function(){ ocupado = false; enviar.disabled = !texto.value.trim(); });
   }
 
-  function erro(status){
+  /* erro com o motivo real. O backend (routerAi + pedidoDaWebController) responde:
+     429 "Muitas visitas seguidas..." / "Você mandou muitas mensagens..." = limite por IP (12 visitas
+     e 40 turnos por hora); 429 "Esta conversa ficou longa demais..." = teto de mensagens da visita;
+     429 "Estou com muita gente agora..." = teto do dia; 403 = origem recusada; 503 = página
+     desligada; 401 = visita vencida (já tentou abrir outra). "Muita gente" só no teto do dia. */
+  function motivoDoErro(status, msg){
+    msg = typeof msg === 'string' ? msg.trim().slice(0, 240) : '';
+    if(status === 429){
+      if(/muita gente/i.test(msg)) return { texto: msg, app: true };
+      if(/longa demais/i.test(msg)) return { texto: msg, app: true };
+      return { texto: 'Muitas mensagens desta rede agora. Tente de novo em alguns minutos ou continue no app.', app: true };
+    }
+    if(status === 403) return { texto: 'Não consegui conectar agora.', app: false };
+    if(status === 503) return { texto: msg || 'A IA desta página não está disponível agora. Baixe o app para montar seu pedido.', app: true };
+    if(status >= 400 && status < 500 && msg) return { texto: msg, app: false };
+    return { texto: 'Não consegui responder agora. Tente mandar de novo em instantes.', app: false };
+  }
+  function erro(status, msg){
     historico.pop();
-    var cheio = status === 429 || status === 503 || status === 403;
-    falaIA(cheio ? 'Estou com muita gente agora. No app você monta o pedido e envia para os profissionais da sua região.' : 'Não consegui responder agora. Tente mandar de novo em instantes.');
+    var m = motivoDoErro(status, msg);
+    falaIA(m.texto);
     historico.pop();
-    if(cheio){ var a = el('a', 'btn', 'Baixar o app'); a.href = linkDaPlay(null); a.target = '_blank'; a.rel = 'noopener'; conversa.appendChild(a); rolar(); }
+    if(m.app){ var a = el('a', 'btn', 'Baixar o app'); a.href = linkDaPlay(null); a.target = '_blank'; a.rel = 'noopener'; conversa.appendChild(a); rolar(); }
   }
 
   /* ?demo=pronto: pedido de exemplo, sem chamar API nenhuma, para ver a transição e o carrossel */
