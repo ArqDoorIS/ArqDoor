@@ -9,15 +9,22 @@
 <meta property="og:description" content="Conte a sua obra do seu jeito. A IA da ArqDoor monta o pedido e chama os profissionais certos.">
 <meta name="theme-color" content="#F5F1ED">
 <meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.staging.arqdoor.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
 <!-- Página /pedir/: prévia da IA do cliente para quem vem do anúncio, com a estética da tela
      "Pedido com IA" do app (cliente-ia.tsx + Chat.tsx): aurora, esfera, balões, cartão "Seu pedido".
      Mais leve que o app: aurora mais fraca, sem desfoque pesado, desliga com "reduzir movimento".
-     VERSÃO LOCAL (12/12/2026): IA pelo proxy /__ia (staging); sem pixel; o CÓDIGO DO PEDIDO é
-     SIMULADO (gerado no navegador). No ar, o backend guarda o rascunho e devolve o código, que
-     vai no referrer da Play (pedido_codigo=...) para o app abrir o pedido já montado. -->
+     IA própria da página (backend /ai/publico/pedir/*, Haiku), só texto. Antes da 1ª mensagem a
+     página resolve um desafio de prova de trabalho (proteção contra robôs sem conta nova) e
+     recebe um token de visita. Quando o pedido fica pronto (o servidor decide), o backend guarda
+     o rascunho e devolve o código, que vai no referrer da Play (pedido_codigo=...) para o app
+     abrir o pedido já montado. Sem pixel.
+     API: staging.arqdoor.com usa a API de staging; localhost usa /__api (servidor local de teste).
+     Em qualquer outro endereço (inclusive o de produção) a IA fica desligada e a página só leva
+     ao app: ligar em produção é uma mudança deliberada, junto com a subida do backend. -->
 <style>
 :root{
   --ia-laranja:#FF6A26; --ia-ambar:#FFB25C; --ia-rosa:#FF5A8A; --ia-violeta:#B86BFF;
@@ -173,8 +180,11 @@ textarea::placeholder{color:var(--fraco)}
 </div>
 <script>
 (function(){
-  /* Endereço da IA. Local: proxy do servidor de teste (/__ia). No ar: trocar pela API certa. */
-  var IA_URL = '/__ia';
+  /* API da IA da página, pelo endereço em que ela abriu (ver o comentário do topo) */
+  var HOST = location.hostname;
+  var API = HOST === 'staging.arqdoor.com' ? 'https://api.staging.arqdoor.com'
+    : (HOST === 'localhost' || HOST === '127.0.0.1' || /^192\.168\./.test(HOST)) ? '/__api'
+    : null;
   var PLAY = 'https://play.google.com/store/apps/details?id=com.arqdoor.app&hl=pt_BR';
   var FAISCA = '<svg width="%" height="%" viewBox="0 0 24 24" fill="#fff"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>';
   /* tutorial da boas-vindas: 3 passos (só explicam, não são botões) */
@@ -239,10 +249,6 @@ textarea::placeholder{color:var(--fraco)}
   function limparAtalhos(){ if(atalhosEl){ atalhosEl.remove(); atalhosEl = null; } }
 
   var tem = function(v){ return v != null && v !== '' && !(Array.isArray(v) && !v.length); };
-  function completo(p){
-    var o = p.orcamento || {};
-    return (tem(p.itens) || tem(p.descricao)) && tem(p.local) && tem(p.prazo) && (tem(o.ideal_ate) || tem(o.negociavel_ate) || tem(p.faixa_preco));
-  }
 
   /* monta o cartão "Seu pedido" (o mesmo do app) */
   function cartao(p, pronto, compacto){
@@ -276,30 +282,23 @@ textarea::placeholder{color:var(--fraco)}
     vivo.firstChild.addEventListener('click', function(){ vivo.classList.toggle('aberto'); });
   }
 
-  /* SIMULAÇÃO: no ar, o código vem do backend ao guardar o rascunho */
-  function gerarCodigo(){
-    var A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', s = '';
-    var r = new Uint32Array(6); (window.crypto || window.msCrypto).getRandomValues(r);
-    for(var i = 0; i < 6; i++) s += A[r[i] % A.length];
-    /* letras e números: se saiu só letra, uma posição vira número (mais legível como código) */
-    if(!/[0-9]/.test(s)){ var pos = r[0] % 6; s = s.slice(0, pos) + '23456789'[r[1] % 8] + s.slice(pos + 1); }
-    return s.slice(0, 3) + '-' + s.slice(3);
-  }
-
-  function mostrarFinal(p){
+  function mostrarFinal(p, codigo){
     vivo.classList.remove('on');
-    var codigo = gerarCodigo();
-    try{ localStorage.setItem('arqdoor_pedido_previa', JSON.stringify({ codigo: codigo, pedido: p, em: Date.now() })); }catch(e){}
     var c = cartao(p, true, false); c.classList.add('final');
-    var box = el('div', 'codigo');
-    box.innerHTML = '<div><small>Código do seu pedido</small><span class="num">' + codigo + '</span></div>';
-    var copiar = el('button', null, 'Copiar'); copiar.type = 'button';
-    copiar.addEventListener('click', function(){
-      try{ navigator.clipboard.writeText(codigo).then(function(){ copiar.textContent = 'Copiado'; }); }catch(e){}
-    });
-    box.appendChild(copiar); c.appendChild(box);
+    if(codigo){
+      var box = el('div', 'codigo');
+      var lado = el('div'); lado.appendChild(el('small', null, 'Código do seu pedido')); lado.appendChild(el('span', 'num', codigo));
+      box.appendChild(lado);
+      var copiar = el('button', null, 'Copiar'); copiar.type = 'button';
+      copiar.addEventListener('click', function(){
+        try{ navigator.clipboard.writeText(codigo).then(function(){ copiar.textContent = 'Copiado'; }); }catch(e){}
+      });
+      box.appendChild(copiar); c.appendChild(box);
+    }
     var passo = el('div', 'passo'); passo.appendChild(esfera('mini', 13));
-    passo.appendChild(el('span', null, 'Falta só criar sua conta no app. Seu pedido já vai estar lá, montado: é só revisar, colocar o endereço e enviar aos profissionais da sua região.'));
+    passo.appendChild(el('span', null, codigo
+      ? 'Falta só criar sua conta no app. Seu pedido já vai estar lá, montado: é só revisar, colocar o endereço e enviar aos profissionais da sua região.'
+      : 'Falta só criar sua conta no app. Lá a IA confere o pedido com você, você coloca o endereço e envia aos profissionais da sua região.'));
     c.appendChild(passo);
     var prot = el('div', 'passo');
     prot.innerHTML = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#1B7A43" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;padding:3px"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>';
@@ -308,45 +307,151 @@ textarea::placeholder{color:var(--fraco)}
     var a = el('a', 'btn'); a.href = linkDaPlay(codigo); a.target = '_blank'; a.rel = 'noopener';
     a.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 2.8v18.4c0 .5.5.8.9.6L20.5 12.6c.4-.2.4-.9 0-1.1L4.9 2.2c-.4-.2-.9.1-.9.6z"/></svg>Criar conta e enviar pedido';
     c.appendChild(a);
-    c.appendChild(el('p', 'nota', 'App para Android, na Google Play. Se o pedido não aparecer, digite o código no app.'));
+    c.appendChild(el('p', 'nota', codigo ? 'App para Android, na Google Play. Se o pedido não aparecer, abra "Pedido com IA" no app e escreva o código.' : 'App para Android, na Google Play.'));
     conversa.appendChild(c); rolar();
   }
 
-  function hoje(){ var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  /* ---- Visita: desafio de prova de trabalho (SHA-256 com N bits zero), sem conta nova ---- */
+  function sha256(str){
+    var K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+    var b = unescape(encodeURIComponent(str)), n = b.length, words = [], i;
+    for(i = 0; i < n; i++) words[i >> 2] |= b.charCodeAt(i) << (24 - (i % 4) * 8);
+    words[n >> 2] |= 0x80 << (24 - (n % 4) * 8);
+    var total = ((n + 8) >> 6 << 4) + 16; words[total - 1] = n * 8;
+    for(i = 0; i < total; i++) words[i] = words[i] | 0;
+    var H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19], W = new Array(64);
+    function r(x, k){ return (x >>> k) | (x << (32 - k)); }
+    for(var o = 0; o < total; o += 16){
+      var a = H[0], bb = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+      for(i = 0; i < 64; i++){
+        if(i < 16) W[i] = words[o + i];
+        else W[i] = (r(W[i-15],7) ^ r(W[i-15],18) ^ (W[i-15] >>> 3)) + W[i-16] + (r(W[i-2],17) ^ r(W[i-2],19) ^ (W[i-2] >>> 10)) + W[i-7] | 0;
+        var t1 = h + (r(e,6) ^ r(e,11) ^ r(e,25)) + ((e & f) ^ (~e & g)) + K[i] + W[i] | 0;
+        var t2 = (r(a,2) ^ r(a,13) ^ r(a,22)) + ((a & bb) ^ (a & c) ^ (bb & c)) | 0;
+        h = g; g = f; f = e; e = d + t1 | 0; d = c; c = bb; bb = a; a = t1 + t2 | 0;
+      }
+      H[0] = H[0] + a | 0; H[1] = H[1] + bb | 0; H[2] = H[2] + c | 0; H[3] = H[3] + d | 0; H[4] = H[4] + e | 0; H[5] = H[5] + f | 0; H[6] = H[6] + g | 0; H[7] = H[7] + h | 0;
+    }
+    return H;
+  }
+  function zeros(H){ var z = 0; for(var i = 0; i < 8; i++){ if(H[i] === 0){ z += 32; continue; } return z + Math.clz32(H[i]); } return z; }
+  /* resolve aos poucos para não travar a tela; devolve uma Promise com o número achado */
+  function resolverDesafio(desafio, bits){
+    return new Promise(function(ok){
+      var n = 0;
+      (function lote(){
+        var fim = n + 4000;
+        for(; n < fim; n++){ if(zeros(sha256(desafio + ':' + n)) >= bits) return ok(String(n)); }
+        setTimeout(lote, 0);
+      })();
+    });
+  }
+  function pedirJSON(url, opcoes){
+    return fetch(url, opcoes).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ return { ok: r.ok, status: r.status, j: j }; }); });
+  }
+  var visita = null, visitaEmCurso = null;
+  function abrirVisita(){
+    if(!API) return Promise.reject({ status: 503 });
+    if(visitaEmCurso) return visitaEmCurso;
+    visitaEmCurso = pedirJSON(API + '/ai/publico/pedir/desafio', { method: 'GET' })
+      .then(function(res){
+        if(!res.ok || !res.j.data) throw { status: res.status };
+        var d = res.j.data;
+        return resolverDesafio(d.desafio, d.bits).then(function(nonce){
+          return pedirJSON(API + '/ai/publico/pedir/visita', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ desafio: d.desafio, nonce: nonce }) });
+        });
+      })
+      .then(function(res){
+        if(!res.ok || !res.j.data) throw { status: res.status };
+        visita = res.j.data.visita; return visita;
+      })
+      .catch(function(e){ visitaEmCurso = null; throw e; });
+    return visitaEmCurso;
+  }
+  /* já começa enquanto a pessoa lê a boas-vindas */
+  if(API) abrirVisita().catch(function(){});
 
+  /* ---- Um turno: streaming (a fala aparece enquanto a IA escreve), com plano B em JSON ---- */
+  function balaoAoVivo(){
+    var l = el('div', 'linha-ia'); l.appendChild(esfera('mini', 13));
+    var b = el('div', 'balao ia'); l.appendChild(b);
+    return { linha: l, balao: b, mostrado: false };
+  }
+  function turno(corpo, aoTexto){
+    var url = API + '/ai/publico/pedir/conversa?fluxo=1';
+    return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) }).then(function(r){
+      var tipo = r.headers.get('content-type') || '';
+      if(!r.ok || tipo.indexOf('event-stream') < 0 || !r.body || !r.body.getReader){
+        return r.json().catch(function(){ return {}; }).then(function(j){ return { ok: r.ok && !!j.data, status: r.status, data: j.data }; });
+      }
+      var leitor = r.body.getReader(), dec = new TextDecoder(), resto = '', acumulado = '', final = null;
+      return (function ler(){
+        return leitor.read().then(function(p){
+          if(p.done) return final || { ok: false, status: 0 };
+          resto += dec.decode(p.value, { stream: true });
+          var linhas = resto.split('\n'); resto = linhas.pop();
+          linhas.forEach(function(lin){
+            if(lin.indexOf('data: ') !== 0) return;
+            var ev; try{ ev = JSON.parse(lin.slice(6)); }catch(e){ return; }
+            if(ev.t === 'delta'){ acumulado += ev.delta || ''; aoTexto(acumulado); }
+            else if(ev.t === 'recomecar'){ acumulado = ''; aoTexto(''); }
+            else if(ev.t === 'fim'){ final = { ok: true, status: 200, data: ev.data }; }
+            else if(ev.t === 'erro'){ final = { ok: false, status: ev.status || 500 }; }
+          });
+          return ler();
+        });
+      })();
+    });
+  }
+
+  var codigoDoPedido = null;
   function mandar(t){
-    t = String(t || '').trim();
+    t = String(t || '').trim().slice(0, 600);
     if(!t || ocupado) return;
     if(!document.body.classList.contains('conversando')){
       document.body.classList.add('conversando');
       historico.push({ de: 'ia', texto: 'Oi! Vamos montar seu pedido? Me conte o serviço ou obra do seu jeito. Aqui eu só monto o pedido: endereço e detalhes específicos você coloca depois, no app, quando criar sua conta. Não vou pedir o seu endereço.' });
     }
     limparAtalhos();
-    var anterior = historico.slice();
+    var anterior = historico.slice(-8);
     falaEu(t); historico.push({ de: 'eu', texto: t });
     texto.value = ''; ajustar();
     ocupado = true; enviar.disabled = true; digitando(true);
-    fetch(IA_URL, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ mensagem: t, historico: anterior, pedido: pedido, hoje: hoje() })
-    }).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ return { ok: r.ok, status: r.status, j: j }; }); })
+    var vivoB = balaoAoVivo();
+    function aoTexto(acc){
+      if(!acc){ if(vivoB.mostrado){ vivoB.linha.remove(); vivoB.mostrado = false; digitando(true); } return; }
+      if(!vivoB.mostrado){ digitando(false); conversa.appendChild(vivoB.linha); vivoB.mostrado = true; }
+      vivoB.balao.textContent = acc.replace(/\*\*/g, ''); rolar();
+    }
+    function tentar(segunda){
+      return abrirVisita().then(function(v){
+        return turno({ visita: v, mensagem: t, historico: anterior, pedido: pedido, utm: utm }, aoTexto);
+      }).then(function(res){
+        /* visita vencida (deploy ou 6 h): abre outra e tenta uma vez */
+        if(res.status === 401 && !segunda){ visita = null; visitaEmCurso = null; if(vivoB.mostrado){ vivoB.linha.remove(); vivoB.mostrado = false; } return tentar(true); }
+        return res;
+      });
+    }
+    tentar(false)
       .then(function(res){
         digitando(false);
-        if(!res.ok || !res.j || !res.j.data) return erro(res.status);
-        var d = res.j.data;
+        if(vivoB.mostrado){ vivoB.linha.remove(); vivoB.mostrado = false; }
+        if(!res.ok || !res.data) return erro(res.status);
+        var d = res.data;
         pedido = d.pedido || pedido;
+        if(d.codigo) codigoDoPedido = d.codigo;
         falaIA(d.fala);
-        if((d.pronto || completo(pedido)) && !prontoMostrado){ prontoMostrado = true; mostrarFinal(pedido); }
+        if(d.pronto && !prontoMostrado){ prontoMostrado = true; mostrarFinal(pedido, codigoDoPedido); }
         else { if(!prontoMostrado) atualizarVivo(pedido); mostrarAtalhos(d.sugestoes); }
       })
-      .catch(function(){ digitando(false); erro(0); })
+      .catch(function(e){ digitando(false); if(vivoB.mostrado) vivoB.linha.remove(); erro(e && e.status || 0); })
       .then(function(){ ocupado = false; enviar.disabled = !texto.value.trim(); });
   }
 
   function erro(status){
     historico.pop();
-    var cheio = status === 429 || status === 503;
-    falaIA(cheio ? 'Estou com muita gente agora. No app você continua de onde parou e envia o pedido para os profissionais.' : 'Não consegui responder agora. Tente mandar de novo em instantes.');
+    var cheio = status === 429 || status === 503 || status === 403;
+    falaIA(cheio ? 'Estou com muita gente agora. No app você monta o pedido e envia para os profissionais da sua região.' : 'Não consegui responder agora. Tente mandar de novo em instantes.');
     historico.pop();
     if(cheio){ var a = el('a', 'btn', 'Baixar o app'); a.href = linkDaPlay(null); a.target = '_blank'; a.rel = 'noopener'; conversa.appendChild(a); rolar(); }
   }
