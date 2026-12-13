@@ -92,6 +92,22 @@ describe("aba Pesquisas", () => {
     expect(within(lista).getByText("Agora não")).toBeInTheDocument();
   });
 
+  it("respostas escritas por inteiro, com quebra de linha, na lista e no resumo", async () => {
+    const longa = "Linha um do texto livre bem comprido para ver se nada corta no meio da frase.\nLinha dois depois da quebra.";
+    apiRequestMock.mockImplementation((_m: string, rota: string) => {
+      if (rota === "/admin/pesquisas") return Promise.resolve(ok({ pesquisas: [{ chave: PROFISSIONAL.chave, titulo: PROFISSIONAL.titulo, publico: "prestador", total: 2 }] }));
+      return Promise.resolve(ok({ ...RESPOSTA_PROF, respostas: [linha({ p1: longa }), BRUNO] }));
+    });
+    render(<AdminPesquisasSection />);
+    const resumo = await screen.findByTestId("resumo-da-pesquisa");
+    const escritas = within(resumo).getAllByTestId("escrita-recente").map((e) => e.textContent);
+    expect(escritas.some((t) => t?.includes(longa))).toBe(true);
+    expect(escritas.some((t) => t?.includes('controle; de "material"'))).toBe(true);
+    const celula = within(screen.getByTestId("lista-da-pesquisa")).getByText((_, el) => el?.tagName === "SPAN" && el.textContent === longa);
+    expect(celula.className).toContain("whitespace-pre-wrap");
+    expect(celula.className).not.toContain("line-clamp");
+  });
+
   it("clicar abre a janela de perfil sem contato", async () => {
     render(<AdminPesquisasSection />);
     fireEvent.click(await screen.findByText("Ana Eletricista"));

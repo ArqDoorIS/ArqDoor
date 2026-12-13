@@ -22,6 +22,7 @@ const dataCurta = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateStri
 function ResumoDaPesquisa({ d, r, linhas }: { d: Definicao; r: Resumo; linhas: LinhaDaPesquisa[] }) {
   const escala = d.perguntas.find((p) => p.tipo === "escala");
   const mediaEscala = escala ? r.perguntas[escala.campo]?.media : null;
+  const outras = linhas.filter((l) => !l.agora_nao && l.p2 === "outra" && l.p2_outra);
   return (
     <div className="space-y-3" data-testid="resumo-da-pesquisa">
       <MiniKpis
@@ -43,6 +44,16 @@ function ResumoDaPesquisa({ d, r, linhas }: { d: Definicao; r: Resumo; linhas: L
               <Bloco key={p.campo} titulo={titulo} fonte={`${rp.respondidas} escolheram`}>
                 <Barras linhas={linhas} total={rp.respondidas} />
                 <p className="mt-2 text-[11px] text-slate-400">Contagem pela opção, não pela posição: o app embaralha a ordem.</p>
+                {outras.length ? (
+                  <div className="mt-3">
+                    <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">Escrito em "{p.opcoes?.find((o) => o.id === "outra")?.rotulo ?? "Outra"}", os mais recentes</p>
+                    <ul className="mt-1.5 space-y-1.5">
+                      {outras.slice(0, 5).map((l) => (
+                        <li key={l.id} className="whitespace-pre-wrap break-words rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs text-slate-700" data-testid="escrita-recente">{l.p2_outra} <span className="text-slate-400">· {nomeDaPessoa(l)}</span></li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
               </Bloco>
             );
           }
@@ -59,7 +70,7 @@ function ResumoDaPesquisa({ d, r, linhas }: { d: Definicao; r: Resumo; linhas: L
             <Bloco key={p.campo} titulo={titulo} fonte={`${rp.respondidas} escreveram`}>
               <ul className="space-y-1.5">
                 {linhas.filter((l) => !l.agora_nao && l.p1).slice(0, 5).map((l) => (
-                  <li key={l.id} className="rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs text-slate-700">"{l.p1}" <span className="text-slate-400">· {nomeDaPessoa(l)}</span></li>
+                  <li key={l.id} className="whitespace-pre-wrap break-words rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs text-slate-700" data-testid="escrita-recente">{l.p1} <span className="text-slate-400">· {nomeDaPessoa(l)}</span></li>
                 ))}
               </ul>
               <p className="mt-2 text-[11px] text-slate-400">As mais recentes. Todas estão na lista abaixo e no CSV.</p>
@@ -90,7 +101,7 @@ function PerfilDaResposta({ d, l }: { d: Definicao; l: LinhaDaPesquisa }) {
           {d.perguntas.map((p) => (
             <li key={p.campo} className="rounded-xl border border-slate-200 px-3 py-2">
               <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">{p.campo.toUpperCase()} · {p.texto}</p>
-              <p className={cn("mt-1 text-sm", l.pulou.includes(p.campo) ? "italic text-slate-400" : "text-slate-900")}>{respostaEmTexto(p, l)}</p>
+              <p className={cn("mt-1 whitespace-pre-wrap break-words text-sm", l.pulou.includes(p.campo) ? "italic text-slate-400" : "text-slate-900")}>{respostaEmTexto(p, l)}</p>
               {p.tipo === "opcao" && l.p2_posicao ? <p className="mt-0.5 text-[11px] text-slate-400">Estava na posição {l.p2_posicao} da tela.</p> : null}
             </li>
           ))}
@@ -212,8 +223,8 @@ export function AdminPesquisasSection() {
                         {l.agora_nao ? (
                           <td colSpan={atual.pesquisa.perguntas.length} className="px-3 py-2"><span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">Agora não</span></td>
                         ) : atual.pesquisa.perguntas.map((p) => (
-                          <td key={p.campo} className={cn("max-w-[260px] px-3 py-2 text-xs", l.pulou.includes(p.campo) ? "italic text-slate-400" : "text-slate-700")}>
-                            <span className="line-clamp-3">{respostaEmTexto(p, l)}</span>
+                          <td key={p.campo} className={cn("max-w-[340px] px-3 py-2 text-xs", l.pulou.includes(p.campo) ? "italic text-slate-400" : "text-slate-700")}>
+                            <span className="whitespace-pre-wrap break-words">{respostaEmTexto(p, l)}</span>
                           </td>
                         ))}
                       </tr>
