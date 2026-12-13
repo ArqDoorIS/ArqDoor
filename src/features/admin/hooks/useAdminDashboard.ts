@@ -433,6 +433,7 @@ export function useAdminDashboard({
       activeTab === "punicoes" ||
       activeTab === "notificacoes" ||
       activeTab === "visitas" ||
+      activeTab === "pesquisas" ||
       activeTab === "ia"
         ? "all"
         : activeTab;
