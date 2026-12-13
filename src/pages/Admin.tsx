@@ -21,6 +21,7 @@ import { AdminPunicoesSection, type PessoaEscolhida } from "@/features/admin/com
 import { buscarDenunciasAbertas } from "@/features/admin/components/AdminDenuncias";
 import { AdminNotificacoesSection } from "@/features/admin/components/AdminNotificacoesSection";
 import { AdminVisitasSection } from "@/features/admin/components/AdminVisitasSection";
+import { AdminPesquisasSection } from "@/features/admin/components/AdminPesquisasSection";
 import { AdminFiltersModal } from "@/features/admin/components/AdminFiltersModal";
 import { AdminLoginView } from "@/features/admin/components/AdminLoginView";
 import { AdminDashboardView } from "@/features/admin/components/AdminOverviewSection";
@@ -177,7 +178,7 @@ function AdminAntigo() {
   const ActiveTabIcon = activeTab?.icon;
   const showPagination = Boolean(
     admin.activePagination &&
-      !["dashboard", "all", "taxas", "ia", "erros", "app", "termos", "auditoria", "impulsionamento", "punicoes", "notificacoes", "visitas"].includes(admin.activeTab)
+      !["dashboard", "all", "taxas", "ia", "erros", "app", "termos", "auditoria", "impulsionamento", "punicoes", "notificacoes", "visitas", "pesquisas"].includes(admin.activeTab)
   );
 
   const renderActiveSection = () => {
@@ -307,6 +308,8 @@ function AdminAntigo() {
         return <AdminNotificacoesSection />;
       case "visitas":
         return <AdminVisitasSection onContestacoes={setContestacoesBadge} />;
+      case "pesquisas":
+        return <AdminPesquisasSection />;
       default:
         return (
           <AdminDashboardView
