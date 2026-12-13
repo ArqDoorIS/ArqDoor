@@ -23,7 +23,8 @@ export type AdminTab =
   | "impulsionamento"
   | "punicoes"
   | "notificacoes"
-  | "visitas";
+  | "visitas"
+  | "pesquisas";
 
 export type DashboardSection =
   | "all"
