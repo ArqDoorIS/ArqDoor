@@ -22,6 +22,7 @@ import {
   Users,
   UserCog,
   CalendarCheck,
+  ClipboardList,
 } from "lucide-react";
 
 export const TABS: AdminTabConfig[] = [
@@ -62,6 +63,8 @@ export const TABS: AdminTabConfig[] = [
   { key: "termos", label: "Termos de uso", icon: FileCheck, papeis: ["owner"] },
   // Visitas agendadas: lista, detalhe, contestacoes e localizacoes (26/11/2026)
   { key: "visitas", label: "Visitas", icon: CalendarCheck, papeis: ["owner"] },
+  // Respostas das pesquisas do app por pessoa, só leitura (12/12/2026). Os textos vêm do backend.
+  { key: "pesquisas", label: "Pesquisas", icon: ClipboardList, papeis: ["owner", "reviewer"] },
   // Gestao do proprio time administrativo. So owner, porque e onde se concede e
   // revoga acesso ao painel.
   { key: "equipe", label: "Equipe", icon: UserCog, papeis: ["owner"] },
@@ -113,6 +116,7 @@ export const INITIAL_PAGES: Record<AdminTab, number> = {
   punicoes: 1,
   notificacoes: 1,
   visitas: 1,
+  pesquisas: 1,
   equipe: 1,
 };
 
@@ -139,6 +143,7 @@ export const PAGE_SIZE_BY_TAB: Record<AdminTab, number> = {
   punicoes: 25,
   notificacoes: 20,
   visitas: 20,
+  pesquisas: 20,
   equipe: 25,
 };
 
