@@ -96,6 +96,8 @@ export interface Conversation {
     is_active?: boolean;
     /** Presenca atual: true se o usuario tem conexao aberta agora. Vem de GET /conversation. */
     online?: boolean;
+    /** Minuto em que esteve ativo (ISO), null se online ou ha 7 dias ou mais (2026-12-presenca-na-conversa). */
+    ultimo_acesso?: string | null;
   };
   lastMessage?: {
     id: number;
