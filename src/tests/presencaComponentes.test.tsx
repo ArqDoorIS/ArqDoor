@@ -74,25 +74,24 @@ function renderComQuery(ui: React.ReactElement) {
 describe("PresencaDot", () => {
   it("renderiza bolinha verde forte para online", () => {
     const { container } = render(
-      <PresencaDot presenca={{ online: true, disponivel: true }} />
+      <PresencaDot presenca={{ online: true, disponivel: true, ultimoAcesso: null }} />
     );
     const dot = container.querySelector("[aria-hidden='true']");
     expect(dot).toBeTruthy();
     expect((dot as HTMLElement).style.backgroundColor).toBe("rgb(76, 175, 80)"); // #4caf50
   });
 
-  it("renderiza bolinha verde apagada para disponivel (nao online)", () => {
+  // 2026-12-presenca-na-conversa: o verde apagado do "Disponivel" saiu do chat
+  it("nao renderiza bolinha para quem esta disponivel mas nao online", () => {
     const { container } = render(
-      <PresencaDot presenca={{ online: false, disponivel: true }} />
+      <PresencaDot presenca={{ online: false, disponivel: true, ultimoAcesso: null }} />
     );
-    const dot = container.querySelector("[aria-hidden='true']");
-    expect(dot).toBeTruthy();
-    expect((dot as HTMLElement).style.backgroundColor).toBe("rgb(167, 220, 184)"); // #a7dcb8
+    expect(container.querySelector("[aria-hidden='true']")).toBeNull();
   });
 
   it("nao renderiza bolinha para indisponivel", () => {
     const { container } = render(
-      <PresencaDot presenca={{ online: false, disponivel: false }} />
+      <PresencaDot presenca={{ online: false, disponivel: false, ultimoAcesso: null }} />
     );
     expect(container.querySelector("[aria-hidden='true']")).toBeNull();
   });
@@ -118,20 +117,30 @@ describe("ConversationHeader - status label", () => {
     expect(screen.getByText("Online")).toBeTruthy();
   });
 
-  it("mostra 'Disponível' quando disponivel=true e nao online", () => {
+  it("mostra 'Ativo há X' para quem saiu, mesmo marcado como disponivel", () => {
+    // relogio fixo: a API manda o minuto cheio e o site compara minuto com minuto
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 11, 14, 15, 0, 30));
     const conv = mkConv(1, 10, "Bruno");
-    semeadoDeConversas([{ ...conv, otherUser: { ...conv.otherUser, online: false, is_active: true } }]);
+    const vinteMin = new Date(2026, 11, 14, 14, 40, 0).toISOString();
+    semeadoDeConversas([{ ...conv, otherUser: { ...conv.otherUser, online: false, is_active: true, ultimo_acesso: vinteMin } }]);
 
-    renderComQuery(<ConversationHeader {...baseProps} conversation={conv} />);
-    expect(screen.getByText("Disponível")).toBeTruthy();
+    const { container } = renderComQuery(<ConversationHeader {...baseProps} conversation={conv} />);
+    vi.useRealTimers();
+    expect(screen.getByText("Ativo há 20 min")).toBeTruthy();
+    expect(screen.queryByText("Disponível")).toBeNull();
+    // sem bolinha para quem nao esta online
+    expect(container.querySelector("span[aria-hidden='true'] [aria-hidden='true']")).toBeNull();
   });
 
-  it("mostra 'Indisponível' quando is_active=false e nao online", () => {
+  it("nao mostra 'Disponível' nem 'Indisponível' para quem saiu sem registro", () => {
     const conv = mkConv(1, 10, "Diego");
     semeadoDeConversas([{ ...conv, otherUser: { ...conv.otherUser, online: false, is_active: false } }]);
 
     renderComQuery(<ConversationHeader {...baseProps} conversation={conv} />);
-    expect(screen.getByText("Indisponível")).toBeTruthy();
+    expect(screen.queryByText("Indisponível")).toBeNull();
+    expect(screen.queryByText("Disponível")).toBeNull();
+    expect(screen.queryByText(/Ativo/)).toBeNull();
   });
 
   it("mostra 'digitando...' quando o outro esta digitando (sobrepoe o status)", () => {

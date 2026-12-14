@@ -46,7 +46,7 @@ export function TempoReal() {
         }
         // Encaminha eventos de presenca para o store
         if (evento === "presenca:mudou") {
-          const p = dados as { user_id: number; online: boolean; disponivel: boolean };
+          const p = dados as { user_id: number; online: boolean; disponivel: boolean; ultimo_acesso?: string | null };
           presencaMudou(p);
         } else if (evento === "conversa:digitando") {
           const p = dados as { conversation_id: number; user_id: number };
