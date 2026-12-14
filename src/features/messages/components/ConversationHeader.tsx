@@ -4,7 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Plus, ChevronLeft } from 'lucide-react';
 import { getInitials } from '@/lib/utils';
-import { usePresencaUsuario, useDigitando } from '@/lib/presenca';
+import { usePresencaUsuario, useDigitando, useMinutoAtual, textoDoUltimoAcesso } from '@/lib/presenca';
 import { PresencaDot } from '@/components/PresencaDot';
 
 interface ConversationHeaderProps {
@@ -19,16 +19,17 @@ interface ConversationHeaderProps {
 /**
  * Rotulo de status abaixo do nome do outro participante.
  *
- * Prioridade: digitando > online > disponivel > indisponivel.
- * Cores conforme o contrato 2026-10-presenca-no-chat.
+ * Prioridade: digitando > Online > "Ativo ha X" > nada (spec 2026-12-presenca-na-conversa).
+ * O "Disponivel" (para pedidos) e o "Indisponivel" sairam do chat, como no app.
  */
 function StatusLabel({
   presenca,
   digitando,
 }: {
-  presenca: { online: boolean; disponivel: boolean };
+  presenca: { online: boolean; ultimoAcesso: string | null };
   digitando: boolean;
 }) {
+  const agoraMs = useMinutoAtual(!presenca.online && presenca.ultimoAcesso != null);
   if (digitando) {
     return (
       <span className="text-xs font-medium text-brand-dark">
@@ -43,16 +44,11 @@ function StatusLabel({
       </span>
     );
   }
-  if (presenca.disponivel) {
-    return (
-      <span className="text-xs font-medium text-success-dark">
-        Disponível
-      </span>
-    );
-  }
+  const ativo = textoDoUltimoAcesso(presenca.ultimoAcesso, agoraMs);
+  if (!ativo) return null;
   return (
     <span className="text-xs font-medium text-muted-foreground">
-      Indisponível
+      {ativo}
     </span>
   );
 }
@@ -89,7 +85,7 @@ export function ConversationHeader({
               {getInitials(conversation.otherUser.name)}
             </AvatarFallback>
           </Avatar>
-          {(presenca.online || presenca.disponivel) && (
+          {presenca.online && (
             <span
               aria-hidden="true"
               className="absolute bottom-0 right-0 translate-x-0.5 translate-y-0.5"

@@ -49,7 +49,7 @@ function ConversationRow({
             </AvatarFallback>
           </Avatar>
           {/* Bolinha posicionada sobre o canto inferior direito do avatar */}
-          {(presenca.online || presenca.disponivel) && (
+          {presenca.online && (
             <span
               aria-hidden="true"
               className="absolute bottom-0 right-0 translate-x-0.5 translate-y-0.5"

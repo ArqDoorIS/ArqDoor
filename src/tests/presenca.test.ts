@@ -46,8 +46,8 @@ describe("semeadoDeConversas", () => {
       mkConv(2, 20, false, false),
     ]);
     const e = _getEstado();
-    expect(e.usuarios.get(10)).toEqual({ online: true, disponivel: true });
-    expect(e.usuarios.get(20)).toEqual({ online: false, disponivel: false });
+    expect(e.usuarios.get(10)).toEqual({ online: true, disponivel: true, ultimoAcesso: null });
+    expect(e.usuarios.get(20)).toEqual({ online: false, disponivel: false, ultimoAcesso: null });
   });
 
   it("trata is_active undefined como disponivel (padrao do banco)", () => {
@@ -74,12 +74,12 @@ describe("presencaMudou", () => {
   it("atualiza o estado de um usuario existente", () => {
     semeadoDeConversas([mkConv(1, 10, true, false)]);
     presencaMudou({ user_id: 10, online: true, disponivel: true });
-    expect(_getEstado().usuarios.get(10)).toEqual({ online: true, disponivel: true });
+    expect(_getEstado().usuarios.get(10)).toEqual({ online: true, disponivel: true, ultimoAcesso: null });
   });
 
   it("adiciona usuario que nao estava no mapa", () => {
     presencaMudou({ user_id: 99, online: false, disponivel: false });
-    expect(_getEstado().usuarios.get(99)).toEqual({ online: false, disponivel: false });
+    expect(_getEstado().usuarios.get(99)).toEqual({ online: false, disponivel: false, ultimoAcesso: null });
   });
 });
 
