@@ -13,11 +13,17 @@ import { useSyncExternalStore } from "react";
  *
  * Os hooks usam `useSyncExternalStore` para que React saiba re-renderizar so quem
  * consome dados que mudaram.
+ *
+ * Desde a spec 2026-12-presenca-na-conversa (14/12/2026): o chat mostra so "Online" (bolinha
+ * verde) e, para quem saiu, "Ativo ha X" a partir do `ultimo_acesso` da API. O "Disponivel"
+ * (para pedidos) saiu do chat, como no app.
  */
 
 export interface EstadoPresenca {
   online: boolean;
   disponivel: boolean;
+  /** Minuto em que esteve ativo (ISO); null se online, sem registro ou ha 7 dias ou mais. */
+  ultimoAcesso: string | null;
 }
 
 interface EstadoDigitando {
@@ -33,7 +39,7 @@ interface PresencaState {
 const DIGITANDO_TTL_MS = 5_000;
 
 /** Objeto imutavel para estado neutro (evita criacao de novo objeto a cada render). */
-const PRESENCA_NEUTRA: EstadoPresenca = { online: false, disponivel: false };
+const PRESENCA_NEUTRA: EstadoPresenca = { online: false, disponivel: false, ultimoAcesso: null };
 
 let estado: PresencaState = {
   usuarios: new Map(),
@@ -54,15 +60,18 @@ function subscribe(fn: () => void): () => void {
 
 /** Popula o mapa de presenca a partir da lista de conversas carregada pela API. */
 export function semeadoDeConversas(
-  conversas: Array<{ otherUser: { id: number; is_active?: boolean; online?: boolean } }>
+  conversas: Array<{
+    otherUser: { id: number; is_active?: boolean; online?: boolean; ultimo_acesso?: string | null };
+  }>
 ) {
   const next = new Map(estado.usuarios);
   for (const c of conversas) {
-    const { id, is_active, online } = c.otherUser;
+    const { id, is_active, online, ultimo_acesso } = c.otherUser;
     // is_active undefined = padrao verdadeiro (coluna tem DEFAULT TRUE no banco)
     next.set(id, {
       online: Boolean(online),
       disponivel: is_active !== false,
+      ultimoAcesso: typeof ultimo_acesso === "string" ? ultimo_acesso : null,
     });
   }
   estado = { ...estado, usuarios: next };
@@ -74,11 +83,13 @@ export function presencaMudou(payload: {
   user_id: number;
   online: boolean;
   disponivel: boolean;
+  ultimo_acesso?: string | null;
 }) {
   const next = new Map(estado.usuarios);
   next.set(payload.user_id, {
     online: payload.online,
     disponivel: payload.disponivel,
+    ultimoAcesso: typeof payload.ultimo_acesso === "string" ? payload.ultimo_acesso : null,
   });
   estado = { ...estado, usuarios: next };
   notificar();
@@ -177,4 +188,60 @@ export function _resetarEstado() {
   timersDigitando.forEach((t) => clearTimeout(t));
   timersDigitando.clear();
   estado = { usuarios: new Map(), digitando: new Map() };
+}
+
+// ----------------------------------------------------------------
+// "Ativo ha X" (spec 2026-12-presenca-na-conversa), as mesmas faixas do app
+// ----------------------------------------------------------------
+
+const MINUTO_MS = 60_000;
+
+/** Dias de calendario (do navegador) entre dois instantes: 0 = mesmo dia, 1 = ontem. */
+function diasDeCalendario(deMs: number, ateMs: number): number {
+  const de = new Date(deMs);
+  const ate = new Date(ateMs);
+  const inicioDe = new Date(de.getFullYear(), de.getMonth(), de.getDate()).getTime();
+  const inicioAte = new Date(ate.getFullYear(), ate.getMonth(), ate.getDate()).getTime();
+  return Math.round((inicioAte - inicioDe) / (24 * 60 * MINUTO_MS));
+}
+
+/**
+ * "Ativo há 20 min", "Ativo há 3 h", "Ativo ontem", "Ativo há 4 dias", ou null (sem registro,
+ * data invalida ou 7 dias de calendario ou mais). Faixas largas, nunca a hora exata.
+ */
+export function textoDoUltimoAcesso(ultimoAcesso: string | null | undefined, agoraMs: number): string | null {
+  if (!ultimoAcesso) return null;
+  const ms = new Date(ultimoAcesso).getTime();
+  if (!Number.isFinite(ms)) return null;
+  const minutos = Math.max(1, Math.floor((agoraMs - ms) / MINUTO_MS));
+  if (minutos < 60) return `Ativo há ${minutos} min`;
+  if (minutos < 24 * 60) return `Ativo há ${Math.floor(minutos / 60)} h`;
+  const dias = diasDeCalendario(ms, agoraMs);
+  if (dias <= 1) return "Ativo ontem";
+  if (dias < 7) return `Ativo há ${dias} dias`;
+  return null;
+}
+
+const ouvintesDoRelogio = new Set<() => void>();
+let relogio: ReturnType<typeof setInterval> | null = null;
+
+function assinarRelogio(fn: () => void): () => void {
+  ouvintesDoRelogio.add(fn);
+  // a cada 15 s confere o minuto; o React so redesenha quando o minuto muda
+  if (relogio == null) relogio = setInterval(() => ouvintesDoRelogio.forEach((f) => f()), 15_000);
+  return () => {
+    ouvintesDoRelogio.delete(fn);
+    if (ouvintesDoRelogio.size === 0 && relogio != null) {
+      clearInterval(relogio);
+      relogio = null;
+    }
+  };
+}
+
+const naoAssinar = () => () => {};
+const minutoAtual = () => Math.floor(Date.now() / MINUTO_MS);
+
+/** O minuto de agora em ms; com `ativo` o texto "Ativo ha X" anda sozinho com a tela aberta. */
+export function useMinutoAtual(ativo: boolean): number {
+  return useSyncExternalStore(ativo ? assinarRelogio : naoAssinar, minutoAtual, minutoAtual) * MINUTO_MS;
 }
