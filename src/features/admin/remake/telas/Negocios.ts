@@ -5,7 +5,7 @@ import { comExemplo, painel, fmt, ler } from '../ponte';
 import { lerReais, reaisComCentavos } from '../../utils';
 import { negociosReais, respostaDaContestacao } from '../dados/negocios';
 import { registroDaVisita, registrarRepasseDaVisita, registrarEstornoDaVisita } from '../dados/equipe';
-import { contratoParaModal, situacaoDoExtra, mudarFase, mensagensDaConversa, pedidoDetalhe, acoesDoPedido, candidatosDaOferta, saldoDaFase, registrarRepasse, saldoDoExtra, registrarRepasseDoExtra, visitaDetalhe, acoesDaReclamacao, acoesDaContestacao } from '../dados/detalhes';
+import { textoSemMatch, contratoParaModal, situacaoDoExtra, mudarFase, mensagensDaConversa, pedidoDetalhe, acoesDoPedido, candidatosDaOferta, saldoDaFase, registrarRepasse, saldoDoExtra, registrarRepasseDoExtra, visitaDetalhe, acoesDaReclamacao, acoesDaContestacao } from '../dados/detalhes';
 export const definicaoDasProps = {"$preview":{"width":1440,"height":1000}};
 export default class Component extends DCLogic {
   constructor(p) { super(p); this.state = { aba: 'pedidos', fPed: 'todos', fProp: 'todos', fVis: 'todas', fRep: 'todos', aberto: null, repVer: false }; this.state = { ...this.state, ...(() => { const o = {}; try { new URLSearchParams(String(window.location.hash || '').slice(1)).forEach((v, k) => { if (['aba', 'aberto', 'pessoa'].includes(k)) o[k] = v; }); } catch (e) { /* sem endereço */ } return o; })() }; }
@@ -455,7 +455,7 @@ export default class Component extends DCLogic {
       menu: menuDe('ped:' + p.id, 'pedido', p.titulo, [['Abrir pedido', '', D_ABRIR, abrir(p.id)], ['Ver match e propostas', '', D_MATCH, () => this.setState({ aberto: p.id, pdAba: 'match' })], ['Ver conversas', '', D_CONV, () => this.setState({ aberto: p.id, pdAba: 'conversas' })], ['Ver linha do tempo', '', D_TEMPO, () => this.setState({ aberto: p.id, pdAba: 'tempo' })]]) }));
     const propsF = PROPS.filter((k) => st.fProp === 'todos' || k.via === st.fProp);
     // ícones iguais aos do app (src/components/fiel/icones.ts: convites e chat)
-    const VIA_D = { Convite: 'M22 12h-6l-2 3h-4l-2-3H2M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z', Chat: 'M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z' };
+    const VIA_D = { Convite: 'M22 12h-6l-2 3h-4l-2-3H2M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z', Chat: 'M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z', 'Pedido (match)': 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8' };
     const colunas = Object.keys(KST).map((id) => { const [titulo, cor, d, sub] = KST[id]; const cs = propsF.filter((k) => k.st === id).sort((a, b) => ((b.extras || []).length ? 1 : 0) - ((a.extras || []).length ? 1 : 0));
       return { titulo, cor, d, sub, chip: chip(cor, 30), total: String(cs.length), vazioTxt: NR && NR.erros && NR.erros.propostas ? 'Não deu para ler: ' + NR.erros.propostas : 'Nenhuma proposta aqui.', vazioEstilo: cs.length ? 'display: none' : 'padding: 14px 6px; font-size: 12px; color: #6F6C67; text-align: center',
         cards: cs.map((k) => { const pago = k.grupos.filter((g) => g[2]).reduce((t, g) => t + g[1], 0); const parcial = id === 'assinada';
@@ -503,7 +503,8 @@ export default class Component extends DCLogic {
       const cliPagaV = real$ ? (P.taxaReal != null ? total : total + taxa) : total + taxa + TARIFA;
       // fases em grupos de pagamento, na ordem (soma das fases fecha o valor do grupo)
       let gi = 0, acc = 0; const grupoDa = fases.map((f) => { const g = P.grupos[gi]; const idx = gi; acc += f[1]; if (g && acc >= g[1] - 0.5 && gi < P.grupos.length - 1) { gi++; acc = 0; } return idx; });
-      const convite = P.via === 'Convite';
+      // o passo a passo do convite só com os dados dele (lote 2, E8, igual ao Perfil)
+      const convite = P.via === 'Convite' && !!P.convite;
       const ORD = { gerada: -1, enviada: 0, assinada: 1, paga: 2, finalizada: 3 };
       const o = ORD[P.st];
       const IC = { link: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3z', cadastro: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0', enviada: 'M22 2 11 13M22 2l-7 20-4-9-9-4z', assinada: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z', paga: 'M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 7l12-4v4M17 14h.01', aberto: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z' };
@@ -658,7 +659,7 @@ export default class Component extends DCLogic {
         pedEstilo: 'flex: none; display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 16px; border: 0; border-radius: 11px; font-family: inherit; font-size: 13px; font-weight: 700; text-decoration: none; cursor: pointer; color: #141413; background: #F3EFD9',
         temResumo: !!(ctx.pedido && (ctx.pedido.resumo || []).length), resumo: ctx.pedido ? (ctx.pedido.resumo || []).map(([rotulo, texto]) => ({ rotulo, texto })) : [],
         resumoPerfil: ctx.pedido && ctx.pedido.paraOMatch ? ctx.pedido.paraOMatch : '', resumoPerfilEstilo: ctx.pedido && ctx.pedido.paraOMatch ? 'display: flex; flex-direction: column; gap: 4px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.07)' : 'display: none',
-        semMatch: P.via === 'Chat' ? 'Veio do chat direto com o profissional, sem pedido público: o match não participou.' : 'Ainda não foi enviada para ninguém.',
+        semMatch: textoSemMatch(P.via),
         semMatchEstilo: convite || ctx.pedido ? 'display: none' : 'display: block; padding: 18px 6px; font-size: 13px; color: #8F8B85',
         temAcao: !!pend, acTexto, acNota, acMot: st.pmMot || '', acMotDigita: (e) => set({ pmMot: e.target.value }),
         acFalta: acOk ? '' : 'Escreva o motivo interno', acTrava: String(!acOk), acConfirmarEstilo: botao(acOk), acCancelar: () => set({ pmAcao: null, pmMot: '' }),

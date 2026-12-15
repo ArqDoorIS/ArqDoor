@@ -21,6 +21,7 @@
  */
 import { api, esquecer, fmt, ler } from "../ponte";
 import { operacoes } from "./pessoas";
+import { textoDaEstimativa } from "./match";
 import { ehFaseDeAssinatura } from "../../utils";
 
 const tempo = (v) => { const t = new Date(String(v || "")).getTime(); return Number.isFinite(t) ? t : 0; };
@@ -224,7 +225,8 @@ export function pedidoDetalhe(quem, demandId) {
   return {
     carregando: L.carregando || O.carregando,
     match, ofertas, profs, sugeridos: sug.length, chamados: sug.filter((s) => s.chamado_em).length,
-    resumo: d?.pedido?.resumo ? [["Pedido", d.pedido.resumo]].concat(est && (est.minimo || est.maximo) ? [["Estimativa da IA", [est.minimo, est.maximo].filter((x) => x != null).map((x) => fmt.reais(x)).join(" a ")]] : []) : [],
+    // a API manda um valor só, com SINAPI, orçamento e confiança (lote 2, E8); minimo/maximo não existem
+    resumo: d?.pedido?.resumo ? [["Pedido", d.pedido.resumo]].concat(textoDaEstimativa(est) ? [["Estimativa da IA", textoDaEstimativa(est)]] : []) : [],
     listaCriada: d?.criada_em ? fmt.dataHora(d.criada_em) : "",
   };
 }

@@ -8,6 +8,7 @@ import { TelaDC, navegacao } from "@/features/admin/remake/dc/runtime";
 import { carregarTela, registro } from "@/features/admin/remake/registro";
 import { esquecerTudo, ler, painel, RELER_DEPOIS_MS, tentarDeNovoOsErros } from "@/features/admin/remake/ponte";
 import { limitesDoMes } from "@/features/admin/remake/dados/visao";
+import { pedidoDetalhe } from "@/features/admin/remake/dados/detalhes";
 import { chaveDaUrgencia, marcaDosItens } from "@/features/admin/remake/dados/marcaDaUrgencia";
 
 const { apiRequestMock } = vi.hoisted(() => ({ apiRequestMock: vi.fn() }));
@@ -316,5 +317,37 @@ describe("E4: Financeiro", () => {
     await espera();
     expect(r.container.textContent).not.toContain("Sem pagamentos ainda");
     expect(r.container.textContent).toContain("Não deu para ler os pagamentos");
+  });
+});
+
+describe("integração das frentes: pontas soltas", () => {
+  it("a estimativa do pedido mostra o valor único da API (não mais mínimo e máximo)", async () => {
+    respostas["GET /admin/algoritmo/listas/5"] = { pedido: { resumo: "Pintura da sala" }, estimativa: { valor: 3200, valor_sinapi: 3000 }, sugeridos: [] };
+    pedidoDetalhe(null, 5);
+    await espera();
+    const d = pedidoDetalhe(null, 5) as { resumo: string[][] };
+    expect(d.resumo[0]).toEqual(["Pedido", "Pintura da sala"]);
+    expect(d.resumo[1][0]).toBe("Estimativa da IA");
+    expect(d.resumo[1][1]).toMatch(/3\.200/);
+    expect(d.resumo[1][1]).toMatch(/SINAPI/);
+  });
+
+  it("no Negócios, contrato que veio de pedido não diz que o match ficou de fora", async () => {
+    respostas["GET /admin/dashboard?section=contratos&pageSize=50"] = { data: { tickets: [
+      { id: 11, status: "em andamento", total_price: 1000, created_at: agora, contractor: { id: 6, name: "Cli Teste" }, provider: { id: 5, name: "Pro Teste" } },
+    ], meta: { pagination: { tickets: { total: 1, total_pages: 1 } } } } };
+    respostas["GET /admin/users/6/operations"] = { data: { conversations: [{ conversation_id: 1, is_negotiation: false, contracts: [{
+      id: 11, status: "em andamento", total_price: 1000, created_at: agora, groups: [], reclamacoes: [], origem: "pedido",
+      provider: { id: 5, name: "Pro Teste" }, contractor: { id: 6, name: "Cli Teste" },
+      steps: [{ id: 2, title: "Pintura", price: 1000, signature: true, is_signature_step: false, status: "Em andamento" }],
+    }] }] } };
+    window.location.hash = "aba=propostas&aberto=ct11";
+    const r = await abrir("Negocios");
+    await espera();
+    fireEvent.click(botao(r.container, "Match"));
+    await espera();
+    const t = r.container.textContent || "";
+    expect(t).toContain("Veio de um pedido público, pelo match");
+    expect(t).not.toContain("Ainda não foi enviada para ninguém");
   });
 });
