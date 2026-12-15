@@ -182,7 +182,10 @@ export function contratosReais(quem, id) {
       const status = String(k.status || "").toLowerCase();
       if (status === "cancelada") { cancelados += 1; return; }
       const fasesRaw = (k.steps ?? []).filter((s) => !ehFaseDeAssinatura(s));
-      const grupos = (k.groups ?? []).map((g) => [g.label || "Obra toda", Number(g.total_amount) || 0, g.steps_count > 0 && g.financially_cleared_steps_count >= g.steps_count]);
+      // o grupo da fase de assinatura (valor zero) não é pagamento: contado, deixava "2 de 3 pagos" e
+      // punha contrato todo pago em "Assinada · falta pagar" (validação do admin, passada no staging, 15/12/2026)
+      const assinaturas = new Set((k.steps ?? []).filter((s) => ehFaseDeAssinatura(s)).map((s) => "step-" + s.id));
+      const grupos = (k.groups ?? []).filter((g) => g.label !== "Assinatura" && !assinaturas.has(g.key)).map((g) => [g.label || "Obra toda", Number(g.total_amount) || 0, g.steps_count > 0 && g.financially_cleared_steps_count >= g.steps_count]);
       const todosPagos = grupos.length > 0 && grupos.every((g) => g[2]);
       const st = status.startsWith("conclu") ? "finalizada" : status === "em andamento" ? (todosPagos ? "paga" : "assinada") : "enviada";
       const ev = [[fmt.dataHora(k.created_at), "Contrato criado"]];
@@ -233,7 +236,10 @@ export function pagamentosReais(quem, id) {
   (d?.conversations ?? []).forEach((c) => (c.contracts ?? []).forEach((k) => {
     const nome = "Contrato #" + k.id;
     const abertaReclamacao = (k.reclamacoes ?? []).some((r) => !/encerr|resolvid|decidid/i.test(String(r.situacao || r.status || "")));
-    (k.steps ?? []).forEach((s, i) => {
+    // número da fase sem contar a fase de assinatura ("Fase 1" é a primeira fase da obra)
+    let numero = 0;
+    (k.steps ?? []).forEach((s) => {
+      if (!ehFaseDeAssinatura(s)) numero += 1;
       const p = s.latest_payment;
       if (p && p.paid_at && !vistos.has(p.id)) {
         vistos.add(p.id);
@@ -243,7 +249,7 @@ export function pagamentosReais(quem, id) {
       const feito = s.payout_status === "pago" || s.payout_status === "manual" || String(s.status || "").toLowerCase() === "concluido";
       // payout_status manda: reembolsada e repasse parcial não são "liberada ao profissional" (D5)
       const est = s.payout_status === "reembolsado" ? "reembolsada" : s.payout_status === "ajuste" || s.payout_status === "parcial" ? "ajuste" : feito ? "concluida" : abertaReclamacao ? "disputa" : "naoiniciada";
-      escrow.push([nome, "Fase " + (i + 1) + " · " + (s.title || "fase"), Number(s.price) || 0, est]);
+      escrow.push([nome, "Fase " + numero + " · " + (s.title || "fase"), Number(s.price) || 0, est]);
     });
   }));
   pagou.sort((a, b) => String(a[6]).localeCompare(String(b[6])));

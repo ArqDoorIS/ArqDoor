@@ -322,6 +322,57 @@ describe("repasses do Perfil e desmarcar em produção (revisão)", () => {
     expect(t).not.toMatch(/R\$ ?1\.000/);
   });
 
+  it("contrato todo pago fica em Paga: o grupo da fase de assinatura não conta como pagamento", async () => {
+    apiRequestMock.mockImplementation(async (_m: string, caminho: string) => {
+      if (caminho.startsWith("/admin/users/5/profile")) return ok({ data: { account: { id: 5, name: "Pro Teste", type: "prestador" }, provider: {}, location: {} } });
+      if (caminho.startsWith("/admin/users/5/operations")) return ok({ data: { conversations: [{ conversation_id: 1, contracts: [{
+        id: 12, status: "em andamento", total_price: 3678.67, created_at: haDias(10), reclamacoes: [],
+        groups: [
+          { key: "group-33", label: "Pagamento 1", order: 1, steps_count: 1, financially_cleared_steps_count: 1, total_amount: 1261.25 },
+          { key: "group-34", label: "Pagamento 2", order: 2, steps_count: 1, financially_cleared_steps_count: 1, total_amount: 2417.42 },
+          { key: "step-175", label: "Assinatura", order: 999, steps_count: 1, financially_cleared_steps_count: 0, total_amount: 0 },
+        ],
+        steps: [
+          { id: 175, title: "Assinatura do contrato (PDF)", price: 0, signature: true, is_signature_step: true, status: "Concluido", is_financially_cleared: false },
+          { id: 176, title: "Demolição", price: 1261.25, original_price: 1200, signature: false, is_signature_step: false, status: "Em Andamento", is_financially_cleared: true },
+          { id: 177, title: "Revestimento", price: 2417.42, original_price: 2300, signature: false, is_signature_step: false, status: "Pendente", is_financially_cleared: true },
+        ],
+      }] }] } });
+      return ok({});
+    });
+    const r = await abrir("Perfil", { id: 5 });
+    const b = Array.from(r.container.querySelectorAll("button")).find((x) => (x.textContent || "").includes("Pedidos e contratos")) as HTMLElement;
+    fireEvent.click(b);
+    await espera();
+    const t = texto(r).replace(/\s+/g, " ");
+    expect(t).toMatch(/Assinada ?0 Cliente aceitou/);
+    expect(t).toMatch(/Paga ?1 Todos os pagamentos feitos; obra em andamento Contrato #12/);
+    expect(t).toContain("2 de 2 pagos");
+  });
+
+  it("Pagamentos do cliente numera as fases sem a fase de assinatura", async () => {
+    apiRequestMock.mockImplementation(async (_m: string, caminho: string) => {
+      if (caminho.startsWith("/admin/users/6/profile")) return ok({ data: { account: { id: 6, name: "Cli Teste", type: "contratante" }, location: {} } });
+      if (caminho.startsWith("/admin/users/6/operations")) return ok({ data: { conversations: [{ conversation_id: 1, contracts: [{
+        id: 13, status: "concluída", total_price: 3678.67, created_at: haDias(10), reclamacoes: [], groups: [],
+        steps: [
+          { id: 175, title: "Assinatura do contrato (PDF)", price: 0, signature: true, is_signature_step: true, status: "Concluido", is_financially_cleared: false },
+          { id: 176, title: "Demolição", price: 1261.25, signature: true, is_signature_step: false, status: "Concluido", is_financially_cleared: true },
+          { id: 177, title: "Revestimento", price: 2417.42, signature: true, is_signature_step: false, status: "Concluido", is_financially_cleared: true },
+        ],
+      }] }] } });
+      return ok({});
+    });
+    const r = await abrir("Cliente", { id: 6 });
+    const b = Array.from(r.container.querySelectorAll("button")).find((x) => (x.textContent || "").trim() === "Pagamentos") as HTMLElement;
+    fireEvent.click(b);
+    await espera();
+    const t = texto(r);
+    expect(t).toContain("Fase 1 · Demolição");
+    expect(t).toContain("Fase 2 · Revestimento");
+    expect(t).not.toContain("Fase 3");
+  });
+
   it("em produção, conta já marcada como teste mostra o botão de tirar a marca; conta comum não mostra marcar", async () => {
     apiRequestMock.mockImplementation(async () => ok({ success: true }));
     const marcada = render(<MarcarContaDeTeste userId={9} teste />);
