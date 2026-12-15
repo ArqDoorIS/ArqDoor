@@ -9,7 +9,8 @@ import { apiRequest } from "@/lib/queryClient";
 import { trocarAmbienteDoPainel } from "@/lib/ambienteDoPainel";
 import { TelaDC, navegacao } from "./dc/runtime";
 import { carregarTela, registro } from "./registro";
-import { comExemplo, esquecerTudo, painel, type Membro, type PedidoDoAntigo } from "./ponte";
+import { comExemplo, esquecerTudo, painel, type Membro, type Papel, type PedidoDoAntigo } from "./ponte";
+import { podeUsarContasDeTeste } from "../components/ContasDeTeste";
 import { AcoesDoPainelAntigo } from "./AcoesDoPainelAntigo";
 import { desligarPresenca } from "./dados/presenca";
 import { CSS_DO_MOVIMENTO, usarEntradaEmSequencia } from "./movimento";
@@ -41,11 +42,31 @@ const TELAS_SEM_DADOS: Record<string, [string, string]> = {
 /**
  * Quadros do painel antigo que cada tela oferece na barra de cima (só o dono vê). "Contestações
  * de visita" saiu em 07/12/2026: a contestação é decidida no card de Negócios > Disputas.
+ * Em 15/12/2026, com o painel novo como o padrão, entrou o que só o antigo tinha e não é dinheiro
+ * (spec 2026-12-painel-novo-padrao). O "Atendimento" vem no perfil e no cliente, com a pessoa da tela.
  */
-const QUADROS_DA_TELA: Record<string, [Exclude<PedidoDoAntigo["tipo"], "contrato">, string][]> = {
-  negocios: [["transferencias", "Transferências"]],
+const QUADROS_DA_TELA: Record<string, [Exclude<PedidoDoAntigo["tipo"], "contrato" | "atendimento">, string][]> = {
+  negocios: [["transferencias", "Transferências"], ["publicacoes", "Publicações"]],
   financeiro: [["transferencias", "Transferências"], ["taxa", "Taxa da plataforma"], ["indicacoes", "Indicações"]],
+  pessoas: [["punicoes", "Punições"], ["contaDeTeste", "Nova conta de teste"]],
+  sistema: [["impulsionamento", "Impulsionamento"], ["algoritmo", "Regras do algoritmo"]],
+  ia: [["iaChave", "Chave e limites da IA"]],
 };
+
+/**
+ * Botões da barra do painel antigo numa tela. Só o dono; "Nova conta de teste" só no staging
+ * (o backend dela só existe lá); "Atendimento" só com uma pessoa de verdade na tela.
+ */
+export function quadrosDaBarra(tela: string, id: string | null, papel: Papel | null, noStaging = podeUsarContasDeTeste()): { pedido: PedidoDoAntigo; rotulo: string }[] {
+  if (papel !== "owner") return [];
+  const botoes = (QUADROS_DA_TELA[tela] ?? [])
+    .filter(([tipo]) => tipo !== "contaDeTeste" || noStaging)
+    .map(([tipo, rotulo]) => ({ pedido: { tipo } as PedidoDoAntigo, rotulo }));
+  if ((tela === "perfil" || tela === "cliente") && id && /^\d+$/.test(id)) {
+    botoes.push({ pedido: { tipo: "atendimento", userId: Number(id) }, rotulo: "Atendimento" });
+  }
+  return botoes;
+}
 
 function telaAtual(): { tela: string; id: string | null } {
   const q = new URLSearchParams(window.location.search);
@@ -209,6 +230,7 @@ export default function PainelRemake() {
   }
   const esperando = !verificado || !atual;
   const telaVista = atual?.tela ?? tela;
+  const botoesDoAntigo = quadrosDaBarra(telaVista, atual?.id ?? rota.id, membroEfetivo?.role ?? null);
   return (
     <div ref={raiz} className="dc-painel" style={{ background: "#0B0C0D", minHeight: "100vh" }}>
       <style>{CSS_DO_MOVIMENTO}</style>
@@ -218,11 +240,11 @@ export default function PainelRemake() {
         <>
           {!novaPronta && <div role="progressbar" aria-label="Abrindo a tela" style={{ position: "fixed", top: 0, left: 0, right: 0, height: 2, zIndex: 100, background: "linear-gradient(90deg, transparent, #E8611A, transparent)" }} />}
           {erroDeCarga && <div role="alert" style={{ padding: "8px 16px", textAlign: "center", fontSize: 12.5, color: "#F87171" }}>Não foi possível abrir a tela: {erroDeCarga}</div>}
-          {membroEfetivo?.role === "owner" && QUADROS_DA_TELA[telaVista] && (
+          {botoesDoAntigo.length > 0 && (
             <div data-testid="barra-do-painel-antigo" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, padding: "10px 16px", fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif", fontSize: 12.5, color: "#B5B1AA", borderBottom: "1px solid rgba(255,255,255,0.07)" }}>
-              <span>Ações de dinheiro, pelas mesmas rotas do painel antigo:</span>
-              {QUADROS_DA_TELA[telaVista].map(([tipo, rotulo]) => (
-                <button key={tipo} type="button" onClick={() => setAntigo({ tipo } as PedidoDoAntigo)} style={{ height: 30, padding: "0 12px", border: 0, borderRadius: 9, background: "#F3EFD9", color: "#141413", fontFamily: "inherit", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>{rotulo}</button>
+              <span>Do painel antigo, pelas mesmas rotas:</span>
+              {botoesDoAntigo.map(({ pedido, rotulo }) => (
+                <button key={pedido.tipo} type="button" onClick={() => setAntigo(pedido)} style={{ height: 30, padding: "0 12px", border: 0, borderRadius: 9, background: "#F3EFD9", color: "#141413", fontFamily: "inherit", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>{rotulo}</button>
               ))}
             </div>
           )}
