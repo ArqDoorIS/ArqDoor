@@ -74,9 +74,11 @@ const DETALHE = {
     ...VISITA_CONTESTADA,
     provider_completed_at: "2026-11-20T13:00:00Z",
     endereco_obra: { rua: "Rua das Flores", numero: "10", bairro: "Centro", cidade: "Campinas", uf: "SP", cep: "13010-000", complemento: "" },
-    motivo_disputa: "Servico nao foi realizado direito",
-    resolucao_disputa: null,
-    motivo_cancelamento: null,
+    // nomes do modelo, como a API manda (lote 2, E9: a fixture usava nomes que a API não manda)
+    completion_dispute_reason: "Servico nao foi realizado direito",
+    completion_resolution: null,
+    completion_resolution_reason: null,
+    cancellation_reason: null,
   },
   cliente: { id: 10, name: "Carla Lima", email: "carla@x.com", phone: "19999990000" },
   profissional: { id: 20, name: "Pedro Silva", email: "pedro@x.com", phone: null },
@@ -173,6 +175,43 @@ describe("detalhe da visita", () => {
     fireEvent.click(itens[0]);
     await screen.findByTestId("detalhe-visita");
     expect(screen.getByText(/Marcada antes do horário agendado/)).toBeInTheDocument();
+  });
+
+  it("mostra o motivo da contestação que a API manda (completion_dispute_reason)", async () => {
+    render(<AdminVisitasSection />);
+    const itens = await screen.findAllByTestId("visita-na-lista");
+    fireEvent.click(itens[0]);
+    const detalhe = await screen.findByTestId("detalhe-visita");
+    expect(detalhe).toHaveTextContent("Motivo contestação");
+    expect(detalhe).toHaveTextContent("Servico nao foi realizado direito");
+  });
+
+  it("mostra o motivo do cancelamento, a resolução e a justificativa com os nomes do modelo", async () => {
+    const CANCELADA = {
+      ...DETALHE,
+      visita: {
+        ...DETALHE.visita,
+        status: "cancelled",
+        completion_dispute_reason: null,
+        cancellation_reason: "Cliente desistiu da obra",
+        completion_resolution: "admin_cancelled",
+        completion_resolution_reason: "GPS mostrou que ele nao foi",
+      },
+    };
+    apiRequestMock.mockImplementation((_m: string, rota: string) => {
+      if (rota.includes("/admin/visitas/1")) return Promise.resolve(ok(CANCELADA));
+      return Promise.resolve(ok(LISTA_CONTESTADAS));
+    });
+    render(<AdminVisitasSection />);
+    const itens = await screen.findAllByTestId("visita-na-lista");
+    fireEvent.click(itens[0]);
+    const detalhe = await screen.findByTestId("detalhe-visita");
+    expect(detalhe).toHaveTextContent("Motivo cancelamento");
+    expect(detalhe).toHaveTextContent("Cliente desistiu da obra");
+    expect(detalhe).toHaveTextContent("Equipe cancelou a visita");
+    expect(detalhe).not.toHaveTextContent("admin_cancelled");
+    expect(detalhe).toHaveTextContent("Justificativa da resolução");
+    expect(detalhe).toHaveTextContent("GPS mostrou que ele nao foi");
   });
 
   it("mostra a seção de decidir contestação quando status = disputed", async () => {

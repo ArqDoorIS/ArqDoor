@@ -72,9 +72,11 @@ type VisitaDetalhe = {
   completion_disputed_at: string | null;
   provider_completed_at: string | null;
   endereco_obra: Record<string, string> | null;
-  motivo_cancelamento?: string | null;
-  motivo_disputa?: string | null;
-  resolucao_disputa?: string | null;
+  // nomes do modelo VisitAppointment, como a API manda (validação do admin, lote 2, E9)
+  cancellation_reason?: string | null;
+  completion_dispute_reason?: string | null;
+  completion_resolution?: string | null;
+  completion_resolution_reason?: string | null;
   created_at: string;
 };
 
@@ -104,6 +106,17 @@ const horaBr = (iso?: string | null) =>
         minute: "2-digit",
       })
     : "-";
+
+/** completion_resolution do servidor (adminVisitasService RESOLUCOES) em texto da tela. */
+const nomeDaResolucao: Record<string, string> = {
+  client_confirmed: "Cliente confirmou a realização",
+  auto_completed: "Concluída sozinha pelo prazo",
+  admin_completed: "Equipe confirmou a realização",
+  admin_cancelled: "Equipe cancelou a visita",
+  admin_partial_refund: "Equipe confirmou com estorno parcial",
+  provider_refunded: "O profissional devolveu o valor integral",
+  partial_refund_agreed: "Acordo de devolução parcial",
+};
 
 const nomeDaAcao: Record<string, string> = {
   propor: "Proposta enviada",
@@ -518,22 +531,30 @@ function DetalheDeVisita({
                 Marcada antes do horário agendado
               </div>
             ) : null}
-            {visita.motivo_cancelamento ? (
+            {visita.cancellation_reason ? (
               <div className="flex justify-between gap-2">
                 <dt className="text-slate-500">Motivo cancelamento</dt>
-                <dd className="text-slate-900">{visita.motivo_cancelamento}</dd>
+                <dd className="text-slate-900">{visita.cancellation_reason}</dd>
               </div>
             ) : null}
-            {visita.motivo_disputa ? (
+            {visita.completion_dispute_reason ? (
               <div className="flex justify-between gap-2">
                 <dt className="text-slate-500">Motivo contestação</dt>
-                <dd className="text-slate-900">{visita.motivo_disputa}</dd>
+                <dd className="text-slate-900">{visita.completion_dispute_reason}</dd>
               </div>
             ) : null}
-            {visita.resolucao_disputa ? (
+            {visita.completion_resolution ? (
               <div className="flex justify-between gap-2">
                 <dt className="text-slate-500">Resolução</dt>
-                <dd className="text-slate-900">{visita.resolucao_disputa}</dd>
+                <dd className="text-slate-900">
+                  {nomeDaResolucao[visita.completion_resolution] || visita.completion_resolution}
+                </dd>
+              </div>
+            ) : null}
+            {visita.completion_resolution_reason ? (
+              <div className="flex justify-between gap-2">
+                <dt className="text-slate-500">Justificativa da resolução</dt>
+                <dd className="text-slate-900">{visita.completion_resolution_reason}</dd>
               </div>
             ) : null}
             <div className="flex justify-between gap-2">
