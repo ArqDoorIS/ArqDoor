@@ -12,8 +12,19 @@
  * Repasse: como no antigo, só REGISTRO interno do que foi feito à mão no painel da Pagar.me ("Registrar
  * repasse" do contrato, registro por fase e "repasse feito" da reclamação; o saque pela API está
  * desligado no servidor). Só o dono abre estes quadros.
+ *
+ * Desde 15/12/2026 (spec 2026-12-painel-novo-padrao, o painel novo virou o padrão), também o que
+ * só o antigo tinha e não é dinheiro, para ninguém precisar abrir o antigo:
+ *
+ *   punicoes         AdminPunicoesSection (a lista geral de punições e denúncias)
+ *   contaDeTeste     NovaContaDeTeste (só no staging, onde o backend dela existe)
+ *   impulsionamento  AdminImpulsionamentoSection (profissionais com o multiplicador, restaurar o padrão)
+ *   algoritmo        RegrasDoAlgoritmo (restaurar as regras de fábrica ou uma versão)
+ *   iaChave          AdminAiSection e LimitesDoPedidoSemConta (testar a chave, limites do pedido sem conta)
+ *   publicacoes      AdminListingsSection (inclui as ofertas dos profissionais: esconder e apagar)
+ *   atendimento      SupportPanel do antigo (a conversa da ArqDoor com a pessoa: histórico e enviar)
  */
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { apiRequest } from "@/lib/queryClient";
 import { DetalheDoContrato } from "../components/analise/DetalheDoContrato";
 import { ler } from "../components/analise/comum";
@@ -22,7 +33,17 @@ import { AdminReferralsSection } from "../components/AdminReferralsSection";
 import { AdminFeesSection } from "../components/AdminFeesSection";
 import { AdminTransfersSection } from "../components/AdminTransfersSection";
 import { TabelaDoSinapi } from "../components/analise/TabelaDoSinapi";
-import type { AdminOperationalTicket, AdminUserOperationsOverview, DashboardData } from "../types";
+import { RegrasDoAlgoritmo } from "../components/analise/RegrasDoAlgoritmo";
+import { AdminPunicoesSection } from "../components/AdminPunicoesSection";
+import { NovaContaDeTeste } from "../components/ContasDeTeste";
+import { AdminImpulsionamentoSection } from "../components/AdminImpulsionamentoSection";
+import { AdminAiSection } from "../components/AdminAiSection";
+import { LimitesDoPedidoSemConta } from "../components/LimitesDoPedidoSemConta";
+import { AdminListingsSection } from "../components/AdminListingsSection";
+import { SupportPanel } from "../components/AdminUsersSection";
+import { CLIENT_MESSAGE_PAGE_SIZE } from "../constants";
+import { paginateClientSide } from "../utils";
+import type { AdminDirectConversation, AdminOperationalTicket, AdminUserOperationsOverview, DashboardData } from "../types";
 import { esquecerTudo, type PedidoDoAntigo } from "./ponte";
 
 const TITULO: Record<PedidoDoAntigo["tipo"], string> = {
@@ -32,7 +53,91 @@ const TITULO: Record<PedidoDoAntigo["tipo"], string> = {
   taxa: "Taxa da plataforma",
   sinapi: "Tabela do SINAPI",
   transferencias: "Transferências",
+  punicoes: "Punições",
+  contaDeTeste: "Nova conta de teste",
+  impulsionamento: "Impulsionamento",
+  algoritmo: "Regras do algoritmo",
+  iaChave: "Chave e limites da IA",
+  publicacoes: "Publicações",
+  atendimento: "Atendimento",
 };
+
+/**
+ * Quadros do antigo que mudam dados sem avisar quem os abriu: ao fechar, o painel novo lê tudo de
+ * novo, para a tela de trás não ficar com o dado velho (uma punição dada, uma oferta escondida).
+ */
+const RELER_AO_FECHAR = new Set<PedidoDoAntigo["tipo"]>(["punicoes", "impulsionamento", "algoritmo", "iaChave", "publicacoes"]);
+
+/** Quadros que mexem em dinheiro: só neles vale o aviso do repasse feito na Pagar.me. */
+const DE_DINHEIRO = new Set<PedidoDoAntigo["tipo"]>(["contrato", "transferencias", "indicacoes", "taxa", "visitas"]);
+
+/**
+ * Atendimento: a conversa da ArqDoor com a pessoa, como na aba Usuários do painel antigo
+ * (useAdminDashboard: GET /admin/messages/:id, POST /admin/message { userId, content } e a
+ * conversa lida de novo depois de enviar).
+ */
+export function AtendimentoDoAntigo({ userId, aoMudar }: { userId: number; aoMudar?: () => void }) {
+  const [conversa, setConversa] = useState<AdminDirectConversation | null>(null);
+  const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState<string | null>(null);
+  const [pagina, setPagina] = useState(1);
+  const [rascunho, setRascunho] = useState("");
+  const [enviando, setEnviando] = useState(false);
+  const [erroDoEnvio, setErroDoEnvio] = useState<string | null>(null);
+
+  const carregar = useCallback(async () => {
+    setCarregando(true);
+    setErro(null);
+    try {
+      const b = (await apiRequest("GET", `/admin/messages/${userId}`).then(ler)) as { data: AdminDirectConversation };
+      setConversa(b.data);
+    } catch {
+      setConversa(null);
+      setErro("Não foi possível carregar a conversa administrativa.");
+    } finally {
+      setCarregando(false);
+    }
+  }, [userId]);
+
+  useEffect(() => { void carregar(); }, [carregar]);
+
+  const paginacao = useMemo(
+    () => paginateClientSide(conversa?.messages || [], pagina, CLIENT_MESSAGE_PAGE_SIZE),
+    [conversa?.messages, pagina],
+  );
+
+  const enviar = async () => {
+    if (!rascunho.trim()) return;
+    setEnviando(true);
+    setErroDoEnvio(null);
+    try {
+      await apiRequest("POST", "/admin/message", { userId, content: rascunho.trim() }).then(ler);
+      setRascunho("");
+      await carregar();
+      aoMudar?.();
+    } catch {
+      setErroDoEnvio("Não foi possível enviar a mensagem administrativa.");
+    } finally {
+      setEnviando(false);
+    }
+  };
+
+  return (
+    <SupportPanel
+      directConversation={conversa}
+      loading={carregando}
+      error={erro}
+      pagination={paginacao}
+      onPrevious={() => setPagina((p) => Math.max(1, p - 1))}
+      onNext={() => setPagina((p) => Math.min(paginacao.totalPages, p + 1))}
+      messageDraft={rascunho}
+      onMessageDraftChange={setRascunho}
+      sendingMessage={enviando}
+      adminMessageError={erroDoEnvio}
+      onSendAdminMessage={enviar}
+    />
+  );
+}
 
 /** Mesma leitura da aba Transferências do painel antigo (useAdminDashboard: section, page e pageSize 8). */
 function TransferenciasDoAntigo({ aoMudar }: { aoMudar: () => void }) {
@@ -99,13 +204,17 @@ function ContratoDoAntigo({ donoId, contratoId, aoMudar }: { donoId: number; con
   return <DetalheDoContrato t={t} donoId={donoId} aoMudar={aoMudar} />;
 }
 
-export function AcoesDoPainelAntigo({ pedido, fechar, aoMudar }: { pedido: PedidoDoAntigo; fechar: () => void; aoMudar?: () => void }) {
+export function AcoesDoPainelAntigo({ pedido, fechar: fecharQuadro, aoMudar }: { pedido: PedidoDoAntigo; fechar: () => void; aoMudar?: () => void }) {
+  const mudou = useCallback(() => { esquecerTudo(); aoMudar?.(); }, [aoMudar]);
+  const fechar = useCallback(() => {
+    if (RELER_AO_FECHAR.has(pedido.tipo)) mudou();
+    fecharQuadro();
+  }, [pedido.tipo, mudou, fecharQuadro]);
   useEffect(() => {
     const tecla = (e: KeyboardEvent) => { if (e.key === "Escape") fechar(); };
     window.addEventListener("keydown", tecla);
     return () => window.removeEventListener("keydown", tecla);
   }, [fechar]);
-  const mudou = () => { esquecerTudo(); aoMudar?.(); };
   return (
     <div role="dialog" aria-label={TITULO[pedido.tipo]} data-testid="acoes-do-painel-antigo" style={{ position: "fixed", inset: 0, zIndex: 60, display: "flex", justifyContent: "center", alignItems: "flex-start", padding: "28px 16px", background: "rgba(6,7,8,0.62)", backdropFilter: "blur(6px)", overflowY: "auto" }} onClick={fechar}>
       <div className="w-full max-w-4xl rounded-2xl bg-white p-5 text-slate-900 shadow-xl" onClick={(e) => e.stopPropagation()}>
@@ -114,7 +223,8 @@ export function AcoesDoPainelAntigo({ pedido, fechar, aoMudar }: { pedido: Pedid
           <button type="button" onClick={fechar} className="rounded-lg bg-slate-100 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-200">Fechar</button>
         </div>
         <p className="mb-4 text-xs text-slate-500">
-          Mesmo quadro do painel antigo: mesmas rotas e confirmações. O repasse em si é feito no painel da Pagar.me; aqui fica só o registro.
+          Mesmo quadro do painel antigo: mesmas rotas e confirmações.
+          {DE_DINHEIRO.has(pedido.tipo) && " O repasse em si é feito no painel da Pagar.me; aqui fica só o registro."}
         </p>
         {pedido.tipo === "contrato" && <ContratoDoAntigo donoId={pedido.donoId} contratoId={pedido.contratoId} aoMudar={mudou} />}
         {pedido.tipo === "visitas" && <AdminVisitasSection />}
@@ -122,6 +232,13 @@ export function AcoesDoPainelAntigo({ pedido, fechar, aoMudar }: { pedido: Pedid
         {pedido.tipo === "taxa" && <AdminFeesSection />}
         {pedido.tipo === "sinapi" && <TabelaDoSinapi />}
         {pedido.tipo === "transferencias" && <TransferenciasDoAntigo aoMudar={mudou} />}
+        {pedido.tipo === "punicoes" && <AdminPunicoesSection />}
+        {pedido.tipo === "contaDeTeste" && <NovaContaDeTeste aoCriar={mudou} />}
+        {pedido.tipo === "impulsionamento" && <AdminImpulsionamentoSection />}
+        {pedido.tipo === "algoritmo" && <RegrasDoAlgoritmo />}
+        {pedido.tipo === "iaChave" && <><AdminAiSection /><LimitesDoPedidoSemConta /></>}
+        {pedido.tipo === "publicacoes" && <AdminListingsSection />}
+        {pedido.tipo === "atendimento" && <AtendimentoDoAntigo userId={pedido.userId} aoMudar={mudou} />}
       </div>
     </div>
   );

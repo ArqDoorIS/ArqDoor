@@ -58,14 +58,26 @@ export const painel = {
   abrirAntigo: (_pedido: PedidoDoAntigo) => {},
 };
 
-/** Quadros do painel antigo que o painel novo abre: mesmas rotas, mesmos parâmetros e mesmas confirmações. */
+/**
+ * Quadros do painel antigo que o painel novo abre: mesmas rotas, mesmos parâmetros e mesmas
+ * confirmações. Desde 15/12/2026 também o que só o antigo tinha e não é dinheiro (spec
+ * 2026-12-painel-novo-padrao): punições, conta de teste, impulsionamento, regras do algoritmo,
+ * chave e limites da IA, publicações e o atendimento de uma pessoa.
+ */
 export type PedidoDoAntigo =
   | { tipo: "contrato"; donoId: number; contratoId: number }
   | { tipo: "visitas" }
   | { tipo: "indicacoes" }
   | { tipo: "taxa" }
   | { tipo: "sinapi" }
-  | { tipo: "transferencias" };
+  | { tipo: "transferencias" }
+  | { tipo: "punicoes" }
+  | { tipo: "contaDeTeste" }
+  | { tipo: "impulsionamento" }
+  | { tipo: "algoritmo" }
+  | { tipo: "iaChave" }
+  | { tipo: "publicacoes" }
+  | { tipo: "atendimento"; userId: number };
 
 export function rotaBloqueada(metodo: string, caminho: string): string | null {
   const m = metodo.toUpperCase();
