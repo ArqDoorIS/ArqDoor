@@ -73,9 +73,12 @@ function TarjaDescadastrada({ em }: { em: string }) {
   );
 }
 
-/** Escolhe uma conta pela mesma busca da aba Punições. */
+/**
+ * Escolhe uma conta pela mesma busca da aba Punições, mas achando também as contas de teste e
+ * as fora dos dados: é com elas que a equipe testa os avisos (lote 2, E9).
+ */
 export function EscolherConta({ pessoa, escolher }: { pessoa: PessoaEscolhida | null; escolher: (p: PessoaEscolhida | null) => void }) {
-  if (!pessoa) return <BuscaDePessoa escolher={escolher} />;
+  if (!pessoa) return <BuscaDePessoa escolher={escolher} incluirTeste />;
   return (
     <div className="space-y-1.5">
       <div className="flex flex-wrap items-center gap-2 rounded-xl bg-slate-50 px-3 py-2" data-testid="conta-escolhida">

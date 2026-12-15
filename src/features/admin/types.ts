@@ -195,6 +195,23 @@ export type AdminTransferStepRow = {
   registro_parcial?: boolean;
 };
 
+/**
+ * Serviço extra pago esperando o registro de repasse (dashboardController, fila de
+ * transferências). `price` e `do_profissional` são a parte do profissional; `pago` o que o
+ * cliente pagou com a taxa. Registrar: POST /admin/extras/:id/repasse (lote 2, E9).
+ */
+export type AdminTransferExtraRow = {
+  id: number;
+  title: string;
+  description?: string | null;
+  price: number;
+  do_profissional?: number;
+  pago?: number;
+  taxa?: number;
+  updated_at: string | null;
+  payout_reason?: string;
+};
+
 export type AdminTransferContractRow = {
   ticket_id: number;
   conversation_id: number;
@@ -212,8 +229,11 @@ export type AdminTransferContractRow = {
   provider_bank_document: string | null;
   provider_pix_key: string | null;
   ready_steps_count: number;
+  /** serviços extras pagos a registrar; `ready_total` já soma o valor deles */
+  ready_extras_count?: number;
   ready_total: number;
   steps: AdminTransferStepRow[];
+  extras?: AdminTransferExtraRow[];
 };
 
 export type AdminTransferRow = {
@@ -222,6 +242,7 @@ export type AdminTransferRow = {
   active_contracts_count: number;
   contracts_count: number;
   ready_steps_count: number;
+  ready_extras_count?: number;
   ready_total: number;
   contracts: AdminTransferContractRow[];
 };
