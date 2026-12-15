@@ -117,8 +117,9 @@ tr.lin:hover{background:rgba(255,255,255,0.03)!important}
         <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 16px 6px">
           <label style="display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border-radius: 10px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); flex: 0 1 260px">
             <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9A9792" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
-            <input placeholder="Buscar por nome, PH ou cidade" aria-label="Buscar pessoa" style="flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: #EDEBE7; font-family: inherit; font-size: 12.5px">
+            <input placeholder="Buscar por nome ou #número da conta (Enter)" aria-label="Buscar pessoa" value="{{listaBusca}}" onInput="{{digitaListaBusca}}" onKeyDown="{{teclaListaBusca}}" style="flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: #EDEBE7; font-family: inherit; font-size: 12.5px">
           </label>
+          <span style="{{buscaChipEstilo}}">Buscando por "{{buscaFeita}}" <button onClick="{{limparBusca}}" style="border: 0; background: transparent; color: #E8611A; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer">limpar</button></span>
           <span style="flex: 1"></span>
           <span style="font-size: 12px; color: #8F8B85">{{rodapeLista}}</span>
         </div>

@@ -179,7 +179,8 @@ export default function PainelRemake() {
   }, []);
 
   const telaPedida = membroEfetivo ? rota.tela : "entrada";
-  const tela = membroEfetivo?.role === "reviewer" && !TELAS_DO_REVISOR.has(telaPedida) ? "visao" : telaPedida;
+  const foraDoRevisor = membroEfetivo?.role === "reviewer" && !TELAS_DO_REVISOR.has(telaPedida);
+  const tela = foraDoRevisor ? "visao" : telaPedida;
   const exemplo = comExemplo();
   const semDados = !exemplo && tela !== "entrada" ? TELAS_SEM_DADOS[tela] : undefined;
   const arquivo = tela === "entrada" ? "Entrada" : semDados ? "SemDados" : ARQUIVO_DA_TELA[tela];
@@ -243,6 +244,12 @@ export default function PainelRemake() {
       ) : (
         <>
           {!novaPronta && <div role="progressbar" aria-label="Abrindo a tela" style={{ position: "fixed", top: 0, left: 0, right: 0, height: 2, zIndex: 100, background: "linear-gradient(90deg, transparent, #E8611A, transparent)" }} />}
+          {/* o revisor que abre uma tela fora do acesso dele sabe por que caiu na Visão geral (lote 2, E7) */}
+          {foraDoRevisor && telaPedida !== "visao" && (
+            <div role="status" data-testid="aviso-do-revisor" style={{ padding: "8px 16px", textAlign: "center", fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif", fontSize: 12.5, color: "#F5B84B", background: "rgba(245,184,75,0.08)" }}>
+              Essa tela não faz parte do acesso de revisor. Você pode ver a Visão geral e a verificação de documentos em Pessoas.
+            </div>
+          )}
           {erroDeCarga && <div role="alert" style={{ padding: "8px 16px", textAlign: "center", fontSize: 12.5, color: "#F87171" }}>Não foi possível abrir a tela: {erroDeCarga}</div>}
           {botoesDoAntigo.length > 0 && (
             <div data-testid="barra-do-painel-antigo" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, padding: "10px 16px", fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif", fontSize: 12.5, color: "#B5B1AA", borderBottom: "1px solid rgba(255,255,255,0.07)" }}>

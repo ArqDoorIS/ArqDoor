@@ -58,7 +58,8 @@ export default class Component extends DCLogic {
       { titulo: 'Verificar perfis', qtd: docs.erro ? '?' : nDocs, aviso: docs.erro ? 'Não deu para ler os documentos' : nDocs + ' perfis para verificar', link: 'Pessoas.dc.html#aba=verificacao', ...ic('escudo', C.pessoas) },
       { titulo: 'Conversas com IA', qtd: iaErr && iaErr.erro ? '?' : nIa, aviso: iaErr && iaErr.erro ? 'Não deu para ler as conversas com IA' : nIa + ' conversas com erro', link: 'IA.dc.html#aba=conversas', ...ic('ia', C.ia) },
       { titulo: 'Registrar repasse', qtd: fila && fila.erro ? '?' : nRep, aviso: fila && fila.erro ? 'Não deu para ler a fila de repasses' : repTxt, link: 'Negocios.dc.html#aba=repasses', ...ic('seta', C.fin) },
-      { titulo: 'Mandar aviso', qtd: 0, aviso: '', link: 'Pessoas.dc.html#aba=notificacoes', ...ic('sino', C.sis) },
+      // abre o quadro de Notificações (a aba de Pessoas era do protótipo e caía no Quadro), lote 2, E7
+      { titulo: 'Mandar aviso', qtd: 0, aviso: '', link: '#', clicar: (e) => { if (e && e.preventDefault) e.preventDefault(); painel.abrirAntigo({ tipo: 'notificacoes' }); }, ...ic('sino', C.sis) },
     ].filter((x) => dono || x.titulo === 'Verificar perfis').map((x) => ({ ...x, bolinha: bolinha(x.qtd) }));
 
     const sev = { 3: ['Urgente', '#F87171'], 2: ['Alta', '#F5B84B'], 1: ['Média', '#7AA7FF'] };
@@ -170,15 +171,21 @@ export default class Component extends DCLogic {
     const ct = dono ? V.contratos(this) : null;
     (pg && pg.valor || []).forEach((x) => {
       const dupla = [nome(x.contractor), nome(x.provider)].filter(Boolean).join(' → ');
-      if (x.paid_at && kData(x.paid_at)) E.push({ data: kData(x.paid_at), tipo: 'pagamento', hora: kHora(x.paid_at), titulo: 'Pagamento #' + x.id, pessoa: dupla, contrato: 'Contrato #' + x.ticket_id, valor: fmt.reais(x.amount), situacao: x.status_bucket === 'paid' ? 'Aprovado' : String(x.status || '') });
-      else if (x.status_bucket === 'running' && x.due_date && kData(x.due_date)) E.push({ data: kData(x.due_date), tipo: 'prazo', hora: kHora(x.due_date), titulo: 'Vencimento do pagamento #' + x.id, pessoa: dupla, contrato: 'Contrato #' + x.ticket_id, valor: fmt.reais(x.amount), situacao: 'Aguardando pagamento' });
+      if (x.paid_at && kData(x.paid_at)) E.push({ contratoHref: 'Negocios.dc.html#aba=propostas&aberto=ct' + x.ticket_id, perfilId: x.provider && x.provider.id, data: kData(x.paid_at), tipo: 'pagamento', hora: kHora(x.paid_at), titulo: 'Pagamento #' + x.id, pessoa: dupla, contrato: 'Contrato #' + x.ticket_id, valor: fmt.reais(x.amount), situacao: x.status_bucket === 'paid' ? 'Aprovado' : String(x.status || '') });
+      else if (x.status_bucket === 'running' && x.due_date && kData(x.due_date)) E.push({ contratoHref: 'Negocios.dc.html#aba=propostas&aberto=ct' + x.ticket_id, perfilId: x.provider && x.provider.id, data: kData(x.due_date), tipo: 'prazo', hora: kHora(x.due_date), titulo: 'Vencimento do pagamento #' + x.id, pessoa: dupla, contrato: 'Contrato #' + x.ticket_id, valor: fmt.reais(x.amount), situacao: 'Aguardando pagamento' });
     });
     (ct && ct.valor || []).forEach((x) => {
-      if (x.created_at && kData(x.created_at)) E.push({ data: kData(x.created_at), tipo: 'aceite', hora: kHora(x.created_at), titulo: 'Contrato #' + x.id + ' formado', pessoa: [nome(x.contractor), nome(x.provider)].filter(Boolean).join(' e '), contrato: 'Contrato #' + x.id, valor: fmt.reais(x.total_price), situacao: String(x.status || '') });
+      if (x.created_at && kData(x.created_at)) E.push({ contratoHref: 'Negocios.dc.html#aba=propostas&aberto=ct' + x.id, perfilId: x.provider && x.provider.id, data: kData(x.created_at), tipo: 'aceite', hora: kHora(x.created_at), titulo: 'Contrato #' + x.id + ' formado', pessoa: [nome(x.contractor), nome(x.provider)].filter(Boolean).join(' e '), contrato: 'Contrato #' + x.id, valor: fmt.reais(x.total_price), situacao: String(x.status || '') });
     });
     (vis && vis.valor ? vis.valor.itens : []).forEach((x) => {
-      if (x.scheduled_start && kData(x.scheduled_start)) E.push({ data: kData(x.scheduled_start), tipo: 'visita', hora: kHora(x.scheduled_start), titulo: 'Visita técnica #' + x.id, pessoa: [nome(x.cliente), nome(x.profissional)].filter(Boolean).join(' e '), contrato: 'Visita #' + x.id, valor: fmt.reais(x.total_price), situacao: String(x.status || '') });
-      if (x.completion_confirmation_due_at && kData(x.completion_confirmation_due_at)) E.push({ data: kData(x.completion_confirmation_due_at), tipo: 'prazo', hora: kHora(x.completion_confirmation_due_at), titulo: 'Prazo para confirmar a visita #' + x.id, pessoa: nome(x.cliente), contrato: 'Visita #' + x.id, valor: fmt.reais(x.total_price), situacao: 'Confirma sozinha se ninguém contestar' });
+      if (x.scheduled_start && kData(x.scheduled_start)) E.push({ contratoHref: 'Negocios.dc.html#aba=visitas&aberto=vs' + x.id, perfilId: x.profissional && x.profissional.id, data: kData(x.scheduled_start), tipo: 'visita', hora: kHora(x.scheduled_start), titulo: 'Visita técnica #' + x.id, pessoa: [nome(x.cliente), nome(x.profissional)].filter(Boolean).join(' e '), contrato: 'Visita #' + x.id, valor: fmt.reais(x.total_price), situacao: String(x.status || '') });
+      if (x.completion_confirmation_due_at && kData(x.completion_confirmation_due_at)) E.push({ contratoHref: 'Negocios.dc.html#aba=visitas&aberto=vs' + x.id, perfilId: x.profissional && x.profissional.id, data: kData(x.completion_confirmation_due_at), tipo: 'prazo', hora: kHora(x.completion_confirmation_due_at), titulo: 'Prazo para confirmar a visita #' + x.id, pessoa: nome(x.cliente), contrato: 'Visita #' + x.id, valor: fmt.reais(x.total_price), situacao: 'Confirma sozinha se ninguém contestar' });
+    });
+    // "Abrir contrato" e "Abrir perfil" do calendário abrem o item certo (lote 2, E7); sem id, o botão some
+    E.forEach((ev) => {
+      ev.contratoHref = ev.contratoHref || 'Negocios.dc.html';
+      ev.perfilHref = ev.perfilId ? 'Perfil.dc.html?id=' + ev.perfilId : '';
+      ev.perfilEstilo = ev.perfilId ? '' : 'display: none';
     });
     const porDia = {};
     E.forEach((e) => { (porDia[e.data] = porDia[e.data] || []).push(e); });

@@ -41,7 +41,7 @@ a{color:#F3EFD9;text-decoration:none}a:hover{color:#FFFFFF}
           </div>
           <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
             <sc-for list="{{acoes}}" as="x" hint-placeholder-count="4">
-              <a class="lin" href="{{x.link}}" style="display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 12px; background: rgba(255,255,255,0.025); border: 1px solid rgba(255,255,255,0.06)">
+              <a class="lin" href="{{x.link}}" onClick="{{x.clicar}}" style="display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 12px; background: rgba(255,255,255,0.025); border: 1px solid rgba(255,255,255,0.06)">
                 <span style="{{x.chip}}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{x.cor}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{x.d}}"></path></svg></span>
                 <span style="flex: 1; min-width: 0; font-size: 13.5px; font-weight: 600; color: #F4F2EE">{{x.titulo}}</span>
                 <span aria-label="{{x.aviso}}" style="{{x.bolinha}}">{{x.qtd}}</span>
@@ -289,8 +289,8 @@ a{color:#F3EFD9;text-decoration:none}a:hover{color:#FFFFFF}
               <span style="color: #8F8B85">Situação</span><span style="color: #DAD6CF">{{e.situacao}}</span>
             </div>
             <div style="display: flex; gap: 8px">
-              <a class="btn" href="Negocios.dc.html" style="height: 30px; padding: 0 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.05); display: flex; align-items: center; font-size: 12px; font-weight: 600">Abrir contrato</a>
-              <a class="btn" href="Perfil.dc.html" style="height: 30px; padding: 0 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.05); display: flex; align-items: center; font-size: 12px; font-weight: 600">Abrir perfil</a>
+              <a class="btn" href="{{e.contratoHref}}" style="height: 30px; padding: 0 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.05); display: flex; align-items: center; font-size: 12px; font-weight: 600">Abrir contrato</a>
+              <a class="btn" href="{{e.perfilHref}}" style="height: 30px; padding: 0 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.05); display: flex; align-items: center; font-size: 12px; font-weight: 600; {{e.perfilEstilo}}">Abrir perfil</a>
             </div>
           </div>
         </sc-for>

@@ -56,6 +56,8 @@ export default class Component extends DCLogic {
         lerEstilo: n.lida ? 'display: none' : 'flex: none; height: 26px; padding: 0 8px; border-radius: 8px; border: 0; background: rgba(255,255,255,0.06); color: #B5B1AA; font-family: inherit; font-size: 11px; font-weight: 700; cursor: pointer' })),
     };
     return { ...ambExtra, ...quem, pilulas, aberto,
+      // só pessoa, por nome ou "#id"; o revisor não tem a Lista de Pessoas (lote 2, E7)
+      buscaEstilo: dono ? 'display: flex; align-items: center; gap: 10px; height: 42px; padding: 0 8px 0 14px; border-radius: 999px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); flex: 0 1 340px; min-width: 220px' : 'display: none',
       busca: S.busca || '', digitaBusca: (e) => this.setState({ busca: e.target.value }),
       teclaBusca: (e) => { e.stopPropagation(); if (e.key === 'Enter' && (S.busca || '').trim()) this.ir('Pessoas.dc.html#aba=lista&busca=' + encodeURIComponent((S.busca || '').trim())); },
       ...sinoVals,

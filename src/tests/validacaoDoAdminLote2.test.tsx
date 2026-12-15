@@ -6,7 +6,7 @@ import { render, fireEvent, cleanup, act, waitFor } from "@testing-library/react
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { TelaDC, navegacao } from "@/features/admin/remake/dc/runtime";
 import { carregarTela, registro } from "@/features/admin/remake/registro";
-import { esquecerTudo, ler, RELER_DEPOIS_MS, tentarDeNovoOsErros } from "@/features/admin/remake/ponte";
+import { esquecerTudo, ler, painel, RELER_DEPOIS_MS, tentarDeNovoOsErros } from "@/features/admin/remake/ponte";
 import { chaveDaUrgencia, marcaDosItens } from "@/features/admin/remake/dados/marcaDaUrgencia";
 
 const { apiRequestMock } = vi.hoisted(() => ({ apiRequestMock: vi.fn() }));
@@ -170,5 +170,45 @@ describe("E1: na tela, erro de leitura não aparece como vazio ou zero", () => {
     const r = await abrir("Pessoas");
     const t = r.container.textContent || "";
     expect(t).toContain("Não deu para ler os documentos");
+  });
+});
+
+describe("E7: navegação", () => {
+  it("a busca da barra de cima chega na Lista de Pessoas e vai ao servidor", async () => {
+    window.location.hash = "aba=lista&busca=Ana";
+    const r = await abrir("Pessoas");
+    const caminhos = apiRequestMock.mock.calls.map(([, c]) => String(c));
+    expect(caminhos).toContain("/admin/analise/pessoas?papel=profissional&busca=Ana&pagina=1");
+    expect(r.container.textContent).toContain('Buscando por "Ana"');
+  });
+
+  it("'Mandar aviso' abre o quadro de Notificações", async () => {
+    const antes = painel.abrirAntigo;
+    const abrirAntigo = vi.fn();
+    painel.abrirAntigo = abrirAntigo;
+    try {
+      const r = await abrir("Main");
+      const a = Array.from(r.container.querySelectorAll("a")).find((x) => x.textContent?.includes("Mandar aviso")) as HTMLElement;
+      fireEvent.click(a);
+      expect(abrirAntigo).toHaveBeenCalledWith({ tipo: "notificacoes" });
+    } finally {
+      painel.abrirAntigo = antes;
+    }
+  });
+
+  it("no calendário, 'Abrir contrato' e 'Abrir perfil' levam o id", async () => {
+    respostas["GET /admin/dashboard?section=pagamentos&pageSize=50"] = { data: { payments: { items: [
+      { id: 5, ticket_id: 70, paid_at: agora, amount: 100, status_bucket: "paid", contractor: { id: 8, name: "Cliente Teste" }, provider: { id: 9, name: "Profissional Teste" } },
+    ] } } };
+    const r = await abrir("Main");
+    const d = new Date();
+    const ddmm = String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0");
+    const dia = Array.from(r.container.querySelectorAll("button")).find((b) => (b.getAttribute("aria-label") || "").endsWith(" em " + ddmm)) as HTMLElement;
+    expect(dia).toBeTruthy();
+    fireEvent.click(dia);
+    await espera();
+    const links = Array.from(r.container.querySelectorAll("a"));
+    expect(links.find((a) => a.textContent?.includes("Abrir contrato"))?.getAttribute("href")).toBe("Negocios.dc.html#aba=propostas&aberto=ct70");
+    expect(links.find((a) => a.textContent?.includes("Abrir perfil"))?.getAttribute("href")).toBe("Perfil.dc.html?id=9");
   });
 });
