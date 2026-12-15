@@ -569,7 +569,7 @@ describe("Pergunte à IA, planilha e conversa inteira", () => {
     expect(within(caixa).getByLabelText(/Quanto volta ao cliente/)).toHaveValue("300");
     expect(confirmar).toBeDisabled();
     fireEvent.change(within(caixa).getByPlaceholderText(/cliente confirmou/), { target: { value: "Desconto aceito pelos dois" } });
-    expect(within(caixa).getByLabelText("Aviso para o cliente")).toHaveValue('ArqDoor: decidimos reembolsar R$ 300 da fase "Assentar piso" do contrato 700. Avisamos quando o reembolso for feito.');
+    expect(within(caixa).getByLabelText("Aviso para o cliente")).toHaveValue('ArqDoor: decidimos reembolsar R$ 300,00 da fase "Assentar piso" do contrato 700. Avisamos quando o reembolso for feito.');
     fireEvent.click(confirmar);
     await waitFor(() => expect(apiRequestMock).toHaveBeenCalledWith("POST", "/admin/reclamacoes/31/decidir", { decisao: "reembolso_parcial", motivo: "Desconto aceito pelos dois", valor_reembolso: 300 }));
     expect(apiRequestMock).not.toHaveBeenCalledWith("POST", expect.stringContaining("/admin/steps/"), expect.anything());
@@ -659,7 +659,7 @@ describe("Pergunte à IA, planilha e conversa inteira", () => {
     const janela = await screen.findByRole("dialog");
     const piso = within(janela).getAllByTestId("fase")[1];
     expect(within(piso).getByText("Reembolsada ao cliente")).toBeInTheDocument();
-    expect(botoes(piso)).toEqual(["Marcar reembolso feito (R$ 1.200)"]);
+    expect(botoes(piso)).toEqual(["Marcar reembolso feito (R$ 1.200,00)"]);
     fireEvent.click(within(piso).getByRole("button", { name: /Marcar reembolso feito/ }));
     // marcar o que já foi feito não pede motivo
     fireEvent.click(within(piso).getByRole("button", { name: "Confirmar" }));

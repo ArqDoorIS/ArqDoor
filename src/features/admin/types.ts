@@ -404,6 +404,7 @@ export type AdminOperationalGroup = {
   concluded_steps_count: number;
   payout_ready_steps_count: number;
   total_amount: number;
+  /** parte do profissional nas fases prontas, sem a taxa: o que o registro de repasse grava */
   ready_payout_total: number;
 };
 
@@ -430,6 +431,7 @@ export type AdminOperationalTicket = {
   financially_cleared_steps_count: number;
   concluded_steps_count: number;
   ready_payout_steps_count: number;
+  /** parte do profissional nas fases prontas, sem a taxa: o que o registro de repasse grava */
   ready_payout_total: number;
   latest_document: ContractDocument | null;
   groups: AdminOperationalGroup[];
@@ -486,6 +488,7 @@ export type AdminOperationalConversation = {
   participants: Participant[];
   active_contracts_count: number;
   ready_payout_steps_count: number;
+  /** parte do profissional nas fases prontas, sem a taxa: o que o registro de repasse grava */
   ready_payout_total: number;
   contracts: AdminOperationalTicket[];
 };
@@ -501,7 +504,8 @@ export type AdminUserOperationsOverview = {
     financially_cleared_steps_count: number;
     concluded_steps_count: number;
     ready_payout_steps_count: number;
-    ready_payout_total: number;
+    /** parte do profissional nas fases prontas, sem a taxa: o que o registro de repasse grava */
+  ready_payout_total: number;
   };
   conversations: AdminOperationalConversation[];
   generated_at: string;

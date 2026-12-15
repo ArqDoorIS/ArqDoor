@@ -2,6 +2,7 @@
 /* Lógica da tela Negocios, portada do protótipo (rascunhos/gabinete/painel-admin-remake/Negocios.dc.html, versão 1796621586-3a5e). */
 import { DCLogic } from '../dc/runtime';
 import { comExemplo, painel, fmt, ler } from '../ponte';
+import { lerReais, reaisComCentavos } from '../../utils';
 import { negociosReais, respostaDaContestacao } from '../dados/negocios';
 import { registroDaVisita, registrarRepasseDaVisita, registrarEstornoDaVisita } from '../dados/equipe';
 import { contratoParaModal, situacaoDoExtra, mudarFase, mensagensDaConversa, pedidoDetalhe, acoesDoPedido, candidatosDaOferta, saldoDaFase, registrarRepasse, saldoDoExtra, registrarRepasseDoExtra, visitaDetalhe, acoesDaReclamacao, acoesDaContestacao } from '../dados/detalhes';
@@ -20,6 +21,12 @@ export default class Component extends DCLogic {
     const selo = (cor) => 'flex: none; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; color: ' + cor + '; background: ' + rgba(cor, 0.12);
     const ponto = (cor) => 'width: 8px; height: 8px; flex: none; border-radius: 99px; background: ' + cor;
     const brl = (v) => 'R$ ' + Math.round(v).toLocaleString('pt-BR');
+    // Dinheiro a mover na Pagar.me sempre com centavos (validação do admin, 15/12/2026): o brl arredonda.
+    const brlC = reaisComCentavos;
+    // Reembolso parcial: o que vai ao profissional é o que o servidor gravou e avisou a ele
+    // (valor_ao_profissional). Sem ele (decisão do exemplo), a mesma conta do servidor:
+    // parte do profissional na fase × o que sobra do valor cobrado. Nunca o valor cobrado menos o reembolso.
+    const aoProfissional = (d, e) => e.aoPro != null ? e.aoPro : Math.round((d.valorPro != null ? d.valorPro : d.valor) * ((d.valor - e.val) / (d.valor || 1)) * 100) / 100;
     const taxaDe = (v) => Math.max(25, v * 0.05);
     const linhaTempo = (evs, cor) => evs.map(([quando, texto], i, arr) => ({ quando, texto, det: '', detEstilo: 'display: none', ponto: 'width: 9px; height: 9px; flex: none; margin-top: 4px; border-radius: 99px; background: ' + (i === arr.length - 1 ? cor : 'rgba(255,255,255,0.2)') }));
     // Item real: abre o quadro do painel antigo (mesmas rotas) ou o perfil da pessoa; os modais do protótipo são só do exemplo.
@@ -170,8 +177,8 @@ export default class Component extends DCLogic {
       if (!e.decisao) return { grupo: 'decidir', txt: 'Para a ArqDoor decidir', cor: '#F87171', frase: DS_MOT[d.motivo] || 'A reclamação foi levada à ArqDoor.' };
       if (d.tipo === 'visita') return { grupo: 'resolvida', txt: 'Resolvida', cor: '#7EE0B0', frase: DS_DEC[e.decisao] + (e.decisao === 'cancel_and_refund' ? '. Faça o estorno na Pagar.me e registre no modal da visita.' : '.') };
       const reemb = e.decisao === 'reembolso_total' || e.decisao === 'reembolso_parcial';
-      if (reemb && !e.reemb) return { grupo: 'pagarme', txt: 'Falta fazer o estorno na Pagar.me', cor: '#F5B84B', frase: DS_DEC[e.decisao] + ' de ' + brl(e.val) + '. Faça o estorno e marque o reembolso feito.' };
-      if (e.decisao === 'reembolso_parcial' && !e.rep) return { grupo: 'pagarme', txt: 'Falta o repasse na Pagar.me', cor: '#F5B84B', frase: 'Repassar ' + brl(d.valor - e.val) + ' ao profissional e marcar o repasse feito.' };
+      if (reemb && !e.reemb) return { grupo: 'pagarme', txt: 'Falta fazer o estorno na Pagar.me', cor: '#F5B84B', frase: DS_DEC[e.decisao] + ' de ' + brlC(e.val) + '. Faça o estorno e marque o reembolso feito.' };
+      if (e.decisao === 'reembolso_parcial' && !e.rep) return { grupo: 'pagarme', txt: 'Falta o repasse na Pagar.me', cor: '#F5B84B', frase: 'Repassar ' + brlC(aoProfissional(d, e)) + ' ao profissional e marcar o repasse feito.' };
       if (e.continuar === false && !e.encerrado) return { grupo: 'pagarme', txt: 'Cliente não quer continuar', cor: '#F5B84B', frase: 'Devolver as fases pagas e não executadas e encerrar o contrato.' };
       return { grupo: 'resolvida', txt: 'Resolvida', cor: '#7EE0B0', frase: DS_DEC[e.decisao] + (e.encerrado ? '. Contrato encerrado.' : '.') }; };
     const DS_G = [['decidir', 'Para decidir'], ['partes', 'Entre as partes'], ['pagarme', 'Falta na Pagar.me'], ['resolvida', 'Resolvidas'], ['todas', 'Todas']];
@@ -184,16 +191,16 @@ export default class Component extends DCLogic {
     const D_DS = { refazer: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5', reembolso_total: 'M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11', reembolso_parcial: 'M3 6h18v12H3zM12 9v6M9.5 10.5h3.5a1.5 1.5 0 0 1 0 3H11', sem_reembolso: 'M12 3l8 3v6c0 4.4-3.4 8.3-8 9-4.6-.7-8-4.6-8-9V6zM9 12l2 2 4-4', feito: 'M20 6 9 17l-5-5', encerrar: 'M18 6 6 18M6 6l12 12' };
     const disputas = DS_BASE.filter((d) => dsF === 'todas' || dsOnde(d).grupo === dsF).map((d) => { const e = dsEstado(d), o = dsOnde(d); const ac = st.dsAc && st.dsAc.id === d.id ? st.dsAc.ch : null;
       const mot = st.dsAc && st.dsAc.id === d.id ? (st.dsMot || '') : ''; const valTxt = st.dsAc && st.dsAc.id === d.id ? (st.dsVal || '') : '';
-      const vNum = Number(String(valTxt).replace(/\./g, '').replace(',', '.')) || 0;
+      const vNum = lerReais(valTxt) || 0;
       const naoExecT = d.naoExec.reduce((t, f) => t + f[1], 0);
       const EXP = {
         refazer: ['A fase volta para o profissional: ele aperta Iniciar, refaz e entrega de novo, e o cliente confere de novo.', 'O dinheiro continua guardado.'],
-        reembolso_total: ['Os ' + brl(d.valor) + ' da fase voltam ao cliente: faça o estorno na Pagar.me e depois marque o reembolso feito.', 'A fase sai do repasse para sempre.'],
-        reembolso_parcial: ['Parte volta ao cliente e o resto vai ao profissional. Os dois movimentos são feitos na Pagar.me e marcados aqui.', 'Máximo: ' + brl(d.valor) + '.'],
+        reembolso_total: ['Os ' + brlC(d.valor) + ' da fase voltam ao cliente: faça o estorno na Pagar.me e depois marque o reembolso feito.', 'A fase sai do repasse para sempre.'],
+        reembolso_parcial: ['Parte volta ao cliente e o resto vai ao profissional. Os dois movimentos são feitos na Pagar.me e marcados aqui.', 'Máximo: ' + brlC(d.valor) + '.'],
         sem_reembolso: ['A fase fica concluída e o valor inteiro fica pronto para repassar ao profissional.', 'O cliente responde no app se quer continuar o contrato.'],
-        complete: ['A visita conta como feita e os ' + brl(d.valor) + ' seguem para o profissional.', 'O cliente recebe o aviso da decisão no app.'],
-        cancel_and_refund: ['A visita é cancelada e o estorno de ' + brl(d.valor) + ' fica pendente. O sistema não estorna sozinho.', 'Faça o estorno no painel da Pagar.me e registre no modal da visita. O aviso fica no sino até o registro.'],
-        partial_refund: ['A visita conta como feita e parte do valor volta ao cliente: o estorno parcial fica pendente. O sistema não estorna sozinho.', 'Faça o estorno parcial na Pagar.me e registre no modal da visita; depois registre o repasse do resto ao profissional.', 'Máximo: ' + brl((d.teto || d.valor) - 0.01) + ' (o valor da visita sem a taxa).'],
+        complete: ['A visita conta como feita e os ' + brlC(d.valor) + ' seguem para o profissional.', 'O cliente recebe o aviso da decisão no app.'],
+        cancel_and_refund: ['A visita é cancelada e o estorno de ' + brlC(d.valor) + ' fica pendente. O sistema não estorna sozinho.', 'Faça o estorno no painel da Pagar.me e registre no modal da visita. O aviso fica no sino até o registro.'],
+        partial_refund: ['A visita conta como feita e parte do valor volta ao cliente: o estorno parcial fica pendente. O sistema não estorna sozinho.', 'Faça o estorno parcial na Pagar.me e registre no modal da visita; depois registre o repasse do resto ao profissional.', 'Máximo: ' + brlC((d.teto || d.valor) - 0.01) + ' (o valor da visita sem a taxa).'],
       };
       let acoes = [];
       // Contestação de visita (07/12/2026): decidida aqui. "Cancelar" só deixa o estorno pendente.
@@ -204,19 +211,19 @@ export default class Component extends DCLogic {
       else if (o.grupo === 'decidir') acoes = ['refazer', 'reembolso_total', 'reembolso_parcial', 'sem_reembolso'].map((ch) => ({ ch, label: { refazer: 'Reabrir para refazer', reembolso_total: 'Reembolso total', reembolso_parcial: 'Reembolso parcial', sem_reembolso: 'Liberar sem reembolso' }[ch] + (d.sug === ch ? ' · sugerida' : ''), d: D_DS[ch], tipo: 'normal' }));
       else if (o.grupo === 'pagarme') {
         const reemb = e.decisao === 'reembolso_total' || e.decisao === 'reembolso_parcial';
-        if (reemb && !e.reemb) acoes.push({ ch: 'reemb', label: 'Marcar reembolso feito (' + brl(e.val) + ')', d: D_DS.feito, tipo: 'principal' });
-        if (e.decisao === 'reembolso_parcial' && !e.rep) acoes.push({ ch: 'rep', label: 'Marcar repasse feito (' + brl(d.valor - e.val) + ')', d: D_DS.feito, tipo: e.reemb ? 'principal' : 'normal' });
-        if (e.continuar === false && !e.encerrado && (!reemb || e.reemb)) acoes.push({ ch: 'encerrar', label: 'Encerrar contrato' + (naoExecT ? ' (devolver ' + brl(naoExecT) + ')' : ''), d: D_DS.encerrar, tipo: 'perigo' });
+        if (reemb && !e.reemb) acoes.push({ ch: 'reemb', label: 'Marcar reembolso feito (' + brlC(e.val) + ')', d: D_DS.feito, tipo: 'principal' });
+        if (e.decisao === 'reembolso_parcial' && !e.rep) acoes.push({ ch: 'rep', label: 'Marcar repasse feito (' + brlC(aoProfissional(d, e)) + ')', d: D_DS.feito, tipo: e.reemb ? 'principal' : 'normal' });
+        if (e.continuar === false && !e.encerrado && (!reemb || e.reemb)) acoes.push({ ch: 'encerrar', label: 'Encerrar contrato' + (naoExecT ? ' (devolver ' + brlC(naoExecT) + ')' : ''), d: D_DS.encerrar, tipo: 'perigo' });
       }
       const EXP2 = { reemb: ['Só depois de fazer o estorno na Pagar.me.', 'O cliente recebe a pergunta se quer continuar o contrato e a nota da ArqDoor.'], rep: ['Só depois de fazer o repasse parcial na Pagar.me.', 'A fase fica como repassada.'],
-        encerrar: ['O cliente não quer continuar com o profissional.', naoExecT ? 'Devolva na Pagar.me as fases pagas e não executadas: ' + d.naoExec.map((f) => f[0] + ' (' + brl(f[1]) + ')').join(', ') + '. Elas saem do repasse.' : 'Não há fase paga e não executada para devolver.', 'As fases já entregues seguem o caminho normal de pagamento.'] };
+        encerrar: ['O cliente não quer continuar com o profissional.', naoExecT ? 'Devolva na Pagar.me as fases pagas e não executadas: ' + d.naoExec.map((f) => f[0] + ' (' + brlC(f[1]) + ')').join(', ') + '. Elas saem do repasse.' : 'Não há fase paga e não executada para devolver.', 'As fases já entregues seguem o caminho normal de pagamento.'] };
       const decide = ac && DS_DEC[ac]; const precisaVal = ac === 'reembolso_parcial' || ac === 'partial_refund';
       const teto = ac === 'partial_refund' ? (d.teto || d.valor) : d.valor;
       const valOk = !precisaVal || (vNum > 0 && vNum < teto); const motOk = !decide || mot.trim().length >= 5;
       const conf = !!(st.dsConf && st.dsConf === d.id + ':' + ac); const pode = !!ac && valOk && motOk;
       const confirmar = () => { if (!pode) return; if (!conf) { this.setState({ dsConf: d.id + ':' + ac }); return; }
         const fim = { dsAc: null, dsMot: '', dsVal: '', dsConf: null };
-        const avisoFeito = decide && d.tipo === 'visita' ? 'Decisão registrada na ' + d.contrato + ': ' + DS_DEC[ac].toLowerCase() + '. As duas partes recebem o aviso no app.' + (ac === 'cancel_and_refund' ? ' O motivo aparece no app como motivo do cancelamento. Faça o estorno na Pagar.me e registre no modal da visita.' : ac === 'partial_refund' ? ' Estorno parcial de ' + brl(vNum) + ' pendente: faça na Pagar.me e registre no modal da visita; o repasse do resto vem depois.' : '')
+        const avisoFeito = decide && d.tipo === 'visita' ? 'Decisão registrada na ' + d.contrato + ': ' + DS_DEC[ac].toLowerCase() + '. As duas partes recebem o aviso no app.' + (ac === 'cancel_and_refund' ? ' O motivo aparece no app como motivo do cancelamento. Faça o estorno na Pagar.me e registre no modal da visita.' : ac === 'partial_refund' ? ' Estorno parcial de ' + brlC(vNum) + ' pendente: faça na Pagar.me e registre no modal da visita; o repasse do resto vem depois.' : '')
           : decide ? 'Decisão registrada em ' + d.contrato + ': ' + DS_DEC[ac].toLowerCase() + '. As duas partes recebem o aviso no app; o motivo fica só com a equipe.' : { reemb: 'Reembolso marcado como feito', rep: 'Repasse marcado como feito', encerrar: 'Contrato encerrado' }[ac] + ': ' + d.contrato + '.';
         // Contestação de visita real: POST /admin/visit-disputes/:id/resolve. Nada vai à Pagar.me.
         if (!EX && d.tipo === 'visita') {
@@ -236,9 +243,9 @@ export default class Component extends DCLogic {
         tipoChip: 'width: 36px; height: 36px; flex: none; border-radius: 11px; display: flex; align-items: center; justify-content: center; background: ' + rgba(cTipo, 0.14),
         acaoReal: !EX, acaoTxt: d.tipo === 'visita' ? 'Abrir a visita' : 'Abrir o contrato', acaoPick: d.tipo === 'visita' && d.real ? abrir('vs' + d.real.id) : abrir(d.id),
         acaoNota: d.tipo === 'visita' ? 'A linha do tempo e o registro do estorno ficam no modal da visita.' : 'Fases, conversa e outras ações do contrato ficam no quadro do contrato.',
-        retido: d.tipo === 'visita' ? 'valor da visita' : 'retido na fase', contrato: d.contrato, fase: d.fase, valor: brl(d.valor), partes: d.cli + ' (cliente) × ' + d.pro, aberta: 'Aberta em ' + d.aberta + ' · há ' + d.dias + (d.dias === 1 ? ' dia' : ' dias'),
+        retido: d.tipo === 'visita' ? 'valor da visita' : 'retido na fase', contrato: d.contrato, fase: d.fase, valor: brlC(d.valor), partes: d.cli + ' (cliente) × ' + d.pro, aberta: 'Aberta em ' + d.aberta + ' · há ' + d.dias + (d.dias === 1 ? ' dia' : ' dias'),
         stTxt: o.txt, stEstilo: 'font-size: 12px; font-weight: 800; color: ' + o.cor, frase: o.frase, rec: d.rec, resp: d.resp || (d.etapa === 'com_o_profissional' ? 'O profissional ainda não respondeu.' : 'Sem resposta no prazo.'), respEstilo: 'font-size: 12.5px; line-height: 1.45; color: ' + (d.resp ? '#D9D5CE' : '#8F8B85') + (d.resp ? '' : '; font-style: italic'),
-        decisaoTxt: e.decisao ? 'Decisão: ' + DS_DEC[e.decisao].toLowerCase() + (e.decisao === 'reembolso_parcial' ? ' (' + brl(e.val) + ' ao cliente)' : '') : '', decisaoEstilo: e.decisao ? 'font-size: 12px; color: #A9A59F' : 'display: none',
+        decisaoTxt: e.decisao ? 'Decisão: ' + DS_DEC[e.decisao].toLowerCase() + (e.decisao === 'reembolso_parcial' ? ' (' + brlC(e.val) + ' ao cliente)' : '') : '', decisaoEstilo: e.decisao ? 'font-size: 12px; color: #A9A59F' : 'display: none',
         motTxt: e.mot ? 'Motivo interno: ' + e.mot : '', motEstilo: e.mot ? 'font-size: 11.5px; color: #8F8B85' : 'display: none',
         cartao: 'display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 20px; background: rgba(255,255,255,0.035); box-shadow: inset 0 0 0 1px ' + (ac ? 'rgba(232,97,26,0.45)' : 'rgba(255,255,255,0.07)') + '; min-width: 0',
         faixa: 'height: 3px; border-radius: 2px; background: ' + o.cor,
@@ -246,7 +253,7 @@ export default class Component extends DCLogic {
         acoes: acoes.map((a) => ({ label: a.label, d: a.d, on: String(a.ch === ac), estilo: dsBtn(a.tipo, a.ch === ac), pick: () => this.setState({ dsAc: a.ch === ac ? null : { id: d.id, ch: a.ch }, dsMot: '', dsVal: '', dsConf: null }) })),
         aberto: !!ac, explica: ac ? (EXP[ac] || EXP2[ac] || []).map((t) => ({ t })) : [],
         pedeVal: precisaVal, val: valTxt, valDigita: (ev) => this.setState({ dsVal: ev && ev.target ? ev.target.value : '', dsConf: null }),
-        valErro: precisaVal && valTxt && !valOk ? 'Aceita de R$ 1 a ' + brl(teto - 1) : '', valErroEstilo: precisaVal && valTxt && !valOk ? 'font-size: 11.5px; font-weight: 700; color: #F87171' : 'display: none',
+        valErro: precisaVal && valTxt && !valOk ? 'Aceita mais de R$ 0,00 e menos de ' + brlC(teto) : '', valErroEstilo: precisaVal && valTxt && !valOk ? 'font-size: 11.5px; font-weight: 700; color: #F87171' : 'display: none',
         pedeMot: !!decide, mot, motDigita: (ev) => this.setState({ dsMot: ev && ev.target ? ev.target.value : '', dsConf: null }),
         falta: !ac ? '' : !valOk ? 'Informe quanto volta ao cliente' : !motOk ? (d.tipo === 'visita' && ac === 'cancel_and_refund' ? 'Escreva o motivo (aparece no app para as duas partes)' : 'Escreva o motivo (só a equipe vê)') : conf ? 'Confere? A ação fica no histórico.' : '',
         confTxt: conf ? 'Tem certeza? Sim, confirmar' : decide ? 'Registrar decisão' : 'Confirmar', confirmar, cancelar: () => this.setState({ dsAc: null, dsMot: '', dsVal: '', dsConf: null }),
@@ -512,6 +519,9 @@ export default class Component extends DCLogic {
       // estados da fase iguais ao app (ContractModal: Não iniciada, Em execução, Em revisão, Concluída, reclamação)
       const FASE = {
         concluida: ['Concluída · liberada ao profissional', '#7EE0B0', 'M5 12.5l4.5 4.5L19 7'],
+        // payout_status do servidor (validação do admin, 15/12/2026): não é "liberada ao profissional"
+        reembolsada: ['Reembolsada ao cliente · fora do repasse', '#C4A7FF', 'M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11'],
+        ajuste: ['Concluída · repasse parcial a fazer na Pagar.me', '#F5B84B', 'M3 6h18v12H3zM12 9v6M9.5 10.5h3.5a1.5 1.5 0 0 1 0 3H11'],
         revisao: ['Em revisão · aguardando o cliente confirmar', '#F5B84B', 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'],
         execucao: ['Em execução', '#E8611A', 'M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z'],
         naoiniciada: ['Não iniciada · valor protegido', '#7AA7FF', 'M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4'],
@@ -530,7 +540,8 @@ export default class Component extends DCLogic {
       const aberta = st.pmFase;
       const CONSEQ = { naoiniciada: 'Volta a não iniciada; o valor segue protegido.', execucao: 'Fica com o profissional trabalhando; o prazo do cliente para.', revisao: 'Conta como fim declarado: o prazo do cliente confirmar começa agora.', concluida: 'Libera o repasse desta fase ao profissional.' };
       const opcoes = (fi, e) => {
-        const travaPag = e === 'espera' ? 'Bloqueado: o grupo desta fase ainda não foi pago' : e === 'nada' ? 'Bloqueado: a proposta ainda não foi assinada e paga' : '';
+        const travaPag = e === 'espera' ? 'Bloqueado: o grupo desta fase ainda não foi pago' : e === 'nada' ? 'Bloqueado: a proposta ainda não foi assinada e paga'
+          : e === 'reembolsada' ? 'Bloqueado: a fase foi reembolsada ao cliente' : e === 'ajuste' ? 'Bloqueado: falta registrar o repasse parcial em Repasses' : '';
         const sel = (tipo, para) => !!(pend && pend.fi === fi && pend.tipo === tipo && pend.para === para);
         // contrato real: só os estados que o servidor aceita (STATUS_DA_FASE) e sem pausa de prazo, que não tem rota
         const lista = ORDEM_F.filter((x) => x !== e && (!ctx.mudarFase || x !== 'revisao')).map((x) => { const ok = !travaPag, on = sel('estado', x);
@@ -931,7 +942,7 @@ export default class Component extends DCLogic {
           linha: i === 0 ? 'display: none' : 'position: absolute; top: 15px; left: -50%; right: 50%; height: 2px; background: ' + (ok ? '#E8611A' : 'rgba(255,255,255,0.1)'),
           nomeEstilo: 'font-size: 12.5px; text-align: center; font-weight: ' + (ok || vez ? '700; color: #F4F2EE' : '500; color: #8F8B85') }; });
       const pct = RPS ? (SR && SR.pago ? Math.min(100, Math.round(((SR.repassado + SR.estornado) / SR.pago) * 100)) : 0) : agu ? 0 : esp ? Math.min(100, Math.round((RP.passados / RP.prazoDias) * 100)) : 100;
-      const etapaTxt = RPS ? (!SR ? [RPS.erro ? 'Não deu para ler o saldo: ' + RPS.erro : 'Lendo o saldo da fase…', '#B5B1AA'] : feito ? ['Registro encerrado', '#7EE0B0'] : SR.registros ? ['Registro parcial · falta liberar ' + brl(SR.a_liberar), '#F5B84B'] : ['Pronta para registrar o repasse', '#7EE0B0']) : feito ? ['Repasse registrado', '#7EE0B0'] : agu ? ['Pago · aguardando a entrega da fase', '#9CC7F0'] : esp ? ['Esperando o cliente confirmar', '#F5B84B'] : RP.conf === 'auto' ? ['Pronta para repassar · prazo venceu sem confirmação', '#7AA7FF'] : ['Pronta para repassar · cliente confirmou', '#7EE0B0'];
+      const etapaTxt = RPS ? (!SR ? [RPS.erro ? 'Não deu para ler o saldo: ' + RPS.erro : 'Lendo o saldo da fase…', '#B5B1AA'] : feito ? ['Registro encerrado', '#7EE0B0'] : SR.registros ? ['Registro parcial · falta liberar ' + brlC(SR.a_liberar), '#F5B84B'] : ['Pronta para registrar o repasse', '#7EE0B0']) : feito ? ['Repasse registrado', '#7EE0B0'] : agu ? ['Pago · aguardando a entrega da fase', '#9CC7F0'] : esp ? ['Esperando o cliente confirmar', '#F5B84B'] : RP.conf === 'auto' ? ['Pronta para repassar · prazo venceu sem confirmação', '#7AA7FF'] : ['Pronta para repassar · cliente confirmou', '#7EE0B0'];
       const evs = [[PAGO_EM[RP.id] || '—', 'Cliente pagou ' + (RP.pag === 'PU' ? 'o pagamento único' : 'o pagamento ' + RP.pag.slice(1)) + ' do contrato; pagamento processado na plataforma e valor protegido', '']]
         .concat(agu ? [] : [[RP.entregue, 'Profissional declarou o fim da fase', '']])
         .concat(esp || agu ? [] : [[RP.confQuando, RP.conf === 'cliente' ? 'Cliente confirmou a fase' : 'Prazo de ' + RP.prazoDias + ' dias venceu; fase aprovada sozinha', '']])
@@ -947,11 +958,11 @@ export default class Component extends DCLogic {
         let d = new Date(hoje.getFullYear(), mm - 1, dd, 12); if (d.getMonth() !== mm - 1 || d.getDate() !== dd) return null;
         if (d.toDateString() === hoje.toDateString()) return hoje; if (d > hoje) d = new Date(hoje.getFullYear() - 1, mm - 1, dd, 12); return d; };
       const setF = (o) => this.setState({ rpF: { ...F, ...o }, rmConf: false });
-      const vN = Number(String(F.valor).replace(/\./g, '').replace(',', '.')); const precisaV = F.tipo === 'parcial' || F.tipo === 'estornoParcial' || F.tipo === 'parteResto';
+      const vN = lerReais(F.valor); const precisaV = F.tipo === 'parcial' || F.tipo === 'estornoParcial' || F.tipo === 'parteResto';
       const limite = F.tipo === 'parcial' ? BR : F.tipo === 'parteResto' && RPS ? Math.min(BR, BE) : BE;
       const vOk = !precisaV || (vN > 0 && (RPS && F.tipo === 'parcial' ? vN <= BR : vN < limite)); const dOk = RPS ? !!dataDe(F.data) : /^\d{2}\/\d{2}$/.test(F.data.trim()); const idOk = F.idOp.trim().length >= 6; const mOk = (!RPS && F.tipo === 'total') || RPX || F.mot.trim().length >= 5;
       const formOk = vOk && dOk && idOk && mOk; const tipoNome = (TIPOS0.find((t) => t[0] === F.tipo) || TIPOS0[0])[1];
-      const contaTxt = !precisaV || !vOk ? '' : F.tipo === 'parcial' ? brl(vN) + ' ao profissional · ' + brl(BR - vN) + ' continua guardado' : F.tipo === 'estornoParcial' ? brl(vN) + ' de volta ao cliente · ' + brl(BE - vN) + ' continua guardado' : brl(vN) + ' ao profissional · ' + brl(BE - vN) + ' de volta ao cliente';
+      const contaTxt = !precisaV || !vOk ? '' : F.tipo === 'parcial' ? brlC(vN) + ' ao profissional · ' + brlC(BR - vN) + ' continua guardado' : F.tipo === 'estornoParcial' ? brlC(vN) + ' de volta ao cliente · ' + brlC(BE - vN) + ' continua guardado' : brlC(vN) + ' ao profissional · ' + brlC(BE - vN) + ' de volta ao cliente';
       const registrar = (antes) => this.setState({ rmConf: false, rpF: null, repOk: { ...(st.repOk || {}), [RP.id]: { quando: horaAgora(), antes, tipo: tipoNome, id: F.idOp.trim(), data: F.data.trim(), conta: contaTxt } }, repAviso: tipoNome + ' registrado: ' + RP.fase + ' de ' + RP.pro + '.' });
       // gravação real (POST /admin/steps/:id/repasse): só o registro do que a equipe já fez na Pagar.me
       const registrarReal = () => { const quando = dataDe(F.data); if (!quando || !formOk) return;
@@ -962,20 +973,20 @@ export default class Component extends DCLogic {
           .then(() => this.setState({ rpF: null, repAviso: tipoNome + ' registrado: ' + RP.fase + ' de ' + RP.pro + '.' }), (er) => this.setState({ repAviso: 'Não deu para registrar: ' + errTxt(er) })); };
       const ultimo = REGS.length ? REGS[REGS.length - 1] : null;
       const realOver = () => ({
-        valor: brl(SR ? SR.do_profissional : RP.valor), pagamento: SR ? 'parte do profissional · o cliente pagou ' + brl(SR.pago) + ' nesta fase' : 'lendo o saldo da fase',
+        valor: brlC(SR ? SR.do_profissional : RP.valor), pagamento: SR ? 'parte do profissional · o cliente pagou ' + brlC(SR.pago) + ' nesta fase' : 'lendo o saldo da fase',
         entregue: 'fase aprovada', entregueSub: RP.prazoTxt || 'fase pronta para repasse', prazo: 'já aprovada',
-        vence: SR ? 'falta liberar ' + brl(SR.a_liberar) : '—', prazoTxt: SR ? brl(SR.repassado) + ' repassado · ' + brl(SR.estornado) + ' estornado' : '',
+        vence: SR ? 'falta liberar ' + brlC(SR.a_liberar) : 'lendo o saldo', prazoTxt: SR ? brlC(SR.repassado) + ' repassado · ' + brlC(SR.estornado) + ' estornado' : '',
         prazoBarra: 'display: block; height: 100%; border-radius: 999px; width: ' + Math.max(4, pct) + '%; background: #7EE0B0',
         podeConfirmar: !!(SR && RPS.d.pode_registrar && !feito), jaFeito: feito, travado: !!(SR && !RPS.d.pode_registrar && !feito),
-        tipoTxt: (TIPOS.find((t) => t[0] === F.tipo) || TIPOS[0])[2] + (SR ? ' Falta liberar ao profissional: ' + brl(SR.a_liberar) + ' · pode estornar até ' + brl(SR.estornavel) + '.' : ''),
+        tipoTxt: (TIPOS.find((t) => t[0] === F.tipo) || TIPOS[0])[2] + (SR ? ' Falta liberar ao profissional: ' + brlC(SR.a_liberar) + ' · pode estornar até ' + brlC(SR.estornavel) + '.' : ''),
         motDica: 'Motivo (obrigatório, fica no histórico)',
-        falta: formOk ? '' : !vOk ? 'Valor entre R$ 0 e ' + brl(limite) + '.' : !dOk ? 'Data dd/mm válida, sem ser no futuro.' : !idOk ? 'Cole o ID da operação na Pagar.me.' : 'Escreva o motivo.',
-        feitoTxt: ultimo ? ultimo.rotulo + ' registrado ' + fmt.dataHora(ultimo.feito_em) + (ultimo.pagarme_operacao_id ? ' · ' + ultimo.pagarme_operacao_id : '') + (SR ? ' · ' + brl(SR.repassado) + ' ao profissional, ' + brl(SR.estornado) + ' ao cliente' : '') : '',
+        falta: formOk ? '' : !vOk ? 'Valor entre R$ 0 e ' + brlC(limite) + '.' : !dOk ? 'Data dd/mm válida, sem ser no futuro.' : !idOk ? 'Cole o ID da operação na Pagar.me.' : 'Escreva o motivo.',
+        feitoTxt: ultimo ? ultimo.rotulo + ' registrado ' + fmt.dataHora(ultimo.feito_em) + (ultimo.pagarme_operacao_id ? ' · ' + ultimo.pagarme_operacao_id : '') + (SR ? ' · ' + brlC(SR.repassado) + ' ao profissional, ' + brlC(SR.estornado) + ' ao cliente' : '') : '',
         podeDesfazer: false, desfazer: () => {},
         confirmar: () => { if (formOk) this.setState({ rmConf: true }); }, confSim: registrarReal,
         confTitulo: 'Registrar ' + tipoNome.toLowerCase() + '?',
-        confTexto: 'Confira se ' + (contaTxt || tipoNome.toLowerCase()) + ' já foi feito na Pagar.me (operação ' + (F.idOp.trim() || '—') + ', em ' + F.data.trim() + '). Este painel só grava o registro; não move dinheiro.',
-        eventos: (REGS.length ? REGS.map((r) => [fmt.dataHora(r.feito_em), r.rotulo + (Number(r.valor_repasse) ? ' · ' + brl(r.valor_repasse) + ' ao profissional' : '') + (Number(r.valor_estorno) ? ' · ' + brl(r.valor_estorno) + ' ao cliente' : '') + (r.motivo ? '. Motivo: ' + r.motivo : ''), 'Equipe']) : [['—', SR ? 'Nenhum registro de repasse ou estorno nesta fase.' : 'Lendo os registros…', '']])
+        confTexto: 'Confira se ' + (contaTxt || tipoNome.toLowerCase()) + ' já foi feito na Pagar.me (operação ' + (F.idOp.trim() || 'sem ID') + ', em ' + F.data.trim() + '). Este painel só grava o registro; não move dinheiro.',
+        eventos: (REGS.length ? REGS.map((r) => [fmt.dataHora(r.feito_em), r.rotulo + (Number(r.valor_repasse) ? ' · ' + brlC(r.valor_repasse) + ' ao profissional' : '') + (Number(r.valor_estorno) ? ' · ' + brlC(r.valor_estorno) + ' ao cliente' : '') + (r.motivo ? '. Motivo: ' + r.motivo : ''), 'Equipe']) : [['', SR ? 'Nenhum registro de repasse ou estorno nesta fase.' : 'Lendo os registros…', '']])
           .map(([quando, texto, quem], i, arr) => ({ quando, texto, quem, quemEstilo: quem ? 'flex: none; align-self: center; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; color: #F5B84B; background: rgba(245,184,75,0.12)' : 'display: none',
             linha: i === arr.length - 1 ? 'display: none' : 'flex: 1; width: 2px; margin-top: 4px; margin-bottom: -12px; background: rgba(255,255,255,0.12)' })),
       });
@@ -987,18 +998,18 @@ export default class Component extends DCLogic {
           textoEstilo: 'max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: ' + (on ? '700; color: #D4551A' : '500; color: #B5B1AA') }; }),
         emPrincipal: aba === 'principal', emTempo: aba === 'tempo',
         etapas, etapa: etapaTxt[0], etapaEstilo: 'font-size: 15px; font-weight: 800; color: ' + etapaTxt[1],
-        valor: brl(RP.valor), pagamento: 'o que ele recebe, sem as taxas · ' + (RP.pag === 'PU' ? 'pagamento único' : 'pagamento ' + RP.pag.slice(1) + ' do contrato'),
+        valor: brlC(RP.valor), pagamento: 'o que ele recebe, sem as taxas · ' + (RP.pag === 'PU' ? 'pagamento único' : 'pagamento ' + RP.pag.slice(1) + ' do contrato'),
         entregue: agu ? 'ainda não' : RP.entregue, entregueSub: agu ? 'o profissional ainda não declarou o fim' : 'o profissional declarou o fim', prazo: RP.prazoDias + ' dias', vence: agu ? 'começa na entrega' : esp ? 'vence ' + RP.vence : RP.conf === 'cliente' ? 'confirmada ' + RP.confQuando : 'venceu ' + RP.confQuando,
         prazoBarra: 'display: block; height: 100%; border-radius: 999px; width: ' + Math.max(4, pct) + '%; background: ' + (esp ? (pct >= 100 ? '#F87171' : '#F5B84B') : '#7EE0B0'),
         prazoTxt: agu ? 'não começou' : esp ? RP.passados + ' de ' + RP.prazoDias + ' dias' : 'encerrado',
         podeConfirmar: !feito && !agu, jaFeito: feito, travado: agu && !feito,
         tipos: TIPOS.map(([id, label]) => { const on = F.tipo === id; return { label, on: String(on), pick: () => setF({ tipo: id }), estilo: 'border: 0; cursor: pointer; padding: 7px 12px; border-radius: 9px; font-family: inherit; font-size: 12.5px; font-weight: 600; ' + (on ? (id.startsWith('estorno') ? 'background: rgba(248,113,113,0.16); color: #F87171' : 'background: rgba(255,255,255,0.12); color: #F4F2EE') : 'background: rgba(255,255,255,0.03); color: #8F8B85') }; }),
-        tipoTxt: (TIPOS0.find((t) => t[0] === F.tipo) || TIPOS0[0])[2] + ' Valor da fase: ' + brl(RP.valor) + '.',
+        tipoTxt: (TIPOS0.find((t) => t[0] === F.tipo) || TIPOS0[0])[2] + ' Valor da fase: ' + brlC(RP.valor) + '.',
         pedeValor: precisaV, valorRot: F.tipo === 'estornoParcial' ? 'Valor estornado' : 'Valor ao profissional', fValor: F.valor, fData: F.data, fId: F.idOp, fMot: F.mot,
         digValor: (e) => setF({ valor: e && e.target ? e.target.value : '' }), digData: (e) => setF({ data: e && e.target ? e.target.value : '' }), digId: (e) => setF({ idOp: e && e.target ? e.target.value : '' }), digMot: (e) => setF({ mot: e && e.target ? e.target.value : '' }),
         conta: contaTxt, contaEstilo: contaTxt ? 'font-size: 13px; font-weight: 700; color: #F4F2EE' : 'display: none',
         motDica: F.tipo === 'total' ? 'Motivo (opcional)' : 'Motivo (obrigatório, fica no histórico)',
-        falta: formOk ? '' : !vOk ? 'Valor entre R$ 0 e ' + brl(RP.valor) + '.' : !dOk ? 'Data no formato dd/mm.' : !idOk ? 'Cole o ID da operação na Pagar.me.' : 'Escreva o motivo.',
+        falta: formOk ? '' : !vOk ? 'Valor entre R$ 0 e ' + brlC(RP.valor) + '.' : !dOk ? 'Data no formato dd/mm.' : !idOk ? 'Cole o ID da operação na Pagar.me.' : 'Escreva o motivo.',
         btTxt: F.tipo === 'total' ? 'Confirmar repasse' : 'Registrar ' + tipoNome.toLowerCase(),
         btEstilo: 'height: 60px; border: 0; border-radius: 16px; font-family: inherit; font-size: 16px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 10px; ' + (formOk ? 'color: #FFFFFF; cursor: pointer; background: ' + (F.tipo.startsWith('estorno') ? '#E5484D' : '#E8611A') + '; box-shadow: 0 10px 28px rgba(232,97,26,0.3)' : 'color: #6F6C67; cursor: default; background: rgba(255,255,255,0.05)'),
         feitoTxt: feito ? (RP.okEquipe && RP.okEquipe.tipo ? RP.okEquipe.tipo + ' registrado ' + RP.feito.replace('repassado ', '') + ' pela equipe · feito em ' + RP.okEquipe.data + ' · ' + RP.okEquipe.id + (RP.okEquipe.conta ? ' · ' + RP.okEquipe.conta : '') : 'Repasse registrado ' + RP.feito.replace('repassado ', '') + (RP.okEquipe ? ' pela equipe' : '')) : '',
@@ -1008,23 +1019,23 @@ export default class Component extends DCLogic {
         conf: !!st.rmConf, confFechar: () => this.setState({ rmConf: false }), confSim: () => registrar(esp),
         confTitulo: esp ? 'Confirmar o repasse antes do prazo?' : F.tipo === 'total' ? 'Confirmar o repasse?' : 'Registrar ' + tipoNome.toLowerCase() + '?',
         confTexto: esp ? 'O cliente ainda não confirmou esta fase e o prazo só vence ' + RP.vence + '. Pode ser que ele não saiba confirmar no app. Confirme só se você tem certeza de que a fase foi entregue e de que o repasse foi feito na Pagar.me.'
-          : 'O prazo de ' + RP.prazoDias + ' dias venceu ' + RP.confQuando + '. Confirme se o repasse de ' + brl(RP.valor) + ' para ' + RP.pro + ' já foi feito na Pagar.me.',
+          : 'O prazo de ' + RP.prazoDias + ' dias venceu ' + RP.confQuando + '. Confirme se o repasse de ' + brlC(RP.valor) + ' para ' + RP.pro + ' já foi feito na Pagar.me.',
         eventos: evs.map(([quando, texto, quem], i, arr) => ({ quando, texto, quem, quemEstilo: quem ? 'flex: none; align-self: center; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; color: #F5B84B; background: rgba(245,184,75,0.12)' : 'display: none',
           linha: i === arr.length - 1 ? 'display: none' : 'flex: 1; width: 2px; margin-top: 4px; margin-bottom: -12px; background: rgba(255,255,255,0.12)' })),
       };
       // serviço extra: os mesmos campos, com o texto do extra no lugar do da fase
       const extraOver = () => ({
-        pagamento: SR ? 'parte do profissional · o cliente pagou ' + brl(SR.pago) + ' com a taxa' : 'lendo o serviço extra',
+        pagamento: SR ? 'parte do profissional · o cliente pagou ' + brlC(SR.pago) + ' com a taxa' : 'lendo o serviço extra',
         entregue: 'serviço extra pago', entregueSub: RP.prazoTxt || 'pago pelo cliente',
-        vence: SR ? (feito ? 'repassado' : 'falta repassar ' + brl(SR.a_liberar)) : '—', prazoTxt: SR ? brl(SR.repassado) + ' repassado' : '',
-        tipoTxt: 'Todo o valor do serviço extra foi para o profissional.' + (SR ? ' Valor: ' + brl(SR.do_profissional) + '.' : ''),
+        vence: SR ? (feito ? 'repassado' : 'falta repassar ' + brlC(SR.a_liberar)) : 'lendo o saldo', prazoTxt: SR ? brlC(SR.repassado) + ' repassado' : '',
+        tipoTxt: 'Todo o valor do serviço extra foi para o profissional.' + (SR ? ' Valor: ' + brlC(SR.do_profissional) + '.' : ''),
         motDica: 'Motivo (opcional, fica no histórico)',
         falta: formOk ? '' : !dOk ? 'Data dd/mm válida, sem ser no futuro.' : 'Cole o ID da operação na Pagar.me.',
         btTxt: 'Registrar repasse do extra',
         confTitulo: 'Registrar o repasse do serviço extra?',
-        confTexto: 'Confira se o repasse de ' + brl(SR ? SR.a_liberar : RP.valor) + ' para ' + RP.pro + ' já foi feito na Pagar.me (operação ' + (F.idOp.trim() || '—') + ', em ' + F.data.trim() + '). Este painel só grava o registro; não move dinheiro.',
-        feitoTxt: ultimo ? 'Repasse do serviço extra registrado ' + fmt.dataHora(ultimo.feito_em) + (ultimo.pagarme_operacao_id ? ' · ' + ultimo.pagarme_operacao_id : '') + (ultimo.autor ? ' · por ' + ultimo.autor : '') + ' · ' + brl(ultimo.valor_repasse) : '',
-        eventos: (REGS.length ? REGS.map((r) => [fmt.dataHora(r.feito_em), r.rotulo + ' · ' + brl(r.valor_repasse) + ' ao profissional' + (r.motivo ? '. Motivo: ' + r.motivo : ''), r.autor || 'Equipe']) : [['—', SR ? 'Nenhum repasse registrado neste serviço extra.' : 'Lendo o registro…', '']])
+        confTexto: 'Confira se o repasse de ' + brlC(SR ? SR.a_liberar : RP.valor) + ' para ' + RP.pro + ' já foi feito na Pagar.me (operação ' + (F.idOp.trim() || 'sem ID') + ', em ' + F.data.trim() + '). Este painel só grava o registro; não move dinheiro.',
+        feitoTxt: ultimo ? 'Repasse do serviço extra registrado ' + fmt.dataHora(ultimo.feito_em) + (ultimo.pagarme_operacao_id ? ' · ' + ultimo.pagarme_operacao_id : '') + (ultimo.autor ? ' · por ' + ultimo.autor : '') + ' · ' + brlC(ultimo.valor_repasse) : '',
+        eventos: (REGS.length ? REGS.map((r) => [fmt.dataHora(r.feito_em), r.rotulo + ' · ' + brlC(r.valor_repasse) + ' ao profissional' + (r.motivo ? '. Motivo: ' + r.motivo : ''), r.autor || 'Equipe']) : [['', SR ? 'Nenhum repasse registrado neste serviço extra.' : 'Lendo o registro…', '']])
           .map(([quando, texto, quem], i, arr) => ({ quando, texto, quem, quemEstilo: quem ? 'flex: none; align-self: center; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; color: #F5B84B; background: rgba(245,184,75,0.12)' : 'display: none',
             linha: i === arr.length - 1 ? 'display: none' : 'flex: 1; width: 2px; margin-top: 4px; margin-bottom: -12px; background: rgba(255,255,255,0.12)' })),
       });

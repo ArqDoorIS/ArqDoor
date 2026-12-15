@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { AlertTriangle, Banknote, Check, CheckCircle2, Clock, FileText, Loader2, MessageSquare, Undo2, Play, RotateCcw, ShieldCheck, Lock } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
-import { cn, openSecureFile } from "../../utils";
+import { cn, lerReais, openSecureFile, reaisComCentavos } from "../../utils";
 import { Dica } from "../AdminPrimitives";
 import type { AdminOperationalStep, AdminOperationalTicket, AdminUserOperationsOverview, Participant } from "../../types";
 import { EtiquetaPH, ler, quando, reais } from "./comum";
@@ -246,7 +246,8 @@ function Confirmar({ acao, t, fase, aoTerminar, aoCancelar }: {
   const [motivo, setMotivo] = useState("");
   const [avisar, setAvisar] = useState(true);
   const [valor, setValor] = useState(acao.valor ? String(acao.valor.inicial).replace(".", ",") : "");
-  const valorNum = Number(valor.replace(/\./g, "").replace(",", "."));
+  // "150.50" virava 15050 (validação do admin, 15/12/2026)
+  const valorNum = lerReais(valor);
   const valorOk = !acao.valor || (valorNum > 0 && valorNum < acao.valor.max);
 
   const [enviando, setEnviando] = useState(false);
@@ -307,7 +308,7 @@ function Confirmar({ acao, t, fase, aoTerminar, aoCancelar }: {
           <span className="text-xs font-semibold text-slate-600">{acao.valor.rotulo}</span>
           <input aria-label={acao.valor.rotulo} inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)}
             className="mt-1 w-40 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm outline-none focus:border-orange-400" />
-          {!valorOk ? <span className="ml-2 text-xs font-semibold text-rose-700">Maior que zero e menor que {reais(acao.valor.max)}</span> : null}
+          {!valorOk ? <span className="ml-2 text-xs font-semibold text-rose-700">Maior que zero e menor que {reaisComCentavos(acao.valor.max)}</span> : null}
           <span className="mt-0.5 block text-[11px] text-slate-500">Se mudar o valor, ajuste também o texto dos avisos abaixo.</span>
         </label>
       ) : null}
@@ -435,9 +436,9 @@ export function DetalheDoContrato({ t: inicial, donoId, aoMudar }: { t: AdminOpe
 
   const repassar: Acao = {
     // desde 01/12/2026 só registra: a transferência é feita à mão no painel da Pagar.me
-    chave: "repassar", rotulo: `Registrar repasse de ${reais(t.ready_payout_total)}`, icone: <Banknote className="h-3.5 w-3.5" />, jeito: "principal", repassar: true,
-    explica: [`Registra o repasse total das ${t.ready_payout_steps_count} fase(s) aprovadas e ainda não repassadas. Não transfere nada: faça a transferência no painel da Pagar.me antes.`, "Repasse parcial ou estorno: registre fase a fase em Transferências.", "Cada fase só é registrada uma vez: se alguém apertar ao mesmo tempo, o servidor segura."],
-    aviso: `ArqDoor: registramos o repasse de ${reais(t.ready_payout_total)} do contrato ${t.id}. A transferência é feita pela Pagar.me para a sua conta de recebimento.`, para: "profissional",
+    chave: "repassar", rotulo: `Registrar repasse de ${reaisComCentavos(t.ready_payout_total)}`, icone: <Banknote className="h-3.5 w-3.5" />, jeito: "principal", repassar: true,
+    explica: [`Registra o repasse total das ${t.ready_payout_steps_count} fase(s) aprovadas e ainda não repassadas: ${reaisComCentavos(t.ready_payout_total)}, a parte do profissional, sem a taxa da ArqDoor. Não transfere nada: faça a transferência no painel da Pagar.me antes.`, "Repasse parcial ou estorno: registre fase a fase em Transferências.", "Cada fase só é registrada uma vez: se alguém apertar ao mesmo tempo, o servidor segura."],
+    aviso: `ArqDoor: registramos o repasse de ${reaisComCentavos(t.ready_payout_total)} do contrato ${t.id}. A transferência é feita pela Pagar.me para a sua conta de recebimento.`, para: "profissional",
   };
   const mensagem = (para: "cliente" | "profissional"): Acao => ({
     chave: `msg_${para}`, rotulo: `Mensagem para o ${para}`, icone: <MessageSquare className="h-3.5 w-3.5" />, jeito: "normal",
