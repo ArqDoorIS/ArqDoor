@@ -166,27 +166,42 @@ export default class Component extends DCLogic {
     const kData = (v) => { const d = new Date(v); return Number.isNaN(d.getTime()) ? null : d.getFullYear() + '-' + pad0(d.getMonth() + 1) + '-' + pad0(d.getDate()); };
     const kHora = (v) => { const d = new Date(v); return Number.isNaN(d.getTime()) ? '' : pad0(d.getHours()) + ':' + pad0(d.getMinutes()); };
     const nome = (u) => (u && (u.name || u.nome)) || '';
-    const E = [];
-    const pg = dono ? V.pagamentos(this) : null;
-    const ct = dono ? V.contratos(this) : null;
-    (pg && pg.valor || []).forEach((x) => {
-      const dupla = [nome(x.contractor), nome(x.provider)].filter(Boolean).join(' → ');
-      if (x.paid_at && kData(x.paid_at)) E.push({ contratoHref: 'Negocios.dc.html#aba=propostas&aberto=ct' + x.ticket_id, perfilId: x.provider && x.provider.id, data: kData(x.paid_at), tipo: 'pagamento', hora: kHora(x.paid_at), titulo: 'Pagamento #' + x.id, pessoa: dupla, contrato: 'Contrato #' + x.ticket_id, valor: fmt.reais(x.amount), situacao: x.status_bucket === 'paid' ? 'Aprovado' : String(x.status || '') });
-      else if (x.status_bucket === 'running' && x.due_date && kData(x.due_date)) E.push({ contratoHref: 'Negocios.dc.html#aba=propostas&aberto=ct' + x.ticket_id, perfilId: x.provider && x.provider.id, data: kData(x.due_date), tipo: 'prazo', hora: kHora(x.due_date), titulo: 'Vencimento do pagamento #' + x.id, pessoa: dupla, contrato: 'Contrato #' + x.ticket_id, valor: fmt.reais(x.amount), situacao: 'Aguardando pagamento' });
-    });
-    (ct && ct.valor || []).forEach((x) => {
-      if (x.created_at && kData(x.created_at)) E.push({ contratoHref: 'Negocios.dc.html#aba=propostas&aberto=ct' + x.id, perfilId: x.provider && x.provider.id, data: kData(x.created_at), tipo: 'aceite', hora: kHora(x.created_at), titulo: 'Contrato #' + x.id + ' formado', pessoa: [nome(x.contractor), nome(x.provider)].filter(Boolean).join(' e '), contrato: 'Contrato #' + x.id, valor: fmt.reais(x.total_price), situacao: String(x.status || '') });
-    });
-    (vis && vis.valor ? vis.valor.itens : []).forEach((x) => {
-      if (x.scheduled_start && kData(x.scheduled_start)) E.push({ contratoHref: 'Negocios.dc.html#aba=visitas&aberto=vs' + x.id, perfilId: x.profissional && x.profissional.id, data: kData(x.scheduled_start), tipo: 'visita', hora: kHora(x.scheduled_start), titulo: 'Visita técnica #' + x.id, pessoa: [nome(x.cliente), nome(x.profissional)].filter(Boolean).join(' e '), contrato: 'Visita #' + x.id, valor: fmt.reais(x.total_price), situacao: String(x.status || '') });
-      if (x.completion_confirmation_due_at && kData(x.completion_confirmation_due_at)) E.push({ contratoHref: 'Negocios.dc.html#aba=visitas&aberto=vs' + x.id, perfilId: x.profissional && x.profissional.id, data: kData(x.completion_confirmation_due_at), tipo: 'prazo', hora: kHora(x.completion_confirmation_due_at), titulo: 'Prazo para confirmar a visita #' + x.id, pessoa: nome(x.cliente), contrato: 'Visita #' + x.id, valor: fmt.reais(x.total_price), situacao: 'Confirma sozinha se ninguém contestar' });
-    });
-    // "Abrir contrato" e "Abrir perfil" do calendário abrem o item certo (lote 2, E7); sem id, o botão some
-    E.forEach((ev) => {
-      ev.contratoHref = ev.contratoHref || 'Negocios.dc.html';
-      ev.perfilHref = ev.perfilId ? 'Perfil.dc.html?id=' + ev.perfilId : '';
-      ev.perfilEstilo = ev.perfilId ? '' : 'display: none';
-    });
+    // Calendário por mês (lote 2 da validação do admin, E5): cada mês mostrado busca os próprios
+    // pagamentos, contratos e visitas (dados/visao.ts calendarioDoMes), não os 50 mais recentes.
+    const eventosDoMes = (CM) => {
+      const E = [];
+      CM.pagamentos.forEach((x) => {
+        const dupla = [nome(x.contractor), nome(x.provider)].filter(Boolean).join(' → ');
+        if (x.paid_at && kData(x.paid_at)) E.push({ contratoHref: 'Negocios.dc.html#aba=propostas&aberto=ct' + x.ticket_id, perfilId: x.provider && x.provider.id, data: kData(x.paid_at), tipo: 'pagamento', hora: kHora(x.paid_at), titulo: 'Pagamento #' + x.id, pessoa: dupla, contrato: 'Contrato #' + x.ticket_id, valor: fmt.reais(x.amount), situacao: x.status_bucket === 'paid' ? 'Aprovado' : String(x.status || '') });
+        else if (x.status_bucket === 'running' && x.due_date && kData(x.due_date)) E.push({ contratoHref: 'Negocios.dc.html#aba=propostas&aberto=ct' + x.ticket_id, perfilId: x.provider && x.provider.id, data: kData(x.due_date), tipo: 'prazo', hora: kHora(x.due_date), titulo: 'Vencimento do pagamento #' + x.id, pessoa: dupla, contrato: 'Contrato #' + x.ticket_id, valor: fmt.reais(x.amount), situacao: 'Aguardando pagamento' });
+      });
+      CM.contratos.forEach((x) => {
+        if (x.created_at && kData(x.created_at)) E.push({ contratoHref: 'Negocios.dc.html#aba=propostas&aberto=ct' + x.id, perfilId: x.provider && x.provider.id, data: kData(x.created_at), tipo: 'aceite', hora: kHora(x.created_at), titulo: 'Contrato #' + x.id + ' formado', pessoa: [nome(x.contractor), nome(x.provider)].filter(Boolean).join(' e '), contrato: 'Contrato #' + x.id, valor: fmt.reais(x.total_price), situacao: String(x.status || '') });
+      });
+      CM.visitas.forEach((x) => {
+        if (x.scheduled_start && kData(x.scheduled_start)) E.push({ contratoHref: 'Negocios.dc.html#aba=visitas&aberto=vs' + x.id, perfilId: x.profissional && x.profissional.id, data: kData(x.scheduled_start), tipo: 'visita', hora: kHora(x.scheduled_start), titulo: 'Visita técnica #' + x.id, pessoa: [nome(x.cliente), nome(x.profissional)].filter(Boolean).join(' e '), contrato: 'Visita #' + x.id, valor: fmt.reais(x.total_price), situacao: String(x.status || '') });
+        if (x.completion_confirmation_due_at && kData(x.completion_confirmation_due_at)) E.push({ contratoHref: 'Negocios.dc.html#aba=visitas&aberto=vs' + x.id, perfilId: x.profissional && x.profissional.id, data: kData(x.completion_confirmation_due_at), tipo: 'prazo', hora: kHora(x.completion_confirmation_due_at), titulo: 'Prazo para confirmar a visita #' + x.id, pessoa: nome(x.cliente), contrato: 'Visita #' + x.id, valor: fmt.reais(x.total_price), situacao: 'Confirma sozinha se ninguém contestar' });
+      });
+      // "Abrir contrato" e "Abrir perfil" do calendário abrem o item certo (lote 2, E7); sem id, o botão some
+      E.forEach((ev) => {
+        ev.contratoHref = ev.contratoHref || 'Negocios.dc.html';
+        ev.perfilHref = ev.perfilId ? 'Perfil.dc.html?id=' + ev.perfilId : '';
+        ev.perfilEstilo = ev.perfilId ? '' : 'display: none';
+      });
+      return E;
+    };
+    const vazioDoMes = { pagamentos: [], contratos: [], visitas: [], carregando: false, falhas: [], cortado: false };
+    const CAL = dono ? V.calendarioDoMes(this, st.mes) : vazioDoMes;
+    const E = eventosDoMes(CAL);
+    // "Próximos" olham este mês e o seguinte, em qualquer mês que esteja na tela
+    const CAL0 = !dono ? vazioDoMes : st.mes === 0 ? CAL : V.calendarioDoMes(this, 0);
+    const CAL1 = !dono ? vazioDoMes : st.mes === 1 ? CAL : V.calendarioDoMes(this, 1);
+    const E01 = eventosDoMes(CAL0).concat(eventosDoMes(CAL1));
+    const calNota = !dono ? ''
+      : CAL.falhas.length ? 'Não deu para ler ' + CAL.falhas.join(', ') + ' deste mês.'
+      : CAL.carregando ? 'Carregando o mês…'
+      : CAL.cortado ? 'Mês com muitos eventos: mostrando os primeiros 200 pagamentos, 200 contratos e 100 visitas.'
+      : '';
     const porDia = {};
     E.forEach((e) => { (porDia[e.data] = porDia[e.data] || []).push(e); });
     Object.values(porDia).forEach((l) => l.sort((a, b) => a.hora.localeCompare(b.hora)));
@@ -230,9 +245,12 @@ export default class Component extends DCLogic {
           : 'font-size: 12px; font-weight: 600; color: ' + (l.length ? '#F4F2EE' : '#8F8B85'),
       });
     }
-    const proximos = dias.filter((k) => k > HOJE).slice(0, 3).map((k) => {
-      const l = porDia[k]; const cs = cores(l);
-      return { titulo: qtd(l.length) + ' em ' + ddmm(k), sub: dow(k) + ' · ' + [...new Set(l.map((e) => T[e.tipo][0]))].join(', '), p1: ponto(cs[0]), p2: ponto(cs[1]), p3: ponto(cs[2]), abrir: abrirDia(k) };
+    const porDia01 = {};
+    E01.forEach((e) => { (porDia01[e.data] = porDia01[e.data] || []).push(e); });
+    const mesDe = (k) => (k.slice(0, 7) === V.limitesDoMes(0).de.slice(0, 7) ? 0 : 1);
+    const proximos = Object.keys(porDia01).sort().filter((k) => k > HOJE).slice(0, 3).map((k) => {
+      const l = porDia01[k]; const cs = cores(l);
+      return { titulo: qtd(l.length) + ' em ' + ddmm(k), sub: dow(k) + ' · ' + [...new Set(l.map((e) => T[e.tipo][0]))].join(', '), p1: ponto(cs[0]), p2: ponto(cs[1]), p3: ponto(cs[2]), abrir: () => this.setState({ dia: k, pessoa: null, mes: mesDe(k) }) };
     });
 
     let modalDia = { titulo: '', sub: '', eventos: [], anterior: nada, seguinte: nada, antEstilo: '', segEstilo: '' };
@@ -383,9 +401,10 @@ export default class Component extends DCLogic {
         listaTitulo: 'Quem chamar: pararam em "' + lab + '"', listaSub: qtd + (qtd === 1 ? ' pessoa' : ' pessoas') + (lista.length > 5 ? ' · mostrando 5' : ''), pessoas };
     })();
     // leituras que falharam: aviso no topo, para nenhum zero ou vazio parecer dado real (lote 2, E1)
-    const FALHAS_TELA = FALHAS_URG.concat([[pg, 'pagamentos do calendário'], [ct, 'contratos do calendário']].filter(([l]) => l && l.erro).map(([, n]) => n));
+    const FALHAS_TELA = FALHAS_URG.concat(CAL.falhas.map((n) => n + ' do calendário'));
     const faixaErro = FALHAS_TELA.length ? 'Não deu para ler: ' + FALHAS_TELA.join(', ') + '. Os números dessas partes podem estar incompletos; troque de tela e volte para tentar de novo.' : '';
     return {
+      calNota, calNotaEstilo: calNota ? 'margin: 0 0 10px; font-size: 12px; color: ' + (CAL.falhas.length ? '#F87171' : '#F5B84B') : 'display: none',
       faixaErro, faixaErroEstilo: faixaErro ? 'margin: 8px 0 0; padding: 8px 12px; border-radius: 10px; font-size: 12.5px; font-weight: 600; color: #F87171; background: rgba(248,113,113,0.08)' : 'display: none',
       hojeTexto: (() => { const t = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }); return t.charAt(0).toUpperCase() + t.slice(1); })(),
       funilFonte: dono ? 'Últimos 30 dias, da Análise (funil).' : '',

@@ -7,6 +7,7 @@ import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { TelaDC, navegacao } from "@/features/admin/remake/dc/runtime";
 import { carregarTela, registro } from "@/features/admin/remake/registro";
 import { esquecerTudo, ler, painel, RELER_DEPOIS_MS, tentarDeNovoOsErros } from "@/features/admin/remake/ponte";
+import { limitesDoMes } from "@/features/admin/remake/dados/visao";
 import { chaveDaUrgencia, marcaDosItens } from "@/features/admin/remake/dados/marcaDaUrgencia";
 
 const { apiRequestMock } = vi.hoisted(() => ({ apiRequestMock: vi.fn() }));
@@ -134,7 +135,7 @@ describe("E1: na tela, erro de leitura não aparece como vazio ou zero", () => {
   const erro500 = { __status: 500, body: { message: "servidor fora" } };
 
   it("Negócios: fila de repasses que não leu não diz 'Nada esperando repasse'", async () => {
-    respostas["GET /admin/dashboard?section=transferencias&pageSize=50"] = erro500;
+    respostas["GET /admin/dashboard?section=transferencias&pageSize=50&page=1"] = erro500;
     window.location.hash = "aba=repasses";
     const r = await abrir("Negocios");
     const t = r.container.textContent || "";
@@ -143,7 +144,7 @@ describe("E1: na tela, erro de leitura não aparece como vazio ou zero", () => {
   });
 
   it("Negócios: com a leitura certa, o vazio continua dizendo que não há nada", async () => {
-    respostas["GET /admin/dashboard?section=transferencias&pageSize=50"] = { data: { transfers: [] } };
+    respostas["GET /admin/dashboard?section=transferencias&pageSize=50&page=1"] = { data: { transfers: [] } };
     window.location.hash = "aba=repasses";
     const r = await abrir("Negocios");
     expect(r.container.textContent).toContain("Nada esperando repasse");
@@ -197,9 +198,10 @@ describe("E7: navegação", () => {
   });
 
   it("no calendário, 'Abrir contrato' e 'Abrir perfil' levam o id", async () => {
-    respostas["GET /admin/dashboard?section=pagamentos&pageSize=50"] = { data: { payments: { items: [
+    const { de, ate } = limitesDoMes(0);
+    respostas["GET /admin/dashboard?section=pagamentos&pageSize=50&dateFrom=" + de + "&dateTo=" + ate + "&page=1"] = { data: { payments: { items: [
       { id: 5, ticket_id: 70, paid_at: agora, amount: 100, status_bucket: "paid", contractor: { id: 8, name: "Cliente Teste" }, provider: { id: 9, name: "Profissional Teste" } },
-    ] } } };
+    ] }, meta: { pagination: { payments: { total: 1, total_pages: 1 } } } } };
     const r = await abrir("Main");
     const d = new Date();
     const ddmm = String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0");
@@ -210,5 +212,66 @@ describe("E7: navegação", () => {
     const links = Array.from(r.container.querySelectorAll("a"));
     expect(links.find((a) => a.textContent?.includes("Abrir contrato"))?.getAttribute("href")).toBe("Negocios.dc.html#aba=propostas&aberto=ct70");
     expect(links.find((a) => a.textContent?.includes("Abrir perfil"))?.getAttribute("href")).toBe("Perfil.dc.html?id=9");
+  });
+});
+
+describe("E5: totais da barra de cima", () => {
+  it("Pedidos abertos e Em proteção vêm dos totais da API", async () => {
+    respostas["GET /admin/listings?type=demand&status=pendente&pageSize=1"] = { pagination: { total: 137 } };
+    respostas["GET /admin/dashboard?section=pagamentos&pageSize=50"] = { data: { payments: { items: [] }, summary: { monetary: { em_protecao: 98765.4 } } } };
+    const r = await abrir("Topbar");
+    const texto = (r.container.textContent || "").replace(/\s+/g, " ");
+    expect(texto).toMatch(/137/);
+    expect(texto).toMatch(/98\.765,40/);
+  });
+});
+
+describe("E5: calendário por mês", () => {
+  it("cada mês busca os próprios eventos e os meses anteriores não ficam vazios", async () => {
+    const { de, ate } = limitesDoMes(-2);
+    const meio = de.slice(0, 8) + "15T15:00:00.000Z";
+    respostas["GET /admin/dashboard?section=contratos&pageSize=50&dateFrom=" + de + "&dateTo=" + ate + "&page=1"] = { data: { tickets: [
+      { id: 71, created_at: meio, provider: { id: 9, name: "Profissional Teste" }, contractor: { id: 8, name: "Cliente Teste" } },
+    ], meta: { pagination: { tickets: { total: 1, total_pages: 1 } } } } };
+    const r = await abrir("Main");
+    fireEvent.click(r.getByLabelText("Mês anterior"));
+    await espera();
+    fireEvent.click(r.getByLabelText("Mês anterior"));
+    await espera();
+    const caminhos = apiRequestMock.mock.calls.map(([, c]) => String(c));
+    expect(caminhos).toContain("/admin/dashboard?section=contratos&pageSize=50&dateFrom=" + de + "&dateTo=" + ate + "&page=1");
+    const dia = Array.from(r.container.querySelectorAll("button")).find((b) => (b.getAttribute("aria-label") || "") === "1 evento em 15/" + de.slice(5, 7));
+    expect(dia).toBeTruthy();
+  });
+
+  it("mês com mais páginas lê as seguintes e avisa quando passa do limite", async () => {
+    const { de, ate } = limitesDoMes(0);
+    const base = "/admin/dashboard?section=pagamentos&pageSize=50&dateFrom=" + de + "&dateTo=" + ate + "&page=";
+    respostas["GET " + base + "1"] = { data: { payments: { items: [] }, meta: { pagination: { payments: { total: 260, total_pages: 6 } } } } };
+    const r = await abrir("Main");
+    await espera();
+    const caminhos = apiRequestMock.mock.calls.map(([, c]) => String(c));
+    expect(caminhos).toContain(base + "4");
+    expect(caminhos).not.toContain(base + "5");
+    expect(r.container.textContent).toContain("Mês com muitos eventos");
+  });
+});
+
+describe("E5: fila de repasse e contestadas inteiras", () => {
+  it("a Visão geral soma as fases prontas de todas as páginas da fila", async () => {
+    const base = "GET /admin/dashboard?section=transferencias&pageSize=50&page=";
+    respostas[base + "1"] = { data: { transfers: [{ provider_id: 1, ready_steps_count: 2, ready_extras_count: 0, contracts: [] }], meta: { pagination: { transfers: { total: 51, total_pages: 2 } } } } };
+    respostas[base + "2"] = { data: { transfers: [{ provider_id: 2, ready_steps_count: 3, ready_extras_count: 0, contracts: [] }], meta: { pagination: { transfers: { total: 51, total_pages: 2 } } } } };
+    const r = await abrir("Main");
+    await espera();
+    const repasses = Array.from(r.container.querySelectorAll("a")).find((a) => a.textContent?.includes("Registrar repasse")) as HTMLElement;
+    expect(repasses.textContent?.replace("Registrar repasse", "").trim()).toBe("5");
+  });
+
+  it("Negócios conta as visitas contestadas pelo total da API", async () => {
+    respostas["GET /admin/visitas?pagina=1&por_pagina=100"] = { itens: [], total: 0, contestacoes_abertas: 7, contestacoes_abertas_ids: [] };
+    window.location.hash = "aba=visitas";
+    const r = await abrir("Negocios");
+    expect(r.container.textContent).toContain("7 contestadas");
   });
 });
