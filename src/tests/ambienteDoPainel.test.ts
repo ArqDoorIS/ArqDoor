@@ -1,25 +1,36 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  ambienteDoEnvio, ambienteDoServidor, ehHostLocal, estaNoPainel, explicacaoDoAmbiente, hostDoServidor, noAmbiente, servidorDoSite,
-  SERVIDOR_DO_AMBIENTE,
+  ambienteDoEnvio, ambienteDoServidor, ehHostLocal, esquecerEscolhaAntiga, explicacaoDoAmbiente, hostDoServidor, noAmbiente,
 } from "@/lib/ambienteDoPainel";
 
+const API_PRODUCAO = "https://api.arqdoor.com";
+const API_STAGING = "https://api.staging.arqdoor.com";
+
 describe("ambiente do painel", () => {
-  it("reconhece o painel pelo host admin. ou pelo caminho /admin", () => {
-    expect(estaNoPainel({ hostname: "admin.arqdoor.com", pathname: "/" })).toBe(true);
-    expect(estaNoPainel({ hostname: "arqdoor.com", pathname: "/admin" })).toBe(true);
-    expect(estaNoPainel({ hostname: "arqdoor.com", pathname: "/administrar" })).toBe(false);
-    expect(estaNoPainel({ hostname: "arqdoor.com", pathname: "/" })).toBe(false);
+  afterEach(() => { vi.unstubAllEnvs(); vi.resetModules(); localStorage.clear(); window.history.pushState(null, "", "/"); });
+
+  it("no painel, o servidor é o da compilação: a escolha antiga do seletor não vale mais (15/12/2026)", async () => {
+    window.history.pushState(null, "", "/admin");
+    vi.stubEnv("VITE_API_URL", API_STAGING);
+    localStorage.setItem("painel_ambiente", "producao");
+    vi.resetModules();
+    const { API_BASE_URL } = await import("@/lib/queryClient");
+    expect(API_BASE_URL).toBe(API_STAGING);
   });
 
-  it("no painel, o servidor é o do ambiente escolhido", () => {
-    expect(servidorDoSite("https://api.arqdoor.com", true, "staging")).toBe(SERVIDOR_DO_AMBIENTE.staging);
-    expect(servidorDoSite("https://api.staging.arqdoor.com", true, "producao")).toBe(SERVIDOR_DO_AMBIENTE.producao);
+  it("o site de produção no painel fala com a produção, mesmo com Staging guardado", async () => {
+    window.history.pushState(null, "", "/admin");
+    vi.stubEnv("VITE_API_URL", API_PRODUCAO);
+    localStorage.setItem("painel_ambiente", "staging");
+    vi.resetModules();
+    const { API_BASE_URL } = await import("@/lib/queryClient");
+    expect(API_BASE_URL).toBe(API_PRODUCAO);
   });
 
-  it("sem escolha, ou fora do painel, vale o servidor da compilação", () => {
-    expect(servidorDoSite("https://api.arqdoor.com", true, null)).toBe("https://api.arqdoor.com");
-    expect(servidorDoSite("https://api.arqdoor.com", false, "staging")).toBe("https://api.arqdoor.com");
+  it("apaga a escolha guardada pelo seletor antigo", () => {
+    localStorage.setItem("painel_ambiente", "staging");
+    esquecerEscolhaAntiga();
+    expect(localStorage.getItem("painel_ambiente")).toBeNull();
   });
 
   it("sabe de que ambiente é cada servidor", () => {
@@ -41,10 +52,9 @@ describe("ambiente de um envio em massa", () => {
   });
 
   it("vale o servidor, não a página: é ele que tem as contas", () => {
-    // seletor "Staging" no painel de produção
-    expect(ambienteDoEnvio(SERVIDOR_DO_AMBIENTE.staging, "https://admin.arqdoor.com/")).toBe("teste");
-    // seletor "Produção" no painel do staging
-    expect(ambienteDoEnvio(SERVIDOR_DO_AMBIENTE.producao, STAGING)).toBe("producao");
+    // compilação com VITE_API_URL de outro ambiente
+    expect(ambienteDoEnvio(API_STAGING, "https://admin.arqdoor.com/")).toBe("teste");
+    expect(ambienteDoEnvio(API_PRODUCAO, STAGING)).toBe("producao");
     // localhost sem VITE_API_URL cai em api.arqdoor.com: manda para gente de verdade
     expect(ambienteDoEnvio("https://api.arqdoor.com", LOCAL)).toBe("producao");
   });
