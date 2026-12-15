@@ -63,7 +63,7 @@ export const painel = {
  * confirmações. Desde 15/12/2026 também o que só o antigo tinha e não é dinheiro (spec
  * 2026-12-painel-novo-padrao): punições, conta de teste, impulsionamento, regras do algoritmo,
  * chave e limites da IA, publicações e o atendimento de uma pessoa. Depois, no mesmo dia,
- * Notificações e Pesquisas.
+ * Notificações e Pesquisas. Por último, a Análise.
  */
 export type PedidoDoAntigo =
   | { tipo: "contrato"; donoId: number; contratoId: number }
@@ -80,7 +80,8 @@ export type PedidoDoAntigo =
   | { tipo: "publicacoes" }
   | { tipo: "atendimento"; userId: number }
   | { tipo: "notificacoes" }
-  | { tipo: "pesquisas" };
+  | { tipo: "pesquisas" }
+  | { tipo: "analise" };
 
 export function rotaBloqueada(metodo: string, caminho: string): string | null {
   const m = metodo.toUpperCase();
