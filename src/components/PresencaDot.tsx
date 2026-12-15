@@ -1,9 +1,9 @@
 /**
  * Bolinha indicadora de presenca (spec 2026-10-presenca-no-chat).
  *
- * Online: #4caf50 (success do app). Fora isso, nenhuma bolinha: desde a spec
- * 2026-12-presenca-na-conversa o verde apagado do "Disponivel" saiu do chat, como no app,
- * e quem saiu aparece como "Ativo ha X" no texto do topo.
+ * Online: #4caf50 (success do app). Quem nao esta online: cinza #A39A92, o mesmo `textoFraco`
+ * do app (Vitor, 14/12/2026: "quando um usuario ta deslogado a bolinha deve ficar cinza"). O
+ * "Disponivel" continua fora do chat e quem saiu aparece como "Ativo ha X" no texto do topo.
  *
  * O elemento e decorativo (aria-hidden); o texto que carrega o estado fica
  * no rotulo adjacente (StatusPresenca ou similar).
@@ -18,12 +18,12 @@ interface PresencaDotProps {
 }
 
 export function PresencaDot({ presenca, tamanho = 10 }: PresencaDotProps) {
-  if (!presenca.online) return null;
-  const cor = "#4caf50";
+  const cor = presenca.online ? "#4caf50" : "#A39A92";
 
   return (
     <span
       aria-hidden="true"
+      data-presenca={presenca.online ? "online" : "offline"}
       style={{
         display: "inline-block",
         width: tamanho,
