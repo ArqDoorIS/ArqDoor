@@ -21,6 +21,7 @@
  */
 import { api, esquecer, fmt, ler } from "../ponte";
 import { operacoes } from "./pessoas";
+import { ehFaseDeAssinatura } from "../../utils";
 
 const tempo = (v) => { const t = new Date(String(v || "")).getTime(); return Number.isFinite(t) ? t : 0; };
 const minusc = (s) => String(s || "").toLowerCase();
@@ -50,6 +51,9 @@ export function estadoDaFase(s, reclamacoes, contratoPago) {
   const st = minusc(s.status);
   const recl = (reclamacoes || []).some((r) => Number(r.step_id) === Number(s.id) && r.situacao !== "resolvida" && !r.decisao);
   if (recl) return "disputa";
+  // validação do admin (15/12/2026): reembolsada e repasse parcial não são "liberada ao profissional"
+  if (s.payout_status === "reembolsado") return "reembolsada";
+  if (s.payout_status === "ajuste" || s.payout_status === "parcial") return "ajuste";
   if (s.payout_status || s.payout_paid_at || st === "concluido") return "concluida";
   if (st === "em andamento") return s.confirm_freelancer ? "revisao" : "execucao";
   if (st === "recusado") return "disputa";
@@ -60,7 +64,7 @@ export function estadoDaFase(s, reclamacoes, contratoPago) {
 /** Contrato real (de GET /admin/users/:donoId/operations) no formato do modal da proposta do protótipo. */
 export function contratoDoServidor(k, conv) {
   const status = minusc(k.status);
-  const fasesRaw = (k.steps || []).filter((s) => !s.signature);
+  const fasesRaw = (k.steps || []).filter((s) => !ehFaseDeAssinatura(s));
   const grupos = (k.groups || []).filter((g) => g.label !== "Assinatura").map((g) => [g.label || "Obra toda", Number(g.total_amount) || 0, g.steps_count > 0 && g.financially_cleared_steps_count >= g.steps_count]);
   const algumPago = grupos.some((g) => g[2]);
   const todosPagos = grupos.length > 0 && grupos.every((g) => g[2]);
@@ -78,7 +82,8 @@ export function contratoDoServidor(k, conv) {
     if (s.auto_approved_at) ev.push([fmt.dataHora(s.auto_approved_at), "Prazo venceu; fase aprovada sozinha: " + nome, tempo(s.auto_approved_at)]);
     if (s.payout_paid_at) ev.push([fmt.dataHora(s.payout_paid_at), "Repasse registrado: " + nome, tempo(s.payout_paid_at)]);
   });
-  (k.reclamacoes || []).forEach((r) => { if (r.created_at) ev.push([fmt.dataHora(r.created_at), "Reclamação aberta" + (r.texto ? ": " + String(r.texto).slice(0, 80) : ""), tempo(r.created_at)]); });
+  // a reclamação vem com createdAt (modelo underscored sem alias)
+  (k.reclamacoes || []).forEach((r) => { const em = r.created_at ?? r.createdAt; if (em) ev.push([fmt.dataHora(em), "Reclamação aberta" + (r.texto ? ": " + String(r.texto).slice(0, 80) : ""), tempo(em)]); });
   ev.sort((a, b) => a[2] - b[2]);
   const pro = k.provider?.name || "Profissional";
   const cli = k.contractor?.name || "Cliente";

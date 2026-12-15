@@ -5,6 +5,7 @@ import { funil as funilDaAnalise, etapasDoFunil, larguraDaBase, pctDaAnterior } 
 import { linhasDePessoas, colunasDosProfissionais, filaDeAtencao, todosOsDocumentos, problemasReais, decidirDenuncia } from '../dados/pessoas';
 import { painel, api, esquecer, fmt, comExemplo, ler } from '../ponte';
 import { API_BASE_URL } from '@/lib/queryClient';
+import { ambienteDoServidor } from '@/lib/ambienteDoPainel';
 export const definicaoDasProps = {"$preview":{"width":1440,"height":1000}};
 export default class Component extends DCLogic {
   constructor(p) { super(p); this.state = { aba: 'quadro', tipo: 'Profissional', uf: 'BR', pizza: 'pronto', perfil: null, conv: 'todas', convPerfil: '', conversa: null, docTipo: 'todos', docSt: 'pendente', doc: null, docDecisao: {}, nCanal: 'push', nPublico: 'todos', nDestino: 'inicio', nQuando: 'agora', nAssunto: 'Seu perfil está quase pronto', nTitulo: 'Falta pouco para receber pedidos', nTexto: 'Cadastre sua conta de recebimento e comece a aparecer para clientes da sua região.', nEnviadas: [], nAba: 'auto', nModal: false, nAuto: {}, nMjml: {}, nNovos: [], nHist: null, nHistF: 'todas', nModelosC: [], nPerfis: [], nBusca: '', nData: '2026-12-07', nHora: '09:00', nMjmlNome: '', nMjmlTexto: '', nProprio: false, nPre: 'Veja o que mudou e o que fazer agora.', nSobre: false, nAvisoMjml: '', mm: {}, mNovos: [], mAberto: null, mAviso: '', mSobre: '', nModeloEmail: 'comunicado', maVista: 'quadro', mx: {}, maAberto: null, maRasc: null, maSobre: '', maAviso: '', probSt: 'abertos', probTipo: 'todos', prob: null, probAcao: null, probNota: '', probValor: '', probDec: {}, teste: { 'Profissional exemplo': true, 'Cliente exemplo': true } }; this.state = { ...this.state, ...(() => { const o = {}; try { new URLSearchParams(String(window.location.hash || '').slice(1)).forEach((v, k) => { if (['aba', 'conversa'].includes(k)) o[k] = v; }); } catch (e) { /* sem endereço */ } return o; })() }; }
@@ -782,8 +783,11 @@ export default class Component extends DCLogic {
         : ['Marcar como alerta', 'vai para as notificações da equipe', D_ALERTA, () => this.setState({ alertas: { ...(this.state.alertas || {}), [chave]: true }, cmAviso: 'Marcado como alerta (' + tipo + '): ' + titulo + '. Na versão final, isso entra nas notificações da equipe.' }), true];
       this.setState({ cm: { ...ondeNoQuadro(e), titulo, acoes: semAlerta ? acoes : acoes.concat([null, alerta]) } }); };
     const D_TESTE = 'M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3M7.5 15h9';
+    const marcaTeste = ambienteDoServidor(API_BASE_URL) === 'staging';
     pessoas.forEach((p) => { if (p.ph === 'sem conta') { p.menu = () => {}; return; }
       // PUT /admin/users/:id/conta-de-teste { teste }. A conta de teste sai da lista (o backend tira dos dados).
+      // Marcar só com o servidor do staging (validação do admin, 15/12/2026): em produção a conta marcada
+      // some para todos os clientes, e a API recusa. Tirar a marca continua, para desfazer.
       const marcar = async () => { if (painel.revisor) return; const t = { ...(this.state.teste || {}) }; const era = !!t[p.id];
         try { await api('PUT', '/admin/users/' + p.id + '/conta-de-teste', { teste: !era }); } catch (e) { this.setState({ cmAviso: 'Não mudou: ' + ((e && e.message) || e) }); return; }
         if (era) delete t[p.id]; else t[p.id] = true;
@@ -791,8 +795,8 @@ export default class Component extends DCLogic {
         esquecer('/admin/analise/pessoas'); };
       p.menu = menuDe('conta:' + p.nome, 'conta', p.nome + ' · ' + p.ph, [
         ['Abrir perfil', '', 'M14 3h7v7M10 14 21 3M21 14v7H3V3h7', () => this.ir(p.perfilHref)],
-        p.teste ? ['Tirar de conta de teste', 'volta a contar nos números', D_TESTE, marcar] : ['Marcar como conta de teste', 'tarja na conta e fora das contagens', D_TESTE, marcar],
-      ]); });
+        p.teste ? ['Tirar de conta de teste', 'volta a contar nos números', D_TESTE, marcar] : marcaTeste ? ['Marcar como conta de teste', 'só no staging · some para os clientes', D_TESTE, marcar] : null,
+      ].filter(Boolean)); });
     const CM = st.cm;
     const fecharCM = () => this.setState({ cm: null });
     const cm = CM ? { aberto: true, titulo: CM.titulo, fechar: fecharCM, fecharMenu: (e) => { if (e && e.preventDefault) e.preventDefault(); fecharCM(); },

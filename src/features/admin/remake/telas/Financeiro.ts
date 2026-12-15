@@ -2,6 +2,7 @@
 /* Lógica da tela Financeiro, portada do protótipo (rascunhos/gabinete/painel-admin-remake/Financeiro.dc.html, versão 1796621586-3a5e). */
 import { DCLogic } from '../dc/runtime';
 import { comExemplo } from '../ponte';
+import { lerReais } from '../../utils';
 import { pagamentosReais, relatorioDeTaxas, seriePorDia, dataDoPagamento, formaDe, POR_PAGINA, MAX_PAGINAS } from '../dados/financeiro';
 export const definicaoDasProps = {"$preview":{"width":1440,"height":1000}};
 export default class Component extends DCLogic {
@@ -194,7 +195,8 @@ export default class Component extends DCLogic {
         ] }; }
 
     // ---------- Lançar estorno ----------
-    const lerR = (t) => { const x = String(t || '').trim().replace(/^R\$\s*/i, '').replace(/\./g, '').replace(',', '.'); if (!/^\d+(\.\d{0,2})?$/.test(x)) return NaN; const q = parseFloat(x); return q > 0 ? q : NaN; };
+    // "150.50" virava 15050 (validação do admin, 15/12/2026): o mesmo leitor de valor do painel inteiro
+    const lerR = (t) => { const q = lerReais(t); return q > 0 ? q : NaN; };
     const E = st.est;
     let es = { opcoes: [] };
     if (E) { const setE = (patch) => this.setState({ est: { ...this.state.est, ...patch } });
@@ -213,7 +215,7 @@ export default class Component extends DCLogic {
           this.setState({ estornos: [...this.state.estornos, [E.pag, '06/12', hh, q, String(E.motivo).trim(), String(E.codigo || '').trim()]], est: null, pTipo: 'todos' }); } }; }
 
     // ---------- Lançar gasto ----------
-    const ler = (t) => { const x = String(t || '').trim().replace(/^R\$\s*/i, '').replace(/\./g, '').replace(',', '.'); if (!/^\d+(\.\d{0,2})?$/.test(x)) return NaN; const n = parseFloat(x); return n > 0 ? n : NaN; };
+    const ler = (t) => { const n = lerReais(t); return n > 0 ? n : NaN; };
     const L = st.lanc;
     let lc = { cats: [], canais: [] };
     if (L) { const n = ler(L.valor), vazio = !String(L.valor || '').trim(), ruim = !vazio && isNaN(n), ok = !vazio && !ruim;
