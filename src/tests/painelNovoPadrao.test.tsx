@@ -14,6 +14,7 @@ vi.mock("@/features/admin/hooks/useAdminDashboard", () => ({
 }));
 
 import Admin from "@/pages/Admin";
+import entradaDoPainelNovo from "@/features/admin/remake/telas/Entrada.tpl.html?raw";
 import { enderecoDoPainelNovo, painelAntigoPedido } from "@/features/admin/entradaDoPainel";
 
 afterEach(() => {
@@ -56,5 +57,13 @@ describe("Admin", () => {
     render(<Admin />);
     expect(screen.getByText(/Verificando sessão administrativa/)).toBeInTheDocument();
     expect(screen.queryByText("painel novo")).not.toBeInTheDocument();
+  });
+});
+
+describe("login do painel novo", () => {
+  // sem sessão, o antigo manda de volta para esta tela: o link virava um vai e volta
+  it("não oferece o painel antigo antes de entrar", () => {
+    expect(entradaDoPainelNovo).toContain("Entrar");
+    expect(entradaDoPainelNovo).not.toContain("painel=antigo");
   });
 });
