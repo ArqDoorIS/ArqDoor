@@ -512,7 +512,10 @@ export default class Component extends DCLogic {
     };
 
     // ---------- Seções ----------
-    const abertos = RD ? (lEr && lEr.ok ? lEr.valor.itens.filter((x) => x.status !== 'resolvido').length : 0) : ERR.filter((e) => e[2] !== 'ok').length;
+    // Abertos = novos (contagem global que vem da rota) + o total dos "investigando" (lote 2, E5).
+    // Antes contava só a página 1 (30 erros) e parecia ser o total.
+    const lEi = RD ? S.errosInvestigando(this) : null;
+    const abertos = RD ? (lEr && lEr.ok && lEi && lEi.ok ? lEr.valor.novos + lEi.valor : null) : ERR.filter((e) => e[2] !== 'ok').length;
     // ---------- Dispositivos da equipe ----------
     // Real: GET /admin/devices traz os aparelhos de quem está logado (o backend não lista os dos outros).
     const lDv = RD ? S.dispositivos(this) : null;
@@ -634,7 +637,7 @@ export default class Component extends DCLogic {
       lembrete: ['Lembrete em massa', lb.n, 'Lembra de uma vez os perfis que ainda não cadastraram telefone.'],
       impulso: ['Impulsionamento', cont('impulso', impVers[0].v), 'Regras padrão de pontos. Valem para todo perfil que segue o padrão; quem tem faixas próprias não muda.'],
       auditoria: ['Auditoria', '', 'Toda ação da equipe no painel, com quem, quando e o quê.'],
-      erros: ['Auditoria de erros', cont('erros', String(abertos)), 'Erros que o app relatou, agrupados por rota.'],
+      erros: ['Auditoria de erros', cont('erros', abertos == null ? '' : String(abertos)), 'Erros que o app relatou, agrupados por rota.'],
     };
     const secoes = Object.keys(def).map((id) => ({ label: def[id][0], conta: def[id][1], pick: go({ sec: id, aviso: '', filtroAberto: false, excluir: null }), estilo: 'border: 0; cursor: pointer; display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border-radius: 14px; font-family: inherit; font-size: 13.5px; font-weight: 600; text-align: left; ' + (id === sec ? 'background: #F3EFD9; color: #141413' : 'background: transparent; color: #CFCAC2') }));
     const d = def[sec];

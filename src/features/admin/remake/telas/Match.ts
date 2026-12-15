@@ -308,14 +308,20 @@ export default class Component extends DCLogic {
     const KRR = comExemplo() ? null : ler(this, '/admin/analise/kirios?dias=90', (j) => (Array.isArray(j && j.calibracao) ? j.calibracao : []));
     const kr = KRR ? { sub: 'De cada faixa da % mostrada, quantos cartões viraram contrato · últimos 90 dias',
       faixas: (KRR.valor || []).filter((f) => f.cartoes).map((f) => ({ l: f.faixa, v: f.fechou_pct == null ? '—' : f.fechou_pct + '%', n: f.cartoes + (f.cartoes === 1 ? ' cartão' : ' cartões'), barra: 'display: block; height: 100%; border-radius: 6px; width: ' + Math.max(3, Number(f.fechou_pct || 0)) + '%; background: rgba(232,97,26,0.7)' })),
-      leitura: KRR.carregando ? 'Carregando…' : (KRR.valor || []).some((f) => f.cartoes) ? 'Quanto maior a %, mais fecha: a % está separando bem. Se as barras ficarem parecidas, a % deixou de prever e o cálculo precisa de revisão.' : 'Sem dados ainda: nenhum cartão mostrado nos últimos 90 dias.' } : { sub: 'De cada faixa da % mostrada, quantos dos chamados viraram contrato · últimos 90 dias',
+      leitura: KRR.carregando ? 'Carregando…' : KRR.erro ? 'Não deu para ler: ' + KRR.erro : (KRR.valor || []).some((f) => f.cartoes) ? 'Quanto maior a %, mais fecha: a % está separando bem. Se as barras ficarem parecidas, a % deixou de prever e o cálculo precisa de revisão.' : 'Sem dados ainda: nenhum cartão mostrado nos últimos 90 dias.' } : { sub: 'De cada faixa da % mostrada, quantos dos chamados viraram contrato · últimos 90 dias',
       faixas: KR.map(([l, pc, n]) => ({ l, v: pc + '%', n: n + ' chamados', barra: 'display: block; height: 100%; border-radius: 6px; width: ' + Math.max(3, pc / 35 * 100) + '%; background: rgba(232,97,26,' + (0.35 + pc / 50).toFixed(2) + ')' })),
       leitura: 'Quanto maior a %, mais fecha: a % está separando bem. Se as barras ficarem parecidas, a % deixou de prever e o cálculo precisa de revisão.' };
     const solto = this.props.solto !== false;
     // Eventos de match com dados reais (dados/match.ts). Enquanto carrega, a lista fica vazia.
     const R = matchReal(this, st, { av, sig, tagEstilo, chip, rgba, seg, revisor: painel.revisor });
     let mtNumerosR = mtNumeros;
-    if (R) {
+    let mtErro = '';
+    if (R && R.erro) {
+      // Erro de leitura não vira lista vazia nem números zerados (lote 2, E1).
+      Object.assign(mtExtra, { mtCards: [], mtFiltros: [], mtModal: false });
+      mtNumerosR = [];
+      mtErro = 'Não deu para ler: ' + R.erro;
+    } else if (R) {
       Object.assign(mtExtra, { mtCards: R.mtCards, mtFiltros: R.mtFiltros, mtModal: R.mtModal, mt: R.mt || { regras: [], pedido: [], leitura: [], tempo: [], funil: [], ent: [], perto: [], pesos: [] } });
       mtNumerosR = R.mtNumeros;
     } else {
@@ -323,7 +329,7 @@ export default class Component extends DCLogic {
       // Sem os eventos reais (carregando ou sem rota para quem vê): nada de número do exemplo.
       if (!comExemplo()) { Object.assign(mtExtra, { mtFiltros: [] }); mtNumerosR = []; }
     }
-    return { kr, ...mtExtra, maNumerosVis: mtModo === 'eventos' ? mtNumerosR : maNumeros,
+    return { kr, ...mtExtra, mtErro, maNumerosVis: mtModo === 'eventos' ? mtNumerosR : maNumeros,
       fundo: solto ? '#0B0C0D' : 'transparent', respiro: solto ? '24px' : '0',
       maNumeros, maColunas, maLinhas, maVistas, ma, maModal: !!MX, maSalvar, maFechar: () => this.setState({ maAberto: null, maRasc: null }),
       maMotivo: (e) => this.setState({ maRasc: { ...(st.maRasc || {}), mot: e && e.target ? e.target.value : '' } }),

@@ -36,6 +36,8 @@ export const indicacoes = (quem) => ler(quem, "/admin/referrals", (j) => lista(j
 export const auditoria = (quem) => ler(quem, "/admin/audit-log?page=1&pageSize=200", (j) => ({ itens: Array.isArray(j?.data?.items) ? j.data.items : [], total: Number(j?.data?.pagination?.total ?? 0) }));
 export const erros = (quem) => ler(quem, "/admin/erros?pagina=1", (j) => ({ total: Number(j?.total ?? 0), novos: Number(j?.novos ?? 0), itens: Array.isArray(j?.erros) ? j.erros : [] }));
 export const erro = (quem, id) => ler(quem, "/admin/erros/" + id, (j) => j?.erro ?? null);
+/** Quantos erros estão em "investigando" (o total da rota filtrada, não a página). */
+export const errosInvestigando = (quem) => ler(quem, "/admin/erros?status=investigando&pagina=1", (j) => Number(j?.total ?? 0));
 export const dispositivos = (quem) => ler(quem, "/admin/devices", (j) => lista(j));
 export const telemetria = (quem) => ler(quem, "/admin/telemetria", (j) => ({ ligada: !!j?.telemetria_ligada, em: j?.updated_at ?? null }));
 export const visitas = (quem) => ler(quem, "/admin/visitas?pagina=1", (j) => (Array.isArray(j?.itens) ? j.itens : []));

@@ -295,3 +295,141 @@ describe("E10: Pergunte à IA confirma com a chave da prévia", () => {
     expect(await screen.findByText(/Resposta de teste/)).toBeTruthy();
   });
 });
+
+/* ------------------------------------------------------------------ Match: E2, E8, E5, E1 */
+
+const LISTA = (over: Record<string, unknown> = {}) => ({ demand_id: 90, titulo: "Pintura de teste", cliente: { id: 6, nome: "Cli Teste" }, status: "pendente", criada_em: agora, candidatos: 10, elegiveis: 5, sugeridos: 1, chamados: 1, responderam: 0, fecharam: 0, primeiros: [{ nome: "Pro Teste" }], ...over });
+const DETALHE = (over: Record<string, unknown> = {}, pedido: Record<string, unknown> = {}) => ({
+  pedido: { id: 90, titulo: "Pintura de teste", resumo: "Pintar a sala", status: "pendente", profissoes: ["Pintor"], cliente: { id: 6, nome: "Cli Teste" }, criado_em: agora, ...pedido },
+  estimativa: null, config_versao: 1, candidatos: 10, elegiveis: 5, criada_em: agora,
+  sugeridos: [{ posicao: 1, profissional: { id: 50, nome: "Pro Teste", profissao: "Pintor" }, mostrado: 92, calculado: 92, ia: { selo: true, bonus: 3, base: 89, aderencia: 3, encaixe_obra: 3 } }],
+  liberacoes: [],
+  ...over,
+});
+const abrirEvento = async (r: { container: HTMLElement }, titulo = "Pintura de teste") => {
+  fireEvent.click(botao(r.container, "Eventos de match"));
+  await espera();
+  fireEvent.click(botao(r.container, titulo));
+  await espera(); await espera();
+};
+
+describe("E2: Match mostra o resultado das ações", () => {
+  it("tirar selo com 409 mostra a mensagem da API e o formulário continua aberto", async () => {
+    respostas["GET /admin/algoritmo/listas?pagina=1"] = { total: 1, listas: [LISTA()] };
+    respostas["GET /admin/algoritmo/listas/90"] = DETALHE();
+    respostas["GET /admin/algoritmo/elegiveis"] = { profissionais: [] };
+    respostas["POST /admin/algoritmo/pares/90/50/tirar-selo"] = { __status: 409, body: { message: "O selo deste par já foi tirado." } };
+    const r = await abrir("Match");
+    await abrirEvento(r);
+    fireEvent.click(botao(r.container, "Entregues"));
+    await espera();
+    fireEvent.click(botao(r.container, "Tirar selo"));
+    await espera();
+    fireEvent.input(r.container.querySelector('input[aria-label="Motivo"]') as Element, { target: { value: "selo errado no teste" } });
+    await espera();
+    fireEvent.click(botao(r.container, "Aplicar"));
+    await espera();
+    fireEvent.click(botao(r.container, "Tem certeza? Sim"));
+    await espera(); await espera();
+    expect(chamadas("POST", "/admin/algoritmo/pares/90/50/tirar-selo")).toHaveLength(1);
+    expect(r.container.textContent).toContain("O selo deste par já foi tirado.");
+    expect(r.container.textContent).toContain("Não deu para tirar o selo");
+    expect((r.container.querySelector('input[aria-label="Motivo"]') as HTMLInputElement).value).toBe("selo errado no teste");
+    semPagamento();
+  });
+
+  it("tirar bônus que deu certo avisa na tela", async () => {
+    respostas["GET /admin/algoritmo/listas?pagina=1"] = { total: 1, listas: [LISTA()] };
+    respostas["GET /admin/algoritmo/listas/90"] = DETALHE();
+    respostas["GET /admin/algoritmo/elegiveis"] = { profissionais: [] };
+    const r = await abrir("Match");
+    await abrirEvento(r);
+    fireEvent.click(botao(r.container, "Entregues"));
+    await espera();
+    fireEvent.click(botao(r.container, "Tirar bônus"));
+    await espera();
+    fireEvent.input(r.container.querySelector('input[aria-label="Motivo"]') as Element, { target: { value: "bônus sem motivo" } });
+    await espera();
+    fireEvent.click(botao(r.container, "Aplicar"));
+    await espera();
+    fireEvent.click(botao(r.container, "Tem certeza? Sim"));
+    await espera(); await espera();
+    expect(chamadas("POST", "/admin/algoritmo/pares/90/50/tirar-bonus")).toHaveLength(1);
+    expect(r.container.textContent).toContain("Pronto: bônus da IA tirado de Pro Teste neste pedido.");
+    expect(r.container.querySelector('input[aria-label="Motivo"]')).toBeNull();
+  });
+
+  it("\"Liberar\" só aparece em pedido pendente", async () => {
+    respostas["GET /admin/algoritmo/listas?pagina=1"] = { total: 1, listas: [LISTA({ status: "em andamento" })] };
+    respostas["GET /admin/algoritmo/listas/90"] = DETALHE({}, { status: "em andamento" });
+    respostas["GET /admin/algoritmo/elegiveis"] = { profissionais: [] };
+    const r = await abrir("Match");
+    await abrirEvento(r);
+    fireEvent.click(botao(r.container, "Entregues"));
+    await espera();
+    expect(r.container.textContent).toContain("Pro Teste");
+    expect(r.container.textContent).not.toContain("Liberar pedido para o profissional");
+  });
+});
+
+describe("E8: estimativa do pedido no Match", () => {
+  it("{ valor: 1200 } mostra R$ 1.200, não \"sem estimativa\"", async () => {
+    respostas["GET /admin/algoritmo/listas?pagina=1"] = { total: 1, listas: [LISTA()] };
+    respostas["GET /admin/algoritmo/listas/90"] = DETALHE({ estimativa: { valor: 1200 } });
+    respostas["GET /admin/algoritmo/elegiveis"] = { profissionais: [] };
+    const r = await abrir("Match");
+    await abrirEvento(r);
+    expect(r.container.textContent).toMatch(/R\$\s1\.200/);
+    expect(r.container.textContent).not.toContain("sem estimativa");
+  });
+
+  it("com SINAPI, orçamento do cliente e confiança, mostra tudo ao lado do valor", async () => {
+    respostas["GET /admin/algoritmo/listas?pagina=1"] = { total: 1, listas: [LISTA()] };
+    respostas["GET /admin/algoritmo/listas/90"] = DETALHE({ estimativa: { valor: 1200, valor_sinapi: 1000, orcamento_cliente: 1500, regra: "sinapi", confianca: "media", metragem: { min: 20, max: 30 }, dias: 3 } });
+    respostas["GET /admin/algoritmo/elegiveis"] = { profissionais: [] };
+    const r = await abrir("Match");
+    await abrirEvento(r);
+    expect(r.container.textContent).toMatch(/R\$\s1\.200 · SINAPI R\$\s1\.000 · orçamento do cliente R\$\s1\.500 · confiança média/);
+  });
+});
+
+describe("E5 e E1: números e erros do Match", () => {
+  it("as porcentagens dizem que são dos N mais recentes quando a página não traz tudo", async () => {
+    respostas["GET /admin/algoritmo/listas?pagina=1"] = { total: 45, listas: [LISTA(), LISTA({ demand_id: 91, titulo: "Piso de teste", sugeridos: 0, chamados: 0 }), LISTA({ demand_id: 92, titulo: "Forro de teste", responderam: 1 })] };
+    const r = await abrir("Match");
+    fireEvent.click(botao(r.container, "Eventos de match"));
+    await espera();
+    const t = r.container.textContent || "";
+    expect(t).toContain("45");
+    expect(t).toContain("67% nos 3 mais recentes");
+    expect(t).not.toContain("% dos pedidos");
+  });
+
+  it("erro ao ler os eventos mostra \"Não deu para ler\" no lugar da lista vazia", async () => {
+    respostas["GET /admin/algoritmo/listas?pagina=1"] = { __status: 500, body: { message: "Falha de leitura de teste" } };
+    const r = await abrir("Match");
+    fireEvent.click(botao(r.container, "Eventos de match"));
+    await espera();
+    expect(r.container.textContent).toContain("Não deu para ler: Falha de leitura de teste");
+    expect(r.container.textContent).not.toContain("Matches feitos");
+  });
+
+  it("erro ao ler a calibração (Kirios) não vira \"Sem dados ainda\"", async () => {
+    respostas["GET /admin/analise/kirios?dias=90"] = { __status: 500, body: { message: "Kirios fora do ar no teste" } };
+    const r = await abrir("Match");
+    await waitFor(() => expect(r.container.textContent).toContain("Não deu para ler: Kirios fora do ar no teste"));
+    expect(r.container.textContent).not.toContain("Sem dados ainda: nenhum cartão");
+  });
+});
+
+describe("E5: contador de erros do Sistema", () => {
+  it("abertos = novos (de todos) + total dos investigando, não a página 1", async () => {
+    const pagina = Array.from({ length: 30 }, (_, i) => ({ id: i + 1, origem: "app", tipo: "erro", mensagem: "falha " + i, rota: "/x", ocorrencias: 1, status: i < 25 ? "novo" : i < 28 ? "investigando" : "resolvido", ultima_em: agora }));
+    respostas["GET /admin/erros?pagina=1"] = { total: 80, novos: 40, pagina: 1, erros: pagina };
+    respostas["GET /admin/erros?status=investigando&pagina=1"] = { total: 7, novos: 40, pagina: 1, erros: pagina.filter((x) => x.status === "investigando") };
+    const r = await abrir("Sistema");
+    await espera();
+    const sec = Array.from(r.container.querySelectorAll("button")).find((b) => b.querySelector("span")?.textContent === "Auditoria de erros") as HTMLElement;
+    await waitFor(() => expect(sec.textContent).toBe("Auditoria de erros47"));
+  });
+});
