@@ -1,7 +1,7 @@
 // @ts-nocheck
 /* Lógica da tela Topbar, portada do protótipo (rascunhos/gabinete/painel-admin-remake/Topbar.dc.html, versão 1796621586-3a5e). */
 import { DCLogic } from '../dc/runtime';
-import { painel, fmt, AMBIENTE } from '../ponte';
+import { painel, fmt, AMBIENTE, EM_TESTE } from '../ponte';
 import * as V from '../dados/visao';
 import * as EQ from '../dados/equipe';
 export const definicaoDasProps = {"$preview":{"width":1280,"height":72}};
@@ -28,6 +28,7 @@ export default class Component extends DCLogic {
     const S = this.state || {}; const amb = AMBIENTE; const stg = amb === 'staging';
     const ambExtra = {
       faixaEstilo: stg ? 'flex: 1 1 100%; padding: 7px 14px; border-radius: 10px; text-align: center; font-size: 12px; font-weight: 800; letter-spacing: 0.4px; color: #141413; background: #F5B84B' : 'display: none',
+      faixaTexto: EM_TESTE ? 'STAGING · TESTE DO CÓDIGO DO STAGING (ainda não publicado) · dados de teste' : 'STAGING · dados de teste, nada aqui chega aos clientes',
       ambNome: stg ? 'Staging' : 'Produção', ambAberto: !!S.ambMenu,
       ambEstilo: 'display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 14px; border-radius: 999px; font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; border: 1px solid ' + (stg ? 'rgba(245,184,75,0.4); background: rgba(245,184,75,0.1); color: #F5B84B' : 'rgba(255,255,255,0.08); background: rgba(255,255,255,0.05); color: #D9D5CE'),
       ambPonto: 'width: 8px; height: 8px; border-radius: 4px; background: ' + (stg ? '#F5B84B' : '#7EE0B0'),

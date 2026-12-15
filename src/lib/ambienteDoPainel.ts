@@ -19,9 +19,10 @@
  * Um endereço só (Vitor, 15/12/2026): o painel é admin.arqdoor.com, com o seletor. Quem abre
  * staging.arqdoor.com/admin vai para admin.arqdoor.com?ambiente=staging; quem abre
  * arqdoor.com/admin vai para admin.arqdoor.com?ambiente=producao. O `?ambiente=` vira a escolha
- * guardada e sai do endereço. Consequência aceita: no Staging, o admin.arqdoor.com roda o código
- * do painel que está em produção (com os dados do staging); mudança no painel ainda não
- * publicada não tem teste no navegador. Spec: specs/features/2026-12-painel-um-endereco.
+ * guardada e sai do endereço. No Staging, o admin.arqdoor.com roda o código do painel que está
+ * em produção (com os dados do staging). Para ver no navegador o código do painel que ainda está
+ * só no staging, há o atalho de teste (`modoDeTeste`, abaixo).
+ * Spec: specs/features/2026-12-painel-um-endereco.
  */
 export type AmbienteDoPainel = "producao" | "staging";
 
@@ -31,6 +32,27 @@ export const SERVIDOR_DO_AMBIENTE: Record<AmbienteDoPainel, string> = {
 };
 
 const CHAVE = "painel_ambiente";
+const CHAVE_TESTE = "painel_testar";
+
+/**
+ * Atalho de teste (Vitor, 15/12/2026): staging.arqdoor.com/admin?testar=1 abre ali mesmo o painel
+ * com o código do staging, para conferir tela nova antes de produção. Só no host do staging; fica
+ * ligado na aba (sessionStorage), para recarregar e navegar sem perder. Nele o ambiente fica preso
+ * em Staging: código ainda não publicado nunca fala com os dados de produção. Sem o atalho, o
+ * staging.arqdoor.com/admin continua indo para admin.arqdoor.com.
+ */
+export function modoDeTeste(local: Pick<Location, "hostname" | "search"> | undefined = typeof window !== "undefined" ? window.location : undefined): boolean {
+  if (!local || !/^staging\.arqdoor\.com$/i.test(local.hostname)) return false;
+  try {
+    if (new URLSearchParams(local.search).get("testar") === "1") {
+      sessionStorage.setItem(CHAVE_TESTE, "1");
+      return true;
+    }
+    return sessionStorage.getItem(CHAVE_TESTE) === "1";
+  } catch {
+    return false;
+  }
+}
 
 /** Está no painel? (admin.arqdoor.com, ou /admin em qualquer host) */
 export function estaNoPainel(local: Pick<Location, "hostname" | "pathname"> | undefined = typeof window !== "undefined" ? window.location : undefined): boolean {
@@ -49,7 +71,9 @@ export function escolhaDoEndereco(busca: string = typeof window !== "undefined" 
  * No painel, o `?ambiente=` do endereço manda e fica guardado (o token anti-CSRF do outro
  * servidor sai, como na troca pelo seletor).
  */
-export function ambienteEscolhido(noPainel = estaNoPainel(), doEndereco = noPainel ? escolhaDoEndereco() : null): AmbienteDoPainel | null {
+export function ambienteEscolhido(noPainel = estaNoPainel(), doEndereco = noPainel ? escolhaDoEndereco() : null, teste = noPainel && modoDeTeste()): AmbienteDoPainel | null {
+  // no atalho de teste do staging, sempre o servidor do staging
+  if (teste) return "staging";
   try {
     if (doEndereco) {
       if (localStorage.getItem(CHAVE) !== doEndereco) {
@@ -89,6 +113,8 @@ export function enderecoUnicoDoPainel(local: Pick<Location, "hostname" | "pathna
   const host = local.hostname.toLowerCase();
   if (!/(^|\.)arqdoor\.com$/.test(host) || host.startsWith("admin.")) return null;
   if (!(local.pathname === "/admin" || local.pathname.startsWith("/admin/"))) return null;
+  // atalho de teste: o painel do staging fica no staging
+  if (modoDeTeste(local)) return null;
   const q = new URLSearchParams(local.search);
   q.set("ambiente", /^staging\./.test(host) ? "staging" : "producao");
   return `https://admin.${host.replace(/^(www|staging)\./, "")}/?${q.toString()}${local.hash || ""}`;
@@ -105,6 +131,12 @@ export function tirarEscolhaDoEndereco() {
 
 /** Troca o ambiente do painel e recarrega a página (o login de cada um é separado). */
 export function trocarAmbienteDoPainel(novo: AmbienteDoPainel) {
+  // no atalho de teste, ir para Produção sai do atalho e vai para o endereço único
+  if (novo !== "staging" && modoDeTeste()) {
+    try { sessionStorage.removeItem(CHAVE_TESTE); } catch { /* sem armazenamento */ }
+    window.location.assign("https://admin." + window.location.hostname.replace(/^staging\./i, "") + "/?ambiente=" + novo);
+    return;
+  }
   try {
     localStorage.setItem(CHAVE, novo);
     // o token anti-CSRF guardado é do servidor de antes
