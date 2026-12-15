@@ -12,7 +12,7 @@ export function documentosEmAnalise(quem: DCLogic) {
   return ler(quem, "/admin/documents?status=em_analise", (j) => {
     const itens: any[] = j?.data?.documents ?? [];
     const pessoas = new Set(itens.map((d: any) => d.user?.id).filter(Boolean));
-    return { total: itens.length, pessoas: pessoas.size };
+    return { total: itens.length, pessoas: pessoas.size, ids: itens.map((d: any) => d.id) };
   });
 }
 
@@ -46,11 +46,11 @@ export function pedidos(quem: DCLogic) {
 }
 
 export function visitas(quem: DCLogic) {
-  return ler(quem, "/admin/visitas?pagina=1", (j) => ({ itens: (j?.itens ?? []) as any[], contestadas: Number(j?.contestacoes_abertas ?? 0) }));
+  return ler(quem, "/admin/visitas?pagina=1", (j) => ({ itens: (j?.itens ?? []) as any[], contestadas: Number(j?.contestacoes_abertas ?? 0), idsContestadas: (j?.contestacoes_abertas_ids ?? []) as number[] }));
 }
 
 export function denunciasAbertas(quem: DCLogic) {
-  return ler(quem, "/admin/denuncias/abertas/total", (j) => Number(j?.total ?? j?.data?.total ?? 0));
+  return ler(quem, "/admin/denuncias/abertas/total", (j) => ({ total: Number(j?.total ?? j?.data?.total ?? 0), ids: (j?.ids ?? []) as number[] }));
 }
 
 export function erros(quem: DCLogic) {

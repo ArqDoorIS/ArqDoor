@@ -4,6 +4,7 @@ import { DCLogic } from '../dc/runtime';
 import { painel, fmt } from '../ponte';
 import * as V from '../dados/visao';
 import * as EQ from '../dados/equipe';
+import { chaveDaUrgencia } from '../dados/marcaDaUrgencia';
 import { contaNova, hora, linhaDaPresenca, presencaAoVivo } from '../dados/presenca';
 export const definicaoDasProps = {"$preview":{"width":1440,"height":1660}};
 export default class Component extends DCLogic {
@@ -65,17 +66,18 @@ export default class Component extends DCLogic {
     const UG_AREA = { 'Negócios': C.neg, Conversas: C.pessoas, Pessoas: C.pessoas, IA: C.ia, Sistema: C.sis, Financeiro: C.fin };
     const UG_QUEM = { sistema: ['Sistema', 'SI', '#F5B84B'], ia: ['IA', 'IA', '#A57CF0'], equipe: ['Equipe', 'EQ', '#2D6E62'], Rafael: ['Rafael', 'RA', '#2D6E62'], Vitor: ['Vitor', 'VI', '#3D5A80'] };
     // Urgências (07/12/2026): as do sistema são calculadas aqui; as à mão e as resolvidas ficam no
-    // servidor (/admin/urgencias). A do sistema resolvida volta se a contagem mudar (chave tipo:qtd).
+    // servidor (/admin/urgencias). A do sistema resolvida volta se mudar o que está aberto: a chave é
+    // tipo:qtd:marca dos itens (dados/marcaDaUrgencia.ts, lote 2 da validação do admin, E6).
     const URG = dono ? EQ.urgencias(this) : null;
     const URGV = (URG && URG.valor) || [];
     const msgErro = (er) => String((er && er.message) || er || 'erro').replace(/^Error:\s*/, '').slice(0, 200);
     const arqTxt = (u) => (u.resolvida_em ? fmt.dataHora(u.resolvida_em) + ' por ' + (u.resolvida_por || 'Equipe') : '');
     const resolvidasSis = new Map(URGV.filter((u) => u.origem === 'sistema' && u.chave).map((u) => [u.chave, u]));
     const UG_BASE = [];
-    if (nDocs) UG_BASE.push({ id: 'docs', n: 2, titulo: nDocs + (nDocs === 1 ? ' perfil esperando verificação' : ' perfis esperando verificação'), texto: docs.valor.total + ' documentos em análise na fila.', area: 'Pessoas', quem: 'sistema', via: 'Fila de documentos', quando: 'agora', onde: 'Pessoas · Verificação', link: 'Pessoas.dc.html#aba=verificacao' });
-    if (den && den.valor) UG_BASE.push({ id: 'den', n: 2, titulo: den.valor + (den.valor === 1 ? ' denúncia aberta' : ' denúncias abertas'), texto: 'Denúncias de perfil esperando decisão da equipe.', area: 'Pessoas', quem: 'sistema', via: 'Denúncias de perfil', quando: 'agora', onde: 'Pessoas · Problemas', link: 'Pessoas.dc.html#aba=problemas' });
-    if (vis && vis.valor && vis.valor.contestadas) UG_BASE.push({ id: 'vis', n: 3, titulo: vis.valor.contestadas + (vis.valor.contestadas === 1 ? ' visita contestada' : ' visitas contestadas'), texto: 'Cliente ou profissional contestou a visita técnica.', area: 'Negócios', quem: 'sistema', via: 'Contestação de visita', quando: 'agora', onde: 'Negócios · Disputas', link: 'Negocios.dc.html#aba=disputas' });
-    if (nRep) UG_BASE.push({ id: 'rep', n: 2, titulo: repTxt, texto: (nRepX ? 'Cliente pagou (e aprovou a fase, ou pagou o serviço extra).' : 'Cliente pagou e aprovou.') + ' Faça na Pagar.me e registre aqui.', area: 'Financeiro', quem: 'sistema', via: 'Fila de repasses', quando: 'agora', onde: 'Negócios · Repasses', link: 'Negocios.dc.html#aba=repasses' });
+    if (nDocs) UG_BASE.push({ id: 'docs', n: 2, titulo: nDocs + (nDocs === 1 ? ' perfil esperando verificação' : ' perfis esperando verificação'), texto: docs.valor.total + ' documentos em análise na fila.', area: 'Pessoas', quem: 'sistema', via: 'Fila de documentos', quando: 'agora', onde: 'Pessoas · Verificação', link: 'Pessoas.dc.html#aba=verificacao', itens: docs.valor.ids });
+    if (den && den.valor && den.valor.total) UG_BASE.push({ id: 'den', n: 2, itens: den.valor.ids, titulo: den.valor.total + (den.valor.total === 1 ? ' denúncia aberta' : ' denúncias abertas'), texto: 'Denúncias de perfil esperando decisão da equipe.', area: 'Pessoas', quem: 'sistema', via: 'Denúncias de perfil', quando: 'agora', onde: 'Pessoas · Problemas', link: 'Pessoas.dc.html#aba=problemas' });
+    if (vis && vis.valor && vis.valor.contestadas) UG_BASE.push({ id: 'vis', n: 3, itens: vis.valor.idsContestadas, titulo: vis.valor.contestadas + (vis.valor.contestadas === 1 ? ' visita contestada' : ' visitas contestadas'), texto: 'Cliente ou profissional contestou a visita técnica.', area: 'Negócios', quem: 'sistema', via: 'Contestação de visita', quando: 'agora', onde: 'Negócios · Disputas', link: 'Negocios.dc.html#aba=disputas' });
+    if (nRep) UG_BASE.push({ id: 'rep', n: 2, itens: ((fila.valor && fila.valor.contratos) || []).map((c) => c.ticket_id + '.' + (c.ready_steps_count || 0) + '.' + (c.ready_extras_count || 0)), titulo: repTxt, texto: (nRepX ? 'Cliente pagou (e aprovou a fase, ou pagou o serviço extra).' : 'Cliente pagou e aprovou.') + ' Faça na Pagar.me e registre aqui.', area: 'Financeiro', quem: 'sistema', via: 'Fila de repasses', quando: 'agora', onde: 'Negócios · Repasses', link: 'Negocios.dc.html#aba=repasses' });
     // Pendências de dinheiro (Rafael, 07/12/2026): o painel avisa toda solicitação ligada a pagamento;
     // a equipe faz o repasse ou o estorno no painel da Pagar.me e registra aqui. Fonte: /admin/pendencias-de-dinheiro.
     // repasse_fase, servico_extra e visita_contestada já entram acima (fila de repasses, que inclui o
@@ -85,10 +87,10 @@ export default class Component extends DCLogic {
       estorno_fase: ['estfase', 'Financeiro', 'reembolso de reclamação a fazer', 'reembolsos de reclamação a fazer'], repasse_reclamacao: ['repfase', 'Financeiro', 'repasse de reclamação a fazer', 'repasses de reclamação a fazer'],
       reclamacao: ['recl', 'Negócios', 'reclamação para a ArqDoor decidir', 'reclamações para a ArqDoor decidir'], revertido: ['revert', 'Financeiro', 'pagamento revertido na Pagar.me', 'pagamentos revertidos na Pagar.me'] };
     ((PD && PD.valor && PD.valor.grupos) || []).forEach((g) => { const m = PD_URG[g.tipo]; if (!m || !g.qtd) return;
-      UG_BASE.push({ id: m[0], n: g.nivel || 2, titulo: g.qtd + ' ' + (g.qtd === 1 ? m[2] : m[3]), texto: String((g.itens[0] && g.itens[0].texto) || '').slice(0, 160) + (g.qtd > 1 ? ' E mais ' + (g.qtd - 1) + '.' : ''), area: m[1], quem: 'sistema', via: 'Pendências de dinheiro', quando: 'agora', onde: g.titulo, link: g.onde || '' }); });
-    if (err && err.valor && err.valor.novos) { const e0 = err.valor.itens[0]; UG_BASE.push({ id: 'err', n: err.valor.novos >= 10 ? 2 : 1, titulo: err.valor.novos + (err.valor.novos === 1 ? ' erro novo' : ' erros novos'), texto: e0 ? String(e0.mensagem || '').slice(0, 140) : 'Erros da plataforma sem análise.', area: 'Sistema', quem: 'sistema', via: 'Monitor de erros', quando: e0 ? fmt.relativo(e0.ultima_em) : 'agora', onde: 'Sistema · Erros', link: 'Sistema.dc.html#sec=erros' }); }
-    if (nIa) UG_BASE.push({ id: 'ia', n: 1, titulo: nIa + (nIa === 1 ? ' conversa com IA teve erro' : ' conversas com IA tiveram erro'), texto: 'Conversas em que a IA falhou em algum turno.', area: 'IA', quem: 'sistema', via: 'Conversas com IA', quando: 'agora', onde: 'IA e regras · Conversas', link: 'IA.dc.html#aba=conversas' });
-    UG_BASE.forEach((u) => { u.chave = u.id === 'rep' ? 'rep:' + nRep : u.id + ':' + ((String(u.titulo).match(/^\d+/) || ['0'])[0]); });
+      UG_BASE.push({ id: m[0], n: g.nivel || 2, itens: (g.itens || []).map((i) => i.chave), titulo: g.qtd + ' ' + (g.qtd === 1 ? m[2] : m[3]), texto: String((g.itens[0] && g.itens[0].texto) || '').slice(0, 160) + (g.qtd > 1 ? ' E mais ' + (g.qtd - 1) + '.' : ''), area: m[1], quem: 'sistema', via: 'Pendências de dinheiro', quando: 'agora', onde: g.titulo, link: g.onde || '' }); });
+    if (err && err.valor && err.valor.novos) { const e0 = err.valor.itens[0]; UG_BASE.push({ id: 'err', n: err.valor.novos >= 10 ? 2 : 1, itens: (err.valor.itens || []).map((e) => e.id), titulo: err.valor.novos + (err.valor.novos === 1 ? ' erro novo' : ' erros novos'), texto: e0 ? String(e0.mensagem || '').slice(0, 140) : 'Erros da plataforma sem análise.', area: 'Sistema', quem: 'sistema', via: 'Monitor de erros', quando: e0 ? fmt.relativo(e0.ultima_em) : 'agora', onde: 'Sistema · Erros', link: 'Sistema.dc.html#sec=erros' }); }
+    if (nIa) UG_BASE.push({ id: 'ia', n: 1, itens: ((iaErr && iaErr.valor && iaErr.valor.itens) || []).map((c) => c.id), titulo: nIa + (nIa === 1 ? ' conversa com IA teve erro' : ' conversas com IA tiveram erro'), texto: 'Conversas em que a IA falhou em algum turno.', area: 'IA', quem: 'sistema', via: 'Conversas com IA', quando: 'agora', onde: 'IA e regras · Conversas', link: 'IA.dc.html#aba=conversas' });
+    UG_BASE.forEach((u) => { u.chave = chaveDaUrgencia(u.id, u.id === 'rep' ? nRep : Number((String(u.titulo).match(/^\d+/) || ['0'])[0]), u.itens); });
     const chavesAgora = new Set(UG_BASE.map((u) => u.chave));
     const UG_SIS_VELHAS = [...resolvidasSis.values()].filter((u) => !chavesAgora.has(u.chave)).map((u) => ({ id: 's' + u.id, chave: u.chave, n: u.nivel, titulo: u.titulo, texto: u.texto, area: u.area, quem: 'sistema', via: 'Calculada pelo painel', quando: fmt.dataHora(u.criada_em), onde: 'Visão geral', link: u.link || '', arq: arqTxt(u) }));
     const UG_MAN = URGV.filter((u) => u.origem === 'manual').map((u) => ({ id: 'm' + u.id, srvId: u.id, n: u.nivel, titulo: u.titulo, texto: u.texto, area: u.area, quem: 'equipe', autorNome: u.autor, via: 'Adicionada à mão', quando: fmt.relativo ? fmt.relativo(u.criada_em) : fmt.dataHora(u.criada_em), onde: 'Adicionada pela Visão geral', link: u.link || '', arq: arqTxt(u) }));
@@ -123,7 +125,7 @@ export default class Component extends DCLogic {
           this.setState({ ugSalvando: true, ugAviso: '' });
           (d.srvId ? EQ.resolverUrgencia(d.srvId) : EQ.resolverUrgenciaDoSistema({ chave: d.chave, titulo: d.titulo, texto: d.texto, nivel: d.n, area: d.area, link: d.link }))
             .then(() => this.setState({ ugSalvando: false, ugAviso: 'Marcada como resolvida. Ela fica em Arquivadas.' }), (er) => this.setState({ ugSalvando: false, ugAviso: 'Não deu para salvar: ' + msgErro(er) })); },
-        resolverTxt: st.ugSalvando ? 'Salvando…' : 'Marcar como resolvida', resolverDica: d.srvId ? 'Grava no servidor' : 'Grava no servidor; volta se a contagem mudar',
+        resolverTxt: st.ugSalvando ? 'Salvando…' : 'Marcar como resolvida', resolverDica: d.srvId ? 'Grava no servidor' : 'Grava no servidor; volta se mudar o que está aberto',
         resolverEstilo: (d.arq ? 'display: none; ' : '') + 'height: 36px; padding: 0 14px; border-radius: 10px; border: 0; background: #F3EFD9; color: #141413; font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: ' + (st.ugSalvando ? 'wait' : 'pointer') }
         : { titulo: '', texto: '', nivel: '', area: '', status: '', link: '#', irEstilo: 'display: none', resolverEstilo: 'display: none', arqEstilo: 'display: none', arqRotEstilo: 'display: none', resolver: () => {} };
       const fN = st.ugNivel || 1, fA = st.ugArea || 'Sistema', fT = st.ugTitulo || '', ok = fT.trim().length > 2;
