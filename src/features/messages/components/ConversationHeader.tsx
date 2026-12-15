@@ -85,14 +85,12 @@ export function ConversationHeader({
               {getInitials(conversation.otherUser.name)}
             </AvatarFallback>
           </Avatar>
-          {presenca.online && (
-            <span
-              aria-hidden="true"
-              className="absolute bottom-0 right-0 translate-x-0.5 translate-y-0.5"
-            >
-              <PresencaDot presenca={presenca} tamanho={11} />
-            </span>
-          )}
+          <span
+            aria-hidden="true"
+            className="absolute bottom-0 right-0 translate-x-0.5 translate-y-0.5"
+          >
+            <PresencaDot presenca={presenca} tamanho={11} />
+          </span>
         </div>
         <div>
           <h2 className="font-semibold text-ink-strong">

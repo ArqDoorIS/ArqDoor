@@ -81,19 +81,22 @@ describe("PresencaDot", () => {
     expect((dot as HTMLElement).style.backgroundColor).toBe("rgb(76, 175, 80)"); // #4caf50
   });
 
-  // 2026-12-presenca-na-conversa: o verde apagado do "Disponivel" saiu do chat
-  it("nao renderiza bolinha para quem esta disponivel mas nao online", () => {
+  // 2026-12-presenca-na-conversa (Vitor, 14/12): quem nao esta online tem bolinha cinza; o
+  // verde apagado do "Disponivel" continua fora do chat
+  it("renderiza bolinha cinza para quem esta disponivel mas nao online", () => {
     const { container } = render(
       <PresencaDot presenca={{ online: false, disponivel: true, ultimoAcesso: null }} />
     );
-    expect(container.querySelector("[aria-hidden='true']")).toBeNull();
+    const dot = container.querySelector("[data-presenca='offline']");
+    expect(dot).toBeTruthy();
+    expect((dot as HTMLElement).style.backgroundColor).toBe("rgb(163, 154, 146)"); // #A39A92
   });
 
-  it("nao renderiza bolinha para indisponivel", () => {
+  it("renderiza bolinha cinza para indisponivel", () => {
     const { container } = render(
       <PresencaDot presenca={{ online: false, disponivel: false, ultimoAcesso: null }} />
     );
-    expect(container.querySelector("[aria-hidden='true']")).toBeNull();
+    expect(container.querySelector("[data-presenca='offline']")).toBeTruthy();
   });
 });
 
@@ -129,8 +132,9 @@ describe("ConversationHeader - status label", () => {
     vi.useRealTimers();
     expect(screen.getByText("Ativo há 20 min")).toBeTruthy();
     expect(screen.queryByText("Disponível")).toBeNull();
-    // sem bolinha para quem nao esta online
-    expect(container.querySelector("span[aria-hidden='true'] [aria-hidden='true']")).toBeNull();
+    // bolinha cinza para quem nao esta online
+    expect(container.querySelector("[data-presenca='offline']")).toBeTruthy();
+    expect(container.querySelector("[data-presenca='online']")).toBeNull();
   });
 
   it("nao mostra 'Disponível' nem 'Indisponível' para quem saiu sem registro", () => {
