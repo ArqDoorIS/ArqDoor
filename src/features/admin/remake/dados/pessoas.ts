@@ -106,7 +106,10 @@ export function filaDeAtencao(quem, revisor) {
     n: d.total_do_denunciado > 1 ? 3 : 1, id: d.denunciado.id, nome: d.denunciado.name || "Sem nome", papel: papelDe(d.denunciado.type), ph: fmt.ph(d.denunciado.id), motivo: "Denúncia",
     detalhe: (d.motivo_rotulo || "Denúncia") + (d.texto ? ": " + String(d.texto).slice(0, 140) : "") + (d.total_do_denunciado > 1 ? " (" + d.total_do_denunciado + " denúncias no total)" : ""),
     docs: [], acao: "Analisar", quando: fmt.relativo(d.created_at) }));
-  return fila.sort((a, b) => b.n - a.n);
+  // com erro, a tela diz que não leu, em vez de mostrar a fila como se estivesse vazia (lote 2, E1)
+  const ordenada: any = fila.sort((a, b) => b.n - a.n);
+  ordenada.erro = [docs.erro && "documentos: " + docs.erro, den && den.erro && "denúncias: " + den.erro].filter(Boolean).join("; ");
+  return ordenada;
 }
 
 /**

@@ -9,7 +9,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { trocarAmbienteDoPainel } from "@/lib/ambienteDoPainel";
 import { TelaDC, navegacao } from "./dc/runtime";
 import { carregarTela, registro } from "./registro";
-import { comExemplo, esquecerTudo, painel, type Membro, type Papel, type PedidoDoAntigo } from "./ponte";
+import { comExemplo, esquecerTudo, painel, tentarDeNovoOsErros, type Membro, type Papel, type PedidoDoAntigo } from "./ponte";
 import { podeUsarContasDeTeste } from "../components/ContasDeTeste";
 import { AcoesDoPainelAntigo } from "./AcoesDoPainelAntigo";
 import { desligarPresenca } from "./dados/presenca";
@@ -168,11 +168,12 @@ export default function PainelRemake() {
         return;
       }
       window.history.pushState(null, "", destino);
+      tentarDeNovoOsErros();
       setRota(telaAtual());
       setVersao((v) => v + 1);
       window.scrollTo(0, 0);
     };
-    const voltar = () => { setRota(telaAtual()); setVersao((v) => v + 1); };
+    const voltar = () => { tentarDeNovoOsErros(); setRota(telaAtual()); setVersao((v) => v + 1); };
     window.addEventListener("popstate", voltar);
     return () => window.removeEventListener("popstate", voltar);
   }, []);

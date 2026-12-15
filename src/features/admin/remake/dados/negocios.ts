@@ -190,5 +190,7 @@ export function negociosReais(quem) {
     visitas: V.valor?.itens ?? [], totalVisitas: V.valor?.total ?? 0,
     disputas: (R.valor ?? []).concat(VC.valor ?? []),
     carregando: todas.some((x) => x.carregando), erro: erro ? String(erro) : "",
+    // erro de cada lista: com erro, a lista diz que não leu, em vez de "nada aqui" (lote 2, E1)
+    erros: { pedidos: P.erro || "", propostas: C.erro || "", repasses: T.erro || "", visitas: V.erro || "", disputas: R.erro || VC.erro || "" },
   };
 }

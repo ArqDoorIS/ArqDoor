@@ -55,9 +55,9 @@ export default class Component extends DCLogic {
     const nRepF = fila && fila.valor ? fila.valor.fases : 0, nRepX = fila && fila.valor ? fila.valor.extras || 0 : 0, nRep = nRepF + nRepX;
     const repTxt = [nRepF ? nRepF + (nRepF === 1 ? ' fase' : ' fases') : '', nRepX ? nRepX + (nRepX === 1 ? ' serviço extra' : ' serviços extras') : ''].filter(Boolean).join(' e ') + ' esperando repasse';
     const acoes = [
-      { titulo: 'Verificar perfis', qtd: nDocs, aviso: nDocs + ' perfis para verificar', link: 'Pessoas.dc.html#aba=verificacao', ...ic('escudo', C.pessoas) },
-      { titulo: 'Conversas com IA', qtd: nIa, aviso: nIa + ' conversas com erro', link: 'IA.dc.html#aba=conversas', ...ic('ia', C.ia) },
-      { titulo: 'Registrar repasse', qtd: nRep, aviso: repTxt, link: 'Negocios.dc.html#aba=repasses', ...ic('seta', C.fin) },
+      { titulo: 'Verificar perfis', qtd: docs.erro ? '?' : nDocs, aviso: docs.erro ? 'Não deu para ler os documentos' : nDocs + ' perfis para verificar', link: 'Pessoas.dc.html#aba=verificacao', ...ic('escudo', C.pessoas) },
+      { titulo: 'Conversas com IA', qtd: iaErr && iaErr.erro ? '?' : nIa, aviso: iaErr && iaErr.erro ? 'Não deu para ler as conversas com IA' : nIa + ' conversas com erro', link: 'IA.dc.html#aba=conversas', ...ic('ia', C.ia) },
+      { titulo: 'Registrar repasse', qtd: fila && fila.erro ? '?' : nRep, aviso: fila && fila.erro ? 'Não deu para ler a fila de repasses' : repTxt, link: 'Negocios.dc.html#aba=repasses', ...ic('seta', C.fin) },
       { titulo: 'Mandar aviso', qtd: 0, aviso: '', link: 'Pessoas.dc.html#aba=notificacoes', ...ic('sino', C.sis) },
     ].filter((x) => dono || x.titulo === 'Verificar perfis').map((x) => ({ ...x, bolinha: bolinha(x.qtd) }));
 
@@ -90,6 +90,10 @@ export default class Component extends DCLogic {
       UG_BASE.push({ id: m[0], n: g.nivel || 2, itens: (g.itens || []).map((i) => i.chave), titulo: g.qtd + ' ' + (g.qtd === 1 ? m[2] : m[3]), texto: String((g.itens[0] && g.itens[0].texto) || '').slice(0, 160) + (g.qtd > 1 ? ' E mais ' + (g.qtd - 1) + '.' : ''), area: m[1], quem: 'sistema', via: 'Pendências de dinheiro', quando: 'agora', onde: g.titulo, link: g.onde || '' }); });
     if (err && err.valor && err.valor.novos) { const e0 = err.valor.itens[0]; UG_BASE.push({ id: 'err', n: err.valor.novos >= 10 ? 2 : 1, itens: (err.valor.itens || []).map((e) => e.id), titulo: err.valor.novos + (err.valor.novos === 1 ? ' erro novo' : ' erros novos'), texto: e0 ? String(e0.mensagem || '').slice(0, 140) : 'Erros da plataforma sem análise.', area: 'Sistema', quem: 'sistema', via: 'Monitor de erros', quando: e0 ? fmt.relativo(e0.ultima_em) : 'agora', onde: 'Sistema · Erros', link: 'Sistema.dc.html#sec=erros' }); }
     if (nIa) UG_BASE.push({ id: 'ia', n: 1, itens: ((iaErr && iaErr.valor && iaErr.valor.itens) || []).map((c) => c.id), titulo: nIa + (nIa === 1 ? ' conversa com IA teve erro' : ' conversas com IA tiveram erro'), texto: 'Conversas em que a IA falhou em algum turno.', area: 'IA', quem: 'sistema', via: 'Conversas com IA', quando: 'agora', onde: 'IA e regras · Conversas', link: 'IA.dc.html#aba=conversas' });
+    // fontes das urgências que não responderam: a lista não pode parecer completa (lote 2, E1)
+    const FALHAS_URG = [[docs, 'documentos'], [iaErr, 'conversas com IA'], [fila, 'fila de repasses'], [den, 'denúncias'], [err, 'erros'], [vis, 'visitas'], [PD, 'pendências de dinheiro'], [URG, 'urgências da equipe']]
+      .filter(([l]) => l && l.erro).map(([, n]) => n)
+      .concat(PD && PD.valor && PD.valor.falhas && PD.valor.falhas.length ? ['parte das pendências de dinheiro (' + PD.valor.falhas.join(', ') + ')'] : []);
     UG_BASE.forEach((u) => { u.chave = chaveDaUrgencia(u.id, u.id === 'rep' ? nRep : Number((String(u.titulo).match(/^\d+/) || ['0'])[0]), u.itens); });
     const chavesAgora = new Set(UG_BASE.map((u) => u.chave));
     const UG_SIS_VELHAS = [...resolvidasSis.values()].filter((u) => !chavesAgora.has(u.chave)).map((u) => ({ id: 's' + u.id, chave: u.chave, n: u.nivel, titulo: u.titulo, texto: u.texto, area: u.area, quem: 'sistema', via: 'Calculada pelo painel', quando: fmt.dataHora(u.criada_em), onde: 'Visão geral', link: u.link || '', arq: arqTxt(u) }));
@@ -135,7 +139,7 @@ export default class Component extends DCLogic {
         abas: [['abertas', 'Abertas · ' + ugAbertas.length, 'M12 3l9 16H3zM12 10v4M12 17h.01'], ['arquivadas', 'Arquivadas · ' + ugArq.length, 'M3 7h18v4H3zM5 11v9h14v-9M10 15h4']].map(([id, label, dd]) => { const on = id === aba; return { label, d: dd, on: String(on), pick: () => this.setState({ ugAba: id, ugSel: null, ugNova: false }), tinta: on ? '#E8611A' : '#8F8B85',
           estilo: 'display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-width: 0; padding: 10px 6px 9px; border: 0; border-radius: 17px; font-family: inherit; cursor: pointer; background: ' + (on ? '#F3EFD9; box-shadow: 0 4px 14px rgba(0,0,0,0.25)' : 'transparent'),
           textoEstilo: 'max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: ' + (on ? '700; color: #D4551A' : '500; color: #B5B1AA') }; }),
-        lista, det, vazio: aba === 'abertas' ? 'Nenhuma urgência aberta.' : 'Nada arquivado ainda.', vazioEstilo: vis.length ? 'display: none' : 'margin: 14px 0; font-size: 13px; color: #8F8B85',
+        lista, det, vazio: aba === 'abertas' ? (FALHAS_URG.length ? 'Nenhuma urgência aberta nas partes que responderam. Não deu para ler: ' + FALHAS_URG.join(', ') + '.' : 'Nenhuma urgência aberta.') : 'Nada arquivado ainda.', vazioEstilo: vis.length ? 'display: none' : 'margin: 14px 0; font-size: 13px; color: #8F8B85',
         detEstilo: cartao + (st.ugNova || !d ? 'display: none' : 'display: flex'), formEstilo: cartao + (st.ugNova ? 'display: flex' : 'display: none'),
         novaAbrir: dono ? () => this.setState({ ugNova: true, ugAviso: '', ugTitulo: '', ugTexto: '' }) : nada, novaTxt: '+ Adicionar urgência', novaDica: dono ? '' : 'Só o dono adiciona urgência', novaEstiloExtra: dono ? '' : 'background: rgba(255,255,255,0.06); color: #6F6C67; cursor: not-allowed', novaCancelar: () => this.setState({ ugNova: false }),
         euChip: chip('equipe', 22), euNome: (painel.membro && (painel.membro.nome || painel.membro.email)) || 'Equipe', euSigla: fmt.sigla((painel.membro && (painel.membro.nome || painel.membro.email)) || 'EQ'),
@@ -371,7 +375,11 @@ export default class Component extends DCLogic {
       return { abas, etapas, nota: notaCm, gradeEstilo: 'display: grid; grid-template-columns: repeat(' + E.length + ', minmax(0, 1fr)); gap: 8px',
         listaTitulo: 'Quem chamar: pararam em "' + lab + '"', listaSub: qtd + (qtd === 1 ? ' pessoa' : ' pessoas') + (lista.length > 5 ? ' · mostrando 5' : ''), pessoas };
     })();
+    // leituras que falharam: aviso no topo, para nenhum zero ou vazio parecer dado real (lote 2, E1)
+    const FALHAS_TELA = FALHAS_URG.concat([[pg, 'pagamentos do calendário'], [ct, 'contratos do calendário']].filter(([l]) => l && l.erro).map(([, n]) => n));
+    const faixaErro = FALHAS_TELA.length ? 'Não deu para ler: ' + FALHAS_TELA.join(', ') + '. Os números dessas partes podem estar incompletos; troque de tela e volte para tentar de novo.' : '';
     return {
+      faixaErro, faixaErroEstilo: faixaErro ? 'margin: 8px 0 0; padding: 8px 12px; border-radius: 10px; font-size: 12.5px; font-weight: 600; color: #F87171; background: rgba(248,113,113,0.08)' : 'display: none',
       hojeTexto: (() => { const t = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }); return t.charAt(0).toUpperCase() + t.slice(1); })(),
       funilFonte: dono ? 'Últimos 30 dias, da Análise (funil).' : '',
       cm, acoes, alertas, totalAlertas: alertas.length, ug, abrirUrgencias: () => this.setState({ ugAberto: true, ugAba: 'abertas', ugSel: null, ugNova: false }),

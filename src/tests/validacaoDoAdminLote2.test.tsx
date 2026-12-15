@@ -6,7 +6,7 @@ import { render, fireEvent, cleanup, act, waitFor } from "@testing-library/react
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { TelaDC, navegacao } from "@/features/admin/remake/dc/runtime";
 import { carregarTela, registro } from "@/features/admin/remake/registro";
-import { esquecerTudo } from "@/features/admin/remake/ponte";
+import { esquecerTudo, ler, RELER_DEPOIS_MS, tentarDeNovoOsErros } from "@/features/admin/remake/ponte";
 import { chaveDaUrgencia, marcaDosItens } from "@/features/admin/remake/dados/marcaDaUrgencia";
 
 const { apiRequestMock } = vi.hoisted(() => ({ apiRequestMock: vi.fn() }));
@@ -92,5 +92,83 @@ describe("E6: urgência do sistema resolvida não engole item novo com a mesma c
     const call = apiRequestMock.mock.calls.find(([m, c]) => m === "POST" && c === "/admin/urgencias/sistema/resolver");
     expect((call?.[2] as any)?.chave).toBe(chaveDaUrgencia("den", 1, [9]));
     semPagamento();
+  });
+});
+
+describe("E1: leitura com erro não fica com erro para sempre, e o dado velho é relido", () => {
+  it("leitura que deu erro é tentada de novo depois da troca de tela", async () => {
+    respostas["GET /admin/teste-e1"] = { __status: 500, body: { message: "fora do ar" } };
+    ler(null, "/admin/teste-e1");
+    await espera();
+    expect(ler(null, "/admin/teste-e1").erro).toBeTruthy();
+    respostas["GET /admin/teste-e1"] = { valor: 7 };
+    tentarDeNovoOsErros();
+    ler(null, "/admin/teste-e1");
+    await espera();
+    const l = ler<any>(null, "/admin/teste-e1");
+    expect(l.ok).toBe(true);
+    expect(l.valor.valor).toBe(7);
+    expect(apiRequestMock.mock.calls.filter(([m, c]) => m === "GET" && c === "/admin/teste-e1")).toHaveLength(2);
+  });
+
+  it("dado com mais de 2 minutos é relido, e o valor antigo fica na tela até o novo chegar", async () => {
+    respostas["GET /admin/teste-e1b"] = { n: 1 };
+    ler(null, "/admin/teste-e1b");
+    await espera();
+    expect(ler<any>(null, "/admin/teste-e1b").valor.n).toBe(1);
+    const depois = Date.now() + RELER_DEPOIS_MS + 1000;
+    const relogio = vi.spyOn(Date, "now").mockReturnValue(depois);
+    try {
+      respostas["GET /admin/teste-e1b"] = { n: 2 };
+      expect(ler<any>(null, "/admin/teste-e1b").valor.n).toBe(1);
+      await espera();
+      expect(ler<any>(null, "/admin/teste-e1b").valor.n).toBe(2);
+      expect(apiRequestMock.mock.calls.filter(([m, c]) => m === "GET" && c === "/admin/teste-e1b")).toHaveLength(2);
+    } finally {
+      relogio.mockRestore();
+    }
+  });
+});
+
+describe("E1: na tela, erro de leitura não aparece como vazio ou zero", () => {
+  const erro500 = { __status: 500, body: { message: "servidor fora" } };
+
+  it("Negócios: fila de repasses que não leu não diz 'Nada esperando repasse'", async () => {
+    respostas["GET /admin/dashboard?section=transferencias&pageSize=50"] = erro500;
+    window.location.hash = "aba=repasses";
+    const r = await abrir("Negocios");
+    const t = r.container.textContent || "";
+    expect(t).toContain("Não deu para ler a fila de repasses");
+    expect(t).not.toContain("Nada esperando repasse");
+  });
+
+  it("Negócios: com a leitura certa, o vazio continua dizendo que não há nada", async () => {
+    respostas["GET /admin/dashboard?section=transferencias&pageSize=50"] = { data: { transfers: [] } };
+    window.location.hash = "aba=repasses";
+    const r = await abrir("Negocios");
+    expect(r.container.textContent).toContain("Nada esperando repasse");
+  });
+
+  it("Visão geral: documentos que não leram viram '?' e aviso no topo, não zero", async () => {
+    respostas["GET /admin/documents?status=em_analise"] = erro500;
+    const r = await abrir("Main");
+    const aviso = r.container.querySelector('p[role="status"]') as HTMLElement;
+    expect(aviso.style.display).not.toBe("none");
+    expect(aviso.textContent).toContain("Não deu para ler: documentos");
+    expect(r.container.querySelector('[aria-label="Não deu para ler os documentos"]')?.textContent).toBe("?");
+  });
+
+  it("Visão geral: sem erro, o aviso do topo fica escondido", async () => {
+    const r = await abrir("Main");
+    const aviso = r.container.querySelector('p[role="status"]') as HTMLElement;
+    expect(aviso.style.display).toBe("none");
+  });
+
+  it("Pessoas: documentos que não leram não aparecem como 'Nenhum documento'", async () => {
+    respostas["GET /admin/documents?status=todos"] = erro500;
+    window.location.hash = "aba=verificacao";
+    const r = await abrir("Pessoas");
+    const t = r.container.textContent || "";
+    expect(t).toContain("Não deu para ler os documentos");
   });
 });

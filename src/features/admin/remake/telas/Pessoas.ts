@@ -126,7 +126,7 @@ export default class Component extends DCLogic {
     // Funil real dos últimos 30 dias (GET /admin/analise/funil), as etapas que o backend mede.
     const FR = painel.revisor ? null : funilDaAnalise(this, st.tipo === 'Cliente' ? 'cliente' : 'profissional');
     const FPASSOS = etapasDoFunil(FR && FR.valor && FR.valor.passos);
-    const FUNIL = { [st.tipo]: FPASSOS.length ? FPASSOS.map((x) => [x.nome, Number(x.n || 0)]) : [[FR && FR.carregando ? 'Carregando…' : 'Sem dados no período', 0]] };
+    const FUNIL = { [st.tipo]: FPASSOS.length ? FPASSOS.map((x) => [x.nome, Number(x.n || 0)]) : [[FR && FR.carregando ? 'Carregando…' : FR && FR.erro ? 'Não deu para ler o funil: ' + FR.erro : 'Sem dados no período', 0]] };
 
     // ---------- Painel de vendas (Funil) ----------
     // Painel de vendas real (07/12/2026): GET /admin/analise/vendas?papel=, por estado. O funil de cima é o da análise (30 dias, Brasil todo).
@@ -877,6 +877,7 @@ export default class Component extends DCLogic {
       semConversa: conversas.length ? 'display: none' : 'display: block; padding: 18px 10px; font-size: 12.5px; color: #8F8B85',
       verVendas: EX || !!VD, funilSub: EX ? 'Dados de exemplo · desde o início' : 'Últimos 30 dias (análise do funil)' + (st.uf !== 'BR' ? ' · Brasil todo: o funil não separa por estado' : ''),
       verMatch: st.aba === 'match', perfisMatch: EX ? Object.keys(DADOS_PRO).concat(Object.keys(DADOS_CLI)) : pessoas.map((x) => x.nome), abrirPerfilMatch: !EX ? (n) => { const x = pessoas.find((y) => y.nome === n); if (x && x.id) this.ir((x.papel === 'Cliente' ? 'Cliente' : 'Perfil') + '.dc.html?id=' + x.id); } : (n) => this.setState({ perfil: n, pfAba: null, pfDe: null, pfRasc: '' }),
+      semProbTxt: PR.erro ? 'Não deu para ler os problemas: ' + PR.erro : 'Nenhum problema com esse filtro.',
       verProblemas: st.aba === 'problemas', probTipos, probStatus, probs, semProb: probs.length ? 'display: none' : 'display: block; padding: 18px 8px; font-size: 12.5px; color: #8F8B85',
       probStatusEstilo: st.aba === 'problemas' ? 'display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: rgba(255,255,255,0.04)' : 'display: none',
       probAbertos: String(ab.length), probAbertosSub: ab.length === 1 ? 'problema aberto' : 'problemas abertos', probGravBarra, probNumeros, probPrazos, semPrazo: probPrazos.length ? 'display: none' : 'font-size: 12.5px; color: #8F8B85',
@@ -888,6 +889,8 @@ export default class Component extends DCLogic {
       docFalta: motivoOk ? '' : 'Escreva o motivo para liberar a recusa', docVoltar: () => this.setState({ docRecusa: false }),
       docConfirmar: () => { if (motivoOk && DA) decide(DA.id, 'recusado', st.docMotivo.trim())(); },
       docConfirmarEstilo: 'height: 38px; padding: 0 18px; border-radius: 10px; border: 0; font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer; ' + (motivoOk ? 'background: #F87171; color: #141413' : 'background: rgba(255,255,255,0.08); color: #6F6C67'),
+      semDocTxt: DR.erro ? 'Não deu para ler os documentos: ' + DR.erro : 'Nenhum documento com esse filtro.',
+      filaErro: FD.erro ? 'Não deu para ler tudo: ' + FD.erro + '. A fila pode estar incompleta.' : '', filaErroEstilo: FD.erro ? 'margin: 10px 0 0; font-size: 12.5px; font-weight: 600; color: #F87171' : 'display: none',
       semDoc: docs.length ? 'display: none' : 'display: block; padding: 18px 8px; font-size: 12.5px; color: #8F8B85',
       docStatusEstilo: st.aba === 'verificacao' ? 'display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: rgba(255,255,255,0.04)' : 'display: none',
       tiposEstilo: ['verificacao', 'match', 'notificacoes', 'problemas'].includes(st.aba) ? 'display: none' : 'display: flex; gap: 4px',
