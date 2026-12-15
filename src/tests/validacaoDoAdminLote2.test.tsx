@@ -275,3 +275,46 @@ describe("E5: fila de repasse e contestadas inteiras", () => {
     expect(r.container.textContent).toContain("7 contestadas");
   });
 });
+
+describe("E4: Financeiro", () => {
+  const PAGS = "GET /admin/dashboard?section=pagamentos&pageSize=50&page=1";
+  const ontem = new Date(Date.now() - 86400000).toISOString();
+  const pagina = (items: unknown[], visitas: unknown = []) => ({ data: { payments: { items, visitas }, meta: { pagination: { payments: { total: items.length, total_pages: 1 } } } } });
+
+  it("estorno e contestação não aparecem como Recusado, e pagamento de visita entra na lista", async () => {
+    respostas[PAGS] = pagina([
+      { id: 1, ticket_id: 70, status: "REFUNDED", status_bucket: "failed", refund_kind: "estorno", amount: 300, method: "PIX", created_at: ontem, contractor: { name: "Cliente Teste" }, provider: { name: "Profissional Teste" } },
+      { id: 2, ticket_id: 71, status: "CHARGEDBACK", status_bucket: "failed", refund_kind: "contestacao", amount: 200, method: "CREDIT_CARD", created_at: ontem },
+      { id: 3, ticket_id: 72, status: "CANCELLED", status_bucket: "failed", refund_kind: null, amount: 50, method: "PIX", created_at: ontem },
+    ], [{ id: 9, tipo: "visita", appointment_id: 44, status: "PAID", status_bucket: "paid", refund_kind: null, amount: 150, method: "PIX", paid_at: ontem, created_at: ontem }]);
+    const r = await abrir("Financeiro");
+    fireEvent.click(botao(r.container, "Pagamentos"));
+    await espera();
+    const texto = r.container.textContent || "";
+    expect(texto).toContain("Estornado");
+    expect(texto).toContain("Contestado");
+    expect(texto).toContain("Visita #44");
+    expect(texto.match(/Recusado(?!s)/g) || []).toHaveLength(1);
+  });
+
+  it("a taxa mostrada é a realizada, com a prevista ao lado", async () => {
+    respostas[PAGS] = pagina([]);
+    respostas["GET /admin/fees-report"] = { data: { summary: { total_fees: 500, total_fees_steps: 480, total_fees_additional: 20, total_fees_realizada: 120, total_fees_steps_realizada: 110, total_fees_additional_realizada: 10 }, monthly_histogram: [], top_providers: [] } };
+    const r = await abrir("Financeiro");
+    const texto = (r.container.textContent || "").replace(/\s+/g, " ");
+    expect(texto).toContain("Taxa realizada");
+    expect(texto).toMatch(/R\$ 120/);
+    expect(texto).toMatch(/R\$ 380 prevista em fases ainda não pagas/);
+  });
+
+  it("pagamentos que não leram mostram '?' e o motivo, não R$ 0 nem 'Sem pagamentos ainda'", async () => {
+    respostas[PAGS] = { __status: 500, body: { message: "servidor fora" } };
+    const r = await abrir("Financeiro");
+    const texto = (r.container.textContent || "").replace(/\s+/g, " ");
+    expect(texto).toContain("não deu para ler os pagamentos");
+    fireEvent.click(botao(r.container, "Pagamentos"));
+    await espera();
+    expect(r.container.textContent).not.toContain("Sem pagamentos ainda");
+    expect(r.container.textContent).toContain("Não deu para ler os pagamentos");
+  });
+});
