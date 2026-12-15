@@ -25,8 +25,17 @@
  *   atendimento      SupportPanel do antigo (a conversa da ArqDoor com a pessoa: histórico e enviar)
  *   notificacoes     AdminNotificacoesSection (comunicados, personalizadas, eventos automáticos, modelos)
  *   pesquisas        AdminPesquisasSection (respostas das pesquisas do app; o revisor também abre, como no antigo)
+ *   analise          AdminAnaliseSection (visão geral, caminhos, perfis, pessoas, investigar, algoritmo com o
+ *                    histórico de listas e o preço do profissional, precisão da IA, planilha), num quadro mais largo
+ *
+ * Camada: o quadro abre num portal no fim da página, no z-index 50, o mesmo das janelas do Radix
+ * (Dialog, AlertDialog e a Janela da Análise). O que já estava na tela (o aviso de cookies, por
+ * exemplo) fica por baixo dele; as janelas que abrem de dentro entram depois no fim da página e
+ * ficam por cima. Até 15/12 ele ficava dentro do painel no 60, e elas abriam escondidas atrás dele
+ * (a página travava até o Esc).
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { apiRequest } from "@/lib/queryClient";
 import { DetalheDoContrato } from "../components/analise/DetalheDoContrato";
 import { ler } from "../components/analise/comum";
@@ -45,6 +54,7 @@ import { AdminListingsSection } from "../components/AdminListingsSection";
 import { SupportPanel } from "../components/AdminUsersSection";
 import { AdminNotificacoesSection } from "../components/AdminNotificacoesSection";
 import { AdminPesquisasSection } from "../components/AdminPesquisasSection";
+import { AdminAnaliseSection } from "../components/AdminAnaliseSection";
 import { CLIENT_MESSAGE_PAGE_SIZE } from "../constants";
 import { paginateClientSide } from "../utils";
 import type { AdminDirectConversation, AdminOperationalTicket, AdminUserOperationsOverview, DashboardData } from "../types";
@@ -66,13 +76,17 @@ const TITULO: Record<PedidoDoAntigo["tipo"], string> = {
   atendimento: "Atendimento",
   notificacoes: "Notificações",
   pesquisas: "Pesquisas",
+  analise: "Análise",
 };
 
 /**
  * Quadros do antigo que mudam dados sem avisar quem os abriu: ao fechar, o painel novo lê tudo de
  * novo, para a tela de trás não ficar com o dado velho (uma punição dada, uma oferta escondida).
  */
-const RELER_AO_FECHAR = new Set<PedidoDoAntigo["tipo"]>(["punicoes", "impulsionamento", "algoritmo", "iaChave", "publicacoes"]);
+const RELER_AO_FECHAR = new Set<PedidoDoAntigo["tipo"]>(["punicoes", "impulsionamento", "algoritmo", "iaChave", "publicacoes", "analise"]);
+
+/** Quadros que no antigo ocupavam a largura toda (até 1600px): abrem mais largos. */
+const LARGO = new Set<PedidoDoAntigo["tipo"]>(["analise"]);
 
 /** Quadros que mexem em dinheiro: só neles vale o aviso do repasse feito na Pagar.me. */
 const DE_DINHEIRO = new Set<PedidoDoAntigo["tipo"]>(["contrato", "transferencias", "indicacoes", "taxa", "visitas"]);
@@ -226,13 +240,14 @@ export function AcoesDoPainelAntigo({ pedido, fechar: fecharQuadro, aoMudar }: {
     };
   }, []);
   useEffect(() => {
-    const tecla = (e: KeyboardEvent) => { if (e.key === "Escape") fechar(); };
+    // Uma janela aberta dentro do quadro (Radix) já fecha com o Esc e marca o evento: aí o quadro fica.
+    const tecla = (e: KeyboardEvent) => { if (e.key === "Escape" && !e.defaultPrevented) fechar(); };
     window.addEventListener("keydown", tecla);
     return () => window.removeEventListener("keydown", tecla);
   }, [fechar]);
-  return (
-    <div role="dialog" aria-label={TITULO[pedido.tipo]} data-testid="acoes-do-painel-antigo" style={{ position: "fixed", inset: 0, zIndex: 60, display: "flex", justifyContent: "center", alignItems: "flex-start", padding: "28px 16px", background: "rgba(6,7,8,0.62)", backdropFilter: "blur(6px)", overflowY: "auto" }} onClick={fechar}>
-      <div className="w-full max-w-4xl rounded-2xl bg-white p-5 text-slate-900 shadow-xl" onClick={(e) => e.stopPropagation()}>
+  return createPortal(
+    <div role="dialog" aria-label={TITULO[pedido.tipo]} data-testid="acoes-do-painel-antigo" style={{ position: "fixed", inset: 0, zIndex: 50, display: "flex", justifyContent: "center", alignItems: "flex-start", padding: "28px 16px", background: "rgba(6,7,8,0.62)", backdropFilter: "blur(6px)", overflowY: "auto" }} onClick={fechar}>
+      <div className={`w-full ${LARGO.has(pedido.tipo) ? "max-w-7xl" : "max-w-4xl"} rounded-2xl bg-white p-5 text-slate-900 shadow-xl`} onClick={(e) => e.stopPropagation()}>
         <div className="mb-3 flex items-center gap-3">
           <h2 className="flex-1 text-lg font-semibold">{TITULO[pedido.tipo]}</h2>
           <button type="button" onClick={fechar} className="rounded-lg bg-slate-100 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-200">Fechar</button>
@@ -256,7 +271,9 @@ export function AcoesDoPainelAntigo({ pedido, fechar: fecharQuadro, aoMudar }: {
         {pedido.tipo === "atendimento" && <AtendimentoDoAntigo userId={pedido.userId} aoMudar={mudou} />}
         {pedido.tipo === "notificacoes" && <AdminNotificacoesSection />}
         {pedido.tipo === "pesquisas" && <AdminPesquisasSection />}
+        {pedido.tipo === "analise" && <AdminAnaliseSection />}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
