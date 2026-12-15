@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { AlertTriangle, Banknote, Check, CheckCircle2, Clock, FileText, Loader2, MessageSquare, Undo2, Play, RotateCcw, ShieldCheck, Lock } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
-import { cn, openSecureFile } from "../../utils";
+import { cn, lerReais, openSecureFile, reaisComCentavos } from "../../utils";
 import { Dica } from "../AdminPrimitives";
 import type { AdminOperationalStep, AdminOperationalTicket, AdminUserOperationsOverview, Participant } from "../../types";
 import { EtiquetaPH, ler, quando, reais } from "./comum";
@@ -99,19 +99,25 @@ export type Acao = {
 
 type Avisos = { cliente: string; profissional: string };
 
+/**
+ * O que o profissional recebe da fase: a parte dele, sem a taxa da ArqDoor (validação do admin,
+ * 15/12/2026). O cliente lê o valor que pagou; o profissional, o que vai para ele.
+ */
+const parteDoProfissional = (f: AdminOperationalStep) => f.ready_payout_amount ?? f.original_price ?? f.price;
+
 /** Dinheiro liberado porque o cliente não conferiu no prazo: cada um lê o que é dele. */
 const avisoDoPrazo = (t: AdminOperationalTicket, f: AdminOperationalStep): Avisos => {
   const dias = prazoDe(t);
   return {
-    cliente: `ArqDoor: o prazo de ${dias} dias para você conferir a fase "${f.title}" do contrato ${t.id} acabou sem resposta, então ela foi aprovada automaticamente. O valor de ${reais(f.price)} foi liberado para o profissional. Se algo não ficou certo, fale com a gente por aqui.`,
-    profissional: `ArqDoor: a fase "${f.title}" do contrato ${t.id} foi aprovada porque o prazo de ${dias} dias para o cliente conferir acabou. O valor de ${reais(f.price)} foi liberado para você.`,
+    cliente: `ArqDoor: o prazo de ${dias} dias para você conferir a fase "${f.title}" do contrato ${t.id} acabou sem resposta, então ela foi aprovada automaticamente. O valor de ${reaisComCentavos(f.price)} foi liberado para o profissional. Se algo não ficou certo, fale com a gente por aqui.`,
+    profissional: `ArqDoor: a fase "${f.title}" do contrato ${t.id} foi aprovada porque o prazo de ${dias} dias para o cliente conferir acabou. O valor de ${reaisComCentavos(parteDoProfissional(f))} foi liberado para você.`,
   };
 };
 
 /** Dinheiro liberado com a concordância dos dois. */
 const avisoDoAcordo = (t: AdminOperationalTicket, f: AdminOperationalStep): Avisos => ({
-  cliente: `ArqDoor: como você e o profissional concordaram, a fase "${f.title}" do contrato ${t.id} foi aprovada. O valor de ${reais(f.price)} foi liberado para o profissional.`,
-  profissional: `ArqDoor: o cliente concordou e a fase "${f.title}" do contrato ${t.id} foi aprovada. O valor de ${reais(f.price)} foi liberado para você.`,
+  cliente: `ArqDoor: como você e o profissional concordaram, a fase "${f.title}" do contrato ${t.id} foi aprovada. O valor de ${reaisComCentavos(f.price)} foi liberado para o profissional.`,
+  profissional: `ArqDoor: o cliente concordou e a fase "${f.title}" do contrato ${t.id} foi aprovada. O valor de ${reaisComCentavos(parteDoProfissional(f))} foi liberado para você.`,
 });
 
 /** O grupo é pago de uma vez: o lembrete de pagar fica no grupo, não em cada fase. */
@@ -135,7 +141,7 @@ const acoesDaFase = (f: Fase, t: AdminOperationalTicket): Acao[] => {
   const prazoAcabou = !vence || vence.getTime() <= Date.now();
   const liberarAcordo: Acao = {
     chave: "liberar_acordo", rotulo: "Liberar: os dois concordaram", icone: <ShieldCheck className="h-3.5 w-3.5" />, jeito: "normal", status: "Concluido",
-    explica: ["A fase fica aprovada (entrega e aprovação marcadas pelo admin).", `${reais(f.price)} fica pronto para repassar ao profissional.`, "O repasse é feito na Pagar.me e registrado no botão lá em cima ou em Transferências."],
+    explica: ["A fase fica aprovada (entrega e aprovação marcadas pelo admin).", `${reaisComCentavos(parteDoProfissional(f))} fica pronto para repassar ao profissional (a parte dele, sem a taxa).`, "O repasse é feito na Pagar.me e registrado no botão lá em cima ou em Transferências."],
     aviso: avisoDoAcordo(t, f),
     para: "dois",
   };
@@ -160,7 +166,7 @@ const acoesDaFase = (f: Fase, t: AdminOperationalTicket): Acao[] => {
     case "em_andamento":
       return [
         { ...liberarAcordo, chave: "concluir", rotulo: "Concluir pelo admin", icone: <CheckCircle2 className="h-3.5 w-3.5" />, jeito: "normal",
-          aviso: `ArqDoor: ${ref} foi concluída pela equipe da ArqDoor. O valor de ${reais(f.price)} está liberado para o profissional.` },
+          aviso: `ArqDoor: ${ref} foi concluída pela equipe da ArqDoor. O valor de ${reaisComCentavos(parteDoProfissional(f))} está liberado para o profissional.` },
         { chave: "voltar_inicio", rotulo: "Voltar para não começou", icone: <Undo2 className="h-3.5 w-3.5" />, jeito: "perigo", status: "Pendente",
           explica: ["A fase volta para o começo. O dinheiro continua guardado."], aviso: `ArqDoor: ${ref} voltou para "não começou".`, para: "dois" },
       ];
@@ -169,7 +175,7 @@ const acoesDaFase = (f: Fase, t: AdminOperationalTicket): Acao[] => {
         {
           chave: "liberar_prazo", rotulo: "Liberar: o prazo acabou", icone: <Clock className="h-3.5 w-3.5" />, jeito: "principal", status: "Concluido",
           bloqueada: prazoAcabou ? undefined : `O prazo de conferência de ${dias} dias vence em ${diaCurto(vence!)}`,
-          explica: [`O cliente não conferiu em ${dias} dias depois da entrega: a fase fica aprovada.`, `${reais(f.price)} fica pronto para repassar ao profissional.`],
+          explica: [`O cliente não conferiu em ${dias} dias depois da entrega: a fase fica aprovada.`, `${reaisComCentavos(parteDoProfissional(f))} fica pronto para repassar ao profissional (a parte dele, sem a taxa).`],
           aviso: avisoDoPrazo(t, f),
           para: "dois",
         },
@@ -246,7 +252,8 @@ function Confirmar({ acao, t, fase, aoTerminar, aoCancelar }: {
   const [motivo, setMotivo] = useState("");
   const [avisar, setAvisar] = useState(true);
   const [valor, setValor] = useState(acao.valor ? String(acao.valor.inicial).replace(".", ",") : "");
-  const valorNum = Number(valor.replace(/\./g, "").replace(",", "."));
+  // "150.50" virava 15050 (validação do admin, 15/12/2026)
+  const valorNum = lerReais(valor);
   const valorOk = !acao.valor || (valorNum > 0 && valorNum < acao.valor.max);
 
   const [enviando, setEnviando] = useState(false);
@@ -307,7 +314,7 @@ function Confirmar({ acao, t, fase, aoTerminar, aoCancelar }: {
           <span className="text-xs font-semibold text-slate-600">{acao.valor.rotulo}</span>
           <input aria-label={acao.valor.rotulo} inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)}
             className="mt-1 w-40 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm outline-none focus:border-orange-400" />
-          {!valorOk ? <span className="ml-2 text-xs font-semibold text-rose-700">Maior que zero e menor que {reais(acao.valor.max)}</span> : null}
+          {!valorOk ? <span className="ml-2 text-xs font-semibold text-rose-700">Maior que zero e menor que {reaisComCentavos(acao.valor.max)}</span> : null}
           <span className="mt-0.5 block text-[11px] text-slate-500">Se mudar o valor, ajuste também o texto dos avisos abaixo.</span>
         </label>
       ) : null}
@@ -345,9 +352,12 @@ function Confirmar({ acao, t, fase, aoTerminar, aoCancelar }: {
 
 function Dinheiro({ fases, total }: { fases: Fase[]; total: number }) {
   const soma = (f: (x: Fase) => boolean) => fases.filter(f).reduce((s, x) => s + x.price, 0);
+  // repassado e pronto são dinheiro do profissional (sem a taxa), como o botão de registrar;
+  // o resto é o dinheiro do cliente (validação do admin, 15/12/2026)
+  const somaDoProfissional = (f: (x: Fase) => boolean) => fases.filter(f).reduce((s, x) => s + Number(x.payout_recorded_amount || parteDoProfissional(x)), 0);
   const partes = [
-    { nome: "Já repassado", valor: soma((x) => x.estado === "repassada" || x.estado === "repasse_andamento"), cor: "bg-emerald-600" },
-    { nome: "Pronto para repassar", valor: soma((x) => x.estado === "pronta"), cor: "bg-emerald-300" },
+    { nome: "Já repassado", valor: somaDoProfissional((x) => x.estado === "repassada" || x.estado === "repasse_andamento"), cor: "bg-emerald-600" },
+    { nome: "Pronto para repassar", valor: somaDoProfissional((x) => x.estado === "pronta"), cor: "bg-emerald-300" },
     { nome: "Guardado (pago, não liberado)", valor: soma((x) => ["nao_comecou", "em_andamento", "entregue", "recusada", "aprovada", "repasse_ajuste"].includes(x.estado)), cor: "bg-orange-400" },
     { nome: "Devolvido ao cliente", valor: soma((x) => x.estado === "reembolsada"), cor: "bg-slate-500" },
     { nome: "Falta o cliente pagar", valor: soma((x) => x.estado === "a_pagar"), cor: "bg-slate-200" },
@@ -435,9 +445,9 @@ export function DetalheDoContrato({ t: inicial, donoId, aoMudar }: { t: AdminOpe
 
   const repassar: Acao = {
     // desde 01/12/2026 só registra: a transferência é feita à mão no painel da Pagar.me
-    chave: "repassar", rotulo: `Registrar repasse de ${reais(t.ready_payout_total)}`, icone: <Banknote className="h-3.5 w-3.5" />, jeito: "principal", repassar: true,
-    explica: [`Registra o repasse total das ${t.ready_payout_steps_count} fase(s) aprovadas e ainda não repassadas. Não transfere nada: faça a transferência no painel da Pagar.me antes.`, "Repasse parcial ou estorno: registre fase a fase em Transferências.", "Cada fase só é registrada uma vez: se alguém apertar ao mesmo tempo, o servidor segura."],
-    aviso: `ArqDoor: registramos o repasse de ${reais(t.ready_payout_total)} do contrato ${t.id}. A transferência é feita pela Pagar.me para a sua conta de recebimento.`, para: "profissional",
+    chave: "repassar", rotulo: `Registrar repasse de ${reaisComCentavos(t.ready_payout_total)}`, icone: <Banknote className="h-3.5 w-3.5" />, jeito: "principal", repassar: true,
+    explica: [`Registra o repasse total das ${t.ready_payout_steps_count} fase(s) aprovadas e ainda não repassadas: ${reaisComCentavos(t.ready_payout_total)}, a parte do profissional, sem a taxa da ArqDoor. Não transfere nada: faça a transferência no painel da Pagar.me antes.`, "Repasse parcial ou estorno: registre fase a fase em Transferências.", "Cada fase só é registrada uma vez: se alguém apertar ao mesmo tempo, o servidor segura."],
+    aviso: `ArqDoor: registramos o repasse de ${reaisComCentavos(t.ready_payout_total)} do contrato ${t.id}. A transferência é feita pela Pagar.me para a sua conta de recebimento.`, para: "profissional",
   };
   const mensagem = (para: "cliente" | "profissional"): Acao => ({
     chave: `msg_${para}`, rotulo: `Mensagem para o ${para}`, icone: <MessageSquare className="h-3.5 w-3.5" />, jeito: "normal",

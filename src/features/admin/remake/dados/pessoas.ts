@@ -122,24 +122,27 @@ export function problemasReais(quem) {
     const conta = (u, id, padrao) => u?.name || (id ? "Conta #" + id : padrao);
     const alvo = conta(d.denunciado, d.denunciado_id, "Conta denunciada"), autor = conta(d.denunciante, d.denunciante_id, "Quem denunciou");
     const fechada = d.situacao === "resolvida" || d.situacao === "descartada";
+    const criada = d.created_at ?? d.createdAt;
     const grav = /fora/i.test(String(d.motivo_rotulo || d.motivo)) ? "critica" : Number(d.total_do_denunciado || 1) >= 3 ? "alta" : "media";
     return { id: "d" + d.id, real: { tipo: "denuncia", id: d.id }, tipo: "denuncia", grav, titulo: (d.motivo_rotulo || "Denúncia") + " · " + alvo,
       env: [[alvo, "denunciado"], [autor, "denunciou"]], ids: { [alvo]: d.denunciado_id, [autor]: d.denunciante_id },
-      origem: "Denúncia de " + autor, aberto: fmt.dataHora(d.created_at), min: minutosDesde(d.created_at), valor: 0,
-      resumo: d.texto || "Sem texto.", eventos: [[fmt.dataHora(d.created_at), "denuncia.criada · motivo=" + (d.motivo || d.motivo_rotulo || "") + (d.situacao === "em_analise" ? " · em análise" : "")]],
+      origem: "Denúncia de " + autor, aberto: fmt.dataHora(criada), min: minutosDesde(criada), valor: 0,
+      resumo: d.texto || "Sem texto.", eventos: [[fmt.dataHora(criada), "denuncia.criada · motivo=" + (d.motivo || d.motivo_rotulo || "") + (d.situacao === "em_analise" ? " · em análise" : "")]],
       res: fechada ? [d.situacao === "resolvida" ? "Marcar como resolvido" : "Marcar como falso alarme", d.nota_interna || "Sem nota.", fmt.dataHora(d.decidida_em)] : null };
   });
   const rec = (R.valor || []).map((r) => {
     const cli = r.cliente?.nome || "Cliente", pro = r.profissional?.nome || "Profissional", fase = r.fase?.titulo || "fase";
     const fechada = r.situacao === "resolvida", disputa = r.situacao === "com_a_arqdoor";
+    // a reclamação vem com createdAt/updatedAt (modelo underscored sem alias); a nota é decisao_motivo
+    const criada = r.created_at ?? r.createdAt, mudou = r.updated_at ?? r.updatedAt;
     const prazoMin = r.prazo_ate ? Math.round((new Date(r.prazo_ate).getTime() - Date.now()) / 60000) : null;
     const quemResponde = r.situacao === "com_o_profissional" ? pro + " responde" : r.situacao === "com_o_cliente" ? cli + " responde" : disputa ? "Decisão da ArqDoor" : "";
     return { id: "r" + r.id, real: { tipo: "reclamacao", id: r.id }, tipo: disputa ? "disputa" : "reclamacao", grav: disputa ? "critica" : "media", titulo: "Reclamação na fase " + fase,
       env: [[cli, "Cliente · reclamou"], [pro, "Profissional"]], ids: { [cli]: r.cliente?.id, [pro]: r.profissional?.id },
-      origem: "Cliente recusou a entrega", aberto: fmt.dataHora(r.created_at), min: minutosDesde(r.created_at), valor: fechada ? 0 : Number(r.fase?.valor || 0), contrato: fase,
+      origem: "Cliente recusou a entrega", aberto: fmt.dataHora(criada), min: minutosDesde(criada), valor: fechada ? 0 : Number(r.fase?.valor || 0), contrato: fase,
       prazo: !fechada && quemResponde ? quemResponde : undefined, prazoTxt: prazoMin == null ? "sem prazo" : prazoMin < 0 ? "vencido" : "até " + fmt.dataHora(r.prazo_ate), prazoMin: prazoMin == null ? 99999 : prazoMin,
-      resumo: r.texto || "Sem texto.", eventos: [[fmt.dataHora(r.created_at), "fase.recusada · fase=" + fase + " · por=" + cli]].concat(r.resposta ? [[fmt.dataHora(r.updated_at), "reclamacao.resposta · " + r.resposta]] : []),
-      res: fechada ? ["Decisão: " + String(r.decisao || "resolvida").replace(/_/g, " "), r.motivo || "Sem nota.", fmt.dataHora(r.decidida_em || r.updated_at)] : null };
+      resumo: r.texto || "Sem texto.", eventos: [[fmt.dataHora(criada), "fase.recusada · fase=" + fase + " · por=" + cli]].concat(r.resposta ? [[fmt.dataHora(mudou), "reclamacao.resposta · " + r.resposta]] : []),
+      res: fechada ? ["Decisão: " + String(r.decisao || "resolvida").replace(/_/g, " "), r.decisao_motivo || r.motivo || "Sem nota.", fmt.dataHora(r.decidida_em || mudou)] : null };
   });
   return { lista: den.concat(rec), carregando: D.carregando || R.carregando, erro: (D.erro || R.erro) ? String((D.erro && D.erro.message) || D.erro || (R.erro && R.erro.message) || R.erro) : "" };
 }
