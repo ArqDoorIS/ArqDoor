@@ -6,6 +6,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiRequest } from "@/lib/queryClient";
+import { trocarAmbienteDoPainel } from "@/lib/ambienteDoPainel";
 import { TelaDC, navegacao } from "./dc/runtime";
 import { carregarTela, registro } from "./registro";
 import { comExemplo, esquecerTudo, painel, type Membro, type Papel, type PedidoDoAntigo } from "./ponte";
@@ -137,6 +138,8 @@ export default function PainelRemake() {
       desligarPresenca();
       setMembro(null);
     },
+    irParaProducao() { trocarAmbienteDoPainel("producao"); },
+    trocarAmbiente(novo: "producao" | "staging") { trocarAmbienteDoPainel(novo); },
     // Ações de dinheiro: só o dono; o revisor só lê.
     abrirAntigo(pedido: PedidoDoAntigo) { if (painel.membro?.role === "owner") setAntigo(pedido); },
   });
