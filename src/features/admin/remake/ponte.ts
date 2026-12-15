@@ -11,7 +11,7 @@
  *     só as rotas que o antigo não usa.
  */
 import { API_BASE_URL, apiRequest } from "@/lib/queryClient";
-import { ambienteDoServidor } from "@/lib/ambienteDoPainel";
+import { ambienteDoServidor, modoDeTeste } from "@/lib/ambienteDoPainel";
 import type { DCLogic } from "./dc/runtime";
 
 export type Papel = "owner" | "reviewer";
@@ -34,6 +34,8 @@ const ROTAS_BLOQUEADAS: { metodo: string; padrao: RegExp; motivo: string }[] = [
 
 /** Ambiente do servidor em uso (o do seletor do painel ou o da compilação). */
 export const AMBIENTE = ambienteDoServidor(API_BASE_URL);
+/** Atalho de teste do staging (staging.arqdoor.com/admin?testar=1): o código do painel do staging. */
+export const EM_TESTE = modoDeTeste();
 export const NO_STAGING = AMBIENTE === "staging";
 
 export class ErroDaPonte extends Error {

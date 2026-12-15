@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   ambienteDoEnvio, ambienteDoServidor, ambienteEscolhido, ehHostLocal, enderecoUnicoDoPainel, escolhaDoEndereco, estaNoPainel,
-  explicacaoDoAmbiente, hostDoServidor, noAmbiente, servidorDoSite, SERVIDOR_DO_AMBIENTE, tirarEscolhaDoEndereco,
+  explicacaoDoAmbiente, hostDoServidor, modoDeTeste, noAmbiente, servidorDoSite, SERVIDOR_DO_AMBIENTE, tirarEscolhaDoEndereco,
 } from "@/lib/ambienteDoPainel";
 
 describe("ambiente do painel", () => {
@@ -136,5 +136,58 @@ describe("um endereço só para o painel", () => {
     tirarEscolhaDoEndereco();
     expect(window.location.search).toBe("");
     window.history.replaceState(null, "", "/");
+  });
+});
+
+describe("atalho de teste do staging (staging.arqdoor.com/admin?testar=1)", () => {
+  const em = (hostname: string, search = "", pathname = "/admin") => ({ hostname, pathname, search, hash: "" });
+  const limpar = () => { sessionStorage.clear(); localStorage.clear(); };
+
+  it("com ?testar=1, o painel do staging fica no staging", () => {
+    limpar();
+    expect(enderecoUnicoDoPainel(em("staging.arqdoor.com", "?testar=1"))).toBeNull();
+    expect(sessionStorage.getItem("painel_testar")).toBe("1");
+    limpar();
+  });
+
+  it("depois de ligado, vale na aba sem o ?testar=1 (navegar e recarregar)", () => {
+    limpar();
+    expect(modoDeTeste(em("staging.arqdoor.com", "?testar=1"))).toBe(true);
+    expect(modoDeTeste(em("staging.arqdoor.com", "?tela=financeiro"))).toBe(true);
+    expect(enderecoUnicoDoPainel(em("staging.arqdoor.com", "?tela=financeiro"))).toBeNull();
+    limpar();
+  });
+
+  it("sem o atalho, o staging continua indo para admin.arqdoor.com", () => {
+    limpar();
+    expect(modoDeTeste(em("staging.arqdoor.com"))).toBe(false);
+    expect(enderecoUnicoDoPainel(em("staging.arqdoor.com", "?testar=0"))).toBe("https://admin.arqdoor.com/?testar=0&ambiente=staging");
+    expect(enderecoUnicoDoPainel(em("staging.arqdoor.com", "?testar=sim"))).toBe("https://admin.arqdoor.com/?testar=sim&ambiente=staging");
+    limpar();
+  });
+
+  it("só no host do staging: em produção o ?testar=1 não muda nada", () => {
+    limpar();
+    expect(modoDeTeste(em("arqdoor.com", "?testar=1"))).toBe(false);
+    expect(modoDeTeste(em("www.arqdoor.com", "?testar=1"))).toBe(false);
+    expect(modoDeTeste(em("admin.arqdoor.com", "?testar=1", "/"))).toBe(false);
+    expect(modoDeTeste(em("staging.arqdoor.com.evil.example", "?testar=1"))).toBe(false);
+    expect(sessionStorage.getItem("painel_testar")).toBeNull();
+    expect(enderecoUnicoDoPainel(em("arqdoor.com", "?testar=1"))).toBe("https://admin.arqdoor.com/?testar=1&ambiente=producao");
+    // nem a marca guardada vale fora do staging
+    sessionStorage.setItem("painel_testar", "1");
+    expect(modoDeTeste(em("arqdoor.com"))).toBe(false);
+    limpar();
+  });
+
+  it("no atalho, o ambiente fica preso em Staging: nem a escolha guardada nem o ?ambiente= levam à produção", () => {
+    limpar();
+    localStorage.setItem("painel_ambiente", "producao");
+    expect(ambienteEscolhido(true, "producao", true)).toBe("staging");
+    expect(ambienteEscolhido(true, null, true)).toBe("staging");
+    expect(servidorDoSite("https://api.staging.arqdoor.com", true, ambienteEscolhido(true, null, true))).toBe(SERVIDOR_DO_AMBIENTE.staging);
+    // a escolha guardada do admin.arqdoor.com não é tocada
+    expect(localStorage.getItem("painel_ambiente")).toBe("producao");
+    limpar();
   });
 });
