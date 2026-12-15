@@ -22,6 +22,41 @@ const compactFormatter = new Intl.NumberFormat("pt-BR", {
 export const formatCurrency = (value: number) =>
   currencyFormatter.format(Number(value || 0));
 
+/**
+ * Valor em reais digitado pela equipe (validação do admin, 15/12/2026). "150.50" virava 15050.
+ * Aceita vírgula ou ponto como decimal e como milhar: "150,50", "150.50", "1.500", "1.500,50",
+ * "R$ 99,6". O último separador seguido de 1 ou 2 dígitos é o decimal; seguido de 3, é milhar.
+ * Devolve NaN quando não dá para ler.
+ */
+export const lerReais = (texto: unknown): number => {
+  const t = String(texto ?? "").trim().replace(/^R\$/i, "").replace(/\s/g, "");
+  if (!/^\d[\d.,]*$/.test(t)) return NaN;
+  const ultimo = Math.max(t.lastIndexOf(","), t.lastIndexOf("."));
+  if (ultimo < 0) return Number(t);
+  const depois = t.slice(ultimo + 1);
+  if (/^\d{1,2}$/.test(depois)) return Number(`${t.slice(0, ultimo).replace(/[.,]/g, "")}.${depois}`);
+  if (/^\d{3}$/.test(depois)) return Number(t.replace(/[.,]/g, ""));
+  return NaN;
+};
+
+/**
+ * A fase de assinatura do contrato, que fica fora das contas de fase. `signature` NÃO é isso: é o
+ * cliente ter aprovado a fase (validação do admin, 15/12/2026). A API manda `is_signature_step`;
+ * sem ele (API antiga), a mesma reserva da API (utils/isSignatureStep.js): título com
+ * "assinatura" e preço zero.
+ */
+export const ehFaseDeAssinatura = (s: { is_signature_step?: boolean | null; title?: string | null; price?: unknown } | null | undefined) => {
+  if (!s) return false;
+  if (s.is_signature_step != null) return Boolean(s.is_signature_step);
+  return /assinatura/i.test(String(s.title || "")) && !Number(s.price || 0);
+};
+
+/** Reais sempre com centavos: valor de repasse, reembolso e devolução ("R$ 714,29"). Sem valor, diz isso. */
+export const reaisComCentavos = (value: number | null | undefined) =>
+  value == null || !Number.isFinite(Number(value))
+    ? "valor não informado"
+    : "R$ " + Number(value).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
 export const formatCompact = (value: number) =>
   compactFormatter.format(Number(value || 0));
 

@@ -111,15 +111,26 @@ export function visitaReal(v) {
   };
 }
 
-/** Reclamação de fase -> disputa do protótipo (com o estado real das decisões e dos registros). */
+/**
+ * Reclamação de fase -> disputa do protótipo (com o estado real das decisões e dos registros).
+ * Validação do admin (15/12/2026):
+ *   - a data vem em createdAt (o modelo é underscored sem alias); created_at fica de reserva;
+ *   - aoPro é o valor_ao_profissional que o servidor gravou e avisou ao profissional;
+ *   - naoExec são as fases pagas e não executadas que "Encerrar contrato" marca como devolvidas
+ *     (devolucao, de GET /admin/reclamacoes), para a equipe estornar na Pagar.me.
+ */
 export function disputaReal(r) {
+  const aberta = r.created_at ?? r.createdAt;
   return {
     id: "rc" + r.id, real: { tipo: "reclamacao", id: r.id, contratoId: r.ticket_id, donoId: r.cliente?.id ?? r.cliente_id ?? r.profissional?.id ?? null },
     tipo: "contrato", contrato: "Contrato #" + r.ticket_id, fase: r.fase?.titulo || "Fase", valor: Number(r.fase?.valor || 0),
-    cli: r.cliente?.nome || "Cliente", pro: r.profissional?.nome || "Profissional", aberta: fmt.data(r.created_at), dias: diasDesde(r.created_at),
-    motivo: r.motivo_da_disputa || "", rec: r.texto || "Sem texto.", resp: r.resposta_texto || "", sug: "", naoExec: [],
+    valorPro: r.fase?.valor_do_profissional != null ? Number(r.fase.valor_do_profissional) : undefined,
+    cli: r.cliente?.nome || "Cliente", pro: r.profissional?.nome || "Profissional", aberta: fmt.data(aberta) || "data não informada", dias: diasDesde(aberta),
+    motivo: r.motivo_da_disputa || "", rec: r.texto || "Sem texto.", resp: r.resposta_texto || "", sug: "",
+    naoExec: (r.devolucao?.fases || []).map((f) => [f.titulo || "Fase", Number(f.valor || 0)]),
     ini: r.decisao ? {
       decisao: r.decisao, val: Number(r.valor_reembolso || 0), mot: r.decisao_motivo || "", reemb: !!r.reembolso_feito_em, rep: !!r.repasse_feito_em,
+      aoPro: r.valor_ao_profissional != null ? Number(r.valor_ao_profissional) : null,
       continuar: r.continuar === false ? false : undefined, encerrado: !!r.contrato_encerrado_em,
     } : {},
   };

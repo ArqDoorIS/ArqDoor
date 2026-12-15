@@ -126,6 +126,11 @@ export function AdminDashboardView({
 
   return (
     <>
+      {dashboard.meta?.limitado_ao_papel ? (
+        <p role="note" className="mt-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
+          Seu acesso de revisor mostra os totais e os documentos. Pessoas, contratos, pagamentos e conversas ficam com o dono.
+        </p>
+      ) : null}
       {activeTab === "dashboard" ? (
         <div className="mt-2 space-y-2">
           {/* Cards de "trabalho a fazer" — só aparecem quando há algo acionável.

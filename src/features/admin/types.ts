@@ -322,6 +322,8 @@ export type DashboardData = {
     page: number;
     page_size: number;
     generated_at: string;
+    /** a API cortou as listas pelo papel (revisor): só totais, filtros e documentos */
+    limitado_ao_papel?: string;
     pagination: {
       users: SectionPagination;
       tickets: SectionPagination;
@@ -368,7 +370,17 @@ export type AdminOperationalStep = {
   title: string;
   status: string;
   price: number;
+  /** parte do profissional na fase (sem a taxa); null antes de fechar a taxa */
+  original_price?: number | null;
+  fee_amount?: number | null;
+  /** o cliente aprovou a fase (NÃO é a fase de assinatura: essa é is_signature_step) */
   signature: boolean;
+  is_signature_step?: boolean;
+  /** o que o registro de repasse grava nesta fase, se ela está pronta */
+  ready_payout_amount?: number | null;
+  /** fase na roda do repasse: o que já foi registrado ao profissional e o que falta liberar */
+  payout_recorded_amount?: number | null;
+  payout_left_amount?: number | null;
   confirm_freelancer: boolean;
   confirm_contractor: boolean;
   is_financially_cleared: boolean;
@@ -404,6 +416,7 @@ export type AdminOperationalGroup = {
   concluded_steps_count: number;
   payout_ready_steps_count: number;
   total_amount: number;
+  /** parte do profissional nas fases prontas, sem a taxa: o que o registro de repasse grava */
   ready_payout_total: number;
 };
 
@@ -430,6 +443,7 @@ export type AdminOperationalTicket = {
   financially_cleared_steps_count: number;
   concluded_steps_count: number;
   ready_payout_steps_count: number;
+  /** parte do profissional nas fases prontas, sem a taxa: o que o registro de repasse grava */
   ready_payout_total: number;
   latest_document: ContractDocument | null;
   groups: AdminOperationalGroup[];
@@ -486,6 +500,7 @@ export type AdminOperationalConversation = {
   participants: Participant[];
   active_contracts_count: number;
   ready_payout_steps_count: number;
+  /** parte do profissional nas fases prontas, sem a taxa: o que o registro de repasse grava */
   ready_payout_total: number;
   contracts: AdminOperationalTicket[];
 };
@@ -501,7 +516,8 @@ export type AdminUserOperationsOverview = {
     financially_cleared_steps_count: number;
     concluded_steps_count: number;
     ready_payout_steps_count: number;
-    ready_payout_total: number;
+    /** parte do profissional nas fases prontas, sem a taxa: o que o registro de repasse grava */
+  ready_payout_total: number;
   };
   conversations: AdminOperationalConversation[];
   generated_at: string;

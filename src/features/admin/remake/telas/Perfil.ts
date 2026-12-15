@@ -4,6 +4,7 @@ import { mensagensDaConversa, contratoParaModal, situacaoDoExtra, mudarFase } fr
 import { DCLogic } from '../dc/runtime';
 import { notasDaEquipe, salvarNota, acoesDoImpulso, contratosReais, impulsoReal, perfilReal, acoesDaConta, corpoDoCadastro, conversasReais, matchsDaPessoa, recebimentoReal } from '../dados/perfil';
 import { painel, fmt, comExemplo, ler, api, esquecer } from '../ponte';
+import { reaisComCentavos } from '../../utils';
 export const definicaoDasProps = {"$preview":{"width":1440,"height":1100}};
 export default class Component extends DCLogic {
   constructor(p) { super(p); this.state = { aba: 'resumo', tempAberto: false }; }
@@ -209,6 +210,9 @@ export default class Component extends DCLogic {
       // estados da fase iguais ao app (ContractModal: Não iniciada, Em execução, Em revisão, Concluída, reclamação)
       const FASE = {
         concluida: ['Concluída · liberada ao profissional', '#7EE0B0', 'M5 12.5l4.5 4.5L19 7'],
+        // payout_status do servidor (validação do admin, 15/12/2026): não é "liberada ao profissional"
+        reembolsada: ['Reembolsada ao cliente · fora do repasse', '#C4A7FF', 'M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11'],
+        ajuste: ['Concluída · repasse parcial a fazer na Pagar.me', '#F5B84B', 'M3 6h18v12H3zM12 9v6M9.5 10.5h3.5a1.5 1.5 0 0 1 0 3H11'],
         revisao: ['Em revisão · aguardando o cliente confirmar', '#F5B84B', 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'],
         execucao: ['Em execução', '#E8611A', 'M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z'],
         naoiniciada: ['Não iniciada · valor protegido', '#7AA7FF', 'M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4'],
@@ -227,7 +231,8 @@ export default class Component extends DCLogic {
       const aberta = st.pmFase;
       const CONSEQ = { naoiniciada: 'Volta a não iniciada; o valor segue protegido.', execucao: 'Fica com o profissional trabalhando; o prazo do cliente para.', revisao: 'Conta como fim declarado: o prazo do cliente confirmar começa agora.', concluida: 'Libera o repasse desta fase ao profissional.' };
       const opcoes = (fi, e) => {
-        const travaPag = e === 'espera' ? 'Bloqueado: o grupo desta fase ainda não foi pago' : e === 'nada' ? 'Bloqueado: a proposta ainda não foi assinada e paga' : '';
+        const travaPag = e === 'espera' ? 'Bloqueado: o grupo desta fase ainda não foi pago' : e === 'nada' ? 'Bloqueado: a proposta ainda não foi assinada e paga'
+          : e === 'reembolsada' ? 'Bloqueado: a fase foi reembolsada ao cliente' : e === 'ajuste' ? 'Bloqueado: falta registrar o repasse parcial em Repasses' : '';
         const sel = (tipo, para) => !!(pend && pend.fi === fi && pend.tipo === tipo && pend.para === para);
         // contrato real: só os estados que o servidor aceita (STATUS_DA_FASE) e sem pausa de prazo, que não tem rota
         const lista = ORDEM_F.filter((x) => x !== e && (!ctx.mudarFase || x !== 'revisao')).map((x) => { const ok = !travaPag, on = sel('estado', x);
@@ -403,7 +408,8 @@ export default class Component extends DCLogic {
 
     // ---------- Repasses: o mesmo funcionamento de Negócios › Repasses, só os dele ----------
     const REPS = KR.reps; // fases com repasse a fazer ou já registrado (nosso banco; nada chama a Pagar.me)
-    const repFmt = (r) => ({ valor: brl(r.valor), contrato: r.contrato, fase: r.fase, st: r.feito ? 'Repassado · ' + r.feito : r.st, stEstilo: 'font-size: 12px; font-weight: 700; color: ' + (r.feito ? '#7EE0B0' : '#F5B84B'), valorEstilo: 'font-size: 24px; font-weight: 700; color: #F4F2EE', cardEstilo: 'display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 18px; background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.08)' });
+    // dinheiro do profissional com centavos (validação do admin, 15/12/2026)
+    const repFmt = (r) => ({ valor: reaisComCentavos(r.valor), contrato: r.contrato, fase: r.fase, st: r.feito ? 'Repassado · ' + r.feito : r.st, stEstilo: 'font-size: 12px; font-weight: 700; color: ' + (r.feito ? '#7EE0B0' : '#F5B84B'), valorEstilo: 'font-size: 24px; font-weight: 700; color: #F4F2EE', cardEstilo: 'display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 18px; background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.08)' });
     const repAb = REPS.filter((r) => !r.feito), repFt = REPS.filter((r) => r.feito);
     // Parcelamento liberado por conta (10/12/2026): padrão à vista; o dono libera aqui (PUT /admin/users/:id/parcelamento)
     const PCL = comExemplo() ? null : ler(this, '/admin/users/' + this.props.id + '/parcelamento', (j) => (j && j.data) || null);
@@ -630,7 +636,8 @@ export default class Component extends DCLogic {
       banida: ['Banida', '#F87171', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM5.6 5.6l12.8 12.8', 'Não entra mais no app. Sem prazo.'],
     };
     const pnLista = R.pun || [];
-    const ativa = pnLista.find((p) => !p.revogada);
+    // punição vencida não está ativa (validação do admin, 15/12/2026)
+    const ativa = pnLista.find((p) => !p.revogada && !p.vencida);
     const pnNivel = st.pnNivel || 'aviso';
     const semPrazo = pnNivel === 'banida' || pnNivel === 'aviso';
     const pnVal = semPrazo ? '' : (st.pnVal || '');
@@ -642,9 +649,9 @@ export default class Component extends DCLogic {
       atualChip: chipN(ativa ? NIV[ativa.nivel][1] : '#7EE0B0', 46),
       atualSub: ativa ? NIV[ativa.nivel][3] + (ativa.nivel === 'aviso' ? '' : ' Vale ' + duracao(ativa.nivel, ativa.val) + '.') : 'Sem punição ativa · ' + DENUNCIAS.length + ' denúncias',
       situacoes: DSITU.map(([id, l, cor]) => ({ l, n: String(DENUNCIAS.filter((d) => d.situacao === id).length), rotEstilo: 'font-size: 11px; font-weight: 700; color: ' + cor })),
-      lista: pnLista.map((p, i) => ({ nivel: NIV[p.nivel][0], cor: NIV[p.nivel][1], d: NIV[p.nivel][2], chip: chipN(NIV[p.nivel][1], 36), motivo: p.motivo, ativa: !p.revogada,
+      lista: pnLista.map((p, i) => ({ nivel: NIV[p.nivel][0], cor: NIV[p.nivel][1], d: NIV[p.nivel][2], chip: chipN(NIV[p.nivel][1], 36), motivo: p.motivo, ativa: !p.revogada && !p.vencida,
         st: p.revogada ? 'revogada' : 'ativa', stEstilo: seloN(p.revogada ? '#8F8B85' : NIV[p.nivel][1]) + '; margin-left: 6px',
-        sub: 'Aplicada ' + p.quando + ' · ' + duracao(p.nivel, p.val) + (p.nota ? ' · nota interna: ' + p.nota : '') + (p.revogada ? ' · revogada ' + p.revogada : p.visto ? ' · já viu' : ' · ainda não viu'),
+        sub: 'Aplicada ' + p.quando + ' · ' + duracao(p.nivel, p.val) + (p.nota ? ' · nota interna: ' + p.nota : '') + (p.revogada ? ' · revogada ' + p.revogada : p.vencida ? ' · venceu' : p.visto ? ' · já viu' : ' · ainda não viu'),
         revogar: RO ? () => {} : async () => { try { await AC.revogarPunicao(p.id); this.setState({ pnAviso: 'Punição revogada. O registro fica no histórico.' }); } catch (e) { this.setState({ pnAviso: 'Não revogou: ' + ((e && e.message) || e) }); } } })),
       semEstilo: pnLista.length ? 'display: none' : 'display: block; padding: 6px 2px; font-size: 13px; color: #8F8B85',
       abrir: () => RO ? null : this.setState({ pnAberto: true, pnNivel: 'aviso', pnMotivo: '', pnNota: '', pnVal: '', pnConf: false }),
@@ -727,12 +734,11 @@ export default class Component extends DCLogic {
     const ddAlt = st.ddAlt || {}, ddRasc = st.ddRasc || null, editandoDD = !!ddRasc;
     const ddVal = (k, v) => editandoDD && k in ddRasc ? ddRasc[k] : k in ddAlt ? ddAlt[k] : v;
     const ddTodos = Object.fromEntries(DD_BASE.flatMap(([, cs]) => cs.map(([k, , v]) => [k, ddVal(k, v)])));
-    const soNum = (t) => String(t).replace(/\D/g, '');
     const ddMotivo = st.ddMotivo || '';
     const ddMudou = editandoDD && Object.keys(ddRasc).some((k) => ddRasc[k] !== (k in ddAlt ? ddAlt[k] : (DD_BASE.flatMap(([, cs]) => cs).find((c) => c[0] === k) || [])[2]));
     const ddPode = ddMudou && ddMotivo.trim().length > 0;
     const dd = {
-      waTxt: ddTodos.whats, waLink: 'https://wa.me/55' + soNum(ddTodos.whats), email: ddTodos.email, cpf: ddTodos.cpf,
+      waTxt: ddTodos.whats, waLink: fmt.whats(ddTodos.whats), email: ddTodos.email, cpf: ddTodos.cpf,
       lendo: !editandoDD, editando: editandoDD,
       editar: () => RO ? null : this.setState({ ddRasc: {}, ddMotivo: '', ddAviso: '' }),
       cancelar: () => this.setState({ ddRasc: null, ddMotivo: '' }),

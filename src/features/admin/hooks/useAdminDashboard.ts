@@ -20,7 +20,7 @@ import type {
   FilterState,
   UserDetailTab,
 } from "../types";
-import { paginateClientSide, sortByNewest } from "../utils";
+import { ehFaseDeAssinatura, paginateClientSide, sortByNewest } from "../utils";
 
 type UseAdminDashboardParams = {
   isAuthenticated: boolean;
@@ -187,7 +187,8 @@ export function useAdminDashboard({
       ) || [];
 
     return steps
-      .filter((step) => !step.signature)
+      // só a fase de assinatura sai; signature é a aprovação do cliente (validação do admin, 15/12/2026)
+      .filter((step) => !ehFaseDeAssinatura(step))
       .sort((left, right) => sortByNewest(left.updated_at, right.updated_at));
   }, [operationalContracts]);
 

@@ -72,7 +72,7 @@ describe("Disputas: contestação de visita com motivo fixo", () => {
     const valor = r.container.querySelector('input[placeholder="0,00"]') as HTMLInputElement;
     fireEvent.input(valor, { target: { value: "100" } });
     await espera();
-    expect(texto(r)).toContain("Aceita de R$ 1 a R$ 99");
+    expect(texto(r)).toContain("Aceita mais de R$ 0,00 e menos de R$ 100,00");
     fireEvent.input(valor, { target: { value: "40" } });
     fireEvent.change(r.container.querySelector("textarea") as HTMLTextAreaElement, { target: { value: "Decisão de teste da equipe" } });
     await espera();
@@ -81,7 +81,7 @@ describe("Disputas: contestação de visita com motivo fixo", () => {
     fireEvent.click(botao(r.container, "Tem certeza? Sim, confirmar"));
     await espera(); await espera();
     expect(apiRequestMock).toHaveBeenCalledWith("POST", "/admin/visit-disputes/61/resolve", { decision: "partial_refund", reason: "Decisão de teste da equipe", valor: 40 });
-    expect(texto(r)).toContain("Estorno parcial de R$ 40 pendente");
+    expect(texto(r)).toContain("Estorno parcial de R$ 40,00 pendente");
     semPagarme();
   });
 
@@ -142,7 +142,7 @@ describe("Modal da visita: contestação e estorno parcial", () => {
     const t = texto(r);
     expect(t).toContain("Repasse da visita (o resto, depois do estorno parcial)");
     expect(t).toContain("A repassar R$ 70");
-    expect(t).toContain("Estorno parcial de R$ 30 registrado");
+    expect(t).toContain("Estorno parcial de R$ 30,00 registrado");
     expect(t).not.toContain("Contestação da visita");
   });
 });

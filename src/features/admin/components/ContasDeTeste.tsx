@@ -9,9 +9,9 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
  * Contas de teste no painel (30/11/2026). Pedido do Rafael: criar contas de cliente e de
  * profissional para testar no staging e marcá-las com a etiqueta "teste".
  *
- * O backend (POST /admin/contas-de-teste e PUT /admin/users/:id/conta-de-teste) só existe no
- * staging por enquanto, então criar e marcar só aparecem com o painel no staging. A etiqueta
- * aparece nos dois ambientes.
+ * Criar e marcar só com o servidor do staging: a API de produção recusa os dois (403), porque a
+ * conta marcada some para todos os clientes (validação do admin, 15/12/2026). Desmarcar vale nos
+ * dois ambientes. A etiqueta aparece nos dois.
  */
 export const podeUsarContasDeTeste = (servidor: string = API_BASE_URL) => ambienteDoServidor(servidor) === "staging";
 
@@ -183,7 +183,8 @@ export function NovaContaDeTeste({ aoCriar }: { aoCriar?: () => void }) {
 export function MarcarContaDeTeste({ userId, teste, aoMudar }: { userId: number; teste: boolean; aoMudar?: () => void }) {
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
-  if (!podeUsarContasDeTeste()) return null;
+  // marcar só no staging; tirar a etiqueta vale nos dois, para desfazer uma marca antiga em produção
+  if (!teste && !podeUsarContasDeTeste()) return null;
 
   const trocar = async () => {
     setSalvando(true);

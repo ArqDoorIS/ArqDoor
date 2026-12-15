@@ -4,6 +4,7 @@
  * existem, as mesmas estruturas que o protótipo usava (DD_BASE, UA_D, punições, denúncias, documentos).
  */
 import { api, esquecer, fmt, ler } from "../ponte";
+import { ehFaseDeAssinatura, formatPhoneBr } from "../../utils";
 import { cadastro, denuncias, documentos, fichaDaPessoa, operacoes, punicoes } from "./pessoas";
 
 const fmtCpf = (c) => (c && c.length === 11 ? c.slice(0, 3) + "." + c.slice(3, 6) + "." + c.slice(6, 9) + "-" + c.slice(9) : c || "Não cadastrado");
@@ -49,7 +50,7 @@ export function perfilReal(quem, id, papel) {
 
   // [chave, rótulo, valor, editável (1 texto, 2 lista, 0 não), cor]
   const dd = [
-    ["Contato", [["whats", "WhatsApp", a.phone ? fmt.whats(a.phone) : "Não cadastrado", 1], ["email", "E-mail", a.email || "", 1], ["emailv", "E-mail verificado", simNao(a.is_email_verified), 2, a.is_email_verified ? "#7EE0B0" : "#F5B84B"], ["entrada", "Entrada", ENTRADA[a.auth_provider] || a.auth_provider || "", 0], ["acesso", "Último acesso", ficha?.ultimo_acesso ? fmt.relativo(ficha.ultimo_acesso) : "sem registro", 0]]],
+    ["Contato", [["whats", "WhatsApp", a.phone ? formatPhoneBr(a.phone) : "Não cadastrado", 1], ["email", "E-mail", a.email || "", 1], ["emailv", "E-mail verificado", simNao(a.is_email_verified), 2, a.is_email_verified ? "#7EE0B0" : "#F5B84B"], ["entrada", "Entrada", ENTRADA[a.auth_provider] || a.auth_provider || "", 0], ["acesso", "Último acesso", ficha?.ultimo_acesso ? fmt.relativo(ficha.ultimo_acesso) : "sem registro", 0]]],
     ["Identificação", [["nome", "Nome", a.name || "", 1], ["tipo", "Tipo de conta", ehPro ? "Profissional (prestador)" : "Cliente (contratante)", 2], ["cpf", "CPF", fmtCpf(a.cpf), 1], ["cnpj", "CNPJ", fmtCnpj(a.cnpj), 1], ["nasc", "Nascimento", a.birth ? a.birth.split("-").reverse().join("/") : "Não informado", 1], ["genero", "Gênero", a.gender || "Não informado", 1]]],
     ["Endereço", [["rua", "Rua e número", [lo.street, lo.number].filter(Boolean).join(", ") || "Não informado", 0], ["bairro", "Bairro", lo.neighborhood || "Não informado", 1], ["cidade", "Cidade", cidade, 0], ["cep", "CEP", fmtCep(lo.cep) || "Não informado", 1], ["tipoend", "Tipo do endereço", lo.typeLocation || "Residencial", 0], ["coord", "Coordenadas", lo.latitude != null ? String(lo.latitude) + ", " + String(lo.longitude) : "sem API", 0]]],
     ...(ehPro ? [["Trabalho", [["prof", "Profissão", pr.profession || "Não informada", 1], ["pref", "Preferência de pagamento", PREF[pr.payment_preference] || pr.payment_preference || "Não informada", 0], ["sobre", "Sobre", pr.about || "Não informado", 0]]]] : []),
@@ -71,10 +72,10 @@ export function perfilReal(quem, id, papel) {
 
   const NIVEIS = ["aviso", "fora_do_algoritmo", "congelada", "banida"];
   const pun = (P.ok ? P.valor : []).filter((p) => NIVEIS.includes(p.nivel)).map((p) => ({
-    id: p.id, nivel: p.nivel, motivo: p.motivo || "", nota: p.nota_interna || "", val: p.valido_ate ? "" : "",
-    validoAte: p.valido_ate || null, quando: fmt.dataHora(p.created_at || p.criado_em), revogada: p.revogada_em ? fmt.dataHora(p.revogada_em) : null, visto: !!p.visto_em,
+    id: p.id, nivel: p.nivel, motivo: p.motivo || "", nota: p.nota_interna || "", val: p.valido_ate ? fmt.data(p.valido_ate) : "",
+    validoAte: p.valido_ate || null, vencida: !!p.valido_ate && !p.revogada_em && new Date(String(p.valido_ate)).getTime() < Date.now(), quando: fmt.dataHora(p.created_at || p.createdAt || p.criado_em), revogada: p.revogada_em ? fmt.dataHora(p.revogada_em) : null, visto: !!p.visto_em,
   }));
-  const den = (D.ok ? D.valor : []).map((d) => ({ situacao: d.situacao, motivo: d.motivo_rotulo, quando: fmt.dataHora(d.created_at) }));
+  const den = (D.ok ? D.valor : []).map((d) => ({ situacao: d.situacao, motivo: d.motivo_rotulo, quando: fmt.dataHora(d.created_at ?? d.createdAt) }));
   const docs = DOC.ok ? DOC.valor : [];
 
   return {
@@ -180,7 +181,7 @@ export function contratosReais(quem, id) {
     (c.contracts ?? []).forEach((k) => {
       const status = String(k.status || "").toLowerCase();
       if (status === "cancelada") { cancelados += 1; return; }
-      const fasesRaw = (k.steps ?? []).filter((s) => !s.signature);
+      const fasesRaw = (k.steps ?? []).filter((s) => !ehFaseDeAssinatura(s));
       const grupos = (k.groups ?? []).map((g) => [g.label || "Obra toda", Number(g.total_amount) || 0, g.steps_count > 0 && g.financially_cleared_steps_count >= g.steps_count]);
       const todosPagos = grupos.length > 0 && grupos.every((g) => g[2]);
       const st = status.startsWith("conclu") ? "finalizada" : status === "em andamento" ? (todosPagos ? "paga" : "assinada") : "enviada";
@@ -197,7 +198,8 @@ export function contratosReais(quem, id) {
         const feito = s.payout_status === "pago" || s.payout_status === "manual";
         if (!feito && !s.payout_ready && !s.payout_status) return;
         reps.push({
-          valor: Number(s.price) || 0, contrato: "Contrato #" + k.id, fase: s.title || "Fase",
+          // o que foi registrado ao profissional (feita) ou o que falta liberar a ele, pela conta do registro
+          valor: Number(feito ? (s.payout_recorded_amount || s.original_price || s.price) : (s.ready_payout_amount ?? s.payout_left_amount ?? s.original_price ?? s.price)) || 0, contrato: "Contrato #" + k.id, fase: s.title || "Fase",
           st: s.payout_status === "processando" ? "Processando" : s.payout_reason || "A repassar",
           feito: feito ? fmt.data(s.payout_paid_at) || "registrado" : null,
         });
@@ -237,9 +239,11 @@ export function pagamentosReais(quem, id) {
         vistos.add(p.id);
         pagou.push([fmt.dataHora(p.paid_at), nome, s.group_label ? "Grupo · " + s.group_label : s.title || "Fase", Number(p.amount) || 0, p.method === "pix" ? "Pix" : p.method === "credit_card" || p.method === "cartao" ? "Cartão de crédito" : p.method || "", "c" + k.id, p.paid_at]);
       }
-      if (s.signature || !s.is_financially_cleared) return;
+      if (ehFaseDeAssinatura(s) || !s.is_financially_cleared) return;
       const feito = s.payout_status === "pago" || s.payout_status === "manual" || String(s.status || "").toLowerCase() === "concluido";
-      escrow.push([nome, "Fase " + (i + 1) + " · " + (s.title || "fase"), Number(s.price) || 0, feito ? "concluida" : abertaReclamacao ? "disputa" : "naoiniciada"]);
+      // payout_status manda: reembolsada e repasse parcial não são "liberada ao profissional" (D5)
+      const est = s.payout_status === "reembolsado" ? "reembolsada" : s.payout_status === "ajuste" || s.payout_status === "parcial" ? "ajuste" : feito ? "concluida" : abertaReclamacao ? "disputa" : "naoiniciada";
+      escrow.push([nome, "Fase " + (i + 1) + " · " + (s.title || "fase"), Number(s.price) || 0, est]);
     });
   }));
   pagou.sort((a, b) => String(a[6]).localeCompare(String(b[6])));
