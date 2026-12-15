@@ -198,7 +198,8 @@ export function contratosReais(quem, id) {
         const feito = s.payout_status === "pago" || s.payout_status === "manual";
         if (!feito && !s.payout_ready && !s.payout_status) return;
         reps.push({
-          valor: Number(s.ready_payout_amount ?? s.original_price ?? s.price) || 0, contrato: "Contrato #" + k.id, fase: s.title || "Fase",
+          // o que foi registrado ao profissional (feita) ou o que falta liberar a ele, pela conta do registro
+          valor: Number(feito ? (s.payout_recorded_amount || s.original_price || s.price) : (s.ready_payout_amount ?? s.payout_left_amount ?? s.original_price ?? s.price)) || 0, contrato: "Contrato #" + k.id, fase: s.title || "Fase",
           st: s.payout_status === "processando" ? "Processando" : s.payout_reason || "A repassar",
           feito: feito ? fmt.data(s.payout_paid_at) || "registrado" : null,
         });

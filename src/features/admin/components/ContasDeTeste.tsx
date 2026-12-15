@@ -183,7 +183,8 @@ export function NovaContaDeTeste({ aoCriar }: { aoCriar?: () => void }) {
 export function MarcarContaDeTeste({ userId, teste, aoMudar }: { userId: number; teste: boolean; aoMudar?: () => void }) {
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
-  if (!podeUsarContasDeTeste()) return null;
+  // marcar só no staging; tirar a etiqueta vale nos dois, para desfazer uma marca antiga em produção
+  if (!teste && !podeUsarContasDeTeste()) return null;
 
   const trocar = async () => {
     setSalvando(true);
