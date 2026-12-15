@@ -917,7 +917,7 @@ function StepListPanel({
   );
 }
 
-type SupportPanelProps = {
+export type SupportPanelProps = {
   directConversation: AdminDirectConversation | null;
   loading: boolean;
   error: string | null;
@@ -931,7 +931,8 @@ type SupportPanelProps = {
   onSendAdminMessage: () => void | Promise<void>;
 };
 
-function SupportPanel({
+/** Também no painel novo, no quadro "Atendimento" do perfil (remake/AcoesDoPainelAntigo.tsx). */
+export function SupportPanel({
   directConversation,
   loading,
   error,
