@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Cpu, FileSpreadsheet, LayoutDashboard, Layers, Loader2, Route, Search, Target, Users } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { cn } from "../utils";
@@ -103,11 +103,18 @@ export function AdminAnaliseSection() {
   const [dias, setDias] = useState<"7" | "30" | "90">("30");
   const [pessoa, setPessoa] = useState<number | null>(null);
   const [janela, setJanela] = useState<ConteudoJanela>(null);
-  const investigar = (id: number) => { setJanela(null); setPessoa(id); setAba("investigar"); window.scrollTo({ top: 0 }); };
+  const raiz = useRef<HTMLDivElement>(null);
+  const investigar = (id: number) => {
+    setJanela(null); setPessoa(id); setAba("investigar");
+    window.scrollTo({ top: 0 });
+    // No painel novo a Análise abre num quadro que rola sozinho: ele também volta ao topo.
+    const quadro = raiz.current?.closest<HTMLElement>('[role="dialog"]');
+    if (quadro) quadro.scrollTop = 0;
+  };
   const configurarPosthog = () => setJanela({ titulo: "Ligar o PostHog", sub: "Para o funil desde o download e o uso do app", corpo: <AjustesDoPosthog fechar={() => setJanela(null)} /> });
   const comPeriodo = aba === "visao" || aba === "caminhos";
   return (
-    <div className="space-y-4">
+    <div ref={raiz} className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex flex-wrap gap-1" role="tablist">
           {ABAS.map(([k, r, I]) => (

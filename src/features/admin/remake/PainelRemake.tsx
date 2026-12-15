@@ -47,6 +47,7 @@ const TELAS_SEM_DADOS: Record<string, [string, string]> = {
  * O terceiro item diz quem vê o botão; sem ele, só o dono. Pesquisas o revisor também vê, como no antigo.
  */
 const QUADROS_DA_TELA: Record<string, [Exclude<PedidoDoAntigo["tipo"], "contrato" | "atendimento">, string, Papel[]?][]> = {
+  visao: [["analise", "Análise"]],
   negocios: [["transferencias", "Transferências"], ["publicacoes", "Publicações"]],
   financeiro: [["transferencias", "Transferências"], ["taxa", "Taxa da plataforma"], ["indicacoes", "Indicações"]],
   pessoas: [["punicoes", "Punições"], ["contaDeTeste", "Nova conta de teste"], ["notificacoes", "Notificações"], ["pesquisas", "Pesquisas", ["owner", "reviewer"]]],
