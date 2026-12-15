@@ -94,6 +94,18 @@ export function repassesReais(provedores) {
   return linhas;
 }
 
+/** Status da visita no banco -> texto para a equipe (calendário da Visão geral). */
+const TEXTO_DA_VISITA: Record<string, string> = {
+  pending_client_acceptance: "Esperando o cliente aceitar", awaiting_payment: "Esperando o pagamento da visita",
+  reschedule_requested: "Pediram para remarcar", cancellation_requested: "Pediram para cancelar", confirmed: "Confirmada",
+  completion_pending: "Marcada como feita; esperando o cliente confirmar", completed: "Realizada", cancelled: "Cancelada",
+  disputed: "Contestada",
+};
+export function situacaoDaVisita(status: unknown): string {
+  const s = String(status || "");
+  return TEXTO_DA_VISITA[s] || (s ? "Outra situação (" + s + ")" : "Sem situação");
+}
+
 /** Status da visita no banco -> coluna do protótipo. */
 const COL_VISITA = {
   pending_client_acceptance: "pedida", awaiting_payment: "pedida", reschedule_requested: "pedida", cancellation_requested: "pedida",
