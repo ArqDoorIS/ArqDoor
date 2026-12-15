@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  ambienteDoEnvio, ambienteDoServidor, ehHostLocal, estaNoPainel, explicacaoDoAmbiente, hostDoServidor, noAmbiente, servidorDoSite,
-  SERVIDOR_DO_AMBIENTE,
+  ambienteDoEnvio, ambienteDoServidor, ambienteEscolhido, ehHostLocal, enderecoUnicoDoPainel, escolhaDoEndereco, estaNoPainel,
+  explicacaoDoAmbiente, hostDoServidor, noAmbiente, servidorDoSite, SERVIDOR_DO_AMBIENTE, tirarEscolhaDoEndereco,
 } from "@/lib/ambienteDoPainel";
 
 describe("ambiente do painel", () => {
@@ -74,5 +74,67 @@ describe("ambiente de um envio em massa", () => {
     expect(noAmbiente("https://api.arqdoor.com", PROD)).toBe("em PRODUÇÃO");
     expect(noAmbiente("https://api.staging.arqdoor.com", STAGING)).toBe("em TESTE");
     expect(noAmbiente("http://127.0.0.1:3000", LOCAL)).toBe("em LOCAL");
+  });
+});
+
+/* ---------- um endereço só para o painel (spec 2026-12-painel-um-endereco, 15/12/2026) ---------- */
+describe("um endereço só para o painel", () => {
+  const em = (hostname: string, pathname = "/admin", search = "", hash = "") => ({ hostname, pathname, search, hash });
+
+  it("staging.arqdoor.com/admin vai para admin.arqdoor.com já no Staging", () => {
+    expect(enderecoUnicoDoPainel(em("staging.arqdoor.com"))).toBe("https://admin.arqdoor.com/?ambiente=staging");
+  });
+
+  it("arqdoor.com/admin e www.arqdoor.com/admin vão para admin.arqdoor.com na Produção", () => {
+    expect(enderecoUnicoDoPainel(em("arqdoor.com"))).toBe("https://admin.arqdoor.com/?ambiente=producao");
+    expect(enderecoUnicoDoPainel(em("www.arqdoor.com"))).toBe("https://admin.arqdoor.com/?ambiente=producao");
+  });
+
+  it("leva junto o resto do endereço (tela, painel antigo, aba)", () => {
+    expect(enderecoUnicoDoPainel(em("staging.arqdoor.com", "/admin", "?tela=perfil&id=9", "#aba=repasses")))
+      .toBe("https://admin.arqdoor.com/?tela=perfil&id=9&ambiente=staging#aba=repasses");
+    expect(enderecoUnicoDoPainel(em("arqdoor.com", "/admin", "?painel=antigo"))).toBe("https://admin.arqdoor.com/?painel=antigo&ambiente=producao");
+  });
+
+  it("fica onde está: no próprio admin, fora do /admin, no computador de quem desenvolve e em outro domínio", () => {
+    expect(enderecoUnicoDoPainel(em("admin.arqdoor.com", "/"))).toBeNull();
+    expect(enderecoUnicoDoPainel(em("staging.arqdoor.com", "/"))).toBeNull();
+    expect(enderecoUnicoDoPainel(em("arqdoor.com", "/administrar"))).toBeNull();
+    expect(enderecoUnicoDoPainel(em("localhost"))).toBeNull();
+    expect(enderecoUnicoDoPainel(em("arqdoor.com.evil.example"))).toBeNull();
+    expect(enderecoUnicoDoPainel(em("naoarqdoor.com"))).toBeNull();
+  });
+
+  it("lê só staging ou producao no ?ambiente=", () => {
+    expect(escolhaDoEndereco("?ambiente=staging")).toBe("staging");
+    expect(escolhaDoEndereco("?tela=x&ambiente=producao")).toBe("producao");
+    expect(escolhaDoEndereco("?ambiente=outro")).toBeNull();
+    expect(escolhaDoEndereco("")).toBeNull();
+  });
+
+  it("no painel, o ?ambiente= vira a escolha guardada e tira o token anti-CSRF do outro servidor", () => {
+    localStorage.setItem("painel_ambiente", "producao");
+    sessionStorage.setItem("csrf_token", "do-outro");
+    expect(ambienteEscolhido(true, "staging")).toBe("staging");
+    expect(localStorage.getItem("painel_ambiente")).toBe("staging");
+    expect(sessionStorage.getItem("csrf_token")).toBeNull();
+    // a mesma escolha de novo não apaga o token novo
+    sessionStorage.setItem("csrf_token", "do-staging");
+    expect(ambienteEscolhido(true, "staging")).toBe("staging");
+    expect(sessionStorage.getItem("csrf_token")).toBe("do-staging");
+    // sem ?ambiente=, vale a guardada
+    expect(ambienteEscolhido(true, null)).toBe("staging");
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+
+  it("depois de guardar, o ?ambiente= sai do endereço e o resto fica", () => {
+    window.history.replaceState(null, "", "/admin?tela=perfil&ambiente=staging#aba=repasses");
+    tirarEscolhaDoEndereco();
+    expect(window.location.pathname + window.location.search + window.location.hash).toBe("/admin?tela=perfil#aba=repasses");
+    window.history.replaceState(null, "", "/admin?ambiente=producao");
+    tirarEscolhaDoEndereco();
+    expect(window.location.search).toBe("");
+    window.history.replaceState(null, "", "/");
   });
 });
