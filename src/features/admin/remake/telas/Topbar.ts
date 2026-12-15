@@ -23,13 +23,18 @@ export default class Component extends DCLogic {
     const m = painel.membro || {};
     const quem = { nome: m.nome || m.email || 'Equipe', sigla: fmt.sigla(m.nome || m.email || 'EQ'), papel: m.role === 'reviewer' ? 'Revisor' : 'Dono' };
     const aberto = !!(this.state && this.state.menu);
-    // Ambiente: o do servidor em uso, que é o do endereço do site (lib/ambienteDoPainel.ts). Sem troca; staging mostra faixa amarela.
+    // Ambiente: o do servidor em uso (AmbienteDoPainel.tsx). Ir para produção pede confirmação; staging mostra faixa amarela.
     const S = this.state || {}; const amb = AMBIENTE; const stg = amb === 'staging';
     const ambExtra = {
       faixaEstilo: stg ? 'flex: 1 1 100%; padding: 7px 14px; border-radius: 10px; text-align: center; font-size: 12px; font-weight: 800; letter-spacing: 0.4px; color: #141413; background: #F5B84B' : 'display: none',
-      ambNome: stg ? 'Staging' : 'Produção',
-      ambEstilo: 'display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 14px; border-radius: 999px; font-family: inherit; font-size: 12.5px; font-weight: 700; border: 1px solid ' + (stg ? 'rgba(245,184,75,0.4); background: rgba(245,184,75,0.1); color: #F5B84B' : 'rgba(255,255,255,0.08); background: rgba(255,255,255,0.05); color: #D9D5CE'),
-      ambPonto: 'width: 8px; height: 8px; border-radius: 4px; background: ' + (stg ? '#F5B84B' : '#7EE0B0') };
+      ambNome: stg ? 'Staging' : 'Produção', ambAberto: !!S.ambMenu,
+      ambEstilo: 'display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 14px; border-radius: 999px; font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; border: 1px solid ' + (stg ? 'rgba(245,184,75,0.4); background: rgba(245,184,75,0.1); color: #F5B84B' : 'rgba(255,255,255,0.08); background: rgba(255,255,255,0.05); color: #D9D5CE'),
+      ambPonto: 'width: 8px; height: 8px; border-radius: 4px; background: ' + (stg ? '#F5B84B' : '#7EE0B0'),
+      ambAlternar: () => this.setState({ ambMenu: !S.ambMenu, ambConf: false }), ambFechar: () => this.setState({ ambMenu: false, ambConf: false }),
+      ambOpcoes: [['producao', 'Produção', 'Clientes e dinheiro de verdade'], ['staging', 'Staging', 'Dados de teste']].map(([id, label, sub]) => { const on = id === amb; const conf = id === 'producao' && !on && S.ambConf;
+        return { label: conf ? 'Tem certeza? Ir para Produção' : label + (on ? ' · atual' : ''), sub,
+          estilo: 'display: flex; align-items: center; min-height: 44px; padding: 6px 12px; border: 0; border-radius: 10px; font-family: inherit; font-size: 13px; font-weight: 700; text-align: left; cursor: pointer; ' + (conf ? 'background: #E8611A; color: #141413' : on ? 'background: rgba(255,255,255,0.08); color: #F4F2EE' : 'background: transparent; color: #EDEBE7'),
+          pick: on ? () => this.setState({ ambMenu: false }) : id === 'producao' && !S.ambConf ? () => this.setState({ ambConf: true }) : () => { this.setState({ ambMenu: false, ambConf: false }); painel.trocarAmbiente && painel.trocarAmbiente(id); } }; }) };
     // Sino (07/12/2026): avisos da equipe calculados no servidor (/admin/sino), com marca de lido por membro.
     const SN = dono ? EQ.sino(this) : null; const SV = (SN && SN.valor) || { itens: [], naoLidas: 0, falhas: 0 };
     const sinoAberto = !!S.sino; const naoLidas = SV.naoLidas;

@@ -1,28 +1,67 @@
 /**
- * Ambiente do painel admin: PRODUÇÃO ou STAGING.
+ * Ambiente do painel admin: PRODUÇÃO ou STAGING (15/11/2026).
  *
- * Quem decide é o endereço (15/12/2026). Cada site é compilado para UM servidor
- * (VITE_API_URL), e o painel usa esse servidor, sem escolha:
- *   - arqdoor.com/admin e admin.arqdoor.com -> api.arqdoor.com (produção);
- *   - staging.arqdoor.com/admin -> api.staging.arqdoor.com (teste).
+ * O site é compilado para UM servidor (VITE_API_URL): o de produção fala com
+ * api.arqdoor.com e o de staging com api.staging.arqdoor.com. O painel precisa operar os
+ * dois, então nele (e só nele) quem escolhe o servidor é o seletor "Produção | Staging",
+ * guardado neste navegador. O resto do site continua no servidor da compilação.
  *
- * Até 15/12/2026 havia um seletor "Produção | Staging" guardado no navegador (chave
- * `painel_ambiente`). Ele saiu porque desmentia o endereço: no site de produção, "Staging"
- * operava o banco de teste com arqdoor.com na barra; no site do staging, "Produção" nem
- * funcionava (a API de produção não aceita chamada de staging.arqdoor.com).
- * Spec: specs/features/2026-12-ambiente-pela-url.
+ * Os dois ambientes ficam separados de verdade:
+ *   - bancos diferentes: conta, contrato e pagamento de um não existem no outro;
+ *   - login separado: o cookie `admin_token` é host-only (backend src/utils/authCookies.js),
+ *     então o login em api.staging.arqdoor.com não vale em api.arqdoor.com e vice-versa;
+ *   - a troca recarrega a página, para nenhum dado de um ambiente ficar na tela do outro.
+ *
+ * O servidor de staging já aceita o painel de admin.arqdoor.com (CORS fixo no backend,
+ * src/server.js), e admin.arqdoor.com e api.staging.arqdoor.com são o mesmo "site"
+ * (arqdoor.com), então o cookie SameSite=Lax do admin vai junto.
+ *
+ * Um endereço só (Vitor, 15/12/2026): o painel é admin.arqdoor.com, com o seletor. Quem abre
+ * staging.arqdoor.com/admin vai para admin.arqdoor.com?ambiente=staging; quem abre
+ * arqdoor.com/admin vai para admin.arqdoor.com?ambiente=producao. O `?ambiente=` vira a escolha
+ * guardada e sai do endereço. Consequência aceita: no Staging, o admin.arqdoor.com roda o código
+ * do painel que está em produção (com os dados do staging); mudança no painel ainda não
+ * publicada não tem teste no navegador. Spec: specs/features/2026-12-painel-um-endereco.
  */
 export type AmbienteDoPainel = "producao" | "staging";
 
-/** A escolha antiga do seletor, que não vale mais. */
-const CHAVE_ANTIGA = "painel_ambiente";
+export const SERVIDOR_DO_AMBIENTE: Record<AmbienteDoPainel, string> = {
+  producao: "https://api.arqdoor.com",
+  staging: "https://api.staging.arqdoor.com",
+};
 
-/** Apaga a escolha guardada pelo seletor antigo, para ninguém achar que ela ainda vale. */
-export function esquecerEscolhaAntiga() {
+const CHAVE = "painel_ambiente";
+
+/** Está no painel? (admin.arqdoor.com, ou /admin em qualquer host) */
+export function estaNoPainel(local: Pick<Location, "hostname" | "pathname"> | undefined = typeof window !== "undefined" ? window.location : undefined): boolean {
+  if (!local) return false;
+  return local.hostname.startsWith("admin.") || local.pathname === "/admin" || local.pathname.startsWith("/admin/");
+}
+
+/** `?ambiente=staging` ou `?ambiente=producao` no endereço (vindo de um redirecionamento). */
+export function escolhaDoEndereco(busca: string = typeof window !== "undefined" ? window.location.search : ""): AmbienteDoPainel | null {
+  const v = new URLSearchParams(busca).get("ambiente");
+  return v === "producao" || v === "staging" ? v : null;
+}
+
+/**
+ * O ambiente escolhido neste navegador (null = nunca escolheu: vale o da compilação).
+ * No painel, o `?ambiente=` do endereço manda e fica guardado (o token anti-CSRF do outro
+ * servidor sai, como na troca pelo seletor).
+ */
+export function ambienteEscolhido(noPainel = estaNoPainel(), doEndereco = noPainel ? escolhaDoEndereco() : null): AmbienteDoPainel | null {
   try {
-    localStorage.removeItem(CHAVE_ANTIGA);
+    if (doEndereco) {
+      if (localStorage.getItem(CHAVE) !== doEndereco) {
+        localStorage.setItem(CHAVE, doEndereco);
+        sessionStorage.removeItem("csrf_token");
+      }
+      return doEndereco;
+    }
+    const v = localStorage.getItem(CHAVE);
+    return v === "producao" || v === "staging" ? v : null;
   } catch {
-    /* sem armazenamento: nada a apagar */
+    return null;
   }
 }
 
@@ -31,12 +70,57 @@ export function ambienteDoServidor(url: string): AmbienteDoPainel {
   return /staging/i.test(url) ? "staging" : "producao";
 }
 
+/**
+ * O servidor que o site usa: no painel, o do ambiente escolhido; fora dele (ou sem
+ * escolha), o da compilação.
+ */
+export function servidorDoSite(daCompilacao: string, noPainel = estaNoPainel(), escolhido = ambienteEscolhido()): string {
+  if (noPainel && escolhido) return SERVIDOR_DO_AMBIENTE[escolhido];
+  return daCompilacao;
+}
+
+/**
+ * O endereço único do painel para quem abriu /admin em outro host do domínio
+ * (staging.arqdoor.com/admin, arqdoor.com/admin, www.arqdoor.com/admin). null = fica onde está:
+ * admin.<domínio>, computador de quem desenvolve, outro domínio ou fora do /admin.
+ */
+export function enderecoUnicoDoPainel(local: Pick<Location, "hostname" | "pathname" | "search" | "hash"> | undefined = typeof window !== "undefined" ? window.location : undefined): string | null {
+  if (!local) return null;
+  const host = local.hostname.toLowerCase();
+  if (!/(^|\.)arqdoor\.com$/.test(host) || host.startsWith("admin.")) return null;
+  if (!(local.pathname === "/admin" || local.pathname.startsWith("/admin/"))) return null;
+  const q = new URLSearchParams(local.search);
+  q.set("ambiente", /^staging\./.test(host) ? "staging" : "producao");
+  return `https://admin.${host.replace(/^(www|staging)\./, "")}/?${q.toString()}${local.hash || ""}`;
+}
+
+/** Tira o `?ambiente=` do endereço depois de guardado (o recarregar não depende mais dele). */
+export function tirarEscolhaDoEndereco() {
+  if (typeof window === "undefined" || !escolhaDoEndereco()) return;
+  const q = new URLSearchParams(window.location.search);
+  q.delete("ambiente");
+  const busca = q.toString();
+  window.history.replaceState(window.history.state, "", window.location.pathname + (busca ? "?" + busca : "") + window.location.hash);
+}
+
+/** Troca o ambiente do painel e recarrega a página (o login de cada um é separado). */
+export function trocarAmbienteDoPainel(novo: AmbienteDoPainel) {
+  try {
+    localStorage.setItem(CHAVE, novo);
+    // o token anti-CSRF guardado é do servidor de antes
+    sessionStorage.removeItem("csrf_token");
+  } catch {
+    /* sem armazenamento: segue no da compilação */
+  }
+  window.location.reload();
+}
+
 /* ---------- ambiente de um envio em massa (20/11/2026) ---------- */
 /**
  * Em que ambiente cai um envio do painel (comunicado, notificação personalizada). Quem decide
  * quem recebe é o SERVIDOR, não a página: cada ambiente tem o seu banco, com as suas contas.
- * Por isso o ambiente sai do endereço da API em uso (o da compilação, VITE_API_URL), sem
- * variável nova:
+ * Por isso o ambiente sai do endereço da API em uso (o da compilação, VITE_API_URL, ou o do
+ * seletor "Produção | Staging"), sem variável nova:
  *   - servidor local (localhost, 127.0.0.1, rede da casa) -> LOCAL;
  *   - servidor com "staging" no nome (api.staging.arqdoor.com) -> TESTE;
  *   - qualquer outro -> PRODUÇÃO. Na dúvida vale o aviso mais forte.

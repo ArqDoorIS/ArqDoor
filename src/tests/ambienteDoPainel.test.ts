@@ -1,36 +1,25 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
-  ambienteDoEnvio, ambienteDoServidor, ehHostLocal, esquecerEscolhaAntiga, explicacaoDoAmbiente, hostDoServidor, noAmbiente,
+  ambienteDoEnvio, ambienteDoServidor, ambienteEscolhido, ehHostLocal, enderecoUnicoDoPainel, escolhaDoEndereco, estaNoPainel,
+  explicacaoDoAmbiente, hostDoServidor, noAmbiente, servidorDoSite, SERVIDOR_DO_AMBIENTE, tirarEscolhaDoEndereco,
 } from "@/lib/ambienteDoPainel";
 
-const API_PRODUCAO = "https://api.arqdoor.com";
-const API_STAGING = "https://api.staging.arqdoor.com";
-
 describe("ambiente do painel", () => {
-  afterEach(() => { vi.unstubAllEnvs(); vi.resetModules(); localStorage.clear(); window.history.pushState(null, "", "/"); });
-
-  it("no painel, o servidor é o da compilação: a escolha antiga do seletor não vale mais (15/12/2026)", async () => {
-    window.history.pushState(null, "", "/admin");
-    vi.stubEnv("VITE_API_URL", API_STAGING);
-    localStorage.setItem("painel_ambiente", "producao");
-    vi.resetModules();
-    const { API_BASE_URL } = await import("@/lib/queryClient");
-    expect(API_BASE_URL).toBe(API_STAGING);
+  it("reconhece o painel pelo host admin. ou pelo caminho /admin", () => {
+    expect(estaNoPainel({ hostname: "admin.arqdoor.com", pathname: "/" })).toBe(true);
+    expect(estaNoPainel({ hostname: "arqdoor.com", pathname: "/admin" })).toBe(true);
+    expect(estaNoPainel({ hostname: "arqdoor.com", pathname: "/administrar" })).toBe(false);
+    expect(estaNoPainel({ hostname: "arqdoor.com", pathname: "/" })).toBe(false);
   });
 
-  it("o site de produção no painel fala com a produção, mesmo com Staging guardado", async () => {
-    window.history.pushState(null, "", "/admin");
-    vi.stubEnv("VITE_API_URL", API_PRODUCAO);
-    localStorage.setItem("painel_ambiente", "staging");
-    vi.resetModules();
-    const { API_BASE_URL } = await import("@/lib/queryClient");
-    expect(API_BASE_URL).toBe(API_PRODUCAO);
+  it("no painel, o servidor é o do ambiente escolhido", () => {
+    expect(servidorDoSite("https://api.arqdoor.com", true, "staging")).toBe(SERVIDOR_DO_AMBIENTE.staging);
+    expect(servidorDoSite("https://api.staging.arqdoor.com", true, "producao")).toBe(SERVIDOR_DO_AMBIENTE.producao);
   });
 
-  it("apaga a escolha guardada pelo seletor antigo", () => {
-    localStorage.setItem("painel_ambiente", "staging");
-    esquecerEscolhaAntiga();
-    expect(localStorage.getItem("painel_ambiente")).toBeNull();
+  it("sem escolha, ou fora do painel, vale o servidor da compilação", () => {
+    expect(servidorDoSite("https://api.arqdoor.com", true, null)).toBe("https://api.arqdoor.com");
+    expect(servidorDoSite("https://api.arqdoor.com", false, "staging")).toBe("https://api.arqdoor.com");
   });
 
   it("sabe de que ambiente é cada servidor", () => {
@@ -52,9 +41,10 @@ describe("ambiente de um envio em massa", () => {
   });
 
   it("vale o servidor, não a página: é ele que tem as contas", () => {
-    // compilação com VITE_API_URL de outro ambiente
-    expect(ambienteDoEnvio(API_STAGING, "https://admin.arqdoor.com/")).toBe("teste");
-    expect(ambienteDoEnvio(API_PRODUCAO, STAGING)).toBe("producao");
+    // seletor "Staging" no painel de produção
+    expect(ambienteDoEnvio(SERVIDOR_DO_AMBIENTE.staging, "https://admin.arqdoor.com/")).toBe("teste");
+    // seletor "Produção" no painel do staging
+    expect(ambienteDoEnvio(SERVIDOR_DO_AMBIENTE.producao, STAGING)).toBe("producao");
     // localhost sem VITE_API_URL cai em api.arqdoor.com: manda para gente de verdade
     expect(ambienteDoEnvio("https://api.arqdoor.com", LOCAL)).toBe("producao");
   });
@@ -84,5 +74,67 @@ describe("ambiente de um envio em massa", () => {
     expect(noAmbiente("https://api.arqdoor.com", PROD)).toBe("em PRODUÇÃO");
     expect(noAmbiente("https://api.staging.arqdoor.com", STAGING)).toBe("em TESTE");
     expect(noAmbiente("http://127.0.0.1:3000", LOCAL)).toBe("em LOCAL");
+  });
+});
+
+/* ---------- um endereço só para o painel (spec 2026-12-painel-um-endereco, 15/12/2026) ---------- */
+describe("um endereço só para o painel", () => {
+  const em = (hostname: string, pathname = "/admin", search = "", hash = "") => ({ hostname, pathname, search, hash });
+
+  it("staging.arqdoor.com/admin vai para admin.arqdoor.com já no Staging", () => {
+    expect(enderecoUnicoDoPainel(em("staging.arqdoor.com"))).toBe("https://admin.arqdoor.com/?ambiente=staging");
+  });
+
+  it("arqdoor.com/admin e www.arqdoor.com/admin vão para admin.arqdoor.com na Produção", () => {
+    expect(enderecoUnicoDoPainel(em("arqdoor.com"))).toBe("https://admin.arqdoor.com/?ambiente=producao");
+    expect(enderecoUnicoDoPainel(em("www.arqdoor.com"))).toBe("https://admin.arqdoor.com/?ambiente=producao");
+  });
+
+  it("leva junto o resto do endereço (tela, painel antigo, aba)", () => {
+    expect(enderecoUnicoDoPainel(em("staging.arqdoor.com", "/admin", "?tela=perfil&id=9", "#aba=repasses")))
+      .toBe("https://admin.arqdoor.com/?tela=perfil&id=9&ambiente=staging#aba=repasses");
+    expect(enderecoUnicoDoPainel(em("arqdoor.com", "/admin", "?painel=antigo"))).toBe("https://admin.arqdoor.com/?painel=antigo&ambiente=producao");
+  });
+
+  it("fica onde está: no próprio admin, fora do /admin, no computador de quem desenvolve e em outro domínio", () => {
+    expect(enderecoUnicoDoPainel(em("admin.arqdoor.com", "/"))).toBeNull();
+    expect(enderecoUnicoDoPainel(em("staging.arqdoor.com", "/"))).toBeNull();
+    expect(enderecoUnicoDoPainel(em("arqdoor.com", "/administrar"))).toBeNull();
+    expect(enderecoUnicoDoPainel(em("localhost"))).toBeNull();
+    expect(enderecoUnicoDoPainel(em("arqdoor.com.evil.example"))).toBeNull();
+    expect(enderecoUnicoDoPainel(em("naoarqdoor.com"))).toBeNull();
+  });
+
+  it("lê só staging ou producao no ?ambiente=", () => {
+    expect(escolhaDoEndereco("?ambiente=staging")).toBe("staging");
+    expect(escolhaDoEndereco("?tela=x&ambiente=producao")).toBe("producao");
+    expect(escolhaDoEndereco("?ambiente=outro")).toBeNull();
+    expect(escolhaDoEndereco("")).toBeNull();
+  });
+
+  it("no painel, o ?ambiente= vira a escolha guardada e tira o token anti-CSRF do outro servidor", () => {
+    localStorage.setItem("painel_ambiente", "producao");
+    sessionStorage.setItem("csrf_token", "do-outro");
+    expect(ambienteEscolhido(true, "staging")).toBe("staging");
+    expect(localStorage.getItem("painel_ambiente")).toBe("staging");
+    expect(sessionStorage.getItem("csrf_token")).toBeNull();
+    // a mesma escolha de novo não apaga o token novo
+    sessionStorage.setItem("csrf_token", "do-staging");
+    expect(ambienteEscolhido(true, "staging")).toBe("staging");
+    expect(sessionStorage.getItem("csrf_token")).toBe("do-staging");
+    // sem ?ambiente=, vale a guardada
+    expect(ambienteEscolhido(true, null)).toBe("staging");
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+
+  it("depois de guardar, o ?ambiente= sai do endereço e o resto fica", () => {
+    window.history.replaceState(null, "", "/admin?tela=perfil&ambiente=staging#aba=repasses");
+    tirarEscolhaDoEndereco();
+    expect(window.location.pathname + window.location.search + window.location.hash).toBe("/admin?tela=perfil#aba=repasses");
+    window.history.replaceState(null, "", "/admin?ambiente=producao");
+    tirarEscolhaDoEndereco();
+    expect(window.location.search).toBe("");
+    window.history.replaceState(null, "", "/");
   });
 });

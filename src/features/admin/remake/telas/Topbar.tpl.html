@@ -14,7 +14,13 @@ body{margin:0}
     </sc-for>
   </div>
   <div style="position: relative; flex: none">
-    <span role="status" aria-label="Ambiente do painel: {{ambNome}}" title="O ambiente é o do endereço do site" style="{{ambEstilo}}"><span style="{{ambPonto}}"></span>{{ambNome}}</span>
+    <button aria-haspopup="menu" aria-label="Ambiente do painel" onClick="{{ambAlternar}}" style="{{ambEstilo}}"><span style="{{ambPonto}}"></span>{{ambNome}}</button>
+    <sc-if value="{{ambAberto}}" hint-placeholder-val="{{ false }}">
+      <div onClick="{{ambFechar}}" style="position: fixed; inset: 0; z-index: 70"></div>
+      <div role="menu" aria-label="Ambiente" style="position: absolute; left: 0; top: 48px; z-index: 71; width: 240px; padding: 6px; border-radius: 14px; background: #181B1D; border: 1px solid rgba(255,255,255,0.12); box-shadow: 0 18px 40px rgba(0,0,0,0.5); display: flex; flex-direction: column; gap: 2px">
+        <sc-for list="{{ambOpcoes}}" as="o" hint-placeholder-count="2"><button role="menuitem" onClick="{{o.pick}}" style="{{o.estilo}}"><span style="display: flex; flex-direction: column; gap: 1px"><span>{{o.label}}</span><span style="font-size: 11px; font-weight: 500; color: #8F8B85">{{o.sub}}</span></span></button></sc-for>
+      </div>
+    </sc-if>
   </div>
   <label style="display: flex; align-items: center; gap: 10px; height: 42px; padding: 0 8px 0 14px; border-radius: 999px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); flex: 0 1 340px; min-width: 220px">
     <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9A9792" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>

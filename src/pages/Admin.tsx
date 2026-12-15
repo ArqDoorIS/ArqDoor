@@ -35,8 +35,8 @@ import { abrirEntradaDoPainelNovo, enderecoDoPainelNovo, painelAntigoPedido } fr
 import type { AdminTab } from "@/features/admin/types";
 import { cn, formatRelativeTime, openSecureFile } from "@/features/admin/utils";
 import { ADMIN_TOKENS } from "@/features/admin/tokens";
-import { FaixaDoAmbiente, SeloDoAmbiente } from "@/features/admin/components/AmbienteDoPainel";
-import { esquecerEscolhaAntiga } from "@/lib/ambienteDoPainel";
+import { FaixaDoAmbiente, SeletorDeAmbiente } from "@/features/admin/components/AmbienteDoPainel";
+import { enderecoUnicoDoPainel, tirarEscolhaDoEndereco } from "@/lib/ambienteDoPainel";
 import { apiRequest } from "@/lib/queryClient";
 
 const PainelRemake = lazy(() => import("@/features/admin/remake/PainelRemake"));
@@ -47,8 +47,13 @@ const PainelRemake = lazy(() => import("@/features/admin/remake/PainelRemake"));
  * para o que o novo ainda não tem (spec 2026-12-painel-novo-padrao, Vitor, 15/12/2026).
  */
 export default function Admin() {
-  // o ambiente é o do endereço: a escolha do seletor antigo não vale mais (15/12/2026)
-  useEffect(() => { esquecerEscolhaAntiga(); }, []);
+  // um endereço só para o painel: admin.arqdoor.com (spec 2026-12-painel-um-endereco)
+  const destino = enderecoUnicoDoPainel();
+  useEffect(() => {
+    if (destino) window.location.replace(destino);
+    else tirarEscolhaDoEndereco();
+  }, [destino]);
+  if (destino) return null;
   if (painelAntigoPedido()) return <AdminAntigo />;
   return (
     <Suspense fallback={<div style={{ minHeight: "100vh", background: "#0B0C0D" }} />}>
@@ -329,7 +334,7 @@ function AdminAntigo() {
             </div>
           </div>
 
-          <SeloDoAmbiente />
+          <SeletorDeAmbiente compacto />
 
           <div className="hidden text-right text-xs text-slate-500 xl:block">
             <p>Atualização automática a cada minuto</p>

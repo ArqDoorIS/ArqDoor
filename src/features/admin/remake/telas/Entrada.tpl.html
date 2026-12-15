@@ -13,7 +13,7 @@ body{margin:0}
         <span style="flex: 1; display: flex; flex-direction: column; gap: 1px"><span style="font-size: 16px; font-weight: 800">ArqDoor · Painel</span><span style="font-size: 12px; color: #8F8B85">Só para a equipe</span></span>
       </div>
       <div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: #8F8B85">Ambiente</span>
-        <span data-testid="ambiente-da-entrada" style="{{ambSeloEstilo}}"><span style="{{ambPonto}}"></span>{{ambRotulo}}<span style="font-weight: 500; color: #8F8B85">{{ambHost}}</span></span>
+        <div role="radiogroup" aria-label="Ambiente" style="display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: rgba(255,255,255,0.04)"><sc-for list="{{ambientes}}" as="a" hint-placeholder-count="2"><button role="radio" aria-checked="{{a.on}}" onClick="{{a.pick}}" style="{{a.estilo}}">{{a.label}}</button></sc-for></div>
       </div>
       <sc-if value="{{passoSenha}}" hint-placeholder-val="{{ true }}">
         <div style="display: flex; flex-direction: column; gap: 12px">

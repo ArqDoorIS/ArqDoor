@@ -48,10 +48,9 @@ export default class Component extends DCLogic {
     return {
       faixaEstilo: stg ? 'padding: 8px 16px; text-align: center; font-size: 12.5px; font-weight: 800; letter-spacing: 0.4px; color: #141413; background: #F5B84B' : 'display: none',
       faixaTxt: 'STAGING · dados de teste, nada aqui chega aos clientes',
-      // Sem troca de ambiente (15/12/2026): quem decide é o endereço do site (lib/ambienteDoPainel.ts).
-      ambRotulo: stg ? 'Staging' : 'Produção', ambHost: typeof location !== 'undefined' ? location.host : '',
-      ambSeloEstilo: 'display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; ' + (stg ? 'background: rgba(245,184,75,0.18); color: #F5B84B' : 'background: rgba(255,255,255,0.08); color: #F4F2EE'),
-      ambPonto: 'width: 8px; height: 8px; border-radius: 4px; background: ' + (stg ? '#F5B84B' : '#7EE0B0'),
+      ambientes: [['producao', 'Produção'], ['staging', 'Staging']].map(([id, label0]) => { let label = label0; const on = st.amb === id; if (id === 'producao' && st.prodConf) label = 'Tem certeza? Ir para Produção';
+        return { label, on: String(on), pick: () => (id === st.amb ? this.setState({ prodConf: false }) : id === 'producao' ? (st.prodConf ? painel.trocarAmbiente && painel.trocarAmbiente('producao') : this.setState({ prodConf: true })) : painel.trocarAmbiente && painel.trocarAmbiente('staging')),
+        estilo: 'flex: 1; border: 0; cursor: pointer; padding: 8px 12px; border-radius: 8px; font-family: inherit; font-size: 13px; font-weight: 700; ' + (on ? (id === 'staging' ? 'background: rgba(245,184,75,0.18); color: #F5B84B' : 'background: rgba(255,255,255,0.12); color: #F4F2EE') : 'background: transparent; color: #8F8B85') }; }),
       ambNome: stg ? 'staging' : 'produção',
       passoSenha: st.passo === 'senha', passoCodigo: st.passo === 'codigo', passoDentro: st.passo === 'dentro',
       email: st.email, senha: st.senha, codigo: st.codigo, aviso: st.aviso,
