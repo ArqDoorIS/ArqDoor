@@ -236,7 +236,10 @@ export function pagamentosReais(quem, id) {
   (d?.conversations ?? []).forEach((c) => (c.contracts ?? []).forEach((k) => {
     const nome = "Contrato #" + k.id;
     const abertaReclamacao = (k.reclamacoes ?? []).some((r) => !/encerr|resolvid|decidid/i.test(String(r.situacao || r.status || "")));
-    (k.steps ?? []).forEach((s, i) => {
+    // número da fase sem contar a fase de assinatura ("Fase 1" é a primeira fase da obra)
+    let numero = 0;
+    (k.steps ?? []).forEach((s) => {
+      if (!ehFaseDeAssinatura(s)) numero += 1;
       const p = s.latest_payment;
       if (p && p.paid_at && !vistos.has(p.id)) {
         vistos.add(p.id);
@@ -246,7 +249,7 @@ export function pagamentosReais(quem, id) {
       const feito = s.payout_status === "pago" || s.payout_status === "manual" || String(s.status || "").toLowerCase() === "concluido";
       // payout_status manda: reembolsada e repasse parcial não são "liberada ao profissional" (D5)
       const est = s.payout_status === "reembolsado" ? "reembolsada" : s.payout_status === "ajuste" || s.payout_status === "parcial" ? "ajuste" : feito ? "concluida" : abertaReclamacao ? "disputa" : "naoiniciada";
-      escrow.push([nome, "Fase " + (i + 1) + " · " + (s.title || "fase"), Number(s.price) || 0, est]);
+      escrow.push([nome, "Fase " + numero + " · " + (s.title || "fase"), Number(s.price) || 0, est]);
     });
   }));
   pagou.sort((a, b) => String(a[6]).localeCompare(String(b[6])));
