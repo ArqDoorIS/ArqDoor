@@ -6,6 +6,7 @@
 import { api, esquecer, fmt, ler } from "../ponte";
 import { ehFaseDeAssinatura, formatPhoneBr } from "../../utils";
 import { cadastro, denuncias, documentos, fichaDaPessoa, operacoes, punicoes } from "./pessoas";
+import { viaDaOrigem } from "./detalhes";
 
 const fmtCpf = (c) => (c && c.length === 11 ? c.slice(0, 3) + "." + c.slice(3, 6) + "." + c.slice(6, 9) + "-" + c.slice(9) : c || "Não cadastrado");
 const fmtCnpj = (c) => (c && c.length === 14 ? c.slice(0, 2) + "." + c.slice(2, 5) + "." + c.slice(5, 8) + "/" + c.slice(8, 12) + "-" + c.slice(12) : c || "Não cadastrado");
@@ -124,8 +125,11 @@ export const acoesDaConta = (id) => ({
   },
 });
 
-/** Campos editados no "Dados e Histórico" -> corpo do PATCH /admin/users/:id/profile. */
-export function corpoDoCadastro(r) {
+/**
+ * Campos editados no "Dados e Histórico" -> corpo do PATCH /admin/users/:id/profile. `motivo` é o
+ * "Motivo da alteração" que a tela exige: vai junto e fica na auditoria (lote 2, E8).
+ */
+export function corpoDoCadastro(r, motivo?) {
   const account = {}, provider = {}, location = {};
   const dig = (v) => String(v || "").replace(/\D/g, "");
   if ("nome" in r) account.name = r.nome;
@@ -143,7 +147,8 @@ export function corpoDoCadastro(r) {
   if ("prof" in r) provider.profession = r.prof;
   if ("bairro" in r) location.neighborhood = r.bairro;
   if ("cep" in r) location.cep = dig(r.cep) || null;
-  return { ...(Object.keys(account).length ? { account } : {}), ...(Object.keys(provider).length ? { provider } : {}), ...(Object.keys(location).length ? { location } : {}) };
+  const m = String(motivo || "").trim();
+  return { ...(Object.keys(account).length ? { account } : {}), ...(Object.keys(provider).length ? { provider } : {}), ...(Object.keys(location).length ? { location } : {}), ...(m ? { motivo: m } : {}) };
 }
 
 /** Conversas da pessoa (GET /admin/users/:id/operations) no formato do protótipo: [tipo, participantes, quando, [situação, cor], mensagens, rótulo, nº de mensagens, id da conversa]. Aqui só vem a última mensagem; a conversa inteira é lida ao abrir (GET /admin/conversations/:id/messages). */
@@ -193,7 +198,7 @@ export function contratosReais(quem, id) {
       fasesRaw.forEach((s) => { if (s.payout_paid_at) ev.push([fmt.dataHora(s.payout_paid_at), "Repasse registrado: " + (s.title || "fase")]); });
       props.push({
         id: "c" + k.id, titulo: "Contrato #" + k.id, pro: k.provider?.name || "Profissional", cli: k.contractor?.name || "Cliente",
-        valor: Number(k.total_price) || 0, st, via: c.is_negotiation ? "Chat" : "", quando: fmt.relativo(k.updated_at || k.created_at),
+        valor: Number(k.total_price) || 0, st, via: viaDaOrigem(k.origem), quando: fmt.relativo(k.updated_at || k.created_at),
         grupos: grupos.length ? grupos : [["Obra toda", Number(k.total_price) || 0, false]],
         fases: fasesRaw.map((s) => [s.title || "Fase", Number(s.price) || 0]), ev,
       });

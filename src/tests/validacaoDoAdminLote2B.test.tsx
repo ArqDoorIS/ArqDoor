@@ -13,8 +13,11 @@ import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { AdminTransfersSection } from "@/features/admin/components/AdminTransfersSection";
 import { BuscaDePessoa } from "@/features/admin/components/AdminPunicoesSection";
 import { EnviarTeste } from "@/features/admin/components/notificacoes/Secoes";
-import { registrarRepasseDoExtra } from "@/features/admin/remake/dados/detalhes";
+import { registrarRepasseDoExtra, contratoDoServidor, textoSemMatch } from "@/features/admin/remake/dados/detalhes";
+import { corpoDoCadastro } from "@/features/admin/remake/dados/perfil";
 import { esquecerTudo } from "@/features/admin/remake/ponte";
+import { TelaDC } from "@/features/admin/remake/dc/runtime";
+import { carregarTela, registro } from "@/features/admin/remake/registro";
 
 const { apiRequestMock } = vi.hoisted(() => ({ apiRequestMock: vi.fn() }));
 vi.mock("@/lib/queryClient", () => ({ apiRequest: apiRequestMock, API_BASE_URL: "https://api.arqdoor.com" }));
@@ -129,5 +132,118 @@ describe("E9: busca de pessoa das Notificações acha as contas de teste", () =>
     fireEvent.change(screen.getByLabelText("Buscar pessoa"), { target: { value: "Conta Teste" } });
     await espera(420);
     expect(rotasDaBusca()).toEqual(["/admin/analise/pessoas?pagina=1&busca=Conta%20Teste"]);
+  });
+});
+
+/* ------------------------------------------------------------------ telas do painel novo */
+
+const texto = (r: { container: HTMLElement }) => limpo(r.container.textContent);
+const abrirTela = async (nome: string, props: Record<string, unknown> = {}) => {
+  await carregarTela(nome);
+  const r = render(<TelaDC nome={nome} registro={registro} props={props} />);
+  await espera(); await espera();
+  return r;
+};
+const clicar = async (el: Element | null | undefined) => { fireEvent.click(el as HTMLElement); await espera(); };
+const botaoCom = (r: { container: HTMLElement }, t: string) => Array.from(r.container.querySelectorAll("button")).filter((b) => limpo(b.textContent).replace(/\s+/g, " ").includes(t)).slice(-1)[0];
+const aba = (r: { container: HTMLElement }, nome: string) => clicar(botaoCom(r, nome));
+const visivel = (el: HTMLElement | undefined) => !!el && el.style.display !== "none";
+const spanCom = (r: { container: HTMLElement }, t: string) => Array.from(r.container.querySelectorAll("span")).find((x) => (x.textContent || "").trim() === t) as HTMLElement | undefined;
+
+/** Rotas da pessoa 5 (profissional) ou 6 (cliente); `falha` lista as rotas que respondem 500. */
+const rotasDaPessoa = (o: { id?: number; tipo?: string; suspensa?: boolean; punicoes?: unknown[]; contratos?: unknown[]; falha?: string[]; aoPedir?: (m: string, c: string, corpo: unknown) => unknown } = {}) => {
+  const id = o.id ?? 5;
+  apiRequestMock.mockImplementation(async (m: string, c: string, corpo: unknown) => {
+    const extra = o.aoPedir?.(m, c, corpo);
+    if (extra) return extra;
+    if ((o.falha || []).some((f) => c.startsWith(f))) return ok({ message: "Falha de teste" }, 500);
+    if (c.startsWith(`/admin/users/${id}/profile`)) return ok({ data: { account: { id, name: id === 5 ? "Pro Teste" : "Cli Teste", type: o.tipo ?? (id === 5 ? "prestador" : "contratante"), suspended: !!o.suspensa }, provider: {}, location: {} } });
+    if (c.startsWith(`/admin/users/${id}/punicoes`)) return ok({ punicoes: o.punicoes ?? [] });
+    if (c.startsWith(`/admin/users/${id}/denuncias`)) return ok({ denuncias: [] });
+    if (c.startsWith(`/admin/users/${id}/operations`)) return ok({ data: { conversations: [{ conversation_id: 1, is_negotiation: false, contracts: o.contratos ?? [] }] } });
+    if (c.startsWith("/admin/documents")) return ok({ data: { documents: [] } });
+    return ok({});
+  });
+};
+const DIA = 86400000;
+const haDias = (n: number) => new Date(Date.now() - n * DIA - 3600000).toISOString();
+const contrato = (origem?: string) => ({
+  id: 11, status: "em andamento", total_price: 1000, created_at: haDias(10), groups: [], reclamacoes: [], ...(origem ? { origem } : {}),
+  provider: { id: 5, name: "Pro Teste" }, contractor: { id: 6, name: "Cli Teste" },
+  steps: [{ id: 2, title: "Pintura", price: 1000, signature: true, is_signature_step: false, status: "Em andamento" }],
+});
+
+/* ------------------------------------------------------------------ E8 */
+
+describe("E8: de onde veio o contrato", () => {
+  it("a origem da API vira Pedido (match), Convite ou Chat; sem origem, Chat", () => {
+    const via = (origem?: string) => contratoDoServidor(origem ? { ...contrato(), origem } : contrato(), { conversation_id: 1 }).via;
+    expect(via("pedido")).toBe("Pedido (match)");
+    expect(via("convite")).toBe("Convite");
+    expect(via("chat")).toBe("Chat");
+    expect(via()).toBe("Chat");
+  });
+
+  it("\"o match não participou\" só quando não veio de pedido", () => {
+    expect(textoSemMatch("Pedido (match)")).not.toContain("não participou");
+    expect(textoSemMatch("Pedido (match)")).toContain("pedido público");
+    expect(textoSemMatch("Convite")).toContain("o match não participou");
+    expect(textoSemMatch("Chat")).toContain("o match não participou");
+  });
+
+  it("no Perfil, contrato de pedido mostra Pedido (match) e não diz que o match ficou de fora", async () => {
+    rotasDaPessoa({ contratos: [contrato("pedido")] });
+    const r = await abrirTela("Perfil", { id: 5 });
+    await aba(r, "Pedidos e contratos");
+    expect(r.container.querySelector('[title="Pedido (match)"]')).toBeTruthy();
+    await clicar(botaoCom(r, "Pintura") || Array.from(r.container.querySelectorAll("button")).find((b) => /Cli Teste/.test(b.textContent || "")));
+    await aba(r, "Match");
+    const t = texto(r);
+    expect(t).toContain("Veio de um pedido público, pelo match");
+    expect(t).not.toContain("o match não participou");
+  });
+
+  it("o motivo da alteração do cadastro vai no corpo do PATCH", async () => {
+    expect(corpoDoCadastro({ nome: "Novo" }, "  CPF errado  ")).toEqual({ account: { name: "Novo" }, motivo: "CPF errado" });
+    expect(corpoDoCadastro({ nome: "Novo" }, "")).toEqual({ account: { name: "Novo" } });
+
+    const patches: unknown[] = [];
+    rotasDaPessoa({ aoPedir: (m, c, corpo) => { if (m === "PATCH") { patches.push({ c, corpo }); return ok({ ok: true }); } return null; } });
+    const r = await abrirTela("Perfil", { id: 5 });
+    await aba(r, "Dados e Histórico");
+    await clicar(botaoCom(r, "Alterar dados"));
+    fireEvent.input(screen.getByLabelText("Nome"), { target: { value: "Pro Teste Novo" } });
+    fireEvent.input(screen.getByLabelText("Motivo da alteração"), { target: { value: "A pessoa pediu pelo suporte" } });
+    await espera();
+    await clicar(botaoCom(r, "Salvar alterações"));
+    expect(patches).toEqual([{ c: "/admin/users/5/profile", corpo: { account: { name: "Pro Teste Novo" }, motivo: "A pessoa pediu pelo suporte" } }]);
+  });
+
+  it("reativar que o servidor recusa mostra o erro na tela", async () => {
+    const posts: string[] = [];
+    rotasDaPessoa({ suspensa: true, aoPedir: (m, c) => { if (m === "POST" && c.endsWith("/suspend")) { posts.push(c); return ok({ message: "Revogue o banimento em Punições" }, 409); } return null; } });
+    const r = await abrirTela("Perfil", { id: 5 });
+    await clicar(screen.getByLabelText("Mais ações: suspender ou excluir a conta"));
+    await clicar(botaoCom(r, "Reativar conta"));
+    await clicar(botaoCom(r, "Sim, reativar"));
+    await espera();
+    expect(posts).toEqual(["/admin/users/5/suspend"]);
+    expect(texto(r)).toContain("Não reativou: Revogue o banimento em Punições");
+  });
+
+  it("conta banida pela aba de punições troca o botão de reativar por um aviso que leva às Punições", async () => {
+    const posts: string[] = [];
+    rotasDaPessoa({
+      suspensa: true, punicoes: [{ id: 9, nivel: "banida", motivo: "Golpe de teste", created_at: haDias(2) }],
+      aoPedir: (m, c) => { if (m === "POST") { posts.push(c); return ok({}); } return null; },
+    });
+    const r = await abrirTela("Perfil", { id: 5 });
+    await clicar(screen.getByLabelText("Mais ações: suspender ou excluir a conta"));
+    expect(texto(r)).toContain("Esta conta está banida");
+    expect(texto(r)).toContain("revogue o banimento em Denúncias e punições");
+    expect(botaoCom(r, "Reativar conta")).toBeUndefined();
+    await clicar(botaoCom(r, "Ir para Denúncias e punições"));
+    expect(texto(r)).toContain("Denúncias recebidas");
+    expect(posts).toEqual([]);
   });
 });
