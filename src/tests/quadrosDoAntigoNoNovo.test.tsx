@@ -2,7 +2,7 @@
  * Spec 2026-12-painel-novo-padrao (15/12/2026): o que só o painel antigo tinha e não é dinheiro
  * abre no painel novo como quadro do antigo (mesmas rotas, mesmas confirmações), para ninguém
  * precisar abrir o antigo: punições, conta de teste, impulsionamento, regras do algoritmo, chave
- * e limites da IA, publicações e o atendimento da pessoa.
+ * e limites da IA, publicações e o atendimento da pessoa. Depois Notificações, Pesquisas e a Análise.
  */
 import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -26,10 +26,10 @@ afterEach(() => cleanup());
 
 describe("barra do painel antigo no painel novo", () => {
   it("só o dono vê, menos Pesquisas, que o revisor também via no antigo", () => {
-    for (const tela of ["sistema", "ia", "negocios", "financeiro", "perfil", "cliente"]) {
+    for (const tela of ["visao", "sistema", "ia", "negocios", "financeiro", "perfil", "cliente"]) {
       expect(quadrosDaBarra(tela, "12", "reviewer", true)).toEqual([]);
     }
-    for (const tela of ["pessoas", "sistema", "ia", "negocios", "financeiro", "perfil"]) {
+    for (const tela of ["visao", "pessoas", "sistema", "ia", "negocios", "financeiro", "perfil"]) {
       expect(quadrosDaBarra(tela, "12", null, true)).toEqual([]);
     }
     expect(quadrosDaBarra("pessoas", null, "reviewer", true)).toEqual([{ pedido: { tipo: "pesquisas" }, rotulo: "Pesquisas" }]);
@@ -41,7 +41,8 @@ describe("barra do painel antigo no painel novo", () => {
     expect(rotulos(quadrosDaBarra("ia", null, "owner", true))).toEqual(["Chave e limites da IA"]);
     expect(rotulos(quadrosDaBarra("negocios", null, "owner", true))).toEqual(["Transferências", "Publicações"]);
     expect(rotulos(quadrosDaBarra("financeiro", null, "owner", true))).toEqual(["Transferências", "Taxa da plataforma", "Indicações"]);
-    expect(quadrosDaBarra("visao", null, "owner", true)).toEqual([]);
+    expect(quadrosDaBarra("visao", null, "owner", true)).toEqual([{ pedido: { tipo: "analise" }, rotulo: "Análise" }]);
+    expect(quadrosDaBarra("online", null, "owner", true)).toEqual([]);
   });
 
   it("nova conta de teste só no staging, onde o backend dela existe", () => {
@@ -66,6 +67,7 @@ describe("quadros novos", () => {
     [{ tipo: "atendimento", userId: 50 }, "Atendimento"],
     [{ tipo: "notificacoes" }, "Notificações"],
     [{ tipo: "pesquisas" }, "Pesquisas"],
+    [{ tipo: "analise" }, "Análise"],
   ];
 
   it.each(casos)("%o abre com o título e sem o aviso do repasse, que é só de dinheiro", (pedido, titulo) => {
@@ -96,6 +98,54 @@ describe("quadros novos", () => {
     unmount();
     expect(window.location.pathname + window.location.search + window.location.hash).toBe("/admin?tela=pessoas#aba=lista");
     window.history.replaceState(null, "", "/");
+  });
+
+  it("o quadro abre no fim da página, na camada das janelas do Radix (50): as de dentro abrem por cima", () => {
+    const { container } = render(<AcoesDoPainelAntigo pedido={{ tipo: "pesquisas" }} fechar={() => {}} />);
+    const quadro = screen.getByTestId("acoes-do-painel-antigo");
+    expect(quadro.style.zIndex).toBe("50");
+    expect(quadro.parentElement).toBe(document.body);
+    expect(container.contains(quadro)).toBe(false);
+  });
+
+  it("Esc fecha o quadro, menos quando uma janela de dentro já fechou com ele", () => {
+    const fechar = vi.fn();
+    render(<AcoesDoPainelAntigo pedido={{ tipo: "pesquisas" }} fechar={fechar} />);
+    const tratado = new KeyboardEvent("keydown", { key: "Escape", cancelable: true });
+    tratado.preventDefault();
+    window.dispatchEvent(tratado);
+    expect(fechar).not.toHaveBeenCalled();
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", cancelable: true }));
+    expect(fechar).toHaveBeenCalledTimes(1);
+  });
+
+  it("a Análise abre mais larga, como ocupava a tela no antigo, e relê ao fechar", () => {
+    const aoMudar = vi.fn();
+    render(<AcoesDoPainelAntigo pedido={{ tipo: "analise" }} fechar={() => {}} aoMudar={aoMudar} />);
+    expect(screen.getByTestId("acoes-do-painel-antigo").firstElementChild?.className).toMatch(/max-w-7xl/);
+    fireEvent.click(screen.getByRole("button", { name: "Fechar" }));
+    expect(aoMudar).toHaveBeenCalledTimes(1);
+    cleanup();
+    render(<AcoesDoPainelAntigo pedido={{ tipo: "pesquisas" }} fechar={() => {}} />);
+    expect(screen.getByTestId("acoes-do-painel-antigo").firstElementChild?.className).toMatch(/max-w-4xl/);
+  });
+
+  it("na Análise, investigar uma pessoa leva o quadro de volta ao topo", async () => {
+    const rolar = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    apiRequestMock.mockImplementation((_m: string, rota: string) =>
+      rota.startsWith("/admin/analise/pessoas?")
+        ? Promise.resolve(ok({ total: 1, pessoas: [{ id: 7, nome: "Ana Teste", papel: "cliente", temperatura: "quente", categoria: null }] }))
+        : new Promise(() => {}));
+    render(<AcoesDoPainelAntigo pedido={{ tipo: "analise" }} fechar={() => {}} />);
+    fireEvent.click(screen.getByRole("tab", { name: /Pessoas/ }));
+    const cartao = await screen.findByText("Ana Teste");
+    const quadro = screen.getByTestId("acoes-do-painel-antigo");
+    let topo = 900;
+    Object.defineProperty(quadro, "scrollTop", { configurable: true, get: () => topo, set: (v: number) => { topo = v; } });
+    fireEvent.click(cartao);
+    expect(topo).toBe(0);
+    expect(screen.getByRole("tab", { name: /Investigar/ })).toHaveAttribute("aria-selected", "true");
+    rolar.mockRestore();
   });
 
   it("fechar a taxa (que já avisava do jeito dela) não força a releitura", () => {
