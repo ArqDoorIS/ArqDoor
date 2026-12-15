@@ -136,6 +136,14 @@ a{color:#F3EFD9;text-decoration:none}a:hover{color:#FFFFFF}
           <div style="padding: 18px; border-radius: 18px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07); display: flex; flex-direction: column; gap: 10px">
             <span style="display: flex; justify-content: space-between; align-items: center; gap: 10px"><span style="font-size: 15px; font-weight: 700">{{i.nome}}</span><button role="switch" aria-checked="{{i.aria}}" aria-label="Ligar ou desligar" onClick="{{i.alternar}}" style="{{i.swEstilo}}"><span style="{{i.swBola}}"></span></button></span>
             <span style="font-size: 12.5px; color: #B5B1AA">{{i.texto}}</span>
+            <sc-if value="{{i.confirmando}}" hint-placeholder-val="{{ false }}">
+              <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; background: rgba(232,97,26,0.08); box-shadow: inset 0 0 0 1px rgba(232,97,26,0.3)">
+                <span style="flex: 1 1 100%; font-size: 12px; color: #EDEBE7">{{i.confTexto}}</span>
+                <button onClick="{{i.confirmar}}" style="height: 32px; padding: 0 12px; border: 0; border-radius: 9px; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; background: #E8611A; color: #141413">{{i.confTxt}}</button>
+                <button onClick="{{i.cancelar}}" style="height: 32px; padding: 0 12px; border: 0; border-radius: 9px; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; background: rgba(255,255,255,0.06); color: #D9D5CE">Cancelar</button>
+              </div>
+            </sc-if>
+            <sc-if value="{{i.erro}}" hint-placeholder-val="{{ false }}"><span role="alert" style="font-size: 12px; font-weight: 600; color: #F87171">{{i.erro}}</span></sc-if>
           </div>
         </sc-for>
       </section>

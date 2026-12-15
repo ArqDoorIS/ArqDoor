@@ -36,7 +36,10 @@ describe("regras de histórico e diversidade (D14, item 1.i)", () => {
     fireEvent.change(within(caixa).getByLabelText("Vagas de diversidade na lista"), { target: { value: "2" } });
     fireEvent.change(within(caixa).getByLabelText("Contratos concluídos para o histórico pesar"), { target: { value: "8" } });
     fireEvent.change(within(caixa).getByPlaceholderText(/Motivo da mudança/), { target: { value: "teste da fase 6" } });
+    // salvar pede confirmação (lote 2, E3)
+    const confirmar = vi.spyOn(window, "confirm").mockReturnValue(true);
     fireEvent.click(within(caixa).getByRole("button", { name: /Salvar como versão 2/ }));
+    confirmar.mockRestore();
     await waitFor(() => expect(apiRequestMock).toHaveBeenCalledWith("PUT", "/admin/algoritmo/config", expect.objectContaining({ params: expect.objectContaining({ regras: expect.objectContaining({ vagas_diversidade: 2, historico_min_contratos: 8 }) }) })));
   });
 

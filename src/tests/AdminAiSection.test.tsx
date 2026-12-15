@@ -56,9 +56,15 @@ describe("aba IA do admin", () => {
       .mockResolvedValueOnce(resposta(estado({ has_key: true, key_last4: "WXYZ" })))
       .mockResolvedValueOnce(resposta(estado({ has_key: true, key_last4: "WXYZ", enabled: true, ready: true })));
     render(<AdminAiSection />);
+    // ligar pede confirmação antes de gravar (lote 2, E3)
+    const confirmar = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
     fireEvent.click(await screen.findByText("Ligar no app"));
+    expect(confirmar).toHaveBeenCalledTimes(1);
+    expect(apiRequestMock).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByText("Ligar no app"));
     await waitFor(() => expect(apiRequestMock).toHaveBeenLastCalledWith("PUT", "/admin/ai-settings", { enabled: true }));
     expect(await screen.findByText("Ligada no app")).toBeTruthy();
+    confirmar.mockRestore();
   });
 
   it("teste sem conta: mostra ligado e desligar manda só teste_sem_conta", async () => {
@@ -69,10 +75,13 @@ describe("aba IA do admin", () => {
     render(<AdminAiSection />);
     expect(await screen.findByText("Teste sem conta")).toBeTruthy();
     expect(screen.getByText("Ligado no app")).toBeTruthy();
+    const confirmar = vi.spyOn(window, "confirm").mockReturnValue(true);
     fireEvent.click(screen.getByText("Desligar teste sem conta"));
+    expect(confirmar).toHaveBeenCalledWith(expect.stringContaining("Desligar o teste sem conta"));
     await waitFor(() => expect(apiRequestMock).toHaveBeenLastCalledWith("PUT", "/admin/ai-settings", { teste_sem_conta: false }));
     expect(await screen.findByText("Ligar teste sem conta")).toBeTruthy();
     expect(screen.getByText("Desligado")).toBeTruthy();
+    confirmar.mockRestore();
   });
 
   it("teste sem conta forçado desligado pelo servidor: avisa", async () => {

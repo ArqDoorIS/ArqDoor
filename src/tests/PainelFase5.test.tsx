@@ -41,7 +41,13 @@ describe("regras do algoritmo (D13, D15)", () => {
     fireEvent.change(within(caixa).getByLabelText("Candidatos que vão à IA"), { target: { value: "30" } });
     expect(within(caixa).getByText(/Mudanças: /)).toHaveTextContent("regras.exigir_selo");
     fireEvent.change(within(caixa).getByPlaceholderText(/Motivo da mudança/), { target: { value: "Só verificados no teste" } });
+    // salvar pede confirmação (lote 2, E3): cancelar não grava; confirmar grava
+    const confirmar = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
     fireEvent.click(within(caixa).getByRole("button", { name: /Salvar como versão 2/ }));
+    expect(confirmar).toHaveBeenCalledTimes(1);
+    expect(apiRequestMock).not.toHaveBeenCalledWith("PUT", "/admin/algoritmo/config", expect.anything());
+    fireEvent.click(within(caixa).getByRole("button", { name: /Salvar como versão 2/ }));
+    expect(confirmar).toHaveBeenCalledTimes(2);
     await waitFor(() => expect(apiRequestMock).toHaveBeenCalledWith("PUT", "/admin/algoritmo/config", expect.objectContaining({ params: expect.objectContaining({ regras: expect.objectContaining({ exigir_selo: true, n_candidatos_ia: 30 }) }) })));
   });
 

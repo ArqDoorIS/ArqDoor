@@ -289,7 +289,11 @@ describe("regras do algoritmo, histórico das listas e matchs da pessoa", () => 
     expect(within(caixa).getByText(/Mudanças: /)).toHaveTextContent("regras.max_sugestoes");
     expect(salvar).toBeDisabled();
     fireEvent.change(within(caixa).getByPlaceholderText(/Motivo da mudança/), { target: { value: "Lista menor para testar" } });
+    // salvar pede confirmação (lote 2, E3)
+    const confirmar = vi.spyOn(window, "confirm").mockReturnValue(true);
     fireEvent.click(salvar);
+    expect(confirmar).toHaveBeenCalledWith(expect.stringContaining("versão 2"));
+    confirmar.mockRestore();
     await waitFor(() => expect(apiRequestMock).toHaveBeenCalledWith("PUT", "/admin/algoritmo/config", expect.objectContaining({ motivo: "Lista menor para testar", params: expect.objectContaining({ regras: expect.objectContaining({ max_sugestoes: 4 }), palpite: expect.objectContaining({ selo: 1.5 }) }) })));
     expect(await within(caixa).findByRole("status")).toHaveTextContent("Salvo como versão 2");
   });
@@ -352,7 +356,9 @@ describe("regras do algoritmo, histórico das listas e matchs da pessoa", () => 
     fireEvent.change(within(caixa).getByPlaceholderText(/Motivo da mudança/), { target: { value: "Mais chamadas" } });
     expect(within(caixa).getByRole("button", { name: /Salvar como versão 2/ })).toBeDisabled();
     fireEvent.change(within(caixa).getByLabelText("Força da nota"), { target: { value: "1,5" } });
+    const confirmar = vi.spyOn(window, "confirm").mockReturnValue(true);
     fireEvent.click(within(caixa).getByRole("button", { name: /Salvar como versão 2/ }));
+    confirmar.mockRestore();
     await waitFor(() => expect(apiRequestMock).toHaveBeenCalledWith("PUT", "/admin/algoritmo/config", expect.objectContaining({
       params: expect.objectContaining({ regras: expect.objectContaining({ max_chamadas_semana: 2000 }), palpite: expect.objectContaining({ nota_k: 1.5 }) }),
     })));
