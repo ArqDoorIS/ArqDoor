@@ -133,7 +133,7 @@ beforeEach(() => {
   apiRequestMock.mockReset();
   baixarMock.mockReset();
   apiRequestMock.mockImplementation((_metodo: string, rota: string, corpo?: { confirmar?: boolean }) => {
-    if (rota === "/admin/analise/perguntar") return Promise.resolve(ok(corpo?.confirmar ? { success: true, resposta: "Ligue hoje para PH #5: está quente, chance de 40%.", sabe: true, fontes: ["Últimas análises"], custo_usd: 0.05 } : { success: true, previa: true, custo_estimado_usd: 0.072 }));
+    if (rota === "/admin/analise/perguntar") return Promise.resolve(ok(corpo?.confirmar ? { success: true, resposta: "Ligue hoje para PH #5: está quente, chance de 40%.", sabe: true, fontes: ["Últimas análises"], custo_usd: 0.05 } : { success: true, previa: true, chave: "chave-da-previa", custo_estimado_usd: 0.072 }));
     if (rota.startsWith("/admin/analise/previsoes")) return Promise.resolve(ok({ pendentes: 0, conferidas_agora: 0, geral: null }));
     if (rota === "/admin/users/5/operations") return Promise.resolve(ok(OPERACOES));
     if (rota === "/admin/conversations/40/messages") return Promise.resolve(ok(CHAT));
@@ -433,7 +433,7 @@ describe("Pergunte à IA, planilha e conversa inteira", () => {
     // 2ª vez: confirma e a resposta aparece, com o código PH clicável e o nome ao lado
     await waitFor(() => expect(screen.getByRole("button", { name: /Perguntar/ })).not.toBeDisabled());
     fireEvent.click(screen.getByRole("button", { name: /Perguntar/ }));
-    await waitFor(() => expect(apiRequestMock).toHaveBeenCalledWith("POST", "/admin/analise/perguntar", { pergunta: "Quem devo ligar hoje?", historico: [], confirmar: true }, undefined, 180000));
+    await waitFor(() => expect(apiRequestMock).toHaveBeenCalledWith("POST", "/admin/analise/perguntar", { pergunta: "Quem devo ligar hoje?", historico: [], confirmar: true, chave: "chave-da-previa" }, undefined, 180000));
     expect(await screen.findByText(/está quente, chance de 40%/)).toBeInTheDocument();
     expect(screen.getByText("Últimas análises")).toBeInTheDocument();
     expect(await screen.findByRole("button", { name: /PH #5\s*Ana Lima/ })).toBeInTheDocument();

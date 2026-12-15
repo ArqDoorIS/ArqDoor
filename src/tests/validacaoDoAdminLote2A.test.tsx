@@ -11,6 +11,10 @@ import { carregarTela, registro } from "@/features/admin/remake/registro";
 import { esquecerTudo } from "@/features/admin/remake/ponte";
 import { AdminAiSection } from "@/features/admin/components/AdminAiSection";
 import { RegrasDoAlgoritmo } from "@/features/admin/components/analise/RegrasDoAlgoritmo";
+import { PergunteAIA } from "@/features/admin/components/analise/PergunteAIA";
+import { AbaKirios } from "@/features/admin/components/analise/Kirios";
+import { janelaDaCategoria } from "@/features/admin/components/analise/Perfis";
+import type { Categoria } from "@/features/admin/components/analise/tipos";
 
 const { apiRequestMock } = vi.hoisted(() => ({ apiRequestMock: vi.fn() }));
 vi.mock("@/lib/queryClient", () => ({ apiRequest: apiRequestMock, API_BASE_URL: "https://api.test" }));
@@ -201,5 +205,93 @@ describe("E3: quadros do painel antigo pedem confirmação antes de gravar", () 
     expect(confirmar).toHaveBeenCalledWith(expect.stringContaining("versão 2"));
     expect(chamadas("PUT", "/admin/algoritmo/config")).toHaveLength(0);
     expect(caixa).toBeTruthy();
+  });
+});
+
+/* ------------------------------------------------------------------ E10 */
+
+describe("E10: rótulos honestos", () => {
+  it("Concentração diz os 10 profissionais que mais recebem, não 10%", async () => {
+    respostas["GET /admin/analise/kirios?dias=90"] = {
+      dias: 90,
+      versao: { nome: "Kirios Teste", ligado: false, fonte_do_match: "admin", fase: "arranque", contratos_reais: 1, minimo_para_selecao: 100, transicao_em: 700 },
+      acerto: { cartoes: 10, contratos: 1, auc: 0.7, auc_dentro_do_pedido: 0.6, intervalo: null, sem_dado: null },
+      calibracao: [], funil_por_faixa: [], posicao: [],
+      mercado: { pedidos: 10, liquidez_48h_pct: 50, ofertas_por_pedido: 2, pedidos_sem_oferta: 1, retomadas: null, profissionais_ativos: 30, profissionais_sem_oferta_pct: 20, concentracao_top10_pct: 38, sairam: null },
+      sinais: [], semanas: [], registro: [],
+    };
+    render(<AbaKirios />);
+    expect(await screen.findByText("Concentração")).toBeTruthy();
+    expect(document.body.textContent).toContain("das ofertas nos 10 profissionais que mais recebem");
+    expect(document.body.textContent).not.toContain("10% que mais recebem");
+  });
+
+  it("perfil: \"Fecharam (previsões conferidas)\", sem a janela de 90 dias que não existe", () => {
+    const c = { id: "indeciso", n: 2, chance_media_pct: 30, fecham_pct: 25, valor_tipico: null, tracos_comuns: [], origens: [], acao_mais_comum: null, pessoas: [] } as unknown as Categoria;
+    render(<>{janelaDaCategoria(c, "cliente", 20, () => {})!.corpo}</>);
+    expect(document.body.textContent).toContain("Fecharam (previsões conferidas)");
+    expect(document.body.textContent).not.toContain("Fecham em 90 dias");
+  });
+});
+
+describe("E10: Pergunte à IA confirma com a chave da prévia", () => {
+  let n = 0;
+  const servidorDaPergunta = (confirmar: (corpo: any) => unknown) => {
+    n = 0;
+    apiRequestMock.mockImplementation(async (metodo: string, caminho: string, corpo?: any) => {
+      if (caminho === "/admin/analise/perguntar") {
+        if (!corpo?.confirmar) { n += 1; return ok({ success: true, previa: true, chave: "chave-" + n, custo_estimado_usd: 0.05 }); }
+        return confirmar(corpo);
+      }
+      return ok({});
+    });
+  };
+  const respondeu = () => ok({ success: true, resposta: "Resposta de teste sobre os números.", sabe: true, fontes: [], custo_usd: 0.04 });
+  const perguntar = async (texto: string) => {
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: texto } });
+    fireEvent.click(screen.getByRole("button", { name: /Perguntar/ }));
+    await espera(); await espera();
+  };
+  const confirmacoes = () => apiRequestMock.mock.calls.filter(([, c, corpo]) => c === "/admin/analise/perguntar" && (corpo as any)?.confirmar);
+
+  it("manda a chave da prévia na confirmação", async () => {
+    servidorDaPergunta(respondeu);
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    render(<PergunteAIA />);
+    await espera();
+    await perguntar("Quem devo ligar hoje?");
+    await waitFor(() => expect(confirmacoes()).toHaveLength(1));
+    expect(confirmacoes()[0][2]).toMatchObject({ pergunta: "Quem devo ligar hoje?", confirmar: true, chave: "chave-2" });
+    expect(await screen.findByText(/Resposta de teste/)).toBeTruthy();
+  });
+
+  it("prévia com mais de 100 s: refaz a prévia e confirma com a chave nova", async () => {
+    servidorDaPergunta(respondeu);
+    const real = Date.now.bind(Date);
+    let desloca = 0;
+    vi.spyOn(Date, "now").mockImplementation(() => real() + desloca);
+    vi.spyOn(window, "confirm").mockImplementation(() => { desloca += 101 * 1000; return true; });
+    render(<PergunteAIA />);
+    await espera();
+    await perguntar("Por que a liquidez caiu?");
+    await waitFor(() => expect(confirmacoes()).toHaveLength(1));
+    expect(n).toBe(3);
+    expect(confirmacoes()[0][2]).toMatchObject({ chave: "chave-3" });
+  });
+
+  it("409 (prévia vencida): mostra a mensagem e oferece refazer, sem perder a pergunta", async () => {
+    let vezes = 0;
+    servidorDaPergunta(() => (++vezes === 1 ? ok({ message: "A prévia do custo venceu (vale 2 minutos)." }, 409) : respondeu()));
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    render(<PergunteAIA />);
+    await espera();
+    await perguntar("Onde o funil do cliente mais perde gente?");
+    expect(await screen.findByText(/A prévia do custo venceu/)).toBeTruthy();
+    expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe("Onde o funil do cliente mais perde gente?");
+    fireEvent.click(screen.getByRole("button", { name: "Refazer a prévia do custo" }));
+    await espera(); await espera();
+    await waitFor(() => expect(confirmacoes()).toHaveLength(2));
+    expect(confirmacoes()[1][2]).toMatchObject({ chave: "chave-3" });
+    expect(await screen.findByText(/Resposta de teste/)).toBeTruthy();
   });
 });

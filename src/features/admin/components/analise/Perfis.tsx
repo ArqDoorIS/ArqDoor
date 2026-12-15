@@ -16,7 +16,8 @@ export function janelaDaCategoria(c: Categoria, papel: Papel, media: number | nu
       <>
         <MiniKpis itens={[
           ["Pessoas", c.n, papel === "cliente" ? "clientes analisados" : "profissionais analisados"],
-          ["Fecham em 90 dias", c.fecham_pct == null ? "—" : `${c.fecham_pct}%`, c.fecham_pct == null ? "ainda sem previsões vencidas" : `média geral ${media ?? "—"}%`],
+          // não há janela de 90 dias: junta previsões de 7 a 90 dias que já foram conferidas (lote 2, E10)
+          ["Fecharam (previsões conferidas)", c.fecham_pct == null ? "—" : `${c.fecham_pct}%`, c.fecham_pct == null ? "ainda sem previsões conferidas" : `média geral ${media ?? "—"}%`],
           ["Chance média (IA)", pct(c.chance_media_pct), "da última análise"],
           ["Valor típico", reais(c.valor_tipico), "dos contratos"],
         ]} />
@@ -68,7 +69,7 @@ export function AbaPerfis({ abrir, investigar }: { abrir: (c: ConteudoJanela) =>
                 <p className="mt-1 text-xs text-slate-500">{COMO_RECONHECE[c.id] ?? ""}</p>
                 <div className="my-2 flex gap-4">
                   <div className="text-[11px] text-slate-500"><b className="block text-lg text-slate-950">{c.n}</b>pessoas</div>
-                  <div className="text-[11px] text-slate-500"><b className="block text-lg text-slate-950">{fecha == null ? "—" : `${Math.round(fecha)}%`}</b>{c.fecham_pct == null ? "chance média" : "fecham"}</div>
+                  <div className="text-[11px] text-slate-500"><b className="block text-lg text-slate-950">{fecha == null ? "—" : `${Math.round(fecha)}%`}</b>{c.fecham_pct == null ? "chance média" : "fecharam"}</div>
                   <div className="text-[11px] text-slate-500"><b className="block text-lg text-slate-950">{reais(c.valor_tipico)}</b>valor típico</div>
                 </div>
                 <div className="h-1.5 overflow-hidden rounded-full bg-slate-100"><i className="block h-full rounded-full bg-orange-400" style={{ width: `${fecha ?? 0}%` }} /></div>
