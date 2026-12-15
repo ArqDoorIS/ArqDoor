@@ -588,8 +588,8 @@ describe("Pergunte à IA, planilha e conversa inteira", () => {
     const janela = await screen.findByRole("dialog");
     const demolicao = within(janela).getAllByTestId("fase")[0];
     fireEvent.click(within(demolicao).getByRole("button", { name: /Avisar: liberado com acordo/ }));
-    expect(within(demolicao).getByLabelText("Aviso para o cliente")).toHaveValue('ArqDoor: como você e o profissional concordaram, a fase "Demolição" do contrato 700 foi aprovada. O valor de R$ 1.200 foi liberado para o profissional.');
-    expect(within(demolicao).getByLabelText("Aviso para o profissional")).toHaveValue('ArqDoor: o cliente concordou e a fase "Demolição" do contrato 700 foi aprovada. O valor de R$ 1.200 foi liberado para você.');
+    expect(within(demolicao).getByLabelText("Aviso para o cliente")).toHaveValue('ArqDoor: como você e o profissional concordaram, a fase "Demolição" do contrato 700 foi aprovada. O valor de R$ 1.200,00 foi liberado para o profissional.');
+    expect(within(demolicao).getByLabelText("Aviso para o profissional")).toHaveValue('ArqDoor: o cliente concordou e a fase "Demolição" do contrato 700 foi aprovada. O valor de R$ 1.200,00 foi liberado para você.');
     fireEvent.click(within(demolicao).getByRole("button", { name: "Confirmar" }));
     await waitFor(() => expect(apiRequestMock).toHaveBeenCalledWith("POST", "/admin/message", { userId: 50, content: expect.stringContaining("liberado para você") }));
     expect(apiRequestMock).toHaveBeenCalledWith("POST", "/admin/message", { userId: 5, content: expect.stringContaining("como você e o profissional concordaram") });

@@ -142,7 +142,7 @@ describe("Modal da visita: contestação e estorno parcial", () => {
     const t = texto(r);
     expect(t).toContain("Repasse da visita (o resto, depois do estorno parcial)");
     expect(t).toContain("A repassar R$ 70");
-    expect(t).toContain("Estorno parcial de R$ 30 registrado");
+    expect(t).toContain("Estorno parcial de R$ 30,00 registrado");
     expect(t).not.toContain("Contestação da visita");
   });
 });

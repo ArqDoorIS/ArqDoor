@@ -12,7 +12,7 @@
  *   P5 punição com validade mostra até quando; vencida não está ativa.
  * Só interceptação, nomes de teste; nada vai à Pagar.me.
  */
-import { render, fireEvent, cleanup, act } from "@testing-library/react";
+import { render, fireEvent, cleanup, act, screen, within, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { TelaDC } from "@/features/admin/remake/dc/runtime";
 import { carregarTela, registro } from "@/features/admin/remake/registro";
@@ -20,6 +20,9 @@ import { esquecerTudo } from "@/features/admin/remake/ponte";
 import { ehFaseDeAssinatura, lerReais, reaisComCentavos } from "@/features/admin/utils";
 import { disputaReal } from "@/features/admin/remake/dados/negocios";
 import { contratoDoServidor, estadoDaFase } from "@/features/admin/remake/dados/detalhes";
+import { DetalheDoContrato } from "@/features/admin/components/analise/DetalheDoContrato";
+import { MarcarContaDeTeste } from "@/features/admin/components/ContasDeTeste";
+import type { AdminOperationalTicket } from "@/features/admin/types";
 
 const { apiRequestMock, servidor } = vi.hoisted(() => ({ apiRequestMock: vi.fn(), servidor: { url: "https://api.arqdoor.com" } }));
 vi.mock("@/lib/queryClient", () => ({
@@ -224,6 +227,8 @@ describe("Perfil, na tela", () => {
     await aba(r, "Denúncias e punições");
     expect(texto(r)).toContain("Sem punição ativa");
     expect(texto(r)).toContain("venceu");
+    // a vencida não tem o selo de ativa nem o botão de revogar
+    expect(Array.from(r.container.querySelectorAll("button")).some((b) => /Revogar/.test(b.textContent || ""))).toBe(false);
   });
 });
 
@@ -256,5 +261,74 @@ describe("Pessoas, botão direito (P2)", () => {
     rotas();
     const itens = await menuDaPessoa();
     expect(itens.some((t) => t.includes("Marcar como conta de teste") && t.includes("só no staging"))).toBe(true);
+  });
+});
+
+describe("quadro do contrato do painel antigo (D3, revisão)", () => {
+  const pessoa = (id: number, name: string, type: "prestador" | "contratante") => ({ id, name, type, masked_email: null, is_admin: false, perfil_completo: true, city: null, state: null, perfil: null, banner: null });
+  const contratoCom = (fase: Record<string, unknown>, k: Record<string, unknown> = {}) => ({
+    id: 700, status: "em andamento", conversation_id: 40, created_at: haDias(10), updated_at: haDias(1), total_price: 1050, total_date: 10,
+    payment_preference: "per_step", payment_status: "paid", allow_grouped_payment: false, provider_receiving_method: "escrow", provider_receiving_account_label: null,
+    provider: pessoa(50, "Pro Teste", "prestador"), contractor: pessoa(5, "Cli Teste", "contratante"),
+    running_payments_count: 0, paid_payments_count: 1, failed_payments_count: 0, financially_cleared_steps_count: 1, concluded_steps_count: 0,
+    ready_payout_steps_count: 0, ready_payout_total: 0, latest_document: null, groups: [], reclamacoes: [],
+    steps: [{ id: 2, title: "Pintura", price: 1050, original_price: 1000, fee_amount: 50, signature: false, is_signature_step: false, confirm_freelancer: true, confirm_contractor: false,
+      is_financially_cleared: true, payout_ready: false, payout_reason: "", payment_status_bucket: "paid", group_id: null, status: "Em Andamento", delivered_at: haDias(5), ...fase }],
+    ...k,
+  }) as unknown as AdminOperationalTicket;
+
+  it("liberar a fase avisa ao profissional a parte dele, sem a taxa, e ao cliente o que ele pagou", async () => {
+    apiRequestMock.mockImplementation(async () => ok({ success: true, data: {} }));
+    render(<DetalheDoContrato t={contratoCom({})} donoId={5} />);
+    const fase = (await screen.findAllByTestId("fase"))[0];
+    fireEvent.click(within(fase).getByRole("button", { name: /Liberar: os dois concordaram/ }));
+    const caixa = within(fase).getByRole("group", { name: /Confirmar: Liberar: os dois concordaram/ });
+    const aviso = (quem: string) => ((within(caixa).getByLabelText(quem) as HTMLTextAreaElement).value || "").replace(/\u00a0/g, " ");
+    expect(aviso("Aviso para o profissional")).toContain("O valor de R$ 1.000,00 foi liberado para você.");
+    expect(aviso("Aviso para o cliente")).toContain("O valor de R$ 1.050,00 foi liberado para o profissional.");
+    expect((caixa.textContent || "").replace(/\u00a0/g, " ")).toContain("R$ 1.000,00 fica pronto para repassar ao profissional");
+  });
+
+  it("o botão de registrar e o quadro Dinheiro mostram o mesmo valor do profissional", async () => {
+    apiRequestMock.mockImplementation(async () => ok({ success: true, data: {} }));
+    const t = contratoCom({ status: "Concluido", confirm_contractor: true, payout_ready: true, ready_payout_amount: 1000 }, { ready_payout_steps_count: 1, ready_payout_total: 1000 });
+    const r = render(<DetalheDoContrato t={t} donoId={5} />);
+    await screen.findAllByTestId("fase");
+    const txt = (r.container.textContent || "").replace(/\u00a0/g, " ");
+    expect(txt).toContain("Registrar repasse de R$ 1.000,00");
+    expect(txt).toMatch(/Pronto para repassarR\$ 1\.000(?!,|\d)/);
+    // o valor da fase (com a taxa) continua como valor da fase; só o pronto é do profissional
+    expect(txt).not.toContain("Pronto para repassarR$ 1.050");
+  });
+});
+
+describe("repasses do Perfil e desmarcar em produção (revisão)", () => {
+  it("fase já repassada mostra o que foi registrado ao profissional", async () => {
+    apiRequestMock.mockImplementation(async (_m: string, caminho: string) => {
+      if (caminho.startsWith("/admin/users/5/profile")) return ok({ data: { account: { id: 5, name: "Pro Teste", type: "prestador" }, provider: {}, location: {} } });
+      if (caminho.startsWith("/admin/users/5/operations")) return ok({ data: { conversations: [{ conversation_id: 1, contracts: [{
+        id: 11, status: "em andamento", total_price: 1050, created_at: haDias(10), groups: [], reclamacoes: [],
+        steps: [{ id: 2, title: "Pintura", price: 1050, original_price: 1000, signature: true, is_signature_step: false, status: "Concluido", is_financially_cleared: true,
+          payout_status: "pago", payout_paid_at: haDias(1), payout_recorded_amount: 714.29, payout_left_amount: 0 }],
+      }] }] } });
+      return ok({});
+    });
+    const r = await abrir("Perfil", { id: 5 });
+    const b = Array.from(r.container.querySelectorAll("button")).find((x) => (x.textContent || "").includes("Repasses")) as HTMLElement;
+    fireEvent.click(b);
+    await espera();
+    const t = texto(r);
+    expect(t).toContain("R$ 714,29");
+    expect(t).not.toMatch(/R\$ ?1\.000/);
+  });
+
+  it("em produção, conta já marcada como teste mostra o botão de tirar a marca; conta comum não mostra marcar", async () => {
+    apiRequestMock.mockImplementation(async () => ok({ success: true }));
+    const marcada = render(<MarcarContaDeTeste userId={9} teste />);
+    expect(marcada.container.querySelector("button")).not.toBeNull();
+    cleanup();
+    const comum = render(<MarcarContaDeTeste userId={9} teste={false} />);
+    expect(comum.container.querySelector("button")).toBeNull();
+    await waitFor(() => expect(apiRequestMock).not.toHaveBeenCalled());
   });
 });

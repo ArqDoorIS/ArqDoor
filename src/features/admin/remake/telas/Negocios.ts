@@ -405,7 +405,7 @@ export default class Component extends DCLogic {
     let filtros = [], resumo = '';
     if (st.aba === 'pedidos') { filtros = mkF('fPed', [['todos', 'Todos']].concat(Object.keys(PST).filter((k) => EX || !['rascunho', 'propostas'].includes(k)).map((k) => [k, PST[k][0]])), PEDIDOS, 'st'); resumo = PEDIDOS.filter((p) => p.st === 'publicado' || p.st === 'propostas').length + ' pedidos abertos esperando proposta ou escolha'; }
     if (st.aba === 'propostas') { filtros = mkF('fProp', [['todos', 'Todas'], ['Chat', 'Chat'], ['Convite', 'Convite']], PROPS, 'via'); resumo = brl(PROPS.filter((k) => k.st === 'enviada' || k.st === 'assinada').reduce((t, k) => t + k.valor, 0)) + ' em propostas esperando o cliente'; }
-    if (st.aba === 'repasses') { filtros = []; resumo = repProntos.length + ' prontas para repassar (' + brl(repProntos.reduce((t, r) => t + r.valor, 0)) + ') · ' + repAbertosL.filter((r) => r.conf === 'esperando').length + ' esperando o cliente confirmar · ' + repAbertosL.filter((r) => r.conf === 'aguardando').length + ' pagas, aguardando a entrega'; }
+    if (st.aba === 'repasses') { filtros = []; resumo = repProntos.length + ' prontas para repassar (' + brlC(repProntos.reduce((t, r) => t + r.valor, 0)) + ') · ' + repAbertosL.filter((r) => r.conf === 'esperando').length + ' esperando o cliente confirmar · ' + repAbertosL.filter((r) => r.conf === 'aguardando').length + ' pagas, aguardando a entrega'; }
     if (st.aba === 'disputas') { filtros = []; resumo = dsPara + (dsPara === 1 ? ' disputa para decidir' : ' disputas para decidir') + ' · ' + dsCont('partes') + ' entre as partes · ' + dsCont('pagarme') + ' esperando a Pagar.me'; }
     if (st.aba === 'analise') { filtros = []; resumo = 'Conversas da equipe com a IA e download dos dados do painel'; }
     if (st.aba === 'match') { filtros = []; resumo = 'Quem entra nas recomendações e o que o algoritmo fez em cada pedido'; }
@@ -417,7 +417,7 @@ export default class Component extends DCLogic {
       if (st.aba === 'pedidos') resumo = PEDIDOS.filter((p) => p.st === 'publicado').length + ' pedidos publicados' + mais(PEDIDOS.length, NR.totalPedidos);
       if (st.aba === 'propostas') { filtros = []; resumo = brl(PROPS.filter((k) => k.st === 'pendente').reduce((t, k) => t + k.valor, 0)) + ' em contratos pendentes · ' + PROPS.filter((k) => k.st === 'andamento').length + ' em andamento' + mais(PROPS.length, NR.totalPropostas); }
       if (st.aba === 'repasses') { const nx = repProntos.filter((r) => r.extra).length, nf = repProntos.length - nx;
-        resumo = (nf || !nx ? nf + (nf === 1 ? ' fase pronta' : ' fases prontas') : '') + (nx ? (nf ? ' e ' : '') + nx + (nx === 1 ? ' serviço extra pago' : ' serviços extras pagos') : '') + ' para registrar o repasse (' + brl(repProntos.reduce((t, r) => t + r.valor, 0)) + '). O repasse é feito na Pagar.me; aqui só se registra.'; }
+        resumo = (nf || !nx ? nf + (nf === 1 ? ' fase pronta' : ' fases prontas') : '') + (nx ? (nf ? ' e ' : '') + nx + (nx === 1 ? ' serviço extra pago' : ' serviços extras pagos') : '') + ' para registrar o repasse (' + brlC(repProntos.reduce((t, r) => t + r.valor, 0)) + '). O repasse é feito na Pagar.me; aqui só se registra.'; }
       if (st.aba === 'visitas') resumo = VISITAS.filter((v) => v.st === 'confirmada').length + ' confirmadas · ' + VISITAS.filter((v) => v.st === 'pedida').length + ' esperando confirmação · ' + VISITAS.filter((v) => v.st === 'reclamacao').length + ' contestadas' + mais(VISITAS.length, NR.totalVisitas);
       if (vazia && !vazia.length && NR.carregando) resumo = 'Carregando do servidor…';
       if (NR.erro) resumo = 'Não foi possível carregar tudo do servidor: ' + NR.erro;
@@ -463,7 +463,7 @@ export default class Component extends DCLogic {
     const CONF = { pronta: ['Pronta para registrar o repasse', '#7EE0B0'], cliente: ['Confirmado pelo cliente', '#7EE0B0'], auto: ['Aprovado sozinho: prazo venceu', '#7AA7FF'], esperando: ['Esperando o cliente confirmar', '#F5B84B'], aguardando: ['Pago · aguardando a entrega da fase', '#9CC7F0'] };
     const repFmt = (r) => { const [stx, cor] = CONF[r.conf]; const esp = r.conf === 'esperando', agu = r.conf === 'aguardando'; const pct = agu ? 0 : esp ? Math.min(100, Math.round((r.passados / r.prazoDias) * 100)) : 100;
       return { alertaEstilo: alertaEstilo('rep:' + r.id), menu: menuDe('rep:' + r.id, 'repasse', r.fase + ' · ' + r.pro, [['Abrir repasse', '', D_ABRIR, abrir(r.id)], ['Ver linha do tempo', '', D_TEMPO, () => this.setState({ aberto: r.id, rmAba: 'tempo', rmConf: false })]]),
-        pag: r.pag, pagDica: r.pagDica || (r.pag === 'PU' ? 'Pagamento único' : 'Pagamento ' + r.pag.slice(1) + ' do contrato'), pro: r.pro, ph: r.ph, contrato: r.contrato, fase: r.fase, valor: brl(r.valor), abrir: abrir(r.id), sigla: r.pro.split(' ').map((w) => w[0]).join('').slice(0, 2),
+        pag: r.pag, pagDica: r.pagDica || (r.pag === 'PU' ? 'Pagamento único' : 'Pagamento ' + r.pag.slice(1) + ' do contrato'), pro: r.pro, ph: r.ph, contrato: r.contrato, fase: r.fase, valor: brlC(r.valor), abrir: abrir(r.id), sigla: r.pro.split(' ').map((w) => w[0]).join('').slice(0, 2),
         fotoPerfil: r.fotoPerfil || null,
         foto: 'width: 40px; height: 40px; flex: none; border-radius: 999px; background: linear-gradient(135deg, rgba(232,97,26,0.35), rgba(122,167,255,0.25)); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; color: #F4F2EE',
         valorEstilo: 'font-size: 24px; font-weight: 700; letter-spacing: -0.01em; color: ' + (r.feito ? '#A9A59F' : esp || agu ? '#D9D5CE' : '#F4F2EE'),
@@ -913,7 +913,7 @@ export default class Component extends DCLogic {
         eventos: linhaTempo(KP.ev, cor) }; }
     if (RP) { const f = repFmt(RP); const cor = RP.feito ? '#7EE0B0' : CONF[RP.conf][1];
       md = { ...base, titulo: RP.contrato + ' · ' + RP.fase, sub: RP.pro + ' ' + RP.ph, st: f.st, stEstilo: selo(cor), chip: chip(cor, 42), cor, d: ATALHOS[2][2],
-        infos: [{ l: RP.extra ? 'Valor do serviço extra' : 'Valor da fase', v: brl(RP.valor) }, { l: 'Prazo de confirmação', v: RP.prazoDias + ' dias' + (RP.conf === 'esperando' ? ' · vence ' + RP.vence : '') }, { l: 'Confirmação do cliente', v: RP.conf === 'cliente' ? 'sim, ' + RP.confQuando : RP.conf === 'auto' ? 'não; aprovada pelo prazo ' + RP.confQuando : 'ainda não' }],
+        infos: [{ l: RP.extra ? 'Valor do serviço extra' : 'Valor da fase', v: brlC(RP.valor) }, { l: 'Prazo de confirmação', v: RP.prazoDias + ' dias' + (RP.conf === 'esperando' ? ' · vence ' + RP.vence : '') }, { l: 'Confirmação do cliente', v: RP.conf === 'cliente' ? 'sim, ' + RP.confQuando : RP.conf === 'auto' ? 'não; aprovada pelo prazo ' + RP.confQuando : 'ainda não' }],
         eventos: linhaTempo([[RP.entregue, 'Profissional declarou o fim da fase']].concat(RP.conf === 'esperando' ? [] : [[RP.confQuando, RP.conf === 'cliente' ? 'Cliente confirmou a fase' : 'Prazo venceu; fase aprovada sozinha']]).concat(RP.feito ? [[RP.feito.replace('repassado ', ''), 'Repasse registrado']] : []), cor) }; }
     if (VS) { const cor = VST[VS.st][1];
       md = { ...base, titulo: 'Visita · ' + VS.quando, sub: VS.pro + ' e ' + VS.cli, st: VST[VS.st][0] + (VS.col === 'arquivada' ? ' · arquivada' : ''), stEstilo: selo(cor), chip: chip(cor, 42), cor, d: VST[VS.st][2],
@@ -1070,7 +1070,7 @@ export default class Component extends DCLogic {
           const tipo = R && (R.pode_registrar_estorno || (R.estorno && !R.estorno_parcial)) ? 'estorno' : 'repasse';
           const parcial = !!(R && R.estorno_parcial);
           const feito = R && R[tipo]; const pode = !!(R && (tipo === 'estorno' ? R.pode_registrar_estorno : R.pode_registrar_repasse));
-          const valorTxt = R ? brl(tipo === 'estorno' ? R.valor_estorno : R.valor_repasse) : brl(VS.valor);
+          const valorTxt = R ? brlC(tipo === 'estorno' ? R.valor_estorno : R.valor_repasse) : brlC(VS.valor);
           const F = st.visRepF && st.visRepF.id === VS.id ? st.visRepF : { id: VS.id, data: '', idOp: '', c: false };
           const setF = (o) => this.setState({ visRepF: { ...F, ...o, c: false }, visRepAviso: '' });
           const dataOk = /^\d{2}\/\d{2}$/.test(F.data.trim()), idOk = /^[A-Za-z0-9_-]{6,80}$/.test(F.idOp.trim()), fOk = dataOk && idOk;
@@ -1093,14 +1093,14 @@ export default class Component extends DCLogic {
             repBtEstilo: 'height: 36px; padding: 0 16px; border: 0; border-radius: 10px; font-family: inherit; font-size: 13px; font-weight: 700; ' + (fOk ? 'cursor: pointer; background: #E8611A; color: #141413' : 'cursor: default; background: rgba(255,255,255,0.06); color: #6F6C67'),
             repSalvar: !fOk || aviso === 'Salvando…' ? () => {} : !F.c ? () => this.setState({ visRepF: { ...F, c: true } }) : salvar,
             repNota: aviso || (feito ? 'Registrado por ' + feito.autor + ' em ' + fmt.dataHora(feito.registrado_em) + '.' : tipo === 'estorno' ? (parcial ? 'Estorno parcial pendente: o sistema não estorna. Estorne ' + valorTxt + ' no painel da Pagar.me e registre aqui; o repasse do resto vem depois.' : 'Estorno pendente: o sistema não estorna. Estorne no painel da Pagar.me e registre aqui.')
-              : parcial && R.estorno ? 'Estorno parcial de ' + brl(R.estorno.valor) + ' registrado em ' + fmt.dataHora(R.estorno.feito_em) + ' · ' + R.estorno.pagarme_operacao_id + '.' : ''),
+              : parcial && R.estorno ? 'Estorno parcial de ' + brlC(R.estorno.valor) + ' registrado em ' + fmt.dataHora(R.estorno.feito_em) + ' · ' + R.estorno.pagarme_operacao_id + '.' : ''),
             repNotaEstilo: 'font-size: 12px; color: ' + (/^Não deu/.test(aviso) ? '#F87171' : aviso ? '#7EE0B0' : '#8F8B85') + ((aviso || feito || tipo === 'estorno' || (parcial && R.estorno)) ? '' : '; display: none'),
           }; };
         // Contestação com motivo fixo (07/12/2026): a equipe vê tudo, inclusive o texto de "Outro motivo".
         const C = (VSD.v && VSD.v.contestacao) || null;
         const ct = !C ? [] : [['Motivo', C.motivo_rotulo], ['Texto do cliente (só a equipe lê)', C.texto], ['Prazo', C.prazo_ate ? fmt.dataHora(C.prazo_ate) : ''],
           ['Resposta do profissional', respostaDaContestacao(C)], ['Por que foi à ArqDoor', C.motivo_da_disputa_rotulo],
-          ['Estorno combinado', C.estorno_valor != null ? brl(C.estorno_valor) : ''], ['Resolvida', C.resolvida_em ? fmt.dataHora(C.resolvida_em) + (C.resolvida_por ? ' por ' + C.resolvida_por : '') : '']]
+          ['Estorno combinado', C.estorno_valor != null ? brlC(C.estorno_valor) : ''], ['Resolvida', C.resolvida_em ? fmt.dataHora(C.resolvida_em) + (C.resolvida_por ? ' por ' + C.resolvida_por : '') : '']]
           .filter(([, t]) => t).map(([rotulo, texto]) => ({ rotulo, texto }));
         return { ...gps, temCt: !!C, ct, ctSituacao: C ? C.situacao_rotulo : '',
           rua: VSD.carregando ? 'Lendo…' : (v && v.address) || '—', endLinhas: [], servico: (v && v.notes) || '—',
@@ -1138,7 +1138,7 @@ export default class Component extends DCLogic {
             gpsFatos: [['Saiu', G.saiu], ['Chegou', G.chegou], ['Combinado', G.combinado], ['Ficou no local', G.ficou]].map(([l, v]) => ({ l, v })) }; })(),
         ...(() => { const pode = !!VS.valor && (VS.st === 'realizada' || VS.st === 'reclamacao'); const ok = (st.visRep || {})[VS.id]; const F = st.visRepF && st.visRepF.id === VS.id ? st.visRepF : { id: VS.id, data: '', idOp: '', c: false };
           const setF = (o) => this.setState({ visRepF: { ...F, ...o, c: false } }); const fOk = /^\d{2}\/\d{2}$/.test(F.data.trim()) && F.idOp.trim().length >= 6;
-          return { temRepasse: pode, repPendente: pode && !ok, repStatus: ok ? 'Repassado ' + ok.data + ' · ' + ok.id : VS.st === 'reclamacao' ? 'Segurado: tem reclamação aberta' : 'A repassar ' + brl(VS.valor), repEstilo: 'font-size: 12.5px; font-weight: 700; color: ' + (ok ? '#7EE0B0' : VS.st === 'reclamacao' ? '#F59B6A' : '#F5B84B'),
+          return { temRepasse: pode, repPendente: pode && !ok, repStatus: ok ? 'Repassado ' + ok.data + ' · ' + ok.id : VS.st === 'reclamacao' ? 'Segurado: tem reclamação aberta' : 'A repassar ' + brlC(VS.valor), repEstilo: 'font-size: 12.5px; font-weight: 700; color: ' + (ok ? '#7EE0B0' : VS.st === 'reclamacao' ? '#F59B6A' : '#F5B84B'),
             repData: F.data, repId: F.idOp, digRepData: (e) => setF({ data: e && e.target ? e.target.value : '' }), digRepId: (e) => setF({ idOp: e && e.target ? e.target.value : '' }),
             repFalta: VS.st === 'reclamacao' ? 'Decida a reclamação em Disputas antes de repassar.' : fOk ? (F.c ? 'Clique de novo para registrar.' : '') : 'Data dd/mm e ID da operação.',
             repBtTxt: F.c ? 'Tem certeza? Sim, registrar' : 'Registrar repasse', repBtEstilo: 'height: 36px; padding: 0 16px; border: 0; border-radius: 10px; font-family: inherit; font-size: 13px; font-weight: 700; ' + (fOk && VS.st !== 'reclamacao' ? 'cursor: pointer; background: #E8611A; color: #141413' : 'cursor: default; background: rgba(255,255,255,0.06); color: #6F6C67'),
