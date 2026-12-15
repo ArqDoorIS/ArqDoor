@@ -81,6 +81,9 @@ describe("painel novo: IA e regras com dado real", () => {
     await act(async () => clicar("Ajustes"));
     const sw = await waitFor(() => { const b = screen.getByText("IA da proposta").parentElement!.querySelector('button[role="switch"]') as HTMLElement; if (!b) throw new Error("sem chave"); return b; });
     await act(async () => { fireEvent.click(sw); });
+    // o interruptor só pergunta; o "Sim" grava (lote 2, E3)
+    expect(apiRequestMock.mock.calls.some((c) => c[0] === "PUT")).toBe(false);
+    await act(async () => clicar("Tem certeza? Sim, desligar"));
     await waitFor(() => expect(apiRequestMock.mock.calls.some((c) => c[0] === "PUT")).toBe(true));
     const put = apiRequestMock.mock.calls.find((c) => c[0] === "PUT")!;
     expect(put[1]).toBe("/admin/ai-settings/ajustes/proposta");

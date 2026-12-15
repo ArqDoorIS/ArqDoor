@@ -12,6 +12,7 @@ import {
 } from "../utils";
 import { EmptyState, SectionCard, StatusBadge } from "./AdminPrimitives";
 import { RegistroDaFase } from "./RegistroDaFase";
+import { RegistroDoExtra } from "./RegistroDoExtra";
 
 type AdminTransfersSectionProps = {
   transfers: DashboardData["transfers"];
@@ -71,6 +72,8 @@ export function AdminTransfersSection({
   onRegistrado,
 }: AdminTransfersSectionProps) {
   const [registrando, setRegistrando] = useState<number | null>(null);
+  // serviço extra pago (lote 2, E9): `ready_total` já soma o valor deles; agora a lista também mostra
+  const [registrandoExtra, setRegistrandoExtra] = useState<number | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   return (
     <div className="mt-2 space-y-2">
@@ -161,16 +164,22 @@ export function AdminTransfersSection({
                             {formatCurrency(contract.ready_total)}
                           </p>
                           <p className="text-sm text-slate-500">
-                            {contract.ready_steps_count} etapa(s) a registrar
+                            {contract.ready_steps_count} etapa(s)
+                            {(contract.extras || []).length
+                              ? ` e ${(contract.extras || []).length} serviço(s) extra(s)`
+                              : ""}{" "}
+                            a registrar
                           </p>
                         </div>
                       </div>
 
                       <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
                         <div className="space-y-2">
-                          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
-                            Etapas disponíveis
-                          </p>
+                          {contract.steps.length ? (
+                            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
+                              Etapas disponíveis
+                            </p>
+                          ) : null}
                           <div className="space-y-2">
                             {contract.steps.map((step) => (
                               <div
@@ -220,6 +229,61 @@ export function AdminTransfersSection({
                               </div>
                             ))}
                           </div>
+                          {(contract.extras || []).length ? (
+                            <>
+                              <p className="pt-2 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
+                                Serviços extras pagos
+                              </p>
+                              <div className="space-y-2">
+                                {(contract.extras || []).map((extra) => (
+                                  <div
+                                    key={extra.id}
+                                    data-testid="extra-a-repassar"
+                                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-3 py-3"
+                                  >
+                                    <div>
+                                      <p className="text-sm font-semibold text-slate-900">
+                                        Serviço extra · {extra.title}
+                                      </p>
+                                      <p className="mt-1 text-xs text-slate-500">
+                                        {extra.payout_reason || "Serviço extra pago pelo cliente. Faça o repasse na Pagar.me e registre aqui."}
+                                      </p>
+                                    </div>
+                                    <div className="flex items-center gap-3">
+                                      <div className="text-right">
+                                        <p className="text-sm font-semibold text-slate-900">
+                                          {formatCurrency(extra.price)}
+                                        </p>
+                                        <p className="text-xs text-slate-500" title={formatDateTime(extra.updated_at)}>
+                                          {extra.updated_at ? `pago ${formatRelativeTime(extra.updated_at)}` : "pago"}
+                                        </p>
+                                      </div>
+                                      {registrandoExtra !== extra.id ? (
+                                        <Button
+                                          size="sm"
+                                          className="bg-emerald-600 hover:bg-emerald-700 text-white"
+                                          onClick={() => { setAviso(null); setRegistrandoExtra(extra.id); }}
+                                        >
+                                          Registrar repasse
+                                        </Button>
+                                      ) : null}
+                                    </div>
+                                    {registrandoExtra === extra.id ? (
+                                      <RegistroDoExtra
+                                        extra={extra}
+                                        aoFechar={() => setRegistrandoExtra(null)}
+                                        aoRegistrar={(mensagem) => {
+                                          setRegistrandoExtra(null);
+                                          setAviso(mensagem);
+                                          onRegistrado?.();
+                                        }}
+                                      />
+                                    ) : null}
+                                  </div>
+                                ))}
+                              </div>
+                            </>
+                          ) : null}
                         </div>
 
                         <div className="space-y-2 rounded-2xl border border-slate-200 bg-white p-4">

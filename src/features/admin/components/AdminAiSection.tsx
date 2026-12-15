@@ -164,7 +164,11 @@ export function AdminAiSection() {
           <button
             type="button"
             disabled={!!ocupado || !settings?.has_key}
-            onClick={() => void salvar({ enabled: !settings?.enabled }, settings?.enabled ? "IA desligada: o assistente sumiu do app." : "IA ligada: o assistente aparece no app.")}
+            onClick={() => {
+              // pede confirmação antes de gravar, como o "Apagar chave" (lote 2, E3)
+              const pergunta = settings?.enabled ? "Desligar a IA no app? O assistente some do app na hora." : "Ligar a IA no app? O assistente aparece para os profissionais e cada uso gasta dinheiro.";
+              if (window.confirm(pergunta)) void salvar({ enabled: !settings?.enabled }, settings?.enabled ? "IA desligada: o assistente sumiu do app." : "IA ligada: o assistente aparece no app.");
+            }}
             className={`${botao} border ${settings?.enabled ? "border-rose-200 text-rose-700 hover:bg-rose-50" : "border-emerald-200 text-emerald-700 hover:bg-emerald-50"}`}
           >
             <Power className="h-4 w-4" />
@@ -213,12 +217,16 @@ export function AdminAiSection() {
             <button
               type="button"
               disabled={!!ocupado}
-              onClick={() =>
+              onClick={() => {
+                const pergunta = settings.teste_sem_conta
+                  ? "Desligar o teste sem conta? O app volta ao roteiro pronto, sem IA."
+                  : "Ligar o teste sem conta? A IA passa a responder quem ainda não tem conta, e isso gasta dinheiro.";
+                if (!window.confirm(pergunta)) return;
                 void salvar(
                   { teste_sem_conta: !settings.teste_sem_conta },
                   settings.teste_sem_conta ? "Teste sem conta desligado: o app volta ao roteiro sem IA." : "Teste sem conta ligado: a IA responde no teste antes do cadastro.",
-                )
-              }
+                );
+              }}
               className={`${botao} border ${settings.teste_sem_conta ? "border-rose-200 text-rose-700 hover:bg-rose-50" : "border-emerald-200 text-emerald-700 hover:bg-emerald-50"}`}
             >
               <FlaskConical className="h-4 w-4" />

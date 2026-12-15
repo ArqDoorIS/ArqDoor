@@ -132,7 +132,7 @@ export function AbaKirios({ abrir, investigar }: { abrir?: (c: ConteudoJanela) =
             <Numero rotulo="Pedidos sem oferta" valor={m.pedidos_sem_oferta} />
             <Numero rotulo="Retomadas" valor={m.retomadas ?? "—"} ajuda="2ª leva de cartões" />
             <Numero rotulo="Profissionais sem oferta" valor={m.profissionais_sem_oferta_pct == null ? "—" : `${Math.round(m.profissionais_sem_oferta_pct)}%`} ajuda={`de ${m.profissionais_ativos} ativos`} />
-            <Numero rotulo="Concentração" valor={m.concentracao_top10_pct == null ? "—" : `${Math.round(m.concentracao_top10_pct)}%`} ajuda="das ofertas nos 10% que mais recebem" />
+            <Numero rotulo="Concentração" valor={m.concentracao_top10_pct == null ? "—" : `${Math.round(m.concentracao_top10_pct)}%`} ajuda="das ofertas nos 10 profissionais que mais recebem" />
           </div>
           {m.sairam != null ? <p className="mt-2 text-xs text-slate-500"><Store className="mr-1 inline h-3.5 w-3.5" />{m.sairam} profissional(is) sumiram no período.</p> : null}
         </SectionCard>

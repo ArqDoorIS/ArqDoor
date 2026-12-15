@@ -21,6 +21,7 @@
  */
 import { api, esquecer, fmt, ler } from "../ponte";
 import { operacoes } from "./pessoas";
+import { textoDaEstimativa } from "./match";
 import { ehFaseDeAssinatura } from "../../utils";
 
 const tempo = (v) => { const t = new Date(String(v || "")).getTime(); return Number.isFinite(t) ? t : 0; };
@@ -45,6 +46,22 @@ export function mensagensDaConversa(quem, convId) {
 }
 
 /* ------------------------------------------------------------------ contrato */
+
+/**
+ * De onde veio o contrato (validação do admin, lote 2, E8). A API manda `origem` por contrato:
+ * "pedido" (pedido público, pelo match), "convite" (proposta por link) ou "chat". Sem `origem`
+ * (API antiga ou leitura que falhou), fica "Chat", como antes.
+ */
+export const VIA_DA_ORIGEM = { pedido: "Pedido (match)", convite: "Convite", chat: "Chat" };
+export const viaDaOrigem = (origem) => VIA_DA_ORIGEM[origem] || "Chat";
+
+/** Texto da aba Match quando o modal não tem a lista do match. "O match não participou" só fora do pedido. */
+export function textoSemMatch(via) {
+  if (via === VIA_DA_ORIGEM.pedido) return "Veio de um pedido público, pelo match. A lista de quem o match sugeriu fica no pedido, em Negócios.";
+  if (via === VIA_DA_ORIGEM.convite) return "Veio de um convite por link do profissional, sem pedido público: o match não participou.";
+  if (via === VIA_DA_ORIGEM.chat) return "Veio do chat direto com o profissional, sem pedido público: o match não participou.";
+  return "Ainda não foi enviada para ninguém.";
+}
 
 /** Situação de cada fase, nas cores do protótipo (concluida, revisao, execucao, naoiniciada, disputa, espera, nada). */
 export function estadoDaFase(s, reclamacoes, contratoPago) {
@@ -89,7 +106,7 @@ export function contratoDoServidor(k, conv) {
   const cli = k.contractor?.name || "Cliente";
   return {
     id: "ct" + k.id, ticketId: k.id, titulo: "Contrato #" + k.id, pro, cli, proId: k.provider?.id ?? null, cliId: k.contractor?.id ?? null,
-    valor: Number(k.total_price) || 0, st, via: conv?.is_negotiation ? "Chat" : "Chat", quando: fmt.dataHora(k.created_at),
+    valor: Number(k.total_price) || 0, st, via: viaDaOrigem(k.origem), quando: fmt.dataHora(k.created_at),
     grupos: grupos.length ? grupos : [["Obra toda", Number(k.total_price) || 0, false]],
     fases: fasesRaw.map((s) => [s.title || "Fase", Number(s.price) || 0]),
     // dinheiro real das fases: o que o profissional recebe (original_price) e a taxa gravada (fee_amount, null antes de fechar)
@@ -208,7 +225,8 @@ export function pedidoDetalhe(quem, demandId) {
   return {
     carregando: L.carregando || O.carregando,
     match, ofertas, profs, sugeridos: sug.length, chamados: sug.filter((s) => s.chamado_em).length,
-    resumo: d?.pedido?.resumo ? [["Pedido", d.pedido.resumo]].concat(est && (est.minimo || est.maximo) ? [["Estimativa da IA", [est.minimo, est.maximo].filter((x) => x != null).map((x) => fmt.reais(x)).join(" a ")]] : []) : [],
+    // a API manda um valor só, com SINAPI, orçamento e confiança (lote 2, E8); minimo/maximo não existem
+    resumo: d?.pedido?.resumo ? [["Pedido", d.pedido.resumo]].concat(textoDaEstimativa(est) ? [["Estimativa da IA", textoDaEstimativa(est)]] : []) : [],
     listaCriada: d?.criada_em ? fmt.dataHora(d.criada_em) : "",
   };
 }

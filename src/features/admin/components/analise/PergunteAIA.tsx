@@ -12,9 +12,17 @@ import { Erro, ler, usd } from "./comum";
  * monta um pacote sem dado pessoal; as pessoas vão pelo id). Antes de cada pergunta o painel
  * pede a prévia (sem IA) e mostra o custo numa confirmação, como no "Analisar com IA".
  * A conversa fica só nesta página. Backend: POST /admin/analise/perguntar.
+ *
+ * A prévia devolve uma chave, que a confirmação manda de volta; o servidor só aceita chave de até
+ * 2 minutos (lote 2, E10). Se a confirmação demorou mais de ~100 s, o painel refaz a prévia antes
+ * de mandar. Num 409 (prévia vencida), mostra a mensagem e oferece refazer.
  */
 
 type Fala = { de: "admin" | "ia"; texto: string; fontes?: string[]; sabe?: boolean; custo_usd?: number };
+
+/** A chave da prévia vale 2 minutos no servidor; passou disto, o painel pede outra antes de confirmar. */
+export const PREVIA_VALE_MS = 100 * 1000;
+class PreviaVencida extends Error {}
 
 export const SUGESTOES = [
   "Quais perfis fecham mais?",
@@ -77,6 +85,7 @@ export function PergunteAIA({ investigar }: { investigar?: (id: number) => void 
   const [estimativa, setEstimativa] = useState<number | null>(null);
   const [etapa, setEtapa] = useState<"livre" | "custo" | "pensando">("livre");
   const [erro, setErro] = useState<string | null>(null);
+  const [refazer, setRefazer] = useState<string | null>(null);
   const fim = useRef<HTMLDivElement>(null);
 
   // custo de uma pergunta, para mostrar antes de enviar (prévia: o servidor não chama a IA)
@@ -90,21 +99,43 @@ export function PergunteAIA({ investigar }: { investigar?: (id: number) => void 
   useEffect(() => { fim.current?.scrollIntoView?.({ block: "nearest" }); }, [falas.length, etapa]);
 
   const historico = () => falas.map(({ de, texto: t }) => ({ de, texto: t }));
+  const pedirPrevia = async (p: string, h: ReturnType<typeof historico>) => {
+    const b = await apiRequest("POST", "/admin/analise/perguntar", { pergunta: p, historico: h }, undefined, 120000).then(ler);
+    return { chave: b.chave as string | undefined, custo: Number(b.custo_estimado_usd) || 0, em: Date.now() };
+  };
   const enviar = async (pergunta = texto) => {
     const p = pergunta.trim();
     if (!p || etapa !== "livre") return;
-    setErro(null); setEtapa("custo");
+    setErro(null); setRefazer(null); setEtapa("custo");
+    const h = historico();
+    let perguntou = false;
     try {
-      const previa = await apiRequest("POST", "/admin/analise/perguntar", { pergunta: p, historico: historico() }, undefined, 120000).then(ler);
-      const custo = Number(previa.custo_estimado_usd) || 0;
-      setEstimativa(custo);
-      if (!window.confirm(`Perguntar à IA agora? Custo estimado: ${usd(custo)}.\n\n"${p}"`)) { setEtapa("livre"); return; }
+      let previa = await pedirPrevia(p, h);
+      setEstimativa(previa.custo);
+      if (!window.confirm(`Perguntar à IA agora? Custo estimado: ${usd(previa.custo)}.\n\n"${p}"`)) { setEtapa("livre"); return; }
+      // a confirmação ficou aberta tempo demais: a chave da prévia está para vencer, pede outra
+      if (Date.now() - previa.em > PREVIA_VALE_MS) {
+        previa = await pedirPrevia(p, h);
+        setEstimativa(previa.custo);
+      }
       setFalas((xs) => [...xs, { de: "admin", texto: p }]);
+      perguntou = true;
       setTexto(""); setEtapa("pensando");
-      const r = await apiRequest("POST", "/admin/analise/perguntar", { pergunta: p, historico: historico(), confirmar: true }, undefined, 180000).then(ler);
+      const resp = await apiRequest("POST", "/admin/analise/perguntar", { pergunta: p, historico: h, confirmar: true, chave: previa.chave }, undefined, 180000);
+      if (resp.status === 409) {
+        const b = await resp.json().catch(() => ({}));
+        throw new PreviaVencida(b?.message || "A prévia do custo venceu. Peça a prévia de novo para ver o custo e confirmar.");
+      }
+      const r = await ler(resp);
       setFalas((xs) => [...xs, { de: "ia", texto: r.resposta, fontes: r.fontes ?? [], sabe: r.sabe !== false, custo_usd: Number(r.custo_usd) || 0 }]);
     } catch (e: any) {
       setErro(e.message);
+      if (e instanceof PreviaVencida) {
+        // a pergunta não foi respondida: sai da conversa e volta para a caixa, pronta para refazer
+        if (perguntou) setFalas((xs) => (xs.length && xs[xs.length - 1].de === "admin" && xs[xs.length - 1].texto === p ? xs.slice(0, -1) : xs));
+        setTexto(p);
+        setRefazer(p);
+      }
     } finally {
       setEtapa("livre");
     }
@@ -141,6 +172,12 @@ export function PergunteAIA({ investigar }: { investigar?: (id: number) => void 
         ) : null}
 
         {erro ? <Erro msg={erro} /> : null}
+        {erro && refazer ? (
+          <button type="button" disabled={ocupado} onClick={() => { const p = refazer; setRefazer(null); void enviar(p); }}
+            className="rounded-full border border-orange-300 bg-white px-3 py-1 text-xs font-bold text-orange-700 disabled:opacity-60">
+            Refazer a prévia do custo
+          </button>
+        ) : null}
 
         <form onSubmit={(e) => { e.preventDefault(); void enviar(); }} className="flex items-end gap-2">
           <label className="flex-1">

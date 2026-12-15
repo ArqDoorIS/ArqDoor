@@ -11,14 +11,15 @@ export default class Component extends DCLogic {
     // Números reais (07/12/2026). "Em proteção": pagamentos aprovados de contratos em andamento
     // (aproximação; o valor exato, pago menos repassado, pede rota nova).
     const dono = !painel.revisor;
-    const ped = dono ? V.pedidos(this) : null;
+    // totais da API, não das primeiras páginas (lote 2 da validação do admin, E5)
+    const ped = dono ? V.pedidosAbertos(this) : null;
     const ativos = dono ? V.contratosAtivos(this) : null;
-    const pgs = dono ? V.pagamentos(this) : null;
+    const prot = dono ? V.emProtecao(this) : null;
     const num = (l, f) => !dono ? 'só o dono' : !l || l.carregando ? '…' : l.erro ? '?' : f(l.valor);
     const pilulas = [
-      ['Pedidos abertos', num(ped, (v) => String(v.itens.filter((x) => x.status === 'pendente').length)), '#F87171', 'M6 3h8l4 4v14H6zM14 3v4h4M9 13h6M9 17h4'],
+      ['Pedidos abertos', num(ped, (v) => String(v)), '#F87171', 'M6 3h8l4 4v14H6zM14 3v4h4M9 13h6M9 17h4'],
       ['Contratos ativos', num(ativos, (v) => String(v)), '#F5B84B', 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4'],
-      ['Em proteção', num(pgs, (v) => fmt.reais(v.filter((x) => x.status_bucket === 'paid' && x.ticket_status === 'em andamento').reduce((a, x) => a + Number(x.amount || 0), 0))), '#7AA7FF', 'M12 3 4.5 6v6c0 4.4 3.2 8 7.5 9 4.3-1 7.5-4.6 7.5-9V6z'],
+      ['Em proteção', num(prot, (v) => (v === null ? '?' : fmt.reais(v))), '#7AA7FF', 'M12 3 4.5 6v6c0 4.4 3.2 8 7.5 9 4.3-1 7.5-4.6 7.5-9V6z'],
     ].filter(() => dono).map(([label, valor, cor, d]) => ({ label, valor, cor, d }));
     const m = painel.membro || {};
     const quem = { nome: m.nome || m.email || 'Equipe', sigla: fmt.sigla(m.nome || m.email || 'EQ'), papel: m.role === 'reviewer' ? 'Revisor' : 'Dono' };
@@ -56,6 +57,8 @@ export default class Component extends DCLogic {
         lerEstilo: n.lida ? 'display: none' : 'flex: none; height: 26px; padding: 0 8px; border-radius: 8px; border: 0; background: rgba(255,255,255,0.06); color: #B5B1AA; font-family: inherit; font-size: 11px; font-weight: 700; cursor: pointer' })),
     };
     return { ...ambExtra, ...quem, pilulas, aberto,
+      // só pessoa, por nome ou "#id"; o revisor não tem a Lista de Pessoas (lote 2, E7)
+      buscaEstilo: dono ? 'display: flex; align-items: center; gap: 10px; height: 42px; padding: 0 8px 0 14px; border-radius: 999px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); flex: 0 1 340px; min-width: 220px' : 'display: none',
       busca: S.busca || '', digitaBusca: (e) => this.setState({ busca: e.target.value }),
       teclaBusca: (e) => { e.stopPropagation(); if (e.key === 'Enter' && (S.busca || '').trim()) this.ir('Pessoas.dc.html#aba=lista&busca=' + encodeURIComponent((S.busca || '').trim())); },
       ...sinoVals,

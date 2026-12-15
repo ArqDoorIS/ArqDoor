@@ -1,6 +1,6 @@
 // @ts-nocheck
 /* Lógica da tela Cliente, portada do protótipo (rascunhos/gabinete/painel-admin-remake/Cliente.dc.html, versão 1796621586-3a5e). */
-import { mensagensDaConversa, contratoParaModal, situacaoDoExtra, mudarFase, pedidoDetalhe } from '../dados/detalhes';
+import { mensagensDaConversa, contratoParaModal, situacaoDoExtra, mudarFase, pedidoDetalhe, textoSemMatch } from '../dados/detalhes';
 import { DCLogic } from '../dc/runtime';
 import { notasDaEquipe, salvarNota, contratosReais, pagamentosReais, pedidosDaFicha, perfilReal, acoesDaConta, corpoDoCadastro, conversasReais } from '../dados/perfil';
 import { painel, fmt, comExemplo } from '../ponte';
@@ -113,7 +113,8 @@ export default class Component extends DCLogic {
       const cliPagaV = real$ ? (P.taxaReal != null ? total : total + taxa) : total + taxa + TARIFA;
       // fases em grupos de pagamento, na ordem (soma das fases fecha o valor do grupo)
       let gi = 0, acc = 0; const grupoDa = fases.map((f) => { const g = P.grupos[gi]; const idx = gi; acc += f[1]; if (g && acc >= g[1] - 0.5 && gi < P.grupos.length - 1) { gi++; acc = 0; } return idx; });
-      const convite = P.via === 'Convite';
+      // passo a passo do convite só com os dados dele (lote 2, E8)
+      const convite = P.via === 'Convite' && !!P.convite;
       const ORD = { gerada: -1, enviada: 0, assinada: 1, paga: 2, finalizada: 3 };
       const o = ORD[P.st];
       const IC = { link: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3z', cadastro: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0', enviada: 'M22 2 11 13M22 2l-7 20-4-9-9-4z', assinada: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z', paga: 'M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 7l12-4v4M17 14h.01', aberto: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z' };
@@ -255,7 +256,7 @@ export default class Component extends DCLogic {
         pedEstilo: 'flex: none; display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 16px; border: 0; border-radius: 11px; font-family: inherit; font-size: 13px; font-weight: 700; text-decoration: none; cursor: pointer; color: #141413; background: #F3EFD9',
         temResumo: !!(ctx.pedido && (ctx.pedido.resumo || []).length), resumo: ctx.pedido ? (ctx.pedido.resumo || []).map(([rotulo, texto]) => ({ rotulo, texto })) : [],
         resumoPerfil: ctx.pedido && ctx.pedido.paraOMatch ? ctx.pedido.paraOMatch : '', resumoPerfilEstilo: ctx.pedido && ctx.pedido.paraOMatch ? 'display: flex; flex-direction: column; gap: 4px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.07)' : 'display: none',
-        semMatch: P.via === 'Chat' ? 'Veio do chat direto com o profissional, sem pedido público: o match não participou.' : 'Ainda não foi enviada para ninguém.',
+        semMatch: textoSemMatch(P.via),
         semMatchEstilo: convite || ctx.pedido ? 'display: none' : 'display: block; padding: 18px 6px; font-size: 13px; color: #8F8B85',
         temAcao: !!pend, acTexto, acNota, acMot: st.pmMot || '', acMotDigita: (e) => set({ pmMot: e.target.value }),
         acFalta: acOk ? '' : 'Escreva o motivo interno', acTrava: String(!acOk), acConfirmarEstilo: botao(acOk), acCancelar: () => set({ pmAcao: null, pmMot: '' }),
@@ -387,9 +388,11 @@ export default class Component extends DCLogic {
       paga: ['Paga', '#E8611A', 'M3 6h18v12H3zM3 10h18', 'Pagou; obra em andamento'],
       finalizada: ['Finalizada', '#7EE0B0', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12l3 3 5-6', 'Todas as fases liberadas'],
     };
-    const VIA_D = { Convite: 'M22 12h-6l-2 3h-4l-2-3H2M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z', Chat: 'M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z' };
+    const VIA_D = { Convite: 'M22 12h-6l-2 3h-4l-2-3H2M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z', Chat: 'M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z', 'Pedido (match)': 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8' };
     // Contratos reais (GET /admin/users/:id/operations): só o que está gravado no nosso banco.
     const KR = contratosReais(this, this.props.id);
+    // leitura que falhou não vira "nenhum contrato" nem "R$ 0,00" (lote 2, E1)
+    const erroKR = KR.erro ? 'Não deu para ler: ' + KR.erro : '';
     const PROPS = KR.props;
     const EXTRA_P = {};
     const CONVS = {}; // conversa inteira de cada contrato: ver aba Conversas
@@ -420,9 +423,9 @@ export default class Component extends DCLogic {
     // ---------- Contratos: o mesmo quadro de Negócios › Propostas, só as que chegaram para ela ----------
     const KP = comExemplo() ? PROPS.find((k) => k.id === st.pcAberto) : contratoParaModal(this, this.props.id, PROPS.find((k) => k.id === st.pcAberto) || null);
     const pc = {
-      resumo: PROPS.length + ' propostas · ' + brl(PROPS.filter((k) => k.st === 'paga').reduce((t, k) => t + k.valor, 0)) + ' em obra · ' + brl(PROPS.filter((k) => k.st === 'finalizada').reduce((t, k) => t + k.valor, 0)) + ' finalizados',
+      resumo: erroKR ? erroKR + ' · ? propostas' : PROPS.length + ' propostas · ' + brl(PROPS.filter((k) => k.st === 'paga').reduce((t, k) => t + k.valor, 0)) + ' em obra · ' + brl(PROPS.filter((k) => k.st === 'finalizada').reduce((t, k) => t + k.valor, 0)) + ' finalizados',
       colunas: Object.keys(KST).filter((id) => id !== 'gerada').map((id) => { const [titulo, cor, d, sub] = KST[id]; const cs = PROPS.filter((k) => k.st === id);
-        return { titulo, cor, d, sub, chip: chipN(cor, 30), total: String(cs.length), vazioEstilo: cs.length ? 'display: none' : 'padding: 14px 6px; font-size: 12px; color: #6F6C67; text-align: center',
+        return { titulo, cor, d, sub, chip: chipN(cor, 30), total: erroKR ? '?' : String(cs.length), vazioTxt: erroKR || 'Nenhuma aqui.', vazioEstilo: cs.length ? 'display: none' : 'padding: 14px 6px; font-size: 12px; color: ' + (erroKR ? '#F87171' : '#6F6C67') + '; text-align: center',
           cards: cs.map((k) => { const pago = k.grupos.filter((g) => g[2]).reduce((t, g) => t + g[1], 0);
             return { titulo: k.titulo, valor: brl(k.valor), partes: k.pro + ' → ' + k.cli, via: k.via, viaD: VIA_D[k.via] || '', quando: k.quando, abrir: () => this.setState({ pcAberto: k.id, ...limpaPM }),
               viaEstilo: !VIA_D[k.via] ? 'display: none' : 'flex: none; width: 30px; height: 26px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; ' + (k.via === 'Chat' ? 'background: rgba(126,224,176,0.16); box-shadow: inset 0 0 0 1px rgba(126,224,176,0.3); color: #8FE8BC' : 'background: rgba(122,167,255,0.16); box-shadow: inset 0 0 0 1px rgba(122,167,255,0.3); color: #9DBEFF'),
@@ -457,13 +460,21 @@ export default class Component extends DCLogic {
     const EST = { concluida: ['Concluída · liberada ao profissional', '#7EE0B0'], disputa: ['Em disputa · valor retido', '#F87171'], naoiniciada: ['Não iniciada · valor protegido', '#7AA7FF'], reembolsada: ['Reembolsada à cliente', '#C4A7FF'], ajuste: ['Concluída · repasse parcial a fazer', '#F5B84B'] };
     const soma = (f) => ESCROW.filter(f).reduce((t, e) => t + e[2], 0);
     const totalPago = PAGOU.reduce((t, p) => t + p[3], 0); // valor cobrado, como está gravado
+    // sem ler os contratos, os valores ficam "?" com o erro, nunca "R$ 0,00" (lote 2, E1)
+    const erroPG = PG.erro ? 'Não deu para ler: ' + PG.erro : '';
     const pg = {
-      tiles: [
+      erro: erroPG,
+      tiles: (erroPG ? [
+        { l: 'Pagou no total', v: '?', s: erroPG, cor: '#F4F2EE' },
+        { l: 'Retido em disputa', v: '?', s: erroPG, cor: '#F87171' },
+        { l: 'Protegido, fase por vir', v: '?', s: erroPG, cor: '#7AA7FF' },
+        { l: 'Já liberado aos profissionais', v: '?', s: erroPG, cor: '#7EE0B0' },
+      ] : [
         { l: 'Pagou no total', v: brl2(totalPago), s: PAGOU.length + (PAGOU.length === 1 ? ' pagamento confirmado' : ' pagamentos confirmados'), cor: '#F4F2EE' },
         { l: 'Retido em disputa', v: brl(soma((e) => e[3] === 'disputa')), s: (() => { const n = ESCROW.filter((e) => e[3] === 'disputa').length; return n ? n + (n === 1 ? ' fase com reclamação aberta' : ' fases com reclamação aberta') : 'nenhuma fase em disputa'; })(), cor: '#F87171' },
         { l: 'Protegido, fase por vir', v: brl(soma((e) => e[3] === 'naoiniciada')), s: 'volta para ela se a fase não for feita', cor: '#7AA7FF' },
         { l: 'Já liberado aos profissionais', v: brl(soma((e) => e[3] === 'concluida')), s: 'fases que ela confirmou', cor: '#7EE0B0' },
-      ].map((t) => ({ ...t, valorEstilo: 'font-size: 22px; font-weight: 800; letter-spacing: -0.5px; white-space: nowrap; color: ' + t.cor })),
+      ]).map((t) => ({ ...t, valorEstilo: 'font-size: 22px; font-weight: 800; letter-spacing: -0.5px; white-space: nowrap; color: ' + t.cor })),
       pagamentos: PAGOU.slice().reverse().map(([quando, contrato, item, v, meio, kid]) => ({ quando, contrato, item, meio, valor: brl2(v), det: 'valor cobrado' + (meio ? ' · ' + meio : ''), abrir: () => this.setState({ pcAberto: kid, ...limpaPM }) })),
       escrow: ESCROW.slice().reverse().map(([contrato, fase, v, e]) => ({ contrato, fase, valor: brl(v), st: EST[e][0], stEstilo: 'font-size: 12px; font-weight: 700; color: ' + EST[e][1], ponto: 'width: 9px; height: 9px; flex: none; border-radius: 99px; background: ' + EST[e][1] })),
     };
@@ -485,7 +496,7 @@ export default class Component extends DCLogic {
       const msgs = M.carregando ? [['Carregando as mensagens', '', '']] : M.erro ? [['Não deu para ler as mensagens', '', M.erro]] : M.msgs.length ? M.msgs : [['Sem mensagens', '', '']];
       return [c[0], c[1], c[2], c[3], msgs, c[5], M.msgs.length || c[6], c[7]]; })();
     const cv = {
-      tipos: [['todas', 'Todas'], ['normal', 'Normais'], ['admin', 'Admin'], ['ia', 'IA']].map(([id, label]) => ({ label, conta: String(CONV.filter(([t]) => id === 'todas' || t === id).length), pick: () => this.setState({ cvTipo: id }), estilo: seg(id === cvTipo), contaEstilo: 'font-size: 11px; font-weight: 600; color: ' + (id === cvTipo ? '#B5B1AA' : '#6F6C67') })),
+      tipos: [['todas', 'Todas'], ['normal', 'Normais'], ['admin', 'Admin'], ['ia', 'IA']].map(([id, label]) => ({ label, conta: RC.erro ? '?' : String(CONV.filter(([t]) => id === 'todas' || t === id).length), pick: () => this.setState({ cvTipo: id }), estilo: seg(id === cvTipo), contaEstilo: 'font-size: 11px; font-weight: 600; color: ' + (id === cvTipo ? '#B5B1AA' : '#6F6C67') })),
       lista: CONV.map((c, i) => [c, i]).filter(([[t]]) => cvTipo === 'todas' || t === cvTipo).map(([[t, part, quando, [status, cor], msgs, rot], i]) => ({
         titulo: titConv(t, part, rot), cor: KC[t][1], d: KC[t][2], chip: chipN(KC[t][1], 34),
         previa: msgs[msgs.length - 1][0].replace('Equipe ArqDoor', 'Equipe') + ': ' + msgs[msgs.length - 1][2], quando, nTxt: (CONV[i] && CONV[i][6] != null ? CONV[i][6] : msgs.length) + ' mensagens',
@@ -531,7 +542,8 @@ export default class Component extends DCLogic {
             marcasEstilo: marcas.length ? 'display: flex; gap: 4px' : 'display: none',
             marcas: marcas.map((j) => ({ t: 'Nota ' + (j + 1), ver: () => this.setState({ notaFoco: j, convFoco: i }) })) }; }) }; })() : { msgs: [], niveis: [], notas: [], citas: [] },
     };
-    cv.vazioEstilo = cv.lista.length ? 'display: none' : 'display: block; padding: 18px 10px; font-size: 12.5px; color: #8F8B85';
+    cv.vazioTxt = RC.erro ? 'Não deu para ler: ' + RC.erro : 'Nenhuma conversa com esse filtro.';
+    cv.vazioEstilo = cv.lista.length ? 'display: none' : 'display: block; padding: 18px 10px; font-size: 12.5px; color: ' + (RC.erro ? '#F87171' : '#8F8B85');
 
     // ---------- Denúncias e punições: constants/denuncias.js e PunicaoDaConta ----------
     const DSITU = [['aberta', 'Abertas', '#F5B84B'], ['em_analise', 'Em análise', '#7AA7FF'], ['resolvida', 'Resolvidas', '#7EE0B0'], ['descartada', 'Descartadas', '#8F8B85']];
@@ -546,6 +558,11 @@ export default class Component extends DCLogic {
     const pnLista = R.pun || [];
     // punição vencida não está ativa (validação do admin, 15/12/2026)
     const ativa = pnLista.find((p) => !p.revogada && !p.vencida);
+    // leitura que falhou não vira "Conta normal" nem "nenhuma denúncia"; sem ler as punições,
+    // Aplicar punição fica travado (lote 2, E1)
+    const punErro = R.punErro ? 'Não deu para ler as punições: ' + R.punErro : '';
+    const denErro = R.denErro ? 'Não deu para ler as denúncias: ' + R.denErro : '';
+    const nDen = denErro ? '?' : String(DENUNCIAS.length);
     const pnNivel = st.pnNivel || 'aviso';
     const semPrazo = pnNivel === 'banida' || pnNivel === 'aviso';
     const pnVal = semPrazo ? '' : (st.pnVal || '');
@@ -553,16 +570,22 @@ export default class Component extends DCLogic {
     const pnOk = (st.pnMotivo || '').trim().length >= 5;
     const pn = {
       aviso: st.pnAviso || '',
-      atual: ativa ? NIV[ativa.nivel][0] : 'Conta normal', atualCor: ativa ? NIV[ativa.nivel][1] : '#7EE0B0', atualD: ativa ? NIV[ativa.nivel][2] : 'M12 3 4.5 6v6c0 4.4 3.2 8 7.5 9 4.3-1 7.5-4.6 7.5-9V6zM9 12l2 2 4-4',
-      atualChip: chipN(ativa ? NIV[ativa.nivel][1] : '#7EE0B0', 46),
-      atualSub: ativa ? NIV[ativa.nivel][3] + (ativa.nivel === 'aviso' ? '' : ' Vale ' + duracao(ativa.nivel, ativa.val) + '.') : 'Sem punição ativa · ' + DENUNCIAS.length + ' denúncias',
-      situacoes: DSITU.map(([id, l, cor]) => ({ l, n: String(DENUNCIAS.filter((d) => d.situacao === id).length), rotEstilo: 'font-size: 11px; font-weight: 700; color: ' + cor })),
+      atual: punErro ? 'Situação da conta: ?' : ativa ? NIV[ativa.nivel][0] : 'Conta normal', atualCor: punErro ? '#F87171' : ativa ? NIV[ativa.nivel][1] : '#7EE0B0',
+      atualD: punErro ? 'M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z' : ativa ? NIV[ativa.nivel][2] : 'M12 3 4.5 6v6c0 4.4 3.2 8 7.5 9 4.3-1 7.5-4.6 7.5-9V6zM9 12l2 2 4-4',
+      atualChip: chipN(punErro ? '#F87171' : ativa ? NIV[ativa.nivel][1] : '#7EE0B0', 46),
+      atualSub: punErro ? punErro + '. Aplicar punição fica travado até a leitura voltar.' : ativa ? NIV[ativa.nivel][3] + (ativa.nivel === 'aviso' ? '' : ' Vale ' + duracao(ativa.nivel, ativa.val) + '.') : 'Sem punição ativa · ' + nDen + ' denúncias',
+      situacoes: DSITU.map(([id, l, cor]) => ({ l, n: denErro ? '?' : String(DENUNCIAS.filter((d) => d.situacao === id).length), rotEstilo: 'font-size: 11px; font-weight: 700; color: ' + cor })),
+      denVazioTxt: denErro || 'Nenhuma denúncia contra ela.',
+      denVazioEstilo: !denErro && DENUNCIAS.length ? 'display: none' : 'font-size: 13px; padding: 6px 2px; color: ' + (denErro ? '#F87171' : '#8F8B85'),
       lista: pnLista.map((p, i) => ({ nivel: NIV[p.nivel][0], cor: NIV[p.nivel][1], d: NIV[p.nivel][2], chip: chipN(NIV[p.nivel][1], 36), motivo: p.motivo, ativa: !p.revogada && !p.vencida,
         st: p.revogada ? 'revogada' : 'ativa', stEstilo: seloN(p.revogada ? '#8F8B85' : NIV[p.nivel][1]) + '; margin-left: 6px',
         sub: 'Aplicada ' + p.quando + ' · ' + duracao(p.nivel, p.val) + (p.nota ? ' · nota interna: ' + p.nota : '') + (p.revogada ? ' · revogada ' + p.revogada : p.vencida ? ' · venceu' : p.visto ? ' · já viu' : ' · ainda não viu'),
         revogar: RO ? () => {} : async () => { try { await AC.revogarPunicao(p.id); this.setState({ pnAviso: 'Punição revogada. O registro fica no histórico.' }); } catch (e) { this.setState({ pnAviso: 'Não revogou: ' + ((e && e.message) || e) }); } } })),
-      semEstilo: pnLista.length ? 'display: none' : 'display: block; padding: 6px 2px; font-size: 13px; color: #8F8B85',
-      abrir: () => RO ? null : this.setState({ pnAberto: true, pnNivel: 'aviso', pnMotivo: '', pnNota: '', pnVal: '', pnConf: false }),
+      semTxt: punErro || 'Nenhuma punição aplicada.',
+      semEstilo: pnLista.length ? 'display: none' : 'display: block; padding: 6px 2px; font-size: 13px; color: ' + (punErro ? '#F87171' : '#8F8B85'),
+      abrirTrava: String(!!punErro),
+      abrirEstilo: 'height: 40px; padding: 0 16px; border-radius: 999px; font-family: inherit; font-size: 13px; font-weight: 700; ' + (punErro ? 'border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.04); color: #6F6C67; cursor: not-allowed' : 'border: 1px solid rgba(248,113,113,0.4); background: rgba(248,113,113,0.08); color: #FCA5A5; cursor: pointer'),
+      abrir: () => RO ? null : punErro ? this.setState({ pnAviso: 'Aplicar punição está travado: ' + punErro + '. Sem saber as punições que já existem, não dá para aplicar outra.' }) : this.setState({ pnAberto: true, pnNivel: 'aviso', pnMotivo: '', pnNota: '', pnVal: '', pnConf: false }),
       modal: !!st.pnAberto, fechar: () => this.setState({ pnAberto: false, pnConf: false }),
       niveis: Object.keys(NIV).map((id) => { const on = id === pnNivel; const [nome, cor, d, texto] = NIV[id]; return { nome, cor, d, texto, on: String(on), pick: () => this.setState({ pnNivel: id, pnConf: false }),
         estilo: 'display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 14px; border: 0; font-family: inherit; text-align: left; cursor: pointer; ' + (on ? 'background: ' + rgba(cor, 0.1) + '; box-shadow: inset 0 0 0 1.5px ' + cor : 'background: rgba(255,255,255,0.03); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.07)') }; }),
@@ -574,7 +597,7 @@ export default class Component extends DCLogic {
       falta: pnOk ? '' : 'Escreva o motivo que ela vai ver',
       voltarTxt: st.pnConf ? 'Voltar' : 'Cancelar', voltar: () => (st.pnConf ? this.setState({ pnConf: false }) : this.setState({ pnAberto: false })),
       trava: String(!pnOk), confirmarEstilo: botaoOk(pnOk, true), confirmarTxt: st.pnConf ? 'Sim, aplicar' : 'Aplicar',
-      confirmar: async () => { if (!pnOk || RO) return; if (!st.pnConf) return this.setState({ pnConf: true });
+      confirmar: async () => { if (!pnOk || RO) return; if (punErro) return this.setState({ pnAberto: false, pnConf: false, pnAviso: 'Aplicar punição está travado: ' + punErro + '.' }); if (!st.pnConf) return this.setState({ pnConf: true });
         try { await AC.aplicarPunicao({ nivel: pnNivel, motivo: st.pnMotivo.trim(), nota: (st.pnNota || '').trim(), dias: pnVal }); }
         catch (e) { this.setState({ pnConf: false, pnAviso: 'Não aplicou: ' + ((e && e.message) || e) }); return; }
         this.setState({ pnAberto: false, pnConf: false, pnAviso: NIV[pnNivel][0] + ' aplicado. A pessoa vê o motivo ao abrir o app.' }); },
@@ -597,7 +620,7 @@ export default class Component extends DCLogic {
     };
 
     // ---------- Abas: switch grande, igual ao da IA ----------
-    const CONTA = { pedidos: PEDIDOS.length, contratos: PROPS.length, pagamentos: ESCROW.filter((e) => e[3] === 'disputa').length, conversas: CONV.length, moderacao: DENUNCIAS.filter((d) => d.situacao === 'aberta').length };
+    const CONTA = { pedidos: PEDIDOS.length, contratos: erroKR ? '?' : PROPS.length, pagamentos: erroPG ? '?' : ESCROW.filter((e) => e[3] === 'disputa').length, conversas: RC.erro ? '?' : CONV.length, moderacao: denErro ? '?' : DENUNCIAS.filter((d) => d.situacao === 'aberta').length };
     const abas = def.map(([id, label]) => { const on = id === aba; const n = CONTA[id] || 0; return {
       label, d: IC[id], on: String(on), pick: () => this.setState({ aba: id }), conta: n ? String(n) : '', tinta: on ? '#E8611A' : '#8F8B85',
       estilo: 'display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; min-width: 0; padding: 11px 6px 10px; border: 0; border-radius: 17px; font-family: inherit; cursor: pointer; transition: background .2s ease; background: ' + (on ? '#F3EFD9; box-shadow: 0 4px 14px rgba(0,0,0,0.25)' : 'transparent'),
@@ -642,7 +665,7 @@ export default class Component extends DCLogic {
       cancelar: () => this.setState({ ddRasc: null, ddMotivo: '' }),
       motivo: ddMotivo, digitaMotivo: (e) => this.setState({ ddMotivo: e && e.target ? e.target.value : '' }),
       salvarTxt: 'Salvar alterações', salvarEstilo: 'height: 38px; padding: 0 16px; border-radius: 10px; border: 0; font-family: inherit; font-size: 13px; font-weight: 700; ' + (ddPode ? 'background: #F3EFD9; color: #141413; cursor: pointer' : 'background: rgba(255,255,255,0.06); color: #6F6C67; cursor: default'),
-      salvar: async () => { if (!ddPode || RO) return; const n = Object.keys(ddRasc).length; try { await AC.salvarCadastro(corpoDoCadastro(ddRasc)); } catch (e) { this.setState({ ddAviso: 'Não salvou: ' + ((e && e.message) || e) }); return; } this.setState({ ddRasc: null, ddMotivo: '', ddAviso: n + (n === 1 ? ' campo alterado' : ' campos alterados') }); },
+      salvar: async () => { if (!ddPode || RO) return; const n = Object.keys(ddRasc).length; try { await AC.salvarCadastro(corpoDoCadastro(ddRasc, ddMotivo)); } catch (e) { this.setState({ ddAviso: 'Não salvou: ' + ((e && e.message) || e) }); return; } this.setState({ ddRasc: null, ddMotivo: '', ddAviso: n + (n === 1 ? ' campo alterado' : ' campos alterados') }); },
       aviso: editandoDD ? 'Os campos com caixa podem ser alterados (os de lista trocam a situação da conta); o resto vem do app e do sistema.' : (st.ddAviso || ''),
       avisoEstilo: editandoDD || st.ddAviso ? 'font-size: 12px; font-weight: 600; color: ' + (editandoDD ? '#B5B1AA' : '#7EE0B0') : 'display: none',
       blocos: DD_BASE.map(([titulo, cs], bi) => { const largo = DD_BASE.length % 2 === 1 && bi === DD_BASE.length - 1; return { titulo,

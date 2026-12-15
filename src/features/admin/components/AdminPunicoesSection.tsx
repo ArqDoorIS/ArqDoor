@@ -115,11 +115,16 @@ function EmVigor({ vez, aoMudar, abrir }: { vez: number; aoMudar: () => void; ab
   );
 }
 
-export function BuscaDePessoa({ escolher }: { escolher: (p: PessoaEscolhida) => void }) {
+/**
+ * Busca de conta pelo nome ou código. `incluirTeste` (lote 2, E9): a lista normal tira as contas
+ * de teste e as fora dos dados; as Notificações precisam achá-las para o envio de teste, então
+ * pedem `incluir_teste=1` (o servidor só aceita do dono). As Punições continuam sem elas.
+ */
+export function BuscaDePessoa({ escolher, incluirTeste = false }: { escolher: (p: PessoaEscolhida) => void; incluirTeste?: boolean }) {
   const [busca, setBusca] = useState("");
   const [feita, setFeita] = useState("");
   useEffect(() => { const t = setTimeout(() => setFeita(busca.trim().replace(/^#/, "")), 350); return () => clearTimeout(t); }, [busca]);
-  const { dado, erro } = useApi<{ pessoas: Achado[] }>(feita ? `/admin/analise/pessoas?pagina=1&busca=${encodeURIComponent(feita)}` : null);
+  const { dado, erro } = useApi<{ pessoas: Achado[] }>(feita ? `/admin/analise/pessoas?pagina=1&busca=${encodeURIComponent(feita)}${incluirTeste ? "&incluir_teste=1" : ""}` : null);
   const achados = feita ? (dado?.pessoas ?? []).slice(0, 8) : [];
   return (
     <div>

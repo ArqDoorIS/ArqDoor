@@ -25,16 +25,21 @@ export function pagamentosReais(quem) {
     itens: j?.data?.payments?.items ?? [],
     paginas: Number(j?.data?.meta?.pagination?.payments?.total_pages ?? 1),
     total: Number(j?.data?.meta?.pagination?.payments?.total ?? (j?.data?.payments?.items ?? []).length),
+    // pagamentos de visita (lote 2 da validação do admin, E4): vêm à parte, na primeira página;
+    // null quando a API não conseguiu ler, undefined numa API antiga
+    visitas: j?.data?.payments?.visitas,
   }));
   const paginas = Math.max(1, Math.min(Number(p1.valor?.paginas ?? 1), MAX_PAGINAS));
   const outras = [];
   for (let i = 2; i <= paginas; i++) outras.push(ler(quem, BASE + i, (j) => j?.data?.payments?.items ?? []));
   const itens = (p1.valor?.itens ?? []).concat(...outras.map((o) => o.valor ?? []));
   const vistos = new Set();
-  const unicos = itens.filter((p) => (vistos.has(p.id) ? false : (vistos.add(p.id), true))).sort((a, b) => tempo(b.paid_at || b.created_at) - tempo(a.paid_at || a.created_at));
+  const deVisita = (Array.isArray(p1.valor?.visitas) ? p1.valor.visitas : []).map((v) => ({ ...v, id: "v" + v.id, visita_id: v.id, tipo: "visita", ticket_id: null, step_id: null }));
+  const unicos = itens.filter((p) => (vistos.has(p.id) ? false : (vistos.add(p.id), true))).concat(deVisita).sort((a, b) => tempo(b.paid_at || b.created_at) - tempo(a.paid_at || a.created_at));
   const erro = [p1, ...outras].map((x) => x.erro).filter(Boolean)[0] || "";
   return {
-    itens: unicos, total: Number(p1.valor?.total ?? 0), cortado: Number(p1.valor?.paginas ?? 1) > MAX_PAGINAS,
+    itens: unicos, total: Number(p1.valor?.total ?? 0) + deVisita.length, cortado: Number(p1.valor?.paginas ?? 1) > MAX_PAGINAS,
+    visitasErro: !!(p1.ok && p1.valor && p1.valor.visitas === null),
     carregando: p1.carregando || outras.some((o) => o.carregando), erro: erro ? String(erro) : "",
   };
 }

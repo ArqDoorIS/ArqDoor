@@ -15,6 +15,7 @@
  * (mesmas rotas e confirmações) ou o perfil da pessoa.
  */
 import { fmt, ler } from "../ponte";
+import { filaDeRepasse, FILA_DE_REPASSE } from "./visao";
 
 /** Foto do app (User.perfil), com os nomes que cada rota usa. */
 const fotoDe = (u) => u?.foto || u?.perfil || u?.profile_image || null;
@@ -27,9 +28,10 @@ const nome = (p, padrao) => (p && (p.name || p.nome)) || padrao;
 export const ROTAS = {
   pedidos: "/admin/listings?type=demand&pageSize=100",
   contratos: "/admin/dashboard?section=contratos&pageSize=50",
-  repasses: "/admin/dashboard?section=transferencias&pageSize=50",
-  visitas: "/admin/visitas?pagina=1",
-  contestadas: "/admin/visitas?status=contestadas&pagina=1",
+  repasses: FILA_DE_REPASSE,
+  // até 100 por página (lote 2, E5); as contestadas inteiras, para nenhuma disputa ficar de fora
+  visitas: "/admin/visitas?pagina=1&por_pagina=100",
+  contestadas: "/admin/visitas?status=contestadas&pagina=1&por_pagina=100",
   reclamacoes: "/admin/reclamacoes",
 };
 
@@ -177,8 +179,9 @@ export const ehDisputa = (r) => !!(r && (r.disputa || r.situacao === "com_a_arqd
 export function negociosReais(quem) {
   const P = ler(quem, ROTAS.pedidos, (j) => ({ itens: lista(j).map(pedidoReal), total: Number(j?.pagination?.total ?? lista(j).length) }));
   const C = ler(quem, ROTAS.contratos, (j) => ({ itens: (j?.data?.tickets ?? []).map(propostaReal), total: Number(j?.data?.meta?.pagination?.tickets?.total ?? (j?.data?.tickets ?? []).length) }));
-  const T = ler(quem, ROTAS.repasses, (j) => repassesReais(j?.data?.transfers ?? []));
-  const V = ler(quem, ROTAS.visitas, (j) => ({ itens: (j?.itens ?? []).map(visitaReal), total: Number(j?.total ?? 0) }));
+  const F = filaDeRepasse(quem);
+  const T = { carregando: F.carregando, erro: F.erro, valor: F.ok ? repassesReais(F.valor) : undefined };
+  const V = ler(quem, ROTAS.visitas, (j) => ({ itens: (j?.itens ?? []).map(visitaReal), total: Number(j?.total ?? 0), contestadas: Number(j?.contestacoes_abertas ?? 0) }));
   const VC = ler(quem, ROTAS.contestadas, (j) => (j?.itens ?? []).map(disputaDeVisita));
   const R = ler(quem, ROTAS.reclamacoes, (j) => lista(j).filter(ehDisputa).map(disputaReal));
   const todas = [P, C, T, V, VC, R];
@@ -186,9 +189,11 @@ export function negociosReais(quem) {
   return {
     pedidos: P.valor?.itens ?? [], totalPedidos: P.valor?.total ?? 0,
     propostas: C.valor?.itens ?? [], totalPropostas: C.valor?.total ?? 0,
-    repasses: T.valor ?? [],
-    visitas: V.valor?.itens ?? [], totalVisitas: V.valor?.total ?? 0,
+    repasses: T.valor ?? [], repassesCortados: F.cortado,
+    visitas: V.valor?.itens ?? [], totalVisitas: V.valor?.total ?? 0, totalContestadas: V.valor?.contestadas ?? 0,
     disputas: (R.valor ?? []).concat(VC.valor ?? []),
     carregando: todas.some((x) => x.carregando), erro: erro ? String(erro) : "",
+    // erro de cada lista: com erro, a lista diz que não leu, em vez de "nada aqui" (lote 2, E1)
+    erros: { pedidos: P.erro || "", propostas: C.erro || "", repasses: T.erro || "", visitas: V.erro || "", disputas: R.erro || VC.erro || "" },
   };
 }

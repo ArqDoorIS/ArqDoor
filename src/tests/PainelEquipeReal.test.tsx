@@ -202,7 +202,7 @@ describe("Negócios: contestação de visita decidida no card de Disputas", () =
 
 describe("Visão geral: pendências de dinheiro viram urgências", () => {
   it("estorno de visita, chargeback e serviço extra aparecem nas urgências do sistema", async () => {
-    respostas["GET /admin/dashboard?section=transferencias&pageSize=50"] = { data: { transfers: [{ ready_steps_count: 2, ready_extras_count: 1, contracts: [] }] } };
+    respostas["GET /admin/dashboard?section=transferencias&pageSize=50&page=1"] = { data: { transfers: [{ ready_steps_count: 2, ready_extras_count: 1, contracts: [] }] } };
     respostas["GET /admin/pendencias-de-dinheiro"] = { grupos: [
       { tipo: "estorno_visita", titulo: "Estorno de visita a fazer", onde: "Negocios.dc.html#aba=visitas", nivel: 3, qtd: 1, itens: [{ chave: "estorno:41", texto: "Visita #41: R$ 120,00 a estornar na Pagar.me e registrar no painel." }] },
       { tipo: "revertido", titulo: "Pagamento revertido na Pagar.me", onde: "Financeiro.dc.html", nivel: 3, qtd: 2, itens: [{ chave: "revertido:9", texto: "Pagamento #9: contestado pelo cartão (chargeback)." }, { chave: "revertido:10", texto: "x" }] },
