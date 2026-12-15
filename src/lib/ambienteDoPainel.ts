@@ -15,6 +15,13 @@
  * O servidor de staging já aceita o painel de admin.arqdoor.com (CORS fixo no backend,
  * src/server.js), e admin.arqdoor.com e api.staging.arqdoor.com são o mesmo "site"
  * (arqdoor.com), então o cookie SameSite=Lax do admin vai junto.
+ *
+ * Um endereço só (Vitor, 15/12/2026): o painel é admin.arqdoor.com, com o seletor. Quem abre
+ * staging.arqdoor.com/admin vai para admin.arqdoor.com?ambiente=staging; quem abre
+ * arqdoor.com/admin vai para admin.arqdoor.com?ambiente=producao. O `?ambiente=` vira a escolha
+ * guardada e sai do endereço. Consequência aceita: no Staging, o admin.arqdoor.com roda o código
+ * do painel que está em produção (com os dados do staging); mudança no painel ainda não
+ * publicada não tem teste no navegador. Spec: specs/features/2026-12-painel-um-endereco.
  */
 export type AmbienteDoPainel = "producao" | "staging";
 
@@ -31,9 +38,26 @@ export function estaNoPainel(local: Pick<Location, "hostname" | "pathname"> | un
   return local.hostname.startsWith("admin.") || local.pathname === "/admin" || local.pathname.startsWith("/admin/");
 }
 
-/** O ambiente escolhido neste navegador (null = nunca escolheu: vale o da compilação). */
-export function ambienteEscolhido(): AmbienteDoPainel | null {
+/** `?ambiente=staging` ou `?ambiente=producao` no endereço (vindo de um redirecionamento). */
+export function escolhaDoEndereco(busca: string = typeof window !== "undefined" ? window.location.search : ""): AmbienteDoPainel | null {
+  const v = new URLSearchParams(busca).get("ambiente");
+  return v === "producao" || v === "staging" ? v : null;
+}
+
+/**
+ * O ambiente escolhido neste navegador (null = nunca escolheu: vale o da compilação).
+ * No painel, o `?ambiente=` do endereço manda e fica guardado (o token anti-CSRF do outro
+ * servidor sai, como na troca pelo seletor).
+ */
+export function ambienteEscolhido(noPainel = estaNoPainel(), doEndereco = noPainel ? escolhaDoEndereco() : null): AmbienteDoPainel | null {
   try {
+    if (doEndereco) {
+      if (localStorage.getItem(CHAVE) !== doEndereco) {
+        localStorage.setItem(CHAVE, doEndereco);
+        sessionStorage.removeItem("csrf_token");
+      }
+      return doEndereco;
+    }
     const v = localStorage.getItem(CHAVE);
     return v === "producao" || v === "staging" ? v : null;
   } catch {
@@ -53,6 +77,30 @@ export function ambienteDoServidor(url: string): AmbienteDoPainel {
 export function servidorDoSite(daCompilacao: string, noPainel = estaNoPainel(), escolhido = ambienteEscolhido()): string {
   if (noPainel && escolhido) return SERVIDOR_DO_AMBIENTE[escolhido];
   return daCompilacao;
+}
+
+/**
+ * O endereço único do painel para quem abriu /admin em outro host do domínio
+ * (staging.arqdoor.com/admin, arqdoor.com/admin, www.arqdoor.com/admin). null = fica onde está:
+ * admin.<domínio>, computador de quem desenvolve, outro domínio ou fora do /admin.
+ */
+export function enderecoUnicoDoPainel(local: Pick<Location, "hostname" | "pathname" | "search" | "hash"> | undefined = typeof window !== "undefined" ? window.location : undefined): string | null {
+  if (!local) return null;
+  const host = local.hostname.toLowerCase();
+  if (!/(^|\.)arqdoor\.com$/.test(host) || host.startsWith("admin.")) return null;
+  if (!(local.pathname === "/admin" || local.pathname.startsWith("/admin/"))) return null;
+  const q = new URLSearchParams(local.search);
+  q.set("ambiente", /^staging\./.test(host) ? "staging" : "producao");
+  return `https://admin.${host.replace(/^(www|staging)\./, "")}/?${q.toString()}${local.hash || ""}`;
+}
+
+/** Tira o `?ambiente=` do endereço depois de guardado (o recarregar não depende mais dele). */
+export function tirarEscolhaDoEndereco() {
+  if (typeof window === "undefined" || !escolhaDoEndereco()) return;
+  const q = new URLSearchParams(window.location.search);
+  q.delete("ambiente");
+  const busca = q.toString();
+  window.history.replaceState(window.history.state, "", window.location.pathname + (busca ? "?" + busca : "") + window.location.hash);
 }
 
 /** Troca o ambiente do painel e recarrega a página (o login de cada um é separado). */
