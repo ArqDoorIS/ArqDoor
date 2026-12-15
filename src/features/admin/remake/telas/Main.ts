@@ -3,6 +3,7 @@
 import { DCLogic } from '../dc/runtime';
 import { painel, fmt } from '../ponte';
 import * as V from '../dados/visao';
+import { situacaoDaVisita } from '../dados/negocios';
 import * as EQ from '../dados/equipe';
 import { chaveDaUrgencia } from '../dados/marcaDaUrgencia';
 import { contaNova, hora, linhaDaPresenca, presencaAoVivo } from '../dados/presenca';
@@ -179,7 +180,7 @@ export default class Component extends DCLogic {
         if (x.created_at && kData(x.created_at)) E.push({ contratoHref: 'Negocios.dc.html#aba=propostas&aberto=ct' + x.id, perfilId: x.provider && x.provider.id, data: kData(x.created_at), tipo: 'aceite', hora: kHora(x.created_at), titulo: 'Contrato #' + x.id + ' formado', pessoa: [nome(x.contractor), nome(x.provider)].filter(Boolean).join(' e '), contrato: 'Contrato #' + x.id, valor: fmt.reais(x.total_price), situacao: String(x.status || '') });
       });
       CM.visitas.forEach((x) => {
-        if (x.scheduled_start && kData(x.scheduled_start)) E.push({ contratoHref: 'Negocios.dc.html#aba=visitas&aberto=vs' + x.id, perfilId: x.profissional && x.profissional.id, data: kData(x.scheduled_start), tipo: 'visita', hora: kHora(x.scheduled_start), titulo: 'Visita técnica #' + x.id, pessoa: [nome(x.cliente), nome(x.profissional)].filter(Boolean).join(' e '), contrato: 'Visita #' + x.id, valor: fmt.reais(x.total_price), situacao: String(x.status || '') });
+        if (x.scheduled_start && kData(x.scheduled_start)) E.push({ contratoHref: 'Negocios.dc.html#aba=visitas&aberto=vs' + x.id, perfilId: x.profissional && x.profissional.id, data: kData(x.scheduled_start), tipo: 'visita', hora: kHora(x.scheduled_start), titulo: 'Visita técnica #' + x.id, pessoa: [nome(x.cliente), nome(x.profissional)].filter(Boolean).join(' e '), contrato: 'Visita #' + x.id, valor: fmt.reais(x.total_price), situacao: situacaoDaVisita(x.status) });
         if (x.completion_confirmation_due_at && kData(x.completion_confirmation_due_at)) E.push({ contratoHref: 'Negocios.dc.html#aba=visitas&aberto=vs' + x.id, perfilId: x.profissional && x.profissional.id, data: kData(x.completion_confirmation_due_at), tipo: 'prazo', hora: kHora(x.completion_confirmation_due_at), titulo: 'Prazo para confirmar a visita #' + x.id, pessoa: nome(x.cliente), contrato: 'Visita #' + x.id, valor: fmt.reais(x.total_price), situacao: 'Confirma sozinha se ninguém contestar' });
       });
       // "Abrir contrato" e "Abrir perfil" do calendário abrem o item certo (lote 2, E7); sem id, o botão some

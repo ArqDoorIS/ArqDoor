@@ -351,3 +351,38 @@ describe("integração das frentes: pontas soltas", () => {
     expect(t).not.toContain("Ainda não foi enviada para ninguém");
   });
 });
+
+describe("conferência no staging: status cru não aparece na tela", () => {
+  it("pagamento com status PROCESSING aparece como 'Processando'; status desconhecido, como 'Outra situação'", async () => {
+    const ontem = new Date(Date.now() - 86400000).toISOString();
+    respostas["GET /admin/dashboard?section=pagamentos&pageSize=50&page=1"] = { data: { payments: { items: [
+      { id: 3, ticket_id: 72, status: "ALGO_NOVO", status_bucket: "other", refund_kind: null, amount: 50, method: "PIX", created_at: ontem },
+    ], visitas: [{ id: 9, tipo: "visita", appointment_id: 4, status: "PROCESSING", status_bucket: "other", refund_kind: null, amount: 227.45, method: "PIX", created_at: ontem }] }, meta: { pagination: { payments: { total: 1, total_pages: 1 } } } } };
+    const r = await abrir("Financeiro");
+    fireEvent.click(botao(r.container, "Pagamentos"));
+    await espera();
+    const texto = r.container.textContent || "";
+    expect(texto).toContain("Visita #4");
+    expect(texto).toContain("Processando");
+    expect(texto).not.toContain("PROCESSING");
+    expect(texto).toContain("Outra situação (ALGO_NOVO)");
+  });
+
+  it("no calendário, a situação da visita sai em português", async () => {
+    const { de, ate } = limitesDoMes(0);
+    respostas["GET /admin/visitas?pagina=1&por_pagina=100&de=" + de + "&ate=" + ate] = { itens: [
+      { id: 8, status: "completed", scheduled_start: agora, total_price: 0, cliente: { id: 3, nome: "Cliente Teste" }, profissional: { id: 4, nome: "Profissional Teste" } },
+    ], total: 1 };
+    const r = await abrir("Main");
+    const d = new Date();
+    const ddmm = String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0");
+    const dia = Array.from(r.container.querySelectorAll("button")).find((b) => (b.getAttribute("aria-label") || "").endsWith(" em " + ddmm)) as HTMLElement;
+    expect(dia).toBeTruthy();
+    fireEvent.click(dia);
+    await espera();
+    const texto = r.container.textContent || "";
+    expect(texto).toContain("Visita técnica #8");
+    expect(texto).toContain("Realizada");
+    expect(texto).not.toContain("completed");
+  });
+});

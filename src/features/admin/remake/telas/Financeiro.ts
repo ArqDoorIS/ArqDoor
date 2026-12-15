@@ -338,7 +338,9 @@ export default class Component extends DCLogic {
     const FORMA = { pix: ['Pix', '#7EE0B0', D_PIX], cartao: ['Cartão de crédito', '#7AA7FF', D_CARD], outro: ['Outra forma', '#B5B1AA', D_CARD] };
     const SIT = { paid: ['Aprovado', '#7EE0B0'], running: ['Em aberto', '#F5B84B'], failed: ['Recusado', '#F87171'] };
     const VOLTA = { estorno: ['Estornado', '#F59B6A'], estorno_parcial: ['Estorno parcial', '#F59B6A'], contestacao: ['Contestado', '#F87171'] };
-    const situ = (p) => VOLTA[p.refund_kind] || SIT[p.status_bucket] || [String(p.status || 'Outro'), '#B5B1AA'];
+    // status da Pagar.me fora dos grupos: PROCESSING é cobrança ainda em processamento; o resto aparece como "Outra situação"
+    const OUTRO = { PROCESSING: ['Processando', '#F5B84B'] };
+    const situ = (p) => VOLTA[p.refund_kind] || SIT[p.status_bucket] || OUTRO[String(p.status || '').toUpperCase()] || [p.status ? 'Outra situação (' + p.status + ')' : 'Sem situação', '#B5B1AA'];
     const daForma = PG.itens.filter((p) => st.pForma === 'todos' || formaDe(p.method) === st.pForma);
     const TIPF = [['todos', 'Tudo'], ['paid', 'Aprovados'], ['running', 'Em aberto'], ['estorno', 'Estornos e contestações'], ['failed', 'Recusados']];
     const doTipo = (p, id) => id === 'todos' || (id === 'estorno' ? !!p.refund_kind : id === 'failed' ? p.status_bucket === 'failed' && !p.refund_kind : p.status_bucket === id);
