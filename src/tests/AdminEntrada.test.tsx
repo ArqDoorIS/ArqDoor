@@ -5,6 +5,9 @@
  * um useEffect ficava depois dos retornos antecipados de Admin (verificando sessão, tela de
  * login), e ao entrar o React via um hook a mais ("Rendered more hooks than during the previous
  * render"). Este teste faz o caminho real: verificando, login, logado, no mesmo componente.
+ *
+ * Desde 15/12/2026 o painel antigo só abre com ?painel=antigo e não tem login: sem sessão, manda
+ * para a entrada do painel novo (spec 2026-12-painel-novo-padrao).
  */
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi, beforeEach } from "vitest";
@@ -15,7 +18,11 @@ vi.mock("@/features/admin/hooks/useAdminPageMeta", () => ({ useAdminPageMeta: ()
 vi.mock("@/features/admin/hooks/useAdminDashboard", () => ({
   useAdminDashboard: () => ({ activeTab: "dashboard", dashboard: null, setActiveTab: vi.fn() }),
 }));
-vi.mock("@/features/admin/components/AdminLoginView", () => ({ AdminLoginView: () => <p>tela de login</p> }));
+const abrirEntrada = vi.fn();
+vi.mock("@/features/admin/entradaDoPainel", async (original) => ({
+  ...(await original<typeof import("@/features/admin/entradaDoPainel")>()),
+  abrirEntradaDoPainelNovo: () => abrirEntrada(),
+}));
 const apiRequest = vi.fn(async () => ({ json: async () => ({ contestacoes_abertas: 2 }) }));
 vi.mock("@/lib/queryClient", async (original) => ({
   ...(await original<typeof import("@/lib/queryClient")>()),
@@ -34,18 +41,22 @@ const montar = () => render(<ErrorBoundary><Admin /></ErrorBoundary>);
 
 describe("Admin: entrada no painel", () => {
   beforeEach(() => {
+    window.history.replaceState(null, "", "/admin?painel=antigo");
     apiRequest.mockClear();
+    abrirEntrada.mockClear();
     vi.spyOn(console, "error").mockImplementation(() => undefined);
   });
 
-  it("verificando, login e depois logado como owner não cai no ErrorBoundary", () => {
+  it("verificando, sem sessão e depois logado como owner não cai no ErrorBoundary", () => {
     estado({ authChecked: false });
     const tela = montar();
     expect(screen.getByText(/Verificando sessão administrativa/)).toBeInTheDocument();
 
     estado({});
     tela.rerender(<ErrorBoundary><Admin /></ErrorBoundary>);
-    expect(screen.getByText("tela de login")).toBeInTheDocument();
+    // sem sessão: nada de tela de login no antigo, vai para a entrada do painel novo
+    expect(screen.getByText(/Abrindo a entrada do painel/)).toBeInTheDocument();
+    expect(abrirEntrada).toHaveBeenCalledTimes(1);
 
     estado({ isAuthenticated: true, role: "owner" });
     tela.rerender(<ErrorBoundary><Admin /></ErrorBoundary>);
