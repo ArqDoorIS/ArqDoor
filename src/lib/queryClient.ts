@@ -1,5 +1,4 @@
 import { QueryClient } from "@tanstack/react-query";
-import { servidorDoSite } from "@/lib/ambienteDoPainel";
 
 const getCookieValue = (name: string) => {
   if (typeof document === "undefined") return null;
@@ -20,8 +19,8 @@ const getBuildBaseUrl = () => {
   if (v2 && v2 !== "undefined") return v2;
   return "https://api.arqdoor.com";
 };
-/** O servidor da compilação; no painel admin, o do ambiente escolhido (lib/ambienteDoPainel.ts). */
-const getBaseUrl = () => servidorDoSite(getBuildBaseUrl());
+/** O servidor da compilação: no painel também, o endereço do site decide o ambiente (lib/ambienteDoPainel.ts). */
+const getBaseUrl = () => getBuildBaseUrl();
 /** O servidor para o qual o site foi compilado (o painel mostra o ambiente a partir dele). */
 export const BUILD_API_BASE_URL = getBuildBaseUrl();
 export const API_BASE_URL = getBaseUrl();
