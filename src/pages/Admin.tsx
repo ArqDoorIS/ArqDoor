@@ -23,7 +23,6 @@ import { AdminNotificacoesSection } from "@/features/admin/components/AdminNotif
 import { AdminVisitasSection } from "@/features/admin/components/AdminVisitasSection";
 import { AdminPesquisasSection } from "@/features/admin/components/AdminPesquisasSection";
 import { AdminFiltersModal } from "@/features/admin/components/AdminFiltersModal";
-import { AdminLoginView } from "@/features/admin/components/AdminLoginView";
 import { AdminDashboardView } from "@/features/admin/components/AdminOverviewSection";
 import { AdminPaymentsSection } from "@/features/admin/components/AdminPaymentsSection";
 import { PaginationControls } from "@/features/admin/components/AdminPrimitives";
@@ -32,6 +31,7 @@ import { AdminUsersSection } from "@/features/admin/components/AdminUsersSection
 import { useAdminDashboard } from "@/features/admin/hooks/useAdminDashboard";
 import { useAdminPageMeta } from "@/features/admin/hooks/useAdminPageMeta";
 import { useAdminSession } from "@/features/admin/hooks/useAdminSession";
+import { abrirEntradaDoPainelNovo, enderecoDoPainelNovo, painelAntigoPedido } from "@/features/admin/entradaDoPainel";
 import type { AdminTab } from "@/features/admin/types";
 import { cn, formatRelativeTime, openSecureFile } from "@/features/admin/utils";
 import { ADMIN_TOKENS } from "@/features/admin/tokens";
@@ -41,31 +41,30 @@ import { apiRequest } from "@/lib/queryClient";
 const PainelRemake = lazy(() => import("@/features/admin/remake/PainelRemake"));
 
 /**
- * Painel novo (remake de 07/12/2026) e painel antigo, nos dois ambientes. O antigo é o padrão;
- * o botão "Abrir o painel novo" (ou ?painel=novo) guarda a escolha neste aparelho e
- * "Abrir o painel antigo" (ou ?painel=antigo) volta. Ver features/admin/remake/PainelRemake.tsx.
+ * O painel novo (remake de 07/12/2026, features/admin/remake/PainelRemake.tsx) é o padrão, com o
+ * login dele. O antigo abre só com ?painel=antigo, pelo item "Painel antigo" do menu do novo,
+ * para o que o novo ainda não tem (spec 2026-12-painel-novo-padrao, Vitor, 15/12/2026).
  */
 export default function Admin() {
-  const usarRemake = remakeLigado();
-  if (usarRemake) {
-    return (
-      <Suspense fallback={<div style={{ minHeight: "100vh", background: "#0B0C0D" }} />}>
-        <PainelRemake />
-      </Suspense>
-    );
-  }
-  return <AdminAntigo />;
+  if (painelAntigoPedido()) return <AdminAntigo />;
+  return (
+    <Suspense fallback={<div style={{ minHeight: "100vh", background: "#0B0C0D" }} />}>
+      <PainelRemake />
+    </Suspense>
+  );
 }
 
-export function remakeLigado(): boolean {
-  try {
-    const q = new URLSearchParams(window.location.search).get("painel");
-    if (q === "antigo") localStorage.setItem("painel_remake", "nao");
-    if (q === "novo") localStorage.setItem("painel_remake", "sim");
-    return localStorage.getItem("painel_remake") === "sim";
-  } catch {
-    return false;
-  }
+/** Painel antigo sem sessão: a entrada é a do painel novo (o antigo não tem mais tela de login). */
+function VaiParaAEntrada() {
+  useEffect(() => {
+    abrirEntradaDoPainelNovo();
+  }, []);
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-slate-100 text-sm text-slate-600">
+      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+      Abrindo a entrada do painel...
+    </div>
+  );
 }
 
 function AdminAntigo() {
@@ -139,32 +138,7 @@ function AdminAntigo() {
   }
 
   if (!session.isAuthenticated) {
-    return (
-      <>
-      {/* Também na tela de entrada do painel antigo (pedido do Rafael, 07/12): abre o painel novo. */}
-      <a
-          href="/admin?painel=novo"
-          data-testid="abrir-painel-novo-login"
-          className="fixed right-4 top-4 z-50 rounded-full bg-orange-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-orange-700"
-        >
-          Abrir o painel novo
-        </a>
-      <AdminLoginView
-        email={session.email}
-        password={session.password}
-        authSubmitting={session.authSubmitting}
-        authError={session.authError}
-        onEmailChange={session.setEmail}
-        onPasswordChange={session.setPassword}
-        onSubmit={session.login}
-        desafio={session.desafio}
-        codigo={session.codigo}
-        onCodigoChange={session.setCodigo}
-        onVerificar={session.verificarCodigo}
-        onCancelar={session.cancelarVerificacao}
-      />
-      </>
-    );
+    return <VaiParaAEntrada />;
   }
 
   const dashboard = admin.dashboard;
@@ -385,9 +359,9 @@ function AdminAntigo() {
               </span>
             ) : null}
           </Button>
-          {/* Abre o painel novo: ?painel=novo guarda a escolha neste aparelho. */}
+          {/* Volta ao painel novo, que é o padrão: o mesmo endereço sem o ?painel=antigo. */}
           <Button asChild size="sm" className="gap-1.5 bg-orange-600 text-white hover:bg-orange-700" data-testid="abrir-painel-novo">
-            <a href="/admin?painel=novo">Abrir o painel novo</a>
+            <a href={enderecoDoPainelNovo()}>Voltar ao painel novo</a>
           </Button>
           <Button
             type="button"
