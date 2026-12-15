@@ -11,7 +11,7 @@
  *
  * Repasse: como no antigo, só REGISTRO interno do que foi feito à mão no painel da Pagar.me ("Registrar
  * repasse" do contrato, registro por fase e "repasse feito" da reclamação; o saque pela API está
- * desligado no servidor). Só o dono abre estes quadros.
+ * desligado no servidor). Só o dono abre estes quadros (menos Pesquisas, que o revisor também via no antigo).
  *
  * Desde 15/12/2026 (spec 2026-12-painel-novo-padrao, o painel novo virou o padrão), também o que
  * só o antigo tinha e não é dinheiro, para ninguém precisar abrir o antigo:
@@ -23,6 +23,8 @@
  *   iaChave          AdminAiSection e LimitesDoPedidoSemConta (testar a chave, limites do pedido sem conta)
  *   publicacoes      AdminListingsSection (inclui as ofertas dos profissionais: esconder e apagar)
  *   atendimento      SupportPanel do antigo (a conversa da ArqDoor com a pessoa: histórico e enviar)
+ *   notificacoes     AdminNotificacoesSection (comunicados, personalizadas, eventos automáticos, modelos)
+ *   pesquisas        AdminPesquisasSection (respostas das pesquisas do app; o revisor também abre, como no antigo)
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { apiRequest } from "@/lib/queryClient";
@@ -41,6 +43,8 @@ import { AdminAiSection } from "../components/AdminAiSection";
 import { LimitesDoPedidoSemConta } from "../components/LimitesDoPedidoSemConta";
 import { AdminListingsSection } from "../components/AdminListingsSection";
 import { SupportPanel } from "../components/AdminUsersSection";
+import { AdminNotificacoesSection } from "../components/AdminNotificacoesSection";
+import { AdminPesquisasSection } from "../components/AdminPesquisasSection";
 import { CLIENT_MESSAGE_PAGE_SIZE } from "../constants";
 import { paginateClientSide } from "../utils";
 import type { AdminDirectConversation, AdminOperationalTicket, AdminUserOperationsOverview, DashboardData } from "../types";
@@ -60,6 +64,8 @@ const TITULO: Record<PedidoDoAntigo["tipo"], string> = {
   iaChave: "Chave e limites da IA",
   publicacoes: "Publicações",
   atendimento: "Atendimento",
+  notificacoes: "Notificações",
+  pesquisas: "Pesquisas",
 };
 
 /**
@@ -210,6 +216,15 @@ export function AcoesDoPainelAntigo({ pedido, fechar: fecharQuadro, aoMudar }: {
     if (RELER_AO_FECHAR.has(pedido.tipo)) mudou();
     fecharQuadro();
   }, [pedido.tipo, mudou, fecharQuadro]);
+  // O quadro de Notificações guarda a sub-aba no # do endereço, o mesmo lugar onde o painel novo
+  // guarda a aba da tela (#aba=...). Fechou o quadro, o # volta a ser o da tela.
+  useEffect(() => {
+    const hashDaTela = window.location.hash;
+    return () => {
+      if (window.location.hash === hashDaTela) return;
+      try { window.history.replaceState(null, "", window.location.pathname + window.location.search + hashDaTela); } catch { /* sem histórico */ }
+    };
+  }, []);
   useEffect(() => {
     const tecla = (e: KeyboardEvent) => { if (e.key === "Escape") fechar(); };
     window.addEventListener("keydown", tecla);
@@ -239,6 +254,8 @@ export function AcoesDoPainelAntigo({ pedido, fechar: fecharQuadro, aoMudar }: {
         {pedido.tipo === "iaChave" && <><AdminAiSection /><LimitesDoPedidoSemConta /></>}
         {pedido.tipo === "publicacoes" && <AdminListingsSection />}
         {pedido.tipo === "atendimento" && <AtendimentoDoAntigo userId={pedido.userId} aoMudar={mudou} />}
+        {pedido.tipo === "notificacoes" && <AdminNotificacoesSection />}
+        {pedido.tipo === "pesquisas" && <AdminPesquisasSection />}
       </div>
     </div>
   );

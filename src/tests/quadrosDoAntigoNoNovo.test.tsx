@@ -25,15 +25,18 @@ beforeEach(() => {
 afterEach(() => cleanup());
 
 describe("barra do painel antigo no painel novo", () => {
-  it("só o dono vê", () => {
-    for (const tela of ["pessoas", "sistema", "ia", "negocios", "financeiro", "perfil"]) {
+  it("só o dono vê, menos Pesquisas, que o revisor também via no antigo", () => {
+    for (const tela of ["sistema", "ia", "negocios", "financeiro", "perfil", "cliente"]) {
       expect(quadrosDaBarra(tela, "12", "reviewer", true)).toEqual([]);
+    }
+    for (const tela of ["pessoas", "sistema", "ia", "negocios", "financeiro", "perfil"]) {
       expect(quadrosDaBarra(tela, "12", null, true)).toEqual([]);
     }
+    expect(quadrosDaBarra("pessoas", null, "reviewer", true)).toEqual([{ pedido: { tipo: "pesquisas" }, rotulo: "Pesquisas" }]);
   });
 
   it("cada tela oferece o que só o antigo tinha", () => {
-    expect(rotulos(quadrosDaBarra("pessoas", null, "owner", true))).toEqual(["Punições", "Nova conta de teste"]);
+    expect(rotulos(quadrosDaBarra("pessoas", null, "owner", true))).toEqual(["Punições", "Nova conta de teste", "Notificações", "Pesquisas"]);
     expect(rotulos(quadrosDaBarra("sistema", null, "owner", true))).toEqual(["Impulsionamento", "Regras do algoritmo"]);
     expect(rotulos(quadrosDaBarra("ia", null, "owner", true))).toEqual(["Chave e limites da IA"]);
     expect(rotulos(quadrosDaBarra("negocios", null, "owner", true))).toEqual(["Transferências", "Publicações"]);
@@ -42,7 +45,7 @@ describe("barra do painel antigo no painel novo", () => {
   });
 
   it("nova conta de teste só no staging, onde o backend dela existe", () => {
-    expect(rotulos(quadrosDaBarra("pessoas", null, "owner", false))).toEqual(["Punições"]);
+    expect(rotulos(quadrosDaBarra("pessoas", null, "owner", false))).toEqual(["Punições", "Notificações", "Pesquisas"]);
   });
 
   it("atendimento no perfil e no cliente, com a pessoa da tela", () => {
@@ -61,6 +64,8 @@ describe("quadros novos", () => {
     [{ tipo: "iaChave" }, "Chave e limites da IA"],
     [{ tipo: "publicacoes" }, "Publicações"],
     [{ tipo: "atendimento", userId: 50 }, "Atendimento"],
+    [{ tipo: "notificacoes" }, "Notificações"],
+    [{ tipo: "pesquisas" }, "Pesquisas"],
   ];
 
   it.each(casos)("%o abre com o título e sem o aviso do repasse, que é só de dinheiro", (pedido, titulo) => {
@@ -82,6 +87,15 @@ describe("quadros novos", () => {
     fireEvent.click(screen.getByRole("button", { name: "Fechar" }));
     expect(aoMudar).toHaveBeenCalledTimes(1);
     expect(fechar).toHaveBeenCalledTimes(1);
+  });
+
+  it("o # da tela volta ao fechar (Notificações guarda a sub-aba no #)", () => {
+    window.history.replaceState(null, "", "/admin?tela=pessoas#aba=lista");
+    const { unmount } = render(<AcoesDoPainelAntigo pedido={{ tipo: "notificacoes" }} fechar={() => {}} />);
+    window.history.replaceState(null, "", "#modelos-de-email");
+    unmount();
+    expect(window.location.pathname + window.location.search + window.location.hash).toBe("/admin?tela=pessoas#aba=lista");
+    window.history.replaceState(null, "", "/");
   });
 
   it("fechar a taxa (que já avisava do jeito dela) não força a releitura", () => {
