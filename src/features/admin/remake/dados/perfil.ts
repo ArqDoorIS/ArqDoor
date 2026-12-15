@@ -182,7 +182,10 @@ export function contratosReais(quem, id) {
       const status = String(k.status || "").toLowerCase();
       if (status === "cancelada") { cancelados += 1; return; }
       const fasesRaw = (k.steps ?? []).filter((s) => !ehFaseDeAssinatura(s));
-      const grupos = (k.groups ?? []).map((g) => [g.label || "Obra toda", Number(g.total_amount) || 0, g.steps_count > 0 && g.financially_cleared_steps_count >= g.steps_count]);
+      // o grupo da fase de assinatura (valor zero) não é pagamento: contado, deixava "2 de 3 pagos" e
+      // punha contrato todo pago em "Assinada · falta pagar" (validação do admin, passada no staging, 15/12/2026)
+      const assinaturas = new Set((k.steps ?? []).filter((s) => ehFaseDeAssinatura(s)).map((s) => "step-" + s.id));
+      const grupos = (k.groups ?? []).filter((g) => g.label !== "Assinatura" && !assinaturas.has(g.key)).map((g) => [g.label || "Obra toda", Number(g.total_amount) || 0, g.steps_count > 0 && g.financially_cleared_steps_count >= g.steps_count]);
       const todosPagos = grupos.length > 0 && grupos.every((g) => g[2]);
       const st = status.startsWith("conclu") ? "finalizada" : status === "em andamento" ? (todosPagos ? "paga" : "assinada") : "enviada";
       const ev = [[fmt.dataHora(k.created_at), "Contrato criado"]];
