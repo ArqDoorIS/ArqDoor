@@ -44,25 +44,27 @@ const TELAS_SEM_DADOS: Record<string, [string, string]> = {
  * de visita" saiu em 07/12/2026: a contestação é decidida no card de Negócios > Disputas.
  * Em 15/12/2026, com o painel novo como o padrão, entrou o que só o antigo tinha e não é dinheiro
  * (spec 2026-12-painel-novo-padrao). O "Atendimento" vem no perfil e no cliente, com a pessoa da tela.
+ * O terceiro item diz quem vê o botão; sem ele, só o dono. Pesquisas o revisor também vê, como no antigo.
  */
-const QUADROS_DA_TELA: Record<string, [Exclude<PedidoDoAntigo["tipo"], "contrato" | "atendimento">, string][]> = {
+const QUADROS_DA_TELA: Record<string, [Exclude<PedidoDoAntigo["tipo"], "contrato" | "atendimento">, string, Papel[]?][]> = {
   negocios: [["transferencias", "Transferências"], ["publicacoes", "Publicações"]],
   financeiro: [["transferencias", "Transferências"], ["taxa", "Taxa da plataforma"], ["indicacoes", "Indicações"]],
-  pessoas: [["punicoes", "Punições"], ["contaDeTeste", "Nova conta de teste"]],
+  pessoas: [["punicoes", "Punições"], ["contaDeTeste", "Nova conta de teste"], ["notificacoes", "Notificações"], ["pesquisas", "Pesquisas", ["owner", "reviewer"]]],
   sistema: [["impulsionamento", "Impulsionamento"], ["algoritmo", "Regras do algoritmo"]],
   ia: [["iaChave", "Chave e limites da IA"]],
 };
 
 /**
- * Botões da barra do painel antigo numa tela. Só o dono; "Nova conta de teste" só no staging
+ * Botões da barra do painel antigo numa tela. Só o dono, menos Pesquisas; "Nova conta de teste" só no staging
  * (o backend dela só existe lá); "Atendimento" só com uma pessoa de verdade na tela.
  */
 export function quadrosDaBarra(tela: string, id: string | null, papel: Papel | null, noStaging = podeUsarContasDeTeste()): { pedido: PedidoDoAntigo; rotulo: string }[] {
-  if (papel !== "owner") return [];
+  if (!papel) return [];
   const botoes = (QUADROS_DA_TELA[tela] ?? [])
+    .filter(([, , papeis]) => (papeis ?? ["owner"]).includes(papel))
     .filter(([tipo]) => tipo !== "contaDeTeste" || noStaging)
     .map(([tipo, rotulo]) => ({ pedido: { tipo } as PedidoDoAntigo, rotulo }));
-  if ((tela === "perfil" || tela === "cliente") && id && /^\d+$/.test(id)) {
+  if (papel === "owner" && (tela === "perfil" || tela === "cliente") && id && /^\d+$/.test(id)) {
     botoes.push({ pedido: { tipo: "atendimento", userId: Number(id) }, rotulo: "Atendimento" });
   }
   return botoes;
