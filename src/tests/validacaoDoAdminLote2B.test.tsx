@@ -247,3 +247,70 @@ describe("E8: de onde veio o contrato", () => {
     expect(posts).toEqual([]);
   });
 });
+
+/* ------------------------------------------------------------------ E1 */
+
+describe("E1: erro de leitura não vira vazio", () => {
+  it("Perfil: punições que não carregaram mostram o erro e travam Aplicar punição", async () => {
+    rotasDaPessoa({ falha: ["/admin/users/5/punicoes"] });
+    const r = await abrirTela("Perfil", { id: 5 });
+    await aba(r, "Denúncias e punições");
+    const t = texto(r);
+    expect(t).toContain("Não deu para ler as punições: Falha de teste");
+    expect(t).not.toContain("Conta normal");
+    expect(visivel(spanCom(r, "Nenhuma punição aplicada."))).toBe(false);
+    const aplicar = botaoCom(r, "Aplicar punição") as HTMLElement;
+    expect(aplicar.getAttribute("aria-disabled")).toBe("true");
+    await clicar(aplicar);
+    expect(texto(r)).toContain("Aplicar punição está travado");
+    expect(texto(r)).not.toContain("Tem certeza?");
+  });
+
+  it("Perfil: denúncias que não carregaram mostram \"?\" e o erro, não \"nenhuma denúncia\"", async () => {
+    rotasDaPessoa({ falha: ["/admin/users/5/denuncias"] });
+    const r = await abrirTela("Perfil", { id: 5 });
+    await aba(r, "Denúncias e punições");
+    const t = texto(r);
+    expect(t).toContain("Não deu para ler as denúncias: Falha de teste");
+    expect(t).toContain("Sem punição ativa · ? denúncias");
+    expect(visivel(spanCom(r, "Nenhuma denúncia contra ele."))).toBe(false);
+  });
+
+  it("Perfil: contratos que não carregaram mostram o erro em Repasses e travam excluir", async () => {
+    rotasDaPessoa({ falha: ["/admin/users/5/operations"] });
+    const r = await abrirTela("Perfil", { id: 5 });
+    await aba(r, "Repasses");
+    expect(texto(r)).toContain("Não deu para ler: Falha de teste");
+    expect(texto(r)).toContain("Já repassados (?)");
+    expect(visivel(spanCom(r, "Nada esperando repasse."))).toBe(false);
+    await clicar(screen.getByLabelText("Mais ações: suspender ou excluir a conta"));
+    await clicar(botaoCom(r, "Excluir conta"));
+    expect(texto(r)).toContain("Sem ler, não dá para saber se algum está aberto");
+  });
+
+  it("Perfil: documentos que não carregaram não viram \"Não enviado\"", async () => {
+    rotasDaPessoa({ falha: ["/admin/documents"] });
+    const r = await abrirTela("Perfil", { id: 5 });
+    await aba(r, "Habilitação");
+    expect(texto(r)).toContain("Não deu para ler: Falha de teste");
+  });
+
+  it("Cliente: sem ler os contratos, Pagamentos mostra \"?\" e o erro, não R$ 0,00", async () => {
+    rotasDaPessoa({ id: 6, falha: ["/admin/users/6/operations"] });
+    const r = await abrirTela("Cliente", { id: 6 });
+    // a aba também mostra "?" no número
+    await clicar(Array.from(r.container.querySelectorAll("button")).find((x) => ["Pagamentos?", "?Pagamentos"].includes((x.textContent || "").replace(/\s+/g, ""))));
+    const t = texto(r);
+    expect(t).toContain("Pagou no total?Não deu para ler: Falha de teste");
+    expect(t).not.toContain("R$ 0,00");
+    expect(t).not.toContain("nenhuma fase em disputa");
+  });
+
+  it("Cliente: punições que não carregaram travam Aplicar punição", async () => {
+    rotasDaPessoa({ id: 6, falha: ["/admin/users/6/punicoes"] });
+    const r = await abrirTela("Cliente", { id: 6 });
+    await aba(r, "Denúncias e punições");
+    expect(texto(r)).toContain("Não deu para ler as punições: Falha de teste");
+    expect((botaoCom(r, "Aplicar punição") as HTMLElement).getAttribute("aria-disabled")).toBe("true");
+  });
+});

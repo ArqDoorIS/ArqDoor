@@ -45,18 +45,20 @@ export default class Component extends DCLogic {
     const sitDoc = (id) => DOC0[id][2];
     const obrig = (id) => { const r = DOC0[id][1]; if (r === 'fixo') return true; if (r === 'cnpj' && CNPJ) return true; return !!(st.obrig || {})[id]; };
     const DSIT = { em_analise: ['Enviado em ' + DOC0.identidade[3] + ' · aguardando análise', '#F5B84B'], aprovado: ['Enviado · aprovado', '#7EE0B0'], recusado: ['Recusado · aguardando novo envio', '#F87171'], outro: ['Pedimos outro · espaço livre para novo envio', '#9CC7F0'], nao_enviado: ['Não enviado', '#8F8B85'] };
+    // leitura dos documentos que falhou não vira "Não enviado" (lote 2, E1)
+    const docsErro = R.docsErro ? 'Não deu para ler: ' + R.docsErro : '';
     const docs = Object.keys(DOC0).map((id) => {
       const [nome, regra] = DOC0[id];
       const sit = sitDoc(id), on = obrig(id);
       const trava = regra === 'fixo' || (regra === 'cnpj' && CNPJ);
       return {
-        nome, status: (on ? 'Obrigatório · ' : 'Opcional · ') + DSIT[sit][0], statusEstilo: 'font-size: 12px; color: ' + DSIT[sit][1],
+        nome, status: (on ? 'Obrigatório · ' : 'Opcional · ') + (docsErro || DSIT[sit][0]), statusEstilo: 'font-size: 12px; color: ' + (docsErro ? '#F87171' : DSIT[sit][1]),
         chip: 'width: 36px; height: 36px; flex: none; border-radius: 11px; display: flex; align-items: center; justify-content: center; background: ' + rgb(DSIT[sit][1], 0.12),
         cor: DSIT[sit][1], trava: true, travaTexto: trava ? (regra === 'cnpj' ? 'Obrigatório · informou CNPJ' : 'Obrigatório') : 'Opcional · escolher por pessoa: falta backend', livre: false,
         on: String(on), alternar: () => this.setState({ obrig: { ...(st.obrig || {}), [id]: !on } }),
         trilho: 'width: 34px; height: 20px; border-radius: 10px; position: relative; display: inline-block; background: ' + (on ? '#E8611A' : 'rgba(255,255,255,0.12)'),
         bola: 'position: absolute; top: 2px; left: ' + (on ? '16px' : '2px') + '; width: 16px; height: 16px; border-radius: 8px; background: #FFFFFF',
-        ver: sit === 'em_analise' && !RO, abrir: () => this.setState({ docAberto: id, docModo: 'ver', docMotivo: '' }),
+        ver: sit === 'em_analise' && !RO && !docsErro, abrir: () => this.setState({ docAberto: id, docModo: 'ver', docMotivo: '' }),
       };
     });
     // Itens que validam o perfil: nivelDeConfiancaService.js (perfil de demanda não entra: ele só alimenta o match).
@@ -65,14 +67,14 @@ export default class Component extends DCLogic {
     const ITENS = [
       ['CPF ou CNPJ', R.a && (R.a.cpf || R.a.cnpj) ? (R.a.cnpj ? 'CNPJ informado' : 'CPF informado') : 'Não informado', R.a && (R.a.cpf || R.a.cnpj) ? 'ok' : 'falta'],
       ['Nome completo', R.a && R.a.name ? 'Informado' : 'Não informado', R.a && R.a.name ? 'ok' : 'falta'],
-      ['Documento de identificação', DSIT[idSit][0], porDoc],
+      ['Documento de identificação', docsErro || DSIT[idSit][0], docsErro ? 'erro' : porDoc],
       ['Data de nascimento', R.a && R.a.birth ? 'Informada' : 'Não informada', R.a && R.a.birth ? 'ok' : 'falta'],
       ['Localização', R.lo && R.lo.city ? R.lo.city + (R.lo.state ? ', ' + R.lo.state : '') : 'Não informada', R.lo && R.lo.city ? 'ok' : 'falta'],
       // O selo de verificado (is_verified) é o que diz que ele está habilitado (Rafael, 07/12/2026). perfil_completo não entra:
       // só o onboarding do site grava esse campo; o app só lê. Ele fica em Dados e Histórico como dado técnico.
       ['Selo de verificado da ArqDoor', R.a && R.a.is_verified ? 'Verificado' : 'Ainda sem o selo', R.a && R.a.is_verified ? 'ok' : 'falta'],
     ];
-    const IS = { ok: ['✓', 'Enviado', '#7EE0B0'], analise: ['!', 'Em análise', '#F5B84B'], falta: ['×', 'Falta', '#F87171'], depois: ['–', 'Pode ser depois', '#8F8B85'], carregando: ['…', 'Carregando', '#8F8B85'] };
+    const IS = { ok: ['✓', 'Enviado', '#7EE0B0'], analise: ['!', 'Em análise', '#F5B84B'], falta: ['×', 'Falta', '#F87171'], depois: ['–', 'Pode ser depois', '#8F8B85'], carregando: ['…', 'Carregando', '#8F8B85'], erro: ['?', 'Não deu para ler', '#F87171'] };
     // Conta de recebimento (GET /admin/users/:id/contas-de-recebimento): aparece na lista, mas não conta na validação
     const REC = recebimentoReal(this, this.props.id);
     const itemRec = ['Conta de recebimento', REC.carregando ? 'Carregando…' : REC.erro ? 'Não carregou: ' + REC.erro : REC.ativa ? REC.texto + ' · ' + REC.situacao : 'Não cadastrada (só precisa para receber os repasses)', REC.carregando ? 'carregando' : REC.ativa ? 'ok' : 'depois'];
@@ -81,7 +83,7 @@ export default class Component extends DCLogic {
     const okN = ITENS.filter((i) => i[2] === 'ok').length, anN = ITENS.filter((i) => i[2] === 'analise').length;
     const hab = {
       aviso: st.habAviso || '',
-      conta: okN + ' de ' + ITENS.length + (anN ? ' · ' + anN + ' em análise' : ''),
+      conta: docsErro ? '? de ' + ITENS.length : okN + ' de ' + ITENS.length + (anN ? ' · ' + anN + ' em análise' : ''),
       itens: ITENS.concat([itemRec]).map(([item, detalhe, k]) => ({ item, detalhe, icone: IS[k][0], marca: marca(IS[k][2]), selo: IS[k][1], seloEstilo: selo(IS[k][2]), seg: 'flex: 1; border-radius: 4px; background: ' + (k === 'ok' ? '#7EE0B0' : k === 'analise' ? 'rgba(245,184,75,0.55)' : 'rgba(255,255,255,0.08)') })),
       docs, docConta: docs.filter((d) => d.on === 'true').length + ' obrigatórios',
     };
@@ -377,6 +379,8 @@ export default class Component extends DCLogic {
     const VIA_D = { Convite: 'M22 12h-6l-2 3h-4l-2-3H2M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z', Chat: 'M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z', 'Pedido (match)': 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8' };
     // Contratos reais (GET /admin/users/:id/operations): só o que está gravado no nosso banco.
     const KR = contratosReais(this, this.props.id);
+    // leitura que falhou não vira "nenhum contrato" (lote 2, E1)
+    const erroKR = KR.erro ? 'Não deu para ler: ' + KR.erro : '';
     // "Gerada": propostas começadas com a IA ou por link e não enviadas (ficha.guardados.rascunhos, sem valor ainda)
     const GERADAS = (((R.ficha && R.ficha.guardados && R.ficha.guardados.rascunhos) || []).filter((g) => /^Proposta/.test(g.titulo || ''))).map((g, i) => ({
       id: 'g' + i, titulo: String(g.titulo).replace(/^[^:]*:\s*/, '') === g.titulo ? 'Proposta não enviada' : String(g.titulo).replace(/^[^:]*:\s*/, ''),
@@ -385,9 +389,11 @@ export default class Component extends DCLogic {
     const OUTRAS = [];
     const KP = contratoParaModal(this, this.props.id, PROPS.find((k) => k.id === st.pcAberto) || OUTRAS.find((k) => k.id === st.pcAberto) || null);
     const pc = {
-      resumo: PROPS.length + (PROPS.length === 1 ? ' proposta · ' : ' propostas · ') + brl(PROPS.filter((k) => k.st === 'enviada' || k.st === 'assinada').reduce((t, k) => t + k.valor, 0)) + ' esperando o cliente',
+      resumo: erroKR ? erroKR + ' · ? propostas' : PROPS.length + (PROPS.length === 1 ? ' proposta · ' : ' propostas · ') + brl(PROPS.filter((k) => k.st === 'enviada' || k.st === 'assinada').reduce((t, k) => t + k.valor, 0)) + ' esperando o cliente',
       colunas: Object.keys(KST).map((id) => { const [titulo, cor, d, sub] = KST[id]; const cs = PROPS.filter((k) => k.st === id);
-        return { titulo, cor, d, sub, chip: chipN(cor, 30), total: String(cs.length), vazioEstilo: cs.length ? 'display: none' : 'padding: 14px 6px; font-size: 12px; color: #6F6C67; text-align: center',
+        // "Gerada" vem da ficha, não das operações: o "?" fica só nas colunas dos contratos
+        const semLer = !!erroKR && id !== 'gerada';
+        return { titulo, cor, d, sub, chip: chipN(cor, 30), total: semLer ? '?' : String(cs.length), vazioTxt: semLer ? erroKR : 'Nenhuma proposta aqui.', vazioEstilo: cs.length ? 'display: none' : 'padding: 14px 6px; font-size: 12px; color: ' + (semLer ? '#F87171' : '#6F6C67') + '; text-align: center',
           cards: cs.map((k) => { const pago = k.grupos.filter((g) => g[2]).reduce((t, g) => t + g[1], 0);
             return { titulo: k.titulo, valor: brl(k.valor), partes: k.pro + ' → ' + k.cli, via: k.via, viaD: VIA_D[k.via] || '', quando: k.quando, abrir: () => this.setState({ pcAberto: k.id }),
               viaEstilo: !VIA_D[k.via] ? 'display: none' : 'flex: none; width: 30px; height: 26px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; ' + (k.via === 'Chat' ? 'background: rgba(126,224,176,0.16); box-shadow: inset 0 0 0 1px rgba(126,224,176,0.3); color: #8FE8BC' : 'background: rgba(122,167,255,0.16); box-shadow: inset 0 0 0 1px rgba(122,167,255,0.3); color: #9DBEFF'),
@@ -437,9 +443,10 @@ export default class Component extends DCLogic {
       recComEstilo: REC.ativa ? 'display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: rgba(126,224,176,0.06); box-shadow: inset 0 0 0 1px rgba(126,224,176,0.2); font-size: 13px; color: #D9D5CE' : 'display: none',
       recCarEstilo: REC.carregando || REC.erro ? 'padding: 12px 14px; font-size: 13px; color: ' + (REC.erro ? '#F87171' : '#8F8B85') : 'display: none', recCarTxt: REC.erro ? 'Não deu para ler a conta de recebimento: ' + REC.erro : 'Carregando a conta de recebimento…',
       abertos: repAb.map(repFmt), feitos: repFt.map(repFmt),
-      semEstilo: repAb.length ? 'display: none' : 'display: block; padding: 18px 8px; font-size: 12.5px; color: #8F8B85',
-      semFeitoEstilo: repFt.length ? 'display: none' : 'grid-column: 1 / -1; padding: 6px 8px; font-size: 12.5px; color: #6F6C67',
-      feitosTitulo: 'Já repassados (' + repFt.length + ')',
+      semTxt: erroKR || 'Nada esperando repasse.', semFeitoTxt: erroKR || 'Nenhum repasse feito ainda.',
+      semEstilo: repAb.length ? 'display: none' : 'display: block; padding: 18px 8px; font-size: 12.5px; color: ' + (erroKR ? '#F87171' : '#8F8B85'),
+      semFeitoEstilo: repFt.length ? 'display: none' : 'grid-column: 1 / -1; padding: 6px 8px; font-size: 12.5px; color: ' + (erroKR ? '#F87171' : '#6F6C67'),
+      feitosTitulo: 'Já repassados (' + (erroKR ? '?' : repFt.length) + ')',
       seta: 'display: inline-block; font-size: 16px; transition: transform .2s; transform: rotate(' + (st.repVer ? '90' : '0') + 'deg)',
       feitosEstilo: st.repVer ? 'display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px' : 'display: none',
       alternar: () => this.setState({ repVer: !st.repVer }),
@@ -462,7 +469,7 @@ export default class Component extends DCLogic {
       const msgs = M.carregando ? [['Carregando as mensagens', '', '']] : M.erro ? [['Não deu para ler as mensagens', '', M.erro]] : M.msgs.length ? M.msgs : [['Sem mensagens', '', '']];
       return [c[0], c[1], c[2], c[3], msgs, c[5], M.msgs.length || c[6], c[7]]; })();
     const cv = {
-      tipos: [['todas', 'Todas'], ['normal', 'Normais'], ['admin', 'Admin'], ['ia', 'IA']].map(([id, label]) => ({ label, conta: String(CONV.filter(([t]) => id === 'todas' || t === id).length), pick: () => this.setState({ cvTipo: id }), estilo: seg(id === cvTipo), contaEstilo: 'font-size: 11px; font-weight: 600; color: ' + (id === cvTipo ? '#B5B1AA' : '#6F6C67') })),
+      tipos: [['todas', 'Todas'], ['normal', 'Normais'], ['admin', 'Admin'], ['ia', 'IA']].map(([id, label]) => ({ label, conta: RC.erro ? '?' : String(CONV.filter(([t]) => id === 'todas' || t === id).length), pick: () => this.setState({ cvTipo: id }), estilo: seg(id === cvTipo), contaEstilo: 'font-size: 11px; font-weight: 600; color: ' + (id === cvTipo ? '#B5B1AA' : '#6F6C67') })),
       lista: CONV.map((c, i) => [c, i]).filter(([[t]]) => cvTipo === 'todas' || t === cvTipo).map(([[t, part, quando, [status, cor], msgs, rot], i]) => ({
         titulo: titConv(t, part, rot), cor: KC[t][1], d: KC[t][2], chip: chipN(KC[t][1], 34),
         previa: msgs[msgs.length - 1][0].replace('Equipe ArqDoor', 'Equipe') + ': ' + msgs[msgs.length - 1][2], quando, nTxt: (CONV[i] && CONV[i][6] != null ? CONV[i][6] : msgs.length) + ' mensagens',
@@ -508,7 +515,8 @@ export default class Component extends DCLogic {
             marcasEstilo: marcas.length ? 'display: flex; gap: 4px' : 'display: none',
             marcas: marcas.map((j) => ({ t: 'Nota ' + (j + 1), ver: () => this.setState({ notaFoco: j, convFoco: i }) })) }; }) }; })() : { msgs: [], niveis: [], notas: [], citas: [] },
     };
-    cv.vazioEstilo = cv.lista.length ? 'display: none' : 'display: block; padding: 18px 10px; font-size: 12.5px; color: #8F8B85';
+    cv.vazioTxt = RC.erro ? 'Não deu para ler: ' + RC.erro : 'Nenhuma conversa com esse filtro.';
+    cv.vazioEstilo = cv.lista.length ? 'display: none' : 'display: block; padding: 18px 10px; font-size: 12.5px; color: ' + (RC.erro ? '#F87171' : '#8F8B85');
 
     // ---------- Impulsionamento: regras do backend (services/impulsionamento/regras.js, PADRAO) ----------
     // O padrão vem de Sistema › Impulsionamento. Faixa: [limite em R$ (null = acima da anterior), pontos].
@@ -640,6 +648,11 @@ export default class Component extends DCLogic {
     const pnLista = R.pun || [];
     // punição vencida não está ativa (validação do admin, 15/12/2026)
     const ativa = pnLista.find((p) => !p.revogada && !p.vencida);
+    // leitura que falhou não vira "Conta normal" nem "nenhuma denúncia"; sem ler as punições,
+    // Aplicar punição fica travado (lote 2, E1)
+    const punErro = R.punErro ? 'Não deu para ler as punições: ' + R.punErro : '';
+    const denErro = R.denErro ? 'Não deu para ler as denúncias: ' + R.denErro : '';
+    const nDen = denErro ? '?' : String(DENUNCIAS.length);
     const pnNivel = st.pnNivel || 'aviso';
     const semPrazo = pnNivel === 'banida' || pnNivel === 'aviso';
     const pnVal = semPrazo ? '' : (st.pnVal || '');
@@ -647,16 +660,22 @@ export default class Component extends DCLogic {
     const pnOk = (st.pnMotivo || '').trim().length >= 5;
     const pn = {
       aviso: st.pnAviso || '',
-      atual: ativa ? NIV[ativa.nivel][0] : 'Conta normal', atualCor: ativa ? NIV[ativa.nivel][1] : '#7EE0B0', atualD: ativa ? NIV[ativa.nivel][2] : 'M12 3 4.5 6v6c0 4.4 3.2 8 7.5 9 4.3-1 7.5-4.6 7.5-9V6zM9 12l2 2 4-4',
-      atualChip: chipN(ativa ? NIV[ativa.nivel][1] : '#7EE0B0', 46),
-      atualSub: ativa ? NIV[ativa.nivel][3] + (ativa.nivel === 'aviso' ? '' : ' Vale ' + duracao(ativa.nivel, ativa.val) + '.') : 'Sem punição ativa · ' + DENUNCIAS.length + ' denúncias',
-      situacoes: DSITU.map(([id, l, cor]) => ({ l, n: String(DENUNCIAS.filter((d) => d.situacao === id).length), rotEstilo: 'font-size: 11px; font-weight: 700; color: ' + cor })),
+      atual: punErro ? 'Situação da conta: ?' : ativa ? NIV[ativa.nivel][0] : 'Conta normal', atualCor: punErro ? '#F87171' : ativa ? NIV[ativa.nivel][1] : '#7EE0B0',
+      atualD: punErro ? 'M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z' : ativa ? NIV[ativa.nivel][2] : 'M12 3 4.5 6v6c0 4.4 3.2 8 7.5 9 4.3-1 7.5-4.6 7.5-9V6zM9 12l2 2 4-4',
+      atualChip: chipN(punErro ? '#F87171' : ativa ? NIV[ativa.nivel][1] : '#7EE0B0', 46),
+      atualSub: punErro ? punErro + '. Aplicar punição fica travado até a leitura voltar.' : ativa ? NIV[ativa.nivel][3] + (ativa.nivel === 'aviso' ? '' : ' Vale ' + duracao(ativa.nivel, ativa.val) + '.') : 'Sem punição ativa · ' + nDen + ' denúncias',
+      situacoes: DSITU.map(([id, l, cor]) => ({ l, n: denErro ? '?' : String(DENUNCIAS.filter((d) => d.situacao === id).length), rotEstilo: 'font-size: 11px; font-weight: 700; color: ' + cor })),
+      denVazioTxt: denErro || 'Nenhuma denúncia contra ele.',
+      denVazioEstilo: !denErro && DENUNCIAS.length ? 'display: none' : 'font-size: 13px; padding: 6px 2px; color: ' + (denErro ? '#F87171' : '#8F8B85'),
       lista: pnLista.map((p, i) => ({ nivel: NIV[p.nivel][0], cor: NIV[p.nivel][1], d: NIV[p.nivel][2], chip: chipN(NIV[p.nivel][1], 36), motivo: p.motivo, ativa: !p.revogada && !p.vencida,
         st: p.revogada ? 'revogada' : 'ativa', stEstilo: seloN(p.revogada ? '#8F8B85' : NIV[p.nivel][1]) + '; margin-left: 6px',
         sub: 'Aplicada ' + p.quando + ' · ' + duracao(p.nivel, p.val) + (p.nota ? ' · nota interna: ' + p.nota : '') + (p.revogada ? ' · revogada ' + p.revogada : p.vencida ? ' · venceu' : p.visto ? ' · já viu' : ' · ainda não viu'),
         revogar: RO ? () => {} : async () => { try { await AC.revogarPunicao(p.id); this.setState({ pnAviso: 'Punição revogada. O registro fica no histórico.' }); } catch (e) { this.setState({ pnAviso: 'Não revogou: ' + ((e && e.message) || e) }); } } })),
-      semEstilo: pnLista.length ? 'display: none' : 'display: block; padding: 6px 2px; font-size: 13px; color: #8F8B85',
-      abrir: () => RO ? null : this.setState({ pnAberto: true, pnNivel: 'aviso', pnMotivo: '', pnNota: '', pnVal: '', pnConf: false }),
+      semTxt: punErro || 'Nenhuma punição aplicada.',
+      semEstilo: pnLista.length ? 'display: none' : 'display: block; padding: 6px 2px; font-size: 13px; color: ' + (punErro ? '#F87171' : '#8F8B85'),
+      abrirTrava: String(!!punErro),
+      abrirEstilo: 'height: 40px; padding: 0 16px; border-radius: 999px; font-family: inherit; font-size: 13px; font-weight: 700; ' + (punErro ? 'border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.04); color: #6F6C67; cursor: not-allowed' : 'border: 1px solid rgba(248,113,113,0.4); background: rgba(248,113,113,0.08); color: #FCA5A5; cursor: pointer'),
+      abrir: () => RO ? null : punErro ? this.setState({ pnAviso: 'Aplicar punição está travado: ' + punErro + '. Sem saber as punições que já existem, não dá para aplicar outra.' }) : this.setState({ pnAberto: true, pnNivel: 'aviso', pnMotivo: '', pnNota: '', pnVal: '', pnConf: false }),
       modal: !!st.pnAberto, fechar: () => this.setState({ pnAberto: false, pnConf: false }),
       niveis: Object.keys(NIV).map((id) => { const on = id === pnNivel; const [nome, cor, d, texto] = NIV[id]; return { nome, cor, d, texto, on: String(on), pick: () => this.setState({ pnNivel: id, pnConf: false }),
         estilo: 'display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 14px; border: 0; font-family: inherit; text-align: left; cursor: pointer; ' + (on ? 'background: ' + rgba(cor, 0.1) + '; box-shadow: inset 0 0 0 1.5px ' + cor : 'background: rgba(255,255,255,0.03); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.07)') }; }),
@@ -668,7 +687,7 @@ export default class Component extends DCLogic {
       falta: pnOk ? '' : 'Escreva o motivo que ele vai ver',
       voltarTxt: st.pnConf ? 'Voltar' : 'Cancelar', voltar: () => (st.pnConf ? this.setState({ pnConf: false }) : this.setState({ pnAberto: false })),
       trava: String(!pnOk), confirmarEstilo: botaoOk(pnOk, true), confirmarTxt: st.pnConf ? 'Sim, aplicar' : 'Aplicar',
-      confirmar: async () => { if (!pnOk || RO) return; if (!st.pnConf) return this.setState({ pnConf: true });
+      confirmar: async () => { if (!pnOk || RO) return; if (punErro) return this.setState({ pnAberto: false, pnConf: false, pnAviso: 'Aplicar punição está travado: ' + punErro + '.' }); if (!st.pnConf) return this.setState({ pnConf: true });
         try { await AC.aplicarPunicao({ nivel: pnNivel, motivo: st.pnMotivo.trim(), nota: (st.pnNota || '').trim(), dias: pnVal }); }
         catch (e) { this.setState({ pnConf: false, pnAviso: 'Não aplicou: ' + ((e && e.message) || e) }); return; }
         this.setState({ pnAberto: false, pnConf: false, pnAviso: NIV[pnNivel][0] + ' aplicado. A pessoa vê o motivo ao abrir o app.' }); },
@@ -688,11 +707,11 @@ export default class Component extends DCLogic {
     const modoMapa = st.mapaModo || 'area';
     const pxKm = 10, d = Math.min(300, ((AREA && AREA.km) || 0) * pxKm * 2);
     const mapa = {
-      modos: [['area', 'Área de atendimento', ''], ['obras', 'Obras feitas', String(OBRAS.length)]].map(([id, label, n]) => ({ label, conta: n, pick: () => this.setState({ mapaModo: id }), estilo: seg(id === modoMapa), contaEstilo: n ? 'font-size: 11px; font-weight: 600; color: ' + (id === modoMapa ? '#B5B1AA' : '#6F6C67') : 'display: none' })),
+      modos: [['area', 'Área de atendimento', ''], ['obras', 'Obras feitas', erroKR ? '?' : String(OBRAS.length)]].map(([id, label, n]) => ({ label, conta: n, pick: () => this.setState({ mapaModo: id }), estilo: seg(id === modoMapa), contaEstilo: n ? 'font-size: 11px; font-weight: 600; color: ' + (id === modoMapa ? '#B5B1AA' : '#6F6C67') : 'display: none' })),
       infos: modoMapa === 'area'
         ? (AREA ? [{ l: 'Como definiu', v: AREA.tipo === 'raio' ? 'Raio a partir de um ponto' : AREA.tipo === 'cidades' ? 'Por cidade' : 'Raio e cidades' }, { l: 'Ponto e raio', v: AREA.km ? AREA.centro + ' · ' + AREA.km + ' km' : '—' }, { l: 'Cidades', v: AREA.cidades }, { l: 'Serviços', v: AREA.servicos }, { l: 'Fonte', v: AREA.fonte }]
           : [{ l: 'Área de atendimento', v: R.carregando ? 'Carregando…' : 'Sem dados ainda: ele não declarou a área no perfil de demanda' }])
-        : [{ l: 'Obras feitas', v: String(OBRAS.length) }, { l: 'Valor somado', v: OBRAS.length ? brl(OBRAS.reduce((t, k) => t + (Number(k.valor) || 0), 0)) : '—' }, { l: 'Endereço das obras', v: 'o mapa ainda não marca o endereço de cada obra' }],
+        : [{ l: 'Obras feitas', v: erroKR ? '? · ' + erroKR : String(OBRAS.length) }, { l: 'Valor somado', v: erroKR ? '?' : OBRAS.length ? brl(OBRAS.reduce((t, k) => t + (Number(k.valor) || 0), 0)) : '—' }, { l: 'Endereço das obras', v: 'o mapa ainda não marca o endereço de cada obra' }],
       verArea: modoMapa === 'area' && !!(AREA && AREA.km), verObras: modoMapa === 'obras', siglaCentro: cab.sigla, obrasTxt: OBRAS.length ? OBRAS.length + (OBRAS.length === 1 ? ' obra feita' : ' obras feitas') + ' (contratos finalizados). O endereço de cada obra ainda não aparece no mapa.' : 'Nenhuma obra ainda. Cada contrato finalizado conta aqui.',
       circulo: 'position: absolute; left: 36%; top: 41%; width: ' + d + 'px; height: ' + d + 'px; transform: translate(-50%, -50%); border-radius: 50%; background: rgba(232,97,26,0.12); box-shadow: inset 0 0 0 2px rgba(232,97,26,0.7); pointer-events: none',
       centro: 'position: absolute; left: 36%; top: 41%; transform: translate(-50%, -50%); width: 28px; height: 28px; border-radius: 14px; display: flex; align-items: center; justify-content: center; background: #E8611A; color: #FFFFFF; font-size: 10px; font-weight: 800; box-shadow: 0 0 0 4px rgba(232,97,26,0.25)',
@@ -701,7 +720,7 @@ export default class Component extends DCLogic {
     };
 
     // ---------- Abas: switch grande, igual ao da IA ----------
-    const CONTA = { negocios: PROPS.length, pagamentos: repAb.length, conversas: CONV.length, moderacao: DENUNCIAS.filter((d) => d.situacao === 'aberta').length };
+    const CONTA = { negocios: erroKR ? '?' : PROPS.length, pagamentos: erroKR ? '?' : repAb.length, conversas: RC.erro ? '?' : CONV.length, moderacao: R.denErro ? '?' : DENUNCIAS.filter((d) => d.situacao === 'aberta').length };
     const abas = def.map(([id, label]) => { const on = id === aba; const n = CONTA[id] || 0; return {
       label, d: IC[id], on: String(on), pick: () => this.setState({ aba: id }), conta: n ? String(n) : '', tinta: on ? '#E8611A' : '#8F8B85',
       estilo: 'display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; min-width: 0; padding: 11px 6px 10px; border: 0; border-radius: 17px; font-family: inherit; cursor: pointer; transition: background .2s ease; background: ' + (on ? '#F3EFD9; box-shadow: 0 4px 14px rgba(0,0,0,0.25)' : 'transparent'),
@@ -864,7 +883,8 @@ export default class Component extends DCLogic {
         suspAcao = () => { if (pend !== 'reat') { this.setState({ mxPend: 'reat', mxAvisoErro: null }); return; } AC.suspender(false, '').then(() => this.setState({ mxPend: null, mxAvisoErro: null }), (e) => this.setState({ mxPend: null, mxAvisoErro: String((e && e.message) || e) })); };
       }
       // Travas reais: contrato que não terminou. O backend ainda confere visita ativa e histórico financeiro.
-      const travas = PROPS.filter((k) => k.st !== 'finalizada').map((k) => ({ st: KST[k.st][0], cor: KST[k.st][1], txt: k.titulo + ' ainda não terminou.' }));
+      const travas = PROPS.filter((k) => k.st !== 'finalizada').map((k) => ({ st: KST[k.st][0], cor: KST[k.st][1], txt: k.titulo + ' ainda não terminou.' }))
+        .concat(erroKR ? [{ st: '?', cor: '#F87171', txt: 'Contratos: ' + erroKR + '. Sem ler, não dá para saber se algum está aberto.' }] : []);
       const livre = travas.length === 0;
       return { aberto: ab, alternar: () => this.setState({ mxAb: !ab, mxPend: null }), abas, emSusp: aba === 'susp', emExcl: aba === 'excl',
         suspensa: !!susp, suspTxt: susp ? 'desde ' + susp.data + ' · ' + susp.motivo : '', podeSuspender: !susp, motivo: mot,

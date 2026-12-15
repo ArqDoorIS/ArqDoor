@@ -79,9 +79,12 @@ export function perfilReal(quem, id, papel) {
   const den = (D.ok ? D.valor : []).map((d) => ({ situacao: d.situacao, motivo: d.motivo_rotulo, quando: fmt.dataHora(d.created_at ?? d.createdAt) }));
   const docs = DOC.ok ? DOC.valor : [];
 
+  // erro de leitura não vira lista vazia (validação do admin, lote 2, E1): a tela mostra o erro e "?"
+  const erroDe = (L) => (L.erro ? String(L.erro?.message || L.erro) : "");
   return {
     semId: false, carregando: C.carregando, fichaCarregando: F.carregando, fichaErro: F.erro ? String(F.erro?.message || F.erro) : null, cab, dd, ua, pun, den, docs, a, pr, lo, ficha, dossie, ehPro,
     punicoesCarregadas: P.ok,
+    punErro: erroDe(P), denErro: erroDe(D), docsErro: erroDe(DOC),
   };
 }
 
@@ -167,7 +170,7 @@ export function conversasReais(quem, id) {
     return [tipo, nomes.length ? nomes : ["Sem nome"], fmt.relativo(c.last_message_at), sit, msgs, undefined, c.message_count, c.conversation_id ?? null];
   });
   const contratos = (d?.conversations ?? []).flatMap((c) => c.contracts ?? []);
-  return { conv, papel, contratos, resumo: d?.summary ?? null, carregando: O.carregando };
+  return { conv, papel, contratos, resumo: d?.summary ?? null, carregando: O.carregando, erro: O.erro ? String(O.erro?.message || O.erro) : "" };
 }
 
 /**
@@ -214,7 +217,7 @@ export function contratosReais(quem, id) {
       });
     });
   });
-  return { props, reps, cancelados, carregando: O.carregando };
+  return { props, reps, cancelados, carregando: O.carregando, erro: O.erro ? String(O.erro?.message || O.erro) : "" };
 }
 
 /** Pedidos da cliente a partir da ficha (GET /admin/analise/pessoas/:id): título, situação e ofertas. */
@@ -232,7 +235,7 @@ export function pedidosDaFicha(ficha) {
 
 /** Pagamentos e dinheiro protegido da pessoa, fase a fase, a partir dos contratos (nosso banco). */
 export function pagamentosReais(quem, id) {
-  if (!id) return { pagou: [], escrow: [] };
+  if (!id) return { pagou: [], escrow: [], erro: "" };
   const O = operacoes(quem, id);
   const d = O.ok ? O.valor : null;
   const vistos = new Set();
@@ -258,7 +261,7 @@ export function pagamentosReais(quem, id) {
     });
   }));
   pagou.sort((a, b) => String(a[6]).localeCompare(String(b[6])));
-  return { pagou: pagou.map((x) => x.slice(0, 6)), escrow };
+  return { pagou: pagou.map((x) => x.slice(0, 6)), escrow, carregando: O.carregando, erro: O.erro ? String(O.erro?.message || O.erro) : "" };
 }
 
 /** Impulsionamento do profissional (GET /admin/impulsionamento/profissionais/:id) e as regras ativas. */

@@ -301,7 +301,7 @@ a{color:#F3EFD9;text-decoration:none}a:hover{color:#FFFFFF}
                   <span style="display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: #8F8B85"><span title="{{k.via}}" style="{{k.viaEstilo}}"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{k.viaD}}"></path></svg></span><span style="flex: 1">{{k.quando}}</span></span>
                 </button>
               </sc-for>
-              <span style="{{c.vazioEstilo}}">Nenhuma proposta aqui.</span>
+              <span style="{{c.vazioEstilo}}">{{c.vazioTxt}}</span>
             </section>
           </sc-for>
         </div>
@@ -333,7 +333,7 @@ a{color:#F3EFD9;text-decoration:none}a:hover{color:#FFFFFF}
             </div>
           </sc-for>
         </div>
-        <span style="{{rp.semEstilo}}">Nada esperando repasse.</span>
+        <span style="{{rp.semEstilo}}">{{rp.semTxt}}</span>
         <button onClick="{{rp.alternar}}" style="display: flex; align-items: center; gap: 10px; padding: 12px 4px; border: 0; border-top: 1px solid rgba(255,255,255,0.08); background: transparent; color: #A9A59F; font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; text-align: left"><span style="{{rp.seta}}">›</span>{{rp.feitosTitulo}}</button>
         <div style="{{rp.feitosEstilo}}">
           <sc-for list="{{rp.feitos}}" as="r" hint-placeholder-count="1">
@@ -343,7 +343,7 @@ a{color:#F3EFD9;text-decoration:none}a:hover{color:#FFFFFF}
               <span style="{{r.stEstilo}}">{{r.st}}</span>
             </div>
           </sc-for>
-          <span style="{{rp.semFeitoEstilo}}">Nenhum repasse feito ainda.</span>
+          <span style="{{rp.semFeitoEstilo}}">{{rp.semFeitoTxt}}</span>
         </div>
         <p style="margin: 0; font-size: 12px; color: #6F6C67">O repasse é feito por vocês na Pagar.me; aqui fica o registro.</p>
       </div>
@@ -368,7 +368,7 @@ a{color:#F3EFD9;text-decoration:none}a:hover{color:#FFFFFF}
               <span style="width: 92px; flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 3px"><span style="font-size: 12px; color: #A9A59F">{{c.quando}}</span><span style="font-size: 11.5px; color: #6F6C67">{{c.nTxt}}</span></span>
             </button>
           </sc-for>
-          <span style="{{cv.vazioEstilo}}">Nenhuma conversa com esse filtro.</span>
+          <span style="{{cv.vazioEstilo}}">{{cv.vazioTxt}}</span>
         </section>
       </div>
     </sc-if>
@@ -520,7 +520,7 @@ a{color:#F3EFD9;text-decoration:none}a:hover{color:#FFFFFF}
         <section style="padding: 18px; border-radius: 24px; background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.07); display: flex; flex-wrap: wrap; align-items: center; gap: 16px">
           <span style="{{pn.atualChip}}"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="{{pn.atualCor}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{pn.atualD}}"></path></svg></span>
           <span style="flex: 1 1 260px; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 17px; font-weight: 700">{{pn.atual}}</span><span style="font-size: 12.5px; color: #8F8B85">{{pn.atualSub}}</span></span>
-          <button onClick="{{pn.abrir}}" style="height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(248,113,113,0.4); background: rgba(248,113,113,0.08); color: #FCA5A5; font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer">Aplicar punição</button>
+          <button onClick="{{pn.abrir}}" aria-disabled="{{pn.abrirTrava}}" style="{{pn.abrirEstilo}}">Aplicar punição</button>
         </section>
 
         <section style="padding: 18px; border-radius: 24px; background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.07); display: flex; flex-direction: column; gap: 12px">
@@ -530,7 +530,7 @@ a{color:#F3EFD9;text-decoration:none}a:hover{color:#FFFFFF}
               <div style="display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,0.04)"><span style="{{s.rotEstilo}}">{{s.l}}</span><span style="font-size: 20px; font-weight: 700; color: #F4F2EE">{{s.n}}</span></div>
             </sc-for>
           </div>
-          <span style="font-size: 13px; color: #8F8B85; padding: 6px 2px">Nenhuma denúncia contra ele.</span>
+          <span style="{{pn.denVazioEstilo}}">{{pn.denVazioTxt}}</span>
         </section>
 
         <section style="padding: 18px; border-radius: 24px; background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.07); display: flex; flex-direction: column; gap: 4px">
@@ -542,7 +542,7 @@ a{color:#F3EFD9;text-decoration:none}a:hover{color:#FFFFFF}
               <sc-if value="{{p.ativa}}" hint-placeholder-val="{{ true }}"><button onClick="{{p.revogar}}" style="height: 32px; padding: 0 12px; border-radius: 8px; border: 0; background: rgba(255,255,255,0.06); color: #D9D5CE; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer">Revogar</button></sc-if>
             </div>
           </sc-for>
-          <span style="{{pn.semEstilo}}">Nenhuma punição aplicada.</span>
+          <span style="{{pn.semEstilo}}">{{pn.semTxt}}</span>
         </section>
       </div>
     </sc-if>
