@@ -48,15 +48,13 @@ function ConversationRow({
               {getInitials(conversation.otherUser.name)}
             </AvatarFallback>
           </Avatar>
-          {/* Bolinha posicionada sobre o canto inferior direito do avatar */}
-          {presenca.online && (
-            <span
-              aria-hidden="true"
-              className="absolute bottom-0 right-0 translate-x-0.5 translate-y-0.5"
-            >
-              <PresencaDot presenca={presenca} tamanho={11} />
-            </span>
-          )}
+          {/* Bolinha sobre o canto inferior direito do avatar: verde online, cinza fora */}
+          <span
+            aria-hidden="true"
+            className="absolute bottom-0 right-0 translate-x-0.5 translate-y-0.5"
+          >
+            <PresencaDot presenca={presenca} tamanho={11} />
+          </span>
         </div>
 
         <div className="flex-1 min-w-0">
