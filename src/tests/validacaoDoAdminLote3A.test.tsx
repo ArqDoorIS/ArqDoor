@@ -205,7 +205,7 @@ describe("B14: rótulos de Caminhos dizem o que o número conta", () => {
   });
 
   it("o tempo é o de chegar ao bloco (desde a etapa anterior), não o tempo dentro dele", () => {
-    render(<>{janelaDoBloco(MAPA, "fechou", () => {}).corpo}{janelaDaFaixa(MAPA, 0, () => {}).corpo}</>);
+    render(<>{janelaDoBloco(MAPA, "fechou", () => {})!.corpo}{janelaDaFaixa(MAPA, 0, () => {})!.corpo}</>);
     expect(texto()).toContain("Tempo para chegar aqui");
     expect(texto()).toContain("Tempo para chegar ao próximo");
     expect(texto()).toContain("até Fechou");
