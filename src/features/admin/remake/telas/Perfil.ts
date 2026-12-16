@@ -47,12 +47,14 @@ export default class Component extends DCLogic {
     const DSIT = { em_analise: ['Enviado em ' + DOC0.identidade[3] + ' · aguardando análise', '#F5B84B'], aprovado: ['Enviado · aprovado', '#7EE0B0'], recusado: ['Recusado · aguardando novo envio', '#F87171'], outro: ['Pedimos outro · espaço livre para novo envio', '#9CC7F0'], nao_enviado: ['Não enviado', '#8F8B85'] };
     // leitura dos documentos que falhou não vira "Não enviado" (lote 2, E1)
     const docsErro = R.docsErro ? 'Não deu para ler: ' + R.docsErro : '';
+    // recusado mostra o motivo que a pessoa lê no app (GET /admin/documents, rejection_reason; lote 3, B2)
+    const sitTxt = (id) => { const d = DOCR[id]; return sitDoc(id) === 'recusado' && d && d.rejection_reason ? 'Recusado: "' + d.rejection_reason + '" · aguardando novo envio' : DSIT[sitDoc(id)][0]; };
     const docs = Object.keys(DOC0).map((id) => {
       const [nome, regra] = DOC0[id];
       const sit = sitDoc(id), on = obrig(id);
       const trava = regra === 'fixo' || (regra === 'cnpj' && CNPJ);
       return {
-        nome, status: (on ? 'Obrigatório · ' : 'Opcional · ') + (docsErro || DSIT[sit][0]), statusEstilo: 'font-size: 12px; color: ' + (docsErro ? '#F87171' : DSIT[sit][1]),
+        nome, status: (on ? 'Obrigatório · ' : 'Opcional · ') + (docsErro || sitTxt(id)), statusEstilo: 'font-size: 12px; color: ' + (docsErro ? '#F87171' : DSIT[sit][1]),
         chip: 'width: 36px; height: 36px; flex: none; border-radius: 11px; display: flex; align-items: center; justify-content: center; background: ' + rgb(DSIT[sit][1], 0.12),
         cor: DSIT[sit][1], trava: true, travaTexto: trava ? (regra === 'cnpj' ? 'Obrigatório · informou CNPJ' : 'Obrigatório') : 'Opcional · escolher por pessoa: falta backend', livre: false,
         on: String(on), alternar: () => this.setState({ obrig: { ...(st.obrig || {}), [id]: !on } }),
@@ -67,7 +69,7 @@ export default class Component extends DCLogic {
     const ITENS = [
       ['CPF ou CNPJ', R.a && (R.a.cpf || R.a.cnpj) ? (R.a.cnpj ? 'CNPJ informado' : 'CPF informado') : 'Não informado', R.a && (R.a.cpf || R.a.cnpj) ? 'ok' : 'falta'],
       ['Nome completo', R.a && R.a.name ? 'Informado' : 'Não informado', R.a && R.a.name ? 'ok' : 'falta'],
-      ['Documento de identificação', docsErro || DSIT[idSit][0], docsErro ? 'erro' : porDoc],
+      ['Documento de identificação', docsErro || sitTxt('identidade'), docsErro ? 'erro' : porDoc],
       ['Data de nascimento', R.a && R.a.birth ? 'Informada' : 'Não informada', R.a && R.a.birth ? 'ok' : 'falta'],
       ['Localização', R.lo && R.lo.city ? R.lo.city + (R.lo.state ? ', ' + R.lo.state : '') : 'Não informada', R.lo && R.lo.city ? 'ok' : 'falta'],
       // O selo de verificado (is_verified) é o que diz que ele está habilitado (Rafael, 07/12/2026). perfil_completo não entra:
@@ -855,7 +857,8 @@ export default class Component extends DCLogic {
 
 
     const mx = (() => {
-      const ab = !!st.mxAb && !RO, aba = st.mxAba || 'susp', susp = R.a && R.a.suspended ? { motivo: 'veja o motivo no painel antigo', data: '' } : null, mot = st.mxMot || '', pend = st.mxPend || null, excl = !!st.mxExcl;
+      // motivo e data da suspensão vêm do cadastro (suspended_reason, suspended_at; lote 3, B4)
+      const ab = !!st.mxAb && !RO, aba = st.mxAba || 'susp', susp = R.a && R.a.suspended ? { motivo: R.a.suspended_reason || 'sem motivo registrado', data: R.a.suspended_at ? fmt.dataHora(R.a.suspended_at) : '' } : null, mot = st.mxMot || '', pend = st.mxPend || null, excl = !!st.mxExcl;
       const ok = mot.trim().length >= 5;
       // banimento em vigor (dados/perfil.ts: punição "banida" não revogada)
       const banida = pnLista.find((p) => p.nivel === 'banida' && !p.revogada && !p.vencida) || null;
@@ -876,7 +879,7 @@ export default class Component extends DCLogic {
         suspEstilo = btE(true, false);
         suspAcao = () => this.setState({ aba: 'moderacao', mxAb: false, mxPend: null });
       } else {
-        suspDica = (st.mxAvisoErro ? 'Não reativou: ' + st.mxAvisoErro + '. ' : '') + 'Suspensa em ' + susp.data + '. Motivo mostrado à pessoa: "' + susp.motivo + '".';
+        suspDica = (st.mxAvisoErro ? 'Não reativou: ' + st.mxAvisoErro + '. ' : '') + (susp.data ? 'Suspensa em ' + susp.data + '. ' : '') + 'Motivo mostrado à pessoa: "' + susp.motivo + '".';
         suspFalta = pend === 'reat' ? 'Confirme para devolver o acesso.' : '';
         suspBt = pend === 'reat' ? 'Tem certeza? Sim, reativar' : 'Reativar conta';
         suspEstilo = btE(true, false);
@@ -887,7 +890,7 @@ export default class Component extends DCLogic {
         .concat(erroKR ? [{ st: '?', cor: '#F87171', txt: 'Contratos: ' + erroKR + '. Sem ler, não dá para saber se algum está aberto.' }] : []);
       const livre = travas.length === 0;
       return { aberto: ab, alternar: () => this.setState({ mxAb: !ab, mxPend: null }), abas, emSusp: aba === 'susp', emExcl: aba === 'excl',
-        suspensa: !!susp, suspTxt: susp ? 'desde ' + susp.data + ' · ' + susp.motivo : '', podeSuspender: !susp, motivo: mot,
+        suspensa: !!susp, suspTxt: susp ? (susp.data ? 'desde ' + susp.data + ' · ' : '') + 'motivo: ' + susp.motivo : '', podeSuspender: !susp, motivo: mot,
         digMotivo: (e) => this.setState({ mxMot: e.target.value, mxPend: null }), suspDica, suspFalta, suspBt, suspEstilo, suspAcao,
         travas, exclFalta: (st.mxAvisoErro && aba === 'excl' ? 'Não excluiu: ' + st.mxAvisoErro + ' ' : '') + (livre ? (pend === 'excl' ? 'Isto não tem volta. O servidor ainda confere visitas e pagamentos.' : '') : 'Só dá para excluir depois que o contrato terminar e a visita passar.'),
         exclBt: excl ? 'Conta excluída' : (pend === 'excl' ? 'Tem certeza? Sim, excluir' : 'Excluir conta'), exclEstilo: btE(livre && !excl, true),

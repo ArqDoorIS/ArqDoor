@@ -8,6 +8,7 @@ import { TelaDC, navegacao } from "@/features/admin/remake/dc/runtime";
 import { carregarTela, registro } from "@/features/admin/remake/registro";
 import { esquecerTudo, ler, painel, RELER_DEPOIS_MS, tentarDeNovoOsErros } from "@/features/admin/remake/ponte";
 import { limitesDoMes } from "@/features/admin/remake/dados/visao";
+import { caminhoDasTaxas } from "@/features/admin/remake/dados/financeiro";
 import { pedidoDetalhe } from "@/features/admin/remake/dados/detalhes";
 import { chaveDaUrgencia, marcaDosItens } from "@/features/admin/remake/dados/marcaDaUrgencia";
 
@@ -300,7 +301,7 @@ describe("E4: Financeiro", () => {
 
   it("a taxa mostrada é a realizada, com a prevista ao lado", async () => {
     respostas[PAGS] = pagina([]);
-    respostas["GET /admin/fees-report"] = { data: { summary: { total_fees: 500, total_fees_steps: 480, total_fees_additional: 20, total_fees_realizada: 120, total_fees_steps_realizada: 110, total_fees_additional_realizada: 10 }, monthly_histogram: [], top_providers: [] } };
+    respostas["GET " + caminhoDasTaxas(30)] = { data: { summary: { total_fees: 500, total_fees_steps: 480, total_fees_additional: 20, total_fees_realizada: 120, total_fees_steps_realizada: 110, total_fees_additional_realizada: 10 }, monthly_histogram: [], top_providers: [] } };
     const r = await abrir("Financeiro");
     const texto = (r.container.textContent || "").replace(/\s+/g, " ");
     expect(texto).toContain("Taxa realizada");

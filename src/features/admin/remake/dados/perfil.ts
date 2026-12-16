@@ -7,6 +7,7 @@ import { api, esquecer, fmt, ler } from "../ponte";
 import { ehFaseDeAssinatura, formatPhoneBr } from "../../utils";
 import { cadastro, denuncias, documentos, fichaDaPessoa, operacoes, punicoes } from "./pessoas";
 import { viaDaOrigem } from "./detalhes";
+import { formaDe } from "./financeiro";
 
 const fmtCpf = (c) => (c && c.length === 11 ? c.slice(0, 3) + "." + c.slice(3, 6) + "." + c.slice(6, 9) + "-" + c.slice(9) : c || "Não cadastrado");
 const fmtCnpj = (c) => (c && c.length === 14 ? c.slice(0, 2) + "." + c.slice(2, 5) + "." + c.slice(5, 8) + "/" + c.slice(8, 12) + "-" + c.slice(12) : c || "Não cadastrado");
@@ -88,11 +89,23 @@ export function perfilReal(quem, id, papel) {
   };
 }
 
+/**
+ * Último dia da punição ("AAAA-MM-DD"): hoje em São Paulo mais `dias`. O servidor lê o dia como
+ * fim do dia em Brasília (23:59:59-03:00). Antes saía do dia em UTC: das 21h à meia-noite de São
+ * Paulo já era o dia seguinte e a punição valia um dia a mais (lote 3, B5).
+ */
+export function diaDaValidade(dias, agora = new Date()) {
+  const hoje = agora.toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
+  const d = new Date(hoje + "T12:00:00Z");
+  d.setUTCDate(d.getUTCDate() + Number(dias));
+  return d.toISOString().slice(0, 10);
+}
+
 /** Ações da conta, todas em rotas existentes. Atualiza os dados da tela depois. */
 export const acoesDaConta = (id) => ({
   async aplicarPunicao({ nivel, motivo, nota, dias }) {
     let valido_ate = null;
-    if (dias) { const d = new Date(); d.setDate(d.getDate() + Number(dias)); valido_ate = d.toISOString().slice(0, 10); }
+    if (dias) valido_ate = diaDaValidade(dias);
     await api("POST", "/admin/users/" + id + "/punicoes", { nivel, motivo, nota_interna: nota || null, valido_ate });
     esquecer("/admin/users/" + id);
   },
@@ -233,6 +246,12 @@ export function pedidosDaFicha(ficha) {
   });
 }
 
+/**
+ * Meio do pagamento como a tela mostra. O banco grava "PIX" num lugar e "pix" em outro (e
+ * "credit_card" ou "CREDIT_CARD"): a leitura normaliza pela mesma regra do Financeiro (lote 3, B3).
+ */
+export const meioDoPagamento = (m) => ({ pix: "Pix", cartao: "Cartão de crédito" })[formaDe(m)] || (m ? String(m) : "");
+
 /** Pagamentos e dinheiro protegido da pessoa, fase a fase, a partir dos contratos (nosso banco). */
 export function pagamentosReais(quem, id) {
   if (!id) return { pagou: [], escrow: [], erro: "" };
@@ -251,7 +270,7 @@ export function pagamentosReais(quem, id) {
       const p = s.latest_payment;
       if (p && p.paid_at && !vistos.has(p.id)) {
         vistos.add(p.id);
-        pagou.push([fmt.dataHora(p.paid_at), nome, s.group_label ? "Grupo · " + s.group_label : s.title || "Fase", Number(p.amount) || 0, p.method === "pix" ? "Pix" : p.method === "credit_card" || p.method === "cartao" ? "Cartão de crédito" : p.method || "", "c" + k.id, p.paid_at]);
+        pagou.push([fmt.dataHora(p.paid_at), nome, s.group_label ? "Grupo · " + s.group_label : s.title || "Fase", Number(p.amount) || 0, meioDoPagamento(p.method), "c" + k.id, p.paid_at]);
       }
       if (ehFaseDeAssinatura(s) || !s.is_financially_cleared) return;
       const feito = s.payout_status === "pago" || s.payout_status === "manual" || String(s.status || "").toLowerCase() === "concluido";

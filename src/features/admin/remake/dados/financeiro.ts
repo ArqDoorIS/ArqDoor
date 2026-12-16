@@ -44,7 +44,17 @@ export function pagamentosReais(quem) {
   };
 }
 
-export const relatorioDeTaxas = (quem) => ler(quem, "/admin/fees-report", (j) => j?.data ?? null);
+/**
+ * Relatório de taxas. Com `dias`, pede também a taxa realizada no período (lote 3 da validação do
+ * admin, B22): de `dias - 1` dias atrás até hoje, em dias do calendário daqui, como o gráfico.
+ */
+export function caminhoDasTaxas(dias?: number, hoje = new Date()) {
+  if (!dias) return "/admin/fees-report";
+  const k = (d: Date) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  const ini = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() - (dias - 1));
+  return "/admin/fees-report?dateFrom=" + k(ini) + "&dateTo=" + k(hoje);
+}
+export const relatorioDeTaxas = (quem, dias?: number) => ler(quem, caminhoDasTaxas(dias), (j) => j?.data ?? null);
 
 /** Data do pagamento que conta para o período: a do pagamento aprovado ou, sem ela, a da criação. */
 export const dataDoPagamento = (p) => tempo(p.status_bucket === "paid" ? p.paid_at || p.updated_at || p.created_at : p.created_at);

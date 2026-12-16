@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Cpu, FileSpreadsheet, LayoutDashboard, Layers, Loader2, Route, Search, Target, Users } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { cn } from "../utils";
-import { Alternador, Janela, ler, type ConteudoJanela } from "./analise/comum";
+import { Alternador, Janela, esquecerConfigPH, ler, type ConteudoJanela } from "./analise/comum";
 import { AbaVisaoGeral } from "./analise/VisaoGeral";
 import { AbaCaminhos } from "./analise/Caminhos";
 import { AbaPerfis } from "./analise/Perfis";
@@ -43,7 +43,7 @@ const ABAS: [Aba, string, typeof Users][] = [
 /** Liga o PostHog para os passos antes do login (chave pessoal de leitura, guardada cifrada no servidor). */
 function AjustesDoPosthog({ fechar }: { fechar: () => void }) {
   const [atual, setAtual] = useState<{ ligado: boolean; projeto_id: string | null; host: string | null; chave_final: string | null } | null>(null);
-  const [projeto, setProjeto] = useState("715328");
+  const [projeto, setProjeto] = useState("");
   const [host, setHost] = useState("https://us.posthog.com");
   const [chave, setChave] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
@@ -53,13 +53,14 @@ function AjustesDoPosthog({ fechar }: { fechar: () => void }) {
   }, []);
   const salvar = async () => {
     setSalvando(true); setMsg(null);
-    try { await apiRequest("PUT", "/admin/analise/posthog", { projeto_id: projeto.trim(), host: host.trim(), chave: chave.trim() || undefined }).then(ler); setMsg("Salvo. Os números do PostHog aparecem na próxima vez que a aba carregar."); setChave(""); }
+    try { await apiRequest("PUT", "/admin/analise/posthog", { projeto_id: projeto.trim(), host: host.trim(), chave: chave.trim() || undefined }).then(ler); esquecerConfigPH(); setMsg("Salvo. Os números do PostHog aparecem na próxima vez que a aba carregar."); setChave(""); }
     catch (e: any) { setMsg(e.message); } finally { setSalvando(false); }
   };
   return (
     <div className="space-y-3">
       <p>Os passos antes do login (baixou, abriu, boas-vindas, escolheu o papel, teste com a IA) e o uso do app de cada pessoa vêm do PostHog. Para o painel ler, ponha uma <b>chave pessoal</b> do PostHog com permissão só de leitura (Settings › Personal API keys › escopo <i>query: read</i>). Ela começa com <b>phx_</b>.</p>
-      {atual ? <p className="text-xs text-slate-500">Situação: <b>{atual.ligado ? `ligado (chave …${atual.chave_final ?? ""})` : "desligado"}</b></p> : null}
+      {/* chave_final já vem do servidor com as reticências ("…abcd"): a tela não põe outras (B16) */}
+      {atual ? <p className="text-xs text-slate-500">Situação: <b>{atual.ligado ? `ligado${atual.chave_final ? ` (chave ${atual.chave_final})` : ""}` : "desligado"}</b></p> : null}
       <div className="grid gap-2 sm:grid-cols-2">
         <label className="text-xs font-semibold text-slate-600">Projeto<input value={projeto} onChange={(e) => setProjeto(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm font-normal" /></label>
         <label className="text-xs font-semibold text-slate-600">Endereço<input value={host} onChange={(e) => setHost(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm font-normal" /></label>

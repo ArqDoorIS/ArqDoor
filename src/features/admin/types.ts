@@ -303,6 +303,13 @@ export type PaymentsPagination = SectionPagination & {
   failed_total: number;
 };
 
+export type ResumoDaFilaDeRepasse = {
+  prestadores: number;
+  etapas: number;
+  extras: number;
+  a_liberar: number;
+};
+
 export type DashboardData = {
   summary: {
     totals: SummaryCounters;
@@ -311,6 +318,8 @@ export type DashboardData = {
       contracts_volume: number;
       running_payments_volume: number;
     };
+    /** fila de repasse somando todas as páginas (section=transferencias, só o dono; lote 3, B21) */
+    transferencias?: ResumoDaFilaDeRepasse | null;
     top_locations: {
       states: TopLocation[];
       cities: TopLocation[];

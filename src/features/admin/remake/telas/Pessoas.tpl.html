@@ -126,7 +126,7 @@ tr.lin:hover{background:rgba(255,255,255,0.03)!important}
         <table style="width: 100%; min-width: 820px; border-collapse: collapse; font-size: 13px">
           <thead>
             <tr style="text-align: left; color: #8F8B85; font-size: 12px">
-              <th style="padding: 12px 18px; font-weight: 600">Pessoa</th><th style="padding: 12px 14px; font-weight: 600">Papel</th><th style="padding: 12px 14px; font-weight: 600">Cidade</th><th style="padding: 12px 14px; font-weight: 600">Situação</th><th style="padding: 12px 14px; font-weight: 600">Sessões</th><th style="padding: 12px 14px; font-weight: 600">Último acesso</th><th style="padding: 12px 18px; font-weight: 600"></th>
+              <th style="padding: 12px 18px; font-weight: 600">Pessoa</th><th style="padding: 12px 14px; font-weight: 600">Papel</th><th style="padding: 12px 14px; font-weight: 600">Cidade</th><th style="padding: 12px 14px; font-weight: 600">Situação</th><th style="padding: 12px 14px; font-weight: 600">Último acesso</th><th style="padding: 12px 18px; font-weight: 600"></th>
             </tr>
           </thead>
           <tbody>
@@ -136,7 +136,6 @@ tr.lin:hover{background:rgba(255,255,255,0.03)!important}
                 <td style="padding: 10px 14px; color: #CFCAC2">{{p.papel}}</td>
                 <td style="padding: 10px 14px; color: #CFCAC2">{{p.cidade}}</td>
                 <td style="padding: 10px 14px"><span style="{{p.etapaEstilo}}"><span style="{{p.etapaPonto}}"></span>{{p.etapa}}</span></td>
-                <td style="padding: 10px 14px; color: #A9A59F">{{p.sessoes}}</td>
                 <td style="padding: 10px 14px"><span style="display: flex; align-items: center; gap: 6px; color: #A9A59F"><span class="{{p.sinalClasse}}" style="display: flex"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="{{p.sinalCor}}" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="1.6" fill="{{p.sinalCor}}"></circle><path class="o1" d="M8.6 8.6a4.8 4.8 0 0 0 0 6.8M15.4 8.6a4.8 4.8 0 0 1 0 6.8"></path><path class="o2" d="M5.7 5.7a8.9 8.9 0 0 0 0 12.6M18.3 5.7a8.9 8.9 0 0 1 0 12.6"></path></svg></span>{{p.ultimo}}</span></td>
                 <td style="padding: 10px 18px; text-align: right"><a class="btn" href="{{p.perfilHref}}" style="display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.04); font-size: 12px; font-weight: 600">Abrir perfil</a></td>
               </tr>

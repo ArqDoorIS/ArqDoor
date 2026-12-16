@@ -144,7 +144,7 @@ export default class Component extends DCLogic {
       clausulas: tAt.cl.map(([t, p]) => ({ t, p })),
       versoes: termos.map((t) => ({ label: t.v, on: String(t.v === tAt.v), estilo: seg(t.v === tAt.v), pick: go({ termoAberto: t.v, copiado: false }) })),
       ...(RD ? (() => { const b = (st.termBusca || '').trim(); const lq = tAt.n ? S.quemAceitou(this, tAt.n, b) : null; const v = lq && lq.ok ? lq.valor : { total: 0, pessoas: [] };
-        const f = v.pessoas.map((x) => ({ nome: (x.nome || x.email || 'Conta') + ' · ' + fmt.ph(x.user_id), tipo: x.tipo === 'provider' || x.tipo === 'profissional' ? 'Profissional' : 'Cliente', quando: dm(x.aceito_em) }));
+        const f = v.pessoas.map((x) => ({ nome: (x.nome || x.email || 'Conta') + ' · ' + fmt.ph(x.user_id), tipo: S.papelDaConta(x.tipo), quando: dm(x.aceito_em) }));
         return { quem: f, quemConta: v.total + (v.total > f.length ? ' (mostrando os ' + f.length + ' mais recentes)' : ''), busca: st.termBusca || '', buscar: (e) => this.setState({ termBusca: e && e.target ? e.target.value : '' }), quemVazio: f.length ? 'display: none' : 'display: block; padding: 8px 0; font-size: 12.5px; color: #8F8B85' }; })() : (() => { const NOMES = [['Diego Ramos', 'PH #75', 'Profissional'], ['Bruno Teixeira', 'PH #83', 'Profissional'], ['Ana Prado', 'PH #78', 'Profissional'], ['Marina Alves', 'PH #90', 'Cliente'], ['Renata Costa', 'PH #82', 'Profissional'], ['Paulo Mendes', 'PH #91', 'Cliente'], ['Júlia Serra', 'PH #85', 'Profissional'], ['Carla Nunes', 'PH #94', 'Cliente'], ['Heitor Campos', 'PH #81', 'Profissional'], ['Luana Freitas', 'PH #87', 'Profissional']];
         const lista = NOMES.slice(0, Math.min(NOMES.length, tAt.aceitos)).map(([n, ph, tipo], i) => ({ nome: n + ' · ' + ph, tipo, quando: (i < 3 ? '0' + (6 - i) : String(30 - i)) + (i < 3 ? '/12' : '/11') }));
         const b = (st.termBusca || '').trim().toLowerCase(); const f = lista.filter((x) => !b || x.nome.toLowerCase().includes(b));
@@ -157,7 +157,7 @@ export default class Component extends DCLogic {
 
     // ---------- Avaliações ----------
     const lAv = RD ? S.avaliacoes(this) : null; const avR = lAv && lAv.ok ? lAv.valor : null;
-    const tipoP = (t) => (t === 'provider' || t === 'profissional' ? 'Profissional' : t === 'client' || t === 'cliente' ? 'Cliente' : 'Conta');
+    const tipoP = S.papelDaConta;
     const AVS_EX = [
       [5, 'play', 'Profissional · Salvador', '04/12', 'Recebi o pagamento da fase no dia seguinte à confirmação. Passa muita segurança.'],
       [5, 'app', 'Cliente · Lauro de Freitas', '03/12', 'A IA montou o orçamento em poucos minutos e o profissional aceitou do jeito que estava.'],
@@ -397,9 +397,10 @@ export default class Component extends DCLogic {
     const lSn = RD ? S.sinapi(this) : null; const snR = lSn && lSn.ok ? lSn.valor : null;
     const mesBr = (v) => { const m = String(v || '').match(/^(\d{4})-(\d{2})/); return m ? m[2] + '/' + m[1] : 'mês não lido'; };
     const antId = snR ? ((snR.versoes.filter((x) => x.status === 'arquivada' && x.ativada_em).sort((a, b) => String(b.ativada_em).localeCompare(String(a.ativada_em)))[0]) || {}).id : null;
-    const stSn = (x) => (x.status === 'ativa' ? 'ativa' : x.status === 'arquivada' ? (x.id === antId ? 'anterior' : 'guardada') : x.status === 'lida' ? 'lida' : x.status === 'checada' ? 'checada' : x.status === 'lendo' ? 'lendo' : 'falhou');
+    // "reprovada" (checagem não passou) caía em "Não deu para ler", que é o "erro" da leitura (B12).
+    const stSn = (x) => (x.status === 'ativa' ? 'ativa' : x.status === 'arquivada' ? (x.id === antId ? 'anterior' : 'guardada') : x.status === 'lida' ? 'lida' : x.status === 'checada' ? 'checada' : x.status === 'reprovada' ? 'reprovada' : x.status === 'lendo' ? 'lendo' : 'falhou');
     const snV = RD ? (snR ? snR.versoes.map((x) => ({ id: x.id, mes: mesBr(x.mes_referencia), st: stSn(x), quando: fmt.data(x.enviado_em), por: x.enviado_por || '', itens: Number(x.composicoes || 0) })) : []) : st.snV || SN0;
-    const SN_ST = { ativa: ['Ativa: a IA usa esta', '#7EE0B0'], anterior: ['Versão anterior, guardada', '#8F8B85'], lida: ['Lida: falta checar', '#F5B84B'], checada: ['Checada: pode ativar', '#7AA7FF'], falhou: ['Não deu para ler', '#F87171'], guardada: ['Guardada', '#6F6C67'], lendo: ['Lendo o arquivo', '#F5B84B'] };
+    const SN_ST = { ativa: ['Ativa: a IA usa esta', '#7EE0B0'], anterior: ['Versão anterior, guardada', '#8F8B85'], lida: ['Lida: falta checar', '#F5B84B'], checada: ['Checada: pode ativar', '#7AA7FF'], reprovada: ['Checagem não passou', '#F87171'], falhou: ['Não deu para ler', '#F87171'], guardada: ['Guardada', '#6F6C67'], lendo: ['Lendo o arquivo', '#F5B84B'] };
     const snAtiva = snV.find((x) => x.st === 'ativa');
     const snAnt = snV.find((x) => x.st === 'anterior');
     // Ativar e voltar pedem confirmação em dois passos (lote 2, E3). Enquanto uma chamada do SINAPI
@@ -632,7 +633,8 @@ export default class Component extends DCLogic {
       taxa: ['Taxa da plataforma', cont('taxa', numS(txAt.pct) + '% · ' + brl2(txAt.piso).replace(',00', '') + ' a ' + (txAt.teto == null ? 'sem teto' : brl2(txAt.teto).replace(',00', ''))), 'Quanto a ArqDoor fica de cada fase paga: percentual com piso e teto. Mudança vale só para propostas novas; contrato aceito mantém a taxa da época.'],
       algoritmo: ['Algoritmo do match', cont('algoritmo', alVers[0].v), 'Regras e pesos que montam a lista de profissionais de cada pedido. Quem entra no match fica em Pessoas, Match, Configurações.'],
       documentos: ['Documentos do sistema', cont('documentos', snAtiva ? snAtiva.mes : ''), 'Arquivos que o sistema usa por trás. Por enquanto, a tabela do SINAPI.'],
-      dispositivos: ['Dispositivos da equipe', cont('dispositivos', String(DV_BASE.filter(([id]) => !dvRev[id]).length)), 'Aparelhos que a equipe usa para entrar no painel. Revogue um aparelho perdido ou estranho.'],
+      // Real: GET /admin/devices traz só os aparelhos de quem está logado; o título não promete os da equipe (B13).
+      dispositivos: [RD ? 'Seus dispositivos' : 'Dispositivos da equipe', cont('dispositivos', String(DV_BASE.filter(([id]) => !dvRev[id]).length)), RD ? 'Os aparelhos em que você entra no painel. Cada membro vê e revoga só os dele. Revogue um aparelho perdido ou estranho.' : 'Aparelhos que a equipe usa para entrar no painel. Revogue um aparelho perdido ou estranho.'],
       telemetria: ['Telemetria', cont('telemetria', tmOn ? 'ligada' : 'desligada'), 'Liga e desliga o envio do uso do app para o PostHog, e apaga a localização de uma visita.'],
       lembrete: ['Lembrete em massa', lb.n, 'Lembra de uma vez os perfis que ainda não cadastraram telefone.'],
       impulso: ['Impulsionamento', cont('impulso', impVers[0].v), 'Regras padrão de pontos. Valem para todo perfil que segue o padrão; quem tem faixas próprias não muda.'],

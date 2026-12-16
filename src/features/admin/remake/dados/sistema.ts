@@ -25,6 +25,18 @@ import { ler, api, esquecer, fmt } from "../ponte";
 
 const lista = (j, k = "data") => (Array.isArray(j?.[k]) ? j[k] : []);
 
+/**
+ * Papel da conta a partir do `tipo` que as rotas de termos e de avaliações mandam (User.type:
+ * "prestador" ou "contratante"). A tela comparava com "provider"/"client" e mostrava todo
+ * profissional como "Cliente" (termos) ou "Conta" (avaliações) (lote 3, B8).
+ */
+export const papelDaConta = (t) => {
+  const v = String(t || "").toLowerCase();
+  if (["prestador", "provider", "profissional"].includes(v)) return "Profissional";
+  if (["contratante", "client", "cliente"].includes(v)) return "Cliente";
+  return "Conta";
+};
+
 export const membros = (quem) => ler(quem, "/admin/members", (j) => lista(j));
 export const sessoes = (quem) => ler(quem, "/admin/members/sessions", (j) => lista(j));
 export const termos = (quem) => ler(quem, "/admin/termos", (j) => ({ atual: j?.atual ?? null, versoes: Array.isArray(j?.versoes) ? j.versoes : [], total: Number(j?.total_contas ?? 0), limites: j?.limites ?? null }));
