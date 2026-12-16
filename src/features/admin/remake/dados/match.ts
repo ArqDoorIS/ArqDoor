@@ -264,8 +264,11 @@ function detalhe(quem, st, h, id, resumo) {
     ficha: [["Profissão", profs.join(" ou ") || "não informada"], ["Situação", ped.status || ""], ["Estimativa", estTxt || "sem estimativa"]].map(([l, v]) => ({ l, v })),
     intNivel: "Sem leitura", intEstilo: "font-size: 14px; font-weight: 700; color: #8F8B85", intTexto: "a intenção da cliente não vem nesta rota",
     intBarras: [0, 1, 2].map((k) => ({ estilo: "width: 7px; height: " + (10 + k * 4) + "px; align-self: flex-end; border-radius: 2px; background: rgba(255,255,255,0.12)" })),
-    rua: "", endLinhas: [], mapsHref: "#", coordTxt: "sem API",
-    servico: ped.resumo || "", destaque: "Resumo da IA por pedido: falta backend.", resumo: [],
+    rua: "", endLinhas: [], mapsHref: "#", coordTxt: "",
+    servico: ped.resumo || "", destaque: "", resumo: [],
+    // lote 4: o pedido não traz intenção, local nem resumo da IA; os três blocos saem em vez de ficarem vazios
+    verIntencao: false, verLocal: false, verResumoIA: false,
+    gradeDoPedido: "display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 20px", pedidoEstilo: "display: flex; flex-direction: column; gap: 6px",
     top: lista.slice(0, 3).map((x) => ({ ...x, avatar: h.av(34), cartao: "flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; padding: 14px; border: 0; border-radius: 16px; font-family: inherit; text-align: left; cursor: pointer; color: inherit; background: rgba(255,255,255,0.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.07)" })),
     maisN: lista.length > 3 ? "+" + (lista.length - 3) : "", maisTxt: lista.length > 3 ? (lista.length - 3 === 1 ? "profissional" : "profissionais") : "",
     maisEstilo: lista.length > 3 ? "width: 120px; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 1px dashed rgba(255,255,255,0.16); border-radius: 16px; font-family: inherit; cursor: pointer; background: transparent" : "display: none",

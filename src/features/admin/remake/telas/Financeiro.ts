@@ -116,10 +116,10 @@ export default class Component extends DCLogic {
     MESES[5][2] = dezGasto;
     const maxM = Math.max(...MESES.map((m) => Math.max(m[1], m[2])));
     const meses = MESES.map(([rotulo, r, g], i) => { const s = r - g; return { rotulo: rotulo + (i === 5 ? ' (até hoje)' : ''),
-      ...bal(rotulo + (i === 5 ? ' até hoje' : ''), [['#E8611A', 'Taxa arrecadada', brl0(r)], ['#7AA7FF', 'Gasto total', brl0(g)], ['', 'Resultado', (s >= 0 ? '+' : '−') + brl0(Math.abs(s))]]),
+      ...bal(rotulo + (i === 5 ? ' até hoje' : ''), [['#E8611A', 'Taxa arrecadada', brl0(r)], ['#7AA7FF', 'Gasto total', brl0(g)], ['', 'Resultado', (s >= 0 ? '+' : '-') + brl0(Math.abs(s))]]),
       receita: 'display: block; width: 40%; max-width: 40px; height: ' + Math.max(1, r / maxM * 100) + '%; border-radius: 4px 4px 0 0; background: #E8611A',
       gasto: 'display: block; width: 40%; max-width: 40px; height: ' + Math.max(1, g / maxM * 100) + '%; border-radius: 4px 4px 0 0; background: #7AA7FF',
-      saldo: (s >= 0 ? '+' : '−') + curto(Math.abs(s)), saldoEstilo: 'font-size: 11px; font-weight: 700; color: ' + (s >= 0 ? '#7EE0B0' : '#F87171') }; });
+      saldo: (s >= 0 ? '+' : '-') + curto(Math.abs(s)), saldoEstilo: 'font-size: 11px; font-weight: 700; color: ' + (s >= 0 ? '#7EE0B0' : '#F87171') }; });
 
     // ---------- Pagamentos, repasses e estornos ----------
     const D_PIX = 'M12 3l4 4-4 4-4-4zM12 13l4 4-4 4-4-4zM3 12l4-4 4 4-4 4zM13 12l4-4 4 4-4 4z';
@@ -172,10 +172,10 @@ export default class Component extends DCLogic {
           valor: brl0(v), valorCor: '#F4F2EE', status: sl, statusEstilo: tagEstilo(sc), abrir: () => this.setState({ pag: l.i }) }; }
       if (l.tipo === 'repasse') { const r = REPS[l.j];
         return { data: r[1], hora: r[2], titulo: 'Repasse a ' + prof, sub: ctr + ' · ' + r[3] + ' · do pagamento de ' + data + ' de ' + cli, forma: 'Repasse', parcelas: 'registrado em Negócios', formaCor: '#E8611A', formaD: D_REP, formaChip: chip('#E8611A', 28),
-          repTexto: '', repTextoEstilo: vazioBar, repTrilho: vazioBar, repFeito: vazioBar, repEst: vazioBar, valor: '−' + brl0(r[4]), valorCor: '#B5B1AA', status: 'Repasse feito', statusEstilo: tagEstilo('#E8611A'), abrir: () => this.setState({ pag: l.i }) }; }
+          repTexto: '', repTextoEstilo: vazioBar, repTrilho: vazioBar, repFeito: vazioBar, repEst: vazioBar, valor: '-' + brl0(r[4]), valorCor: '#B5B1AA', status: 'Repasse feito', statusEstilo: tagEstilo('#E8611A'), abrir: () => this.setState({ pag: l.i }) }; }
       const e = ESTS[l.j];
       return { data: e[1], hora: e[2], titulo: 'Estorno a ' + cli, sub: ctr + ' · ' + (e[4] || 'sem motivo') + ' · do pagamento de ' + data, forma: 'Estorno', parcelas: 'lançado aqui', formaCor: '#A57CF0', formaD: D_EST, formaChip: chip('#A57CF0', 28),
-        repTexto: '', repTextoEstilo: vazioBar, repTrilho: vazioBar, repFeito: vazioBar, repEst: vazioBar, valor: '−' + brl0(e[3]), valorCor: '#B5B1AA', status: e[3] >= v - 0.001 ? 'Estorno total' : 'Estorno parcial', statusEstilo: tagEstilo('#A57CF0'), abrir: () => this.setState({ pag: l.i }) }; });
+        repTexto: '', repTextoEstilo: vazioBar, repTrilho: vazioBar, repFeito: vazioBar, repEst: vazioBar, valor: '-' + brl0(e[3]), valorCor: '#B5B1AA', status: e[3] >= v - 0.001 ? 'Estorno total' : 'Estorno parcial', statusEstilo: tagEstilo('#A57CF0'), abrir: () => this.setState({ pag: l.i }) }; });
     const formas = [['todos', 'Todas'], ['pix', 'Pix'], ['cartao', 'Cartão']].map(([id, label]) => ({ label, estilo: seg(st.pForma === id), pick: () => this.setState({ pForma: id }) }));
     const PA = st.pag !== null && st.pag !== undefined ? PAGS[st.pag] : null;
     let pg = { itens: [] };

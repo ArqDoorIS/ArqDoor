@@ -198,7 +198,7 @@ export default class Component extends DCLogic {
       const ocOk = (st.pmOcMot || '').trim().length >= 5;
       return {
         antPode: /^c\d+$/.test(String(P.id)) && !painel.revisor, antAbrir: () => painel.abrirAntigo({ tipo: 'contrato', donoId: Number(this.props.id), contratoId: Number(String(P.id).slice(1)) }),
-        antTexto: !/^c\d+$/.test(String(P.id)) ? 'Esta proposta ainda não virou contrato gravado: não há ação a fazer.' : painel.revisor ? 'Só o dono mexe no contrato; o revisor só lê.' : 'Abre o mesmo quadro do painel antigo: mudar a fase, decidir reclamação, registrar reembolso feito, registrar repasse e encerrar contrato, com as mesmas rotas e confirmações. O repasse em si é feito no painel da Pagar.me; aqui fica só o registro.',
+        antTexto: !/^c\d+$/.test(String(P.id)) ? 'Esta proposta ainda não virou contrato gravado: não há ação a fazer.' : painel.revisor ? 'Só o dono mexe no contrato; o revisor só lê.' : 'Abre as ações do contrato: mudar a fase, decidir reclamação, registrar reembolso feito, registrar repasse e encerrar contrato, com as mesmas confirmações de sempre. O repasse em si é feito no painel da Pagar.me; aqui fica só o registro.',
         aberto: true, fechar: ctx.fechar, titulo: P.titulo, sub: P.pro + ' → ' + P.cli + ' · ' + (P.via === 'Não enviada' ? 'não enviada' : 'via ' + P.via) + ' · ' + P.quando,
         ocultaEstilo: oculta ? seloP('#F87171') : 'display: none', aviso: st.pmAviso || '',
         abas: ABAS.map(([id, label, d, n]) => { const on = id === aba; return { label, d, on: String(on), pick: () => set({ pmAba: id }), conta: n ? String(n) : '', tinta: on ? '#E8611A' : '#8F8B85',
@@ -606,7 +606,9 @@ export default class Component extends DCLogic {
 
     // ---------- Mapa: onde ela pede e contrata ----------
     const modoMapa = st.mapaModo || 'pedidos';
+    // lote 4: sem API de mapa (Rafael, 07/12) a caixa só dizia "sem API"; no uso real fica só o texto
     const mapa = {
+      verMapa: comExemplo(),
       modos: [['pedidos', 'Pedidos', String(PEDIDOS.length)], ['obras', 'Obras', String(PROPS.filter((k) => k.st === 'paga' || k.st === 'finalizada').length)]].map(([id, label, n]) => ({ label, conta: n, pick: () => this.setState({ mapaModo: id }), estilo: seg(id === modoMapa), contaEstilo: 'font-size: 11px; font-weight: 600; color: ' + (id === modoMapa ? '#B5B1AA' : '#6F6C67') })),
       // tudo do servidor: cidade e bairro do cadastro, pedidos da ficha e contratos. Sem coordenada, sem pino.
       infos: modoMapa === 'pedidos'
@@ -760,7 +762,9 @@ export default class Component extends DCLogic {
       try { await fn(); this.setState({ cabPend: null, habAviso: ok }); } catch (e) { this.setState({ cabPend: null, habAviso: 'Não salvou: ' + ((e && e.message) || e) }); } };
     const carga = R.semId ? '' : R.carregando ? 'Carregando o cadastro…' : fichaCarregando ? 'Carregando o uso do app, a temperatura e a leitura da IA. Pode levar alguns segundos; os números aparecem sozinhos.' : R.fichaErro ? 'Não carregou o uso do app e a leitura da IA: ' + R.fichaErro : '';
     const cabAcoes = { ...cab, aviso: cab.erro ? 'Não carregou: ' + cab.erro : (st.habAviso || carga), temAviso: !!(cab.erro || st.habAviso || carga),
-      mensagem: () => this.setState({ habAviso: 'Mandar mensagem ainda não está ligado no painel novo. Use o chat com a equipe no painel antigo.' }), mensagemDica: 'Ainda não ligado no painel novo',
+      // lote 4: abre o Atendimento (a conversa da ArqDoor com a pessoa: histórico e enviar), que já existia na barra
+      mensagem: () => (/^\d+$/.test(String(this.props.id)) ? painel.abrirAntigo({ tipo: 'atendimento', userId: Number(this.props.id) }) : this.setState({ habAviso: 'Pessoa de exemplo: não há conversa.' })),
+      mensagemDica: 'Abre a conversa da ArqDoor com a pessoa',
       foraTxt: cabPend === 'fora' ? 'Tem certeza? Sim, tirar' : 'Tirar dos dados', fora: cabFaz('fora', () => AC.foraDosDados(true), 'Conta tirada dos dados do painel. Nada foi apagado.'),
       verificarTxt: R.a && R.a.is_verified ? 'Verificado' : cabPend === 'verif' ? 'Tem certeza? Sim, verificar' : 'Verificar perfil',
       verificar: R.a && R.a.is_verified ? () => {} : cabFaz('verif', () => AC.verificar(), 'Perfil verificado.') };

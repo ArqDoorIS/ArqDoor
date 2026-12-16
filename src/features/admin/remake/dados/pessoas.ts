@@ -121,7 +121,8 @@ export function filaDeAtencao(quem, revisor) {
 /**
  * Problemas com dados reais: denúncias (GET /admin/denuncias?todas=1) e reclamações de fase
  * (GET /admin/reclamacoes). Mesmo formato dos casos do protótipo. Só a denúncia se decide por aqui
- * (POST /admin/denuncias/:id/situacao); a reclamação envolve reembolso e continua no painel antigo.
+ * (POST /admin/denuncias/:id/situacao); a reclamação envolve reembolso e se decide nas ações do
+ * contrato (o quadro do contrato, que o caso abre).
  */
 const minutosDesde = (v) => { const t = new Date(String(v || "")).getTime(); return Number.isFinite(t) ? Math.max(0, Math.round((Date.now() - t) / 60000)) : 0; };
 export function problemasReais(quem) {
@@ -146,7 +147,8 @@ export function problemasReais(quem) {
     const criada = r.created_at ?? r.createdAt, mudou = r.updated_at ?? r.updatedAt;
     const prazoMin = r.prazo_ate ? Math.round((new Date(r.prazo_ate).getTime() - Date.now()) / 60000) : null;
     const quemResponde = r.situacao === "com_o_profissional" ? pro + " responde" : r.situacao === "com_o_cliente" ? cli + " responde" : disputa ? "Decisão da ArqDoor" : "";
-    return { id: "r" + r.id, real: { tipo: "reclamacao", id: r.id }, tipo: disputa ? "disputa" : "reclamacao", grav: disputa ? "critica" : "media", titulo: "Reclamação na fase " + fase,
+    // contrato e dono: o "Abrir contrato" do caso abre as ações do contrato, onde a reclamação se decide (lote 4)
+    return { id: "r" + r.id, real: { tipo: "reclamacao", id: r.id, contratoId: r.ticket_id ?? null, donoId: r.cliente?.id ?? r.profissional?.id ?? null }, tipo: disputa ? "disputa" : "reclamacao", grav: disputa ? "critica" : "media", titulo: "Reclamação na fase " + fase,
       env: [[cli, "Cliente · reclamou"], [pro, "Profissional"]], ids: { [cli]: r.cliente?.id, [pro]: r.profissional?.id },
       origem: "Cliente recusou a entrega", aberto: fmt.dataHora(criada), min: minutosDesde(criada), valor: fechada ? 0 : Number(r.fase?.valor || 0), contrato: fase,
       prazo: !fechada && quemResponde ? quemResponde : undefined, prazoTxt: prazoMin == null ? "sem prazo" : prazoMin < 0 ? "vencido" : "até " + fmt.dataHora(r.prazo_ate), prazoMin: prazoMin == null ? 99999 : prazoMin,

@@ -73,7 +73,8 @@ describe("quadros novos", () => {
   it.each(casos)("%o abre com o título e sem o aviso do repasse, que é só de dinheiro", (pedido, titulo) => {
     render(<AcoesDoPainelAntigo pedido={pedido} fechar={() => {}} />);
     expect(screen.getByRole("dialog", { name: titulo })).toBeInTheDocument();
-    expect(screen.getByText(/Mesmo quadro do painel antigo/)).toBeInTheDocument();
+    // lote 4: o quadro não fala mais em "painel antigo"
+    expect(screen.queryByText(/painel antigo/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/painel da Pagar\.me/)).not.toBeInTheDocument();
   });
 

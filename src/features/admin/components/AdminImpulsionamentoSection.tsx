@@ -370,14 +370,14 @@ export function SomaDaConta({ conta }: { conta: Conta }) {
     `Fases: ${f.quantidade} ${f.quantidade === 1 ? "fase" : "fases"} = ${num(f.pontos)} pts × ${num(f.multiplicador_individual)} × ${num(f.multiplicador_geral)} = ${num(f.total)}`,
     `Lançamento: ${l.clientes} ${l.clientes === 1 ? "cliente" : "clientes"} = ${num(l.pontos)}`,
     `Bônus +${num(bonus)}`,
-    `Punições −${num(Number(p.automaticas) + Number(p.manuais))}`,
+    `Punições -${num(Number(p.automaticas) + Number(p.manuais))}`,
   ];
   return (
     <div className="rounded-xl bg-slate-50 px-3 py-2" data-testid="soma-da-conta">
       <p className="text-sm text-slate-700">{pedacos.join(" · ")} · <b className="text-slate-950">Total {num(conta.valor)}%</b></p>
       <p className="mt-1 text-[11px] text-slate-400">
         Fases: pontos das faixas × multiplicador individual × multiplicador geral. Lançamento: clientes fechados até {diaDoCampo(l.previsto_para)}.
-        {" "}Punições: {p.reclamacoes} {p.reclamacoes === 1 ? "reclamação" : "reclamações"} e {p.reembolsos} {p.reembolsos === 1 ? "reembolso" : "reembolsos"} (−{num(p.automaticas)} automáticas), −{num(p.manuais)} lançadas aqui. Teto: {num(conta.teto)}.
+        {" "}Punições: {p.reclamacoes} {p.reclamacoes === 1 ? "reclamação" : "reclamações"} e {p.reembolsos} {p.reembolsos === 1 ? "reembolso" : "reembolsos"} (-{num(p.automaticas)} automáticas), -{num(p.manuais)} lançadas aqui. Teto: {num(conta.teto)}.
       </p>
     </div>
   );
@@ -489,7 +489,7 @@ function DetalheDoProfissional({ userId, aoMudar }: { userId: number; aoMudar: (
               return (
                 <li key={a.id} className={cn("flex flex-wrap items-start gap-2 px-3 py-2", fora && "opacity-50")} data-testid="ajuste-do-profissional">
                   <span className="min-w-0 flex-1">
-                    <b className={a.tipo === "bonus" ? "text-emerald-700" : "text-rose-700"}>{a.tipo === "bonus" ? `Bônus +${num(a.pontos)}` : `Punição −${num(a.pontos)}`}</b>
+                    <b className={a.tipo === "bonus" ? "text-emerald-700" : "text-rose-700"}>{a.tipo === "bonus" ? `Bônus +${num(a.pontos)}` : `Punição -${num(a.pontos)}`}</b>
                     <span className="text-slate-600"> · {a.motivo || "sem motivo"}</span>
                     <span className="block text-xs text-slate-500">
                       {quando(a.created_at)} · {a.criado_por ?? "-"} · {a.valido_ate ? `até ${diaBr(a.valido_ate)}` : "sem prazo"}
@@ -543,7 +543,7 @@ export function ProfissionaisDoImpulsionamento() {
                   {p.suspenso ? <Chip tom="slate">suspenso</Chip> : null}
                   {Number(p.multiplicador) !== 1 ? <Chip tom="amber">×{num(p.multiplicador)}</Chip> : null}
                   {Number(p.bonus) > 0 ? <Chip tom="emerald">+{num(p.bonus)} bônus</Chip> : null}
-                  {Number(p.punicoes) > 0 ? <Chip tom="rose">−{num(p.punicoes)} punições</Chip> : null}
+                  {Number(p.punicoes) > 0 ? <Chip tom="rose">-{num(p.punicoes)} punições</Chip> : null}
                 </span>
                 <span className="w-16 text-right text-base font-bold text-slate-950">{p.valor == null ? "-" : `${num(p.valor)}%`}</span>
               </button>

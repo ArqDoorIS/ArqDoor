@@ -170,12 +170,12 @@ describe("aba Impulsionamento", () => {
     expect(linhas[0]).toHaveTextContent("62,5%");
     expect(linhas[0]).toHaveTextContent("×1,5");
     expect(linhas[0]).toHaveTextContent("+2 bônus");
-    expect(linhas[0]).toHaveTextContent("−4 punições");
+    expect(linhas[0]).toHaveTextContent("-4 punições");
     expect(linhas[1]).not.toHaveTextContent("bônus");
 
     fireEvent.click(linhas[0]);
     expect(await screen.findByTestId("soma-da-conta")).toHaveTextContent(
-      "Começa em 50 · Fases: 4 fases = 3,5 pts × 1,5 × 1 = 5,3 · Lançamento: 3 clientes = 6 · Bônus +2 · Punições −4 · Total 59,3%",
+      "Começa em 50 · Fases: 4 fases = 3,5 pts × 1,5 × 1 = 5,3 · Lançamento: 3 clientes = 6 · Bônus +2 · Punições -4 · Total 59,3%",
     );
     // o formulário é preenchido logo depois da conta (efeito): no CI, mais lento, espera
     await waitFor(() => expect(screen.getByLabelText("Multiplicador")).toHaveValue("1,5"));

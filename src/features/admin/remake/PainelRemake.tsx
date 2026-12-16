@@ -74,7 +74,9 @@ export function quadrosDaBarra(tela: string, id: string | null, papel: Papel | n
 function telaAtual(): { tela: string; id: string | null } {
   const q = new URLSearchParams(window.location.search);
   const tela = q.get("tela") || "visao";
-  return { tela: ARQUIVO_DA_TELA[tela] ? tela : "visao", id: q.get("id") };
+  // tela sem dados (o Mapa, sem API) só no exemplo; fora dele, o endereço velho cai na Visão geral (lote 4)
+  const semDados = Boolean(TELAS_SEM_DADOS[tela]) && !comExemplo();
+  return { tela: ARQUIVO_DA_TELA[tela] && !semDados ? tela : "visao", id: q.get("id") };
 }
 
 /** "Pessoas.dc.html#aba=x" ou "Perfil.dc.html?id=3" -> endereço do painel. */
@@ -253,7 +255,7 @@ export default function PainelRemake() {
           {erroDeCarga && <div role="alert" style={{ padding: "8px 16px", textAlign: "center", fontSize: 12.5, color: "#F87171" }}>Não foi possível abrir a tela: {erroDeCarga}</div>}
           {botoesDoAntigo.length > 0 && (
             <div data-testid="barra-do-painel-antigo" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, padding: "10px 16px", fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif", fontSize: 12.5, color: "#B5B1AA", borderBottom: "1px solid rgba(255,255,255,0.07)" }}>
-              <span>Do painel antigo, pelas mesmas rotas:</span>
+              <span>Mais nesta tela:</span>
               {botoesDoAntigo.map(({ pedido, rotulo }) => (
                 <button key={pedido.tipo} type="button" onClick={() => setAntigo(pedido)} style={{ height: 30, padding: "0 12px", border: 0, borderRadius: 9, background: "#F3EFD9", color: "#141413", fontFamily: "inherit", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>{rotulo}</button>
               ))}
