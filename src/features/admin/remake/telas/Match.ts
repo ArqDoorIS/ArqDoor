@@ -197,7 +197,7 @@ export default class Component extends DCLogic {
         tempo: tl.map(([h, t], i) => ({ h, t, ponto: 'width: 9px; height: 9px; flex: none; margin-top: 4px; border-radius: 99px; background: ' + (i === tl.length - 1 ? cor : 'rgba(255,255,255,0.25)'), linha: 'flex: 1; width: 1px; min-height: 14px; background: ' + (i === tl.length - 1 ? 'transparent' : 'rgba(255,255,255,0.1)') })),
         funil: ETAPAS.map((l, i) => { const n = c.conts[i]; const caiu = i ? c.cai[i - 1] : []; const ultimo = i === ETAPAS.length - 1;
           return { l, n: String(n), barra: 'display: block; height: 100%; width: ' + Math.max(n ? 3 : 0, n / max0 * 100) + '%; border-radius: 6px; background: ' + (ultimo ? (n ? '#E8611A' : '#F87171') : rgba('#E8611A', 0.18 + i * 0.07)),
-            menos: caiu.length ? '−' + caiu.length : '', menosEstilo: caiu.length ? 'width: 34px; flex: none; text-align: right; font-size: 12px; font-weight: 700; color: #F87171' : 'width: 34px; flex: none',
+            menos: caiu.length ? '-' + caiu.length : '', menosEstilo: caiu.length ? 'width: 34px; flex: none; text-align: right; font-size: 12px; font-weight: 700; color: #F87171' : 'width: 34px; flex: none',
             caiu: caiu.map(([n2, m]) => ({ t: n2 + ' · ' + m, abrir: temPerfil(n2) ? () => abrirP(n2) : () => {}, estilo: 'padding: 2px 8px; border: 0; border-radius: 999px; font-family: inherit; font-size: 11px; color: #B5B1AA; background: rgba(255,255,255,0.05); ' + (temPerfil(n2) ? 'cursor: pointer' : 'cursor: default') })),
             caiuEstilo: caiu.length ? 'display: flex; flex-wrap: wrap; gap: 4px; padding: 0 0 4px 0; margin-left: 242px' : 'display: none',
             rotEstilo: 'width: 230px; flex: none; font-size: 12.5px; font-weight: ' + (ultimo ? '700; color: #F4F2EE' : '500; color: #D9D5CE') }; }),
@@ -278,6 +278,8 @@ export default class Component extends DCLogic {
         mapsHref: D.geo ? 'https://www.google.com/maps?q=' + D.geo[0] + ',' + D.geo[1] : 'https://www.google.com/maps',
         coordTxt: D.geo ? D.geo[0].toFixed(4).replace('.', ',') + ' · ' + D.geo[1].toFixed(4).replace('.', ',') : '',
         servico: D.servico, destaque: D.ia[0], resumo: D.ia[1].map(([rotulo, texto]) => ({ rotulo, texto })),
+        verIntencao: true, verLocal: true, verResumoIA: true,
+        gradeDoPedido: 'display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; padding: 20px', pedidoEstilo: 'display: flex; flex-direction: column; gap: 6px; padding-left: 18px; border-left: 1px solid rgba(255,255,255,0.06)',
         top: lista.slice(0, 3).map((x) => ({ ...x, avatar: av(34), linha: x.linha.split(' · ').slice(0, 1).concat(x.linha.split(' · ').slice(2)).join(' · '), final: x.final,
           cartao: 'flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; padding: 14px; border: 0; border-radius: 16px; font-family: inherit; text-align: left; cursor: pointer; color: inherit; background: rgba(255,255,255,0.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.07)' })),
         maisN: lista.length > 3 ? '+' + (lista.length - 3) : '', maisTxt: lista.length > 3 ? (lista.length - 3 === 1 ? 'profissional' : 'profissionais') : '',

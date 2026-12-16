@@ -253,10 +253,10 @@ export function AcoesDoPainelAntigo({ pedido, fechar: fecharQuadro, aoMudar }: {
           <h2 className="flex-1 text-lg font-semibold">{TITULO[pedido.tipo]}</h2>
           <button type="button" onClick={fechar} className="rounded-lg bg-slate-100 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-200">Fechar</button>
         </div>
-        <p className="mb-4 text-xs text-slate-500">
-          Mesmo quadro do painel antigo: mesmas rotas e confirmações.
-          {DE_DINHEIRO.has(pedido.tipo) && " O repasse em si é feito no painel da Pagar.me; aqui fica só o registro."}
-        </p>
+        {/* lote 4 da validação do admin: o quadro não fala mais em "painel antigo" (ele saiu em 16/12) */}
+        {DE_DINHEIRO.has(pedido.tipo) && (
+          <p className="mb-4 text-xs text-slate-500">O repasse em si é feito no painel da Pagar.me; aqui fica só o registro.</p>
+        )}
         {pedido.tipo === "contrato" && <ContratoDoAntigo donoId={pedido.donoId} contratoId={pedido.contratoId} aoMudar={mudou} />}
         {pedido.tipo === "visitas" && <AdminVisitasSection />}
         {pedido.tipo === "indicacoes" && <AdminReferralsSection />}

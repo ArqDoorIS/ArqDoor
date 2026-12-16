@@ -84,12 +84,13 @@ describe("acessos das últimas 24 horas", () => {
     expect(contaNova({})).toBe(false); // backend antigo, sem criado_em: sem selo
   });
 
-  it("revisor vê o aviso, sem lista", async () => {
+  // lote 4 da validação do admin: o quadro, que para o revisor só dizia "só para o dono", não aparece
+  it("revisor não vê o quadro de acessos", async () => {
     painel.membro = { id: 2, role: "reviewer" };
     await carregarTela("Main");
     render(<TelaDC nome="Main" registro={registro} props={{}} />);
-    const bloco = await screen.findByRole("region", { name: "Acessaram nas últimas 24 horas" });
-    expect(bloco.textContent).toContain("Acessos só para o dono do painel.");
-    expect(bloco.querySelectorAll("button")).toHaveLength(0);
+    expect(await screen.findByText("Ações rápidas")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Acessaram nas últimas 24 horas" })).not.toBeInTheDocument();
+    expect(document.body.textContent).not.toContain("Acessos só para o dono do painel.");
   });
 });

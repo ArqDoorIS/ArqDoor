@@ -135,13 +135,16 @@ a{color:#F3EFD9;text-decoration:none}a:hover{color:#FFFFFF}
       <section style="padding: 18px; border-radius: 24px; background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.07); display: flex; flex-direction: column; gap: 14px">
         <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
           <h2 style="margin: 0; flex: 1; font-size: 15px">Onde ela pede e contrata</h2>
+          <sc-if value="{{mapa.verMapa}}" hint-placeholder-val="{{ true }}">
           <div role="group" aria-label="O que mostrar no mapa" style="display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: rgba(255,255,255,0.04)">
             <sc-for list="{{mapa.modos}}" as="t" hint-placeholder-count="2"><button onClick="{{t.pick}}" style="{{t.estilo}}">{{t.label}}<span style="{{t.contaEstilo}}">{{t.conta}}</span></button></sc-for>
           </div>
+          </sc-if>
         </div>
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px">
           <sc-for list="{{mapa.infos}}" as="x" hint-placeholder-count="4"><div style="display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,0.04)"><span style="font-size: 11px; color: #8F8B85">{{x.l}}</span><span style="font-size: 13px; font-weight: 700; color: #EDEBE7; line-height: 1.4">{{x.v}}</span></div></sc-for>
         </div>
+        <sc-if value="{{mapa.verMapa}}" hint-placeholder-val="{{ true }}">
         <div style="position: relative; height: 380px; border-radius: 16px; overflow: hidden">
           <dc-import name="MapaBase" altura="380" filtro="nenhum" hint-size="100%,380px"></dc-import>
           <sc-for list="{{mapa.pinos}}" as="p" hint-placeholder-count="2">
@@ -149,6 +152,7 @@ a{color:#F3EFD9;text-decoration:none}a:hover{color:#FFFFFF}
             <span style="{{p.rotulo}}">{{p.t}}</span>
           </sc-for>
         </div>
+        </sc-if>
       </section>
       <section style="padding: 18px; border-radius: 24px; background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.07); display: flex; flex-direction: column; gap: 12px{{jmOculto}}">
         <div style="display: flex; flex-direction: column; gap: 3px">

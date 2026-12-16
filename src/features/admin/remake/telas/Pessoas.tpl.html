@@ -23,7 +23,7 @@ tr.lin:hover{background:rgba(255,255,255,0.03)!important}
 
     <div>
         <h1 style="margin: 0; font-size: 34px; font-weight: 700; letter-spacing: -0.8px">Pessoas</h1>
-        <p style="margin: 4px 0 0; font-size: 13.5px; color: #9A9792">Profissionais e clientes. Abra um perfil para ver e alterar tudo da pessoa.</p>
+        <p style="margin: 4px 0 0; font-size: 13.5px; color: #9A9792">{{subtitulo}}</p>
     </div>
 
     <nav aria-label="Atalhos de pessoas" style="display: flex; justify-content: center; gap: 28px; padding: 6px 0 4px">
@@ -71,7 +71,7 @@ tr.lin:hover{background:rgba(255,255,255,0.03)!important}
           <button onClick="{{t.pick}}" style="{{t.estilo}}">{{t.label}}<span style="{{t.contaEstilo}}">{{t.conta}}</span></button>
         </sc-for>
       </div>
-      <div role="tablist" aria-label="Visões de pessoas" style="{{abasEstilo}}; display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: rgba(255,255,255,0.04)">
+      <div role="tablist" aria-label="Visões de pessoas" style="display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: rgba(255,255,255,0.04); {{abasEstilo}}">
         <sc-for list="{{abas}}" as="t" hint-placeholder-count="2">
           <button role="tab" onClick="{{t.pick}}" style="{{t.estilo}}">{{t.label}}<span style="{{t.contaEstilo}}">{{t.conta}}</span></button>
         </sc-for>
@@ -267,7 +267,7 @@ tr.lin:hover{background:rgba(255,255,255,0.03)!important}
             </sc-for>
             <span style="{{semProb}}">{{semProbTxt}}</span>
           </div>
-          <p style="margin: 0; font-size: 12px; color: #6F6C67">Abertos em ordem de gravidade e, dentro dela, os mais antigos primeiro. Toque para ver o caso. Denúncias se decidem aqui; reclamações de fase, no painel antigo (envolvem reembolso). {{probFonte}}</p>
+          <p style="margin: 0; font-size: 12px; color: #6F6C67">Abertos em ordem de gravidade e, dentro dela, os mais antigos primeiro. Toque para ver o caso. Denúncias se decidem aqui; reclamações de fase, nas ações do contrato (envolvem reembolso). {{probFonte}}</p>
         </section>
         <div style="display: flex; flex-direction: column; gap: 16px; min-width: 0">
           <section style="border-radius: 18px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07); padding: 18px; display: flex; flex-direction: column; gap: 6px">
@@ -323,7 +323,7 @@ tr.lin:hover{background:rgba(255,255,255,0.03)!important}
           <button onClick="{{pb.abrirContrato}}" style="height: 36px; flex: none; padding: 0 16px; border-radius: 10px; border: 0; background: #E8611A; color: #FFFFFF; font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer">Abrir contrato →</button>
         </div>
         <section style="display: flex; flex-direction: column; gap: 0; padding: 14px; border-radius: 14px; background: rgba(255,255,255,0.025); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.07)">
-          <div style="display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px"><span style="font-size: 13px; font-weight: 700; color: #F4F2EE">O que aconteceu</span><span style="font-size: 11px; color: #6F6C67">saída do sistema · formato provisório</span></div>
+          <div style="display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px"><span style="font-size: 13px; font-weight: 700; color: #F4F2EE">O que aconteceu</span><span style="font-size: 11px; color: #6F6C67">registro do sistema</span></div>
           <sc-for list="{{pb.eventos}}" as="v" hint-placeholder-count="3">
             <div style="display: flex; gap: 12px; padding: 7px 0">
               <span style="{{v.ponto}}"></span>

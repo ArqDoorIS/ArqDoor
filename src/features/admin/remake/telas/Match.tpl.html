@@ -141,7 +141,7 @@ body{margin:0}
                   </div>
                   <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.15fr); gap: 14px">
                     <sc-for list="{{mt.ficha}}" as="x" hint-placeholder-count="3"><span style="display: flex; flex-direction: column; gap: 3px"><span style="font-size: 11px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: #8F8B85">{{x.l}}</span><span style="font-size: 14px; font-weight: 700; line-height: 1.35; color: #F4F2EE">{{x.v}}</span></span></sc-for>
-                    <span style="display: flex; flex-direction: column; gap: 5px"><span style="font-size: 11px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: #8F8B85">Intenção (IA)</span><span style="display: flex; align-items: center; gap: 8px"><span style="display: flex; gap: 3px"><sc-for list="{{mt.intBarras}}" as="b" hint-placeholder-count="3"><span style="{{b.estilo}}"></span></sc-for></span><span style="{{mt.intEstilo}}">{{mt.intNivel}}</span></span><span style="font-size: 11.5px; line-height: 1.4; color: #A9A59F">{{mt.intTexto}}</span></span>
+                    <sc-if value="{{mt.verIntencao}}" hint-placeholder-val="{{ true }}"><span style="display: flex; flex-direction: column; gap: 5px"><span style="font-size: 11px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: #8F8B85">Intenção (IA)</span><span style="display: flex; align-items: center; gap: 8px"><span style="display: flex; gap: 3px"><sc-for list="{{mt.intBarras}}" as="b" hint-placeholder-count="3"><span style="{{b.estilo}}"></span></sc-for></span><span style="{{mt.intEstilo}}">{{mt.intNivel}}</span></span><span style="font-size: 11.5px; line-height: 1.4; color: #A9A59F">{{mt.intTexto}}</span></span></sc-if>
                   </div>
                 </div>
                 <div style="position: relative; height: 0">
@@ -149,7 +149,8 @@ body{margin:0}
                   <span style="position: absolute; right: -12px; top: -12px; width: 24px; height: 24px; border-radius: 12px; background: #141617; box-shadow: inset 1px 0 0 rgba(255,255,255,0.07)"></span>
                   <span style="display: block; margin: 0 22px; border-top: 2px dashed rgba(255,255,255,0.12)"></span>
                 </div>
-                <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; padding: 20px">
+                <div style="{{mt.gradeDoPedido}}">
+                  <sc-if value="{{mt.verLocal}}" hint-placeholder-val="{{ true }}">
                   <div style="display: flex; flex-direction: column; gap: 16px">
                     <div style="display: flex; flex-direction: column; gap: 8px">
                       <span style="display: flex; align-items: center; gap: 7px; font-size: 11px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: #8F8B85"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#E8611A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"></path></svg>Local da obra</span>
@@ -161,13 +162,15 @@ body{margin:0}
                       </span>
                     </div>
                   </div>
-                  <div style="display: flex; flex-direction: column; gap: 6px; padding-left: 18px; border-left: 1px solid rgba(255,255,255,0.06)">
+                  </sc-if>
+                  <div style="{{mt.pedidoEstilo}}">
                     <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: #8F8B85">O que o cliente pede</span>
                     <span style="font-size: 14px; line-height: 1.55; color: #EDEBE7">{{mt.servico}}</span>
                   </div>
                 </div>
               </section>
 
+              <sc-if value="{{mt.verResumoIA}}" hint-placeholder-val="{{ true }}">
               <section style="display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 20px; background: rgba(255,255,255,0.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.07)">
                 <div style="display: flex; align-items: center; gap: 10px">
                   <span aria-hidden="true" style="position: relative; width: 26px; height: 26px; flex: none; border-radius: 13px; display: flex; align-items: center; justify-content: center; background: conic-gradient(from 210deg, #FF6A26, #FFB25C, #FF5A8A, #B86BFF, #FF6A26); box-shadow: 0 0 12px rgba(255,106,38,0.55)"><span style="position: absolute; inset: 3px; border-radius: 99px; background: rgba(255,255,255,0.28); filter: blur(3px)"></span><svg style="position: relative" width="12" height="12" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"></path></svg></span>
@@ -178,6 +181,7 @@ body{margin:0}
                   <sc-for list="{{mt.resumo}}" as="r" hint-placeholder-count="3"><span style="font-size: 13px; line-height: 1.5; color: #EDEBE7"><strong style="font-weight: 700">{{r.rotulo}}: </strong>{{r.texto}}</span></sc-for>
                 </div>
               </section>
+              </sc-if>
 
               <section style="display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 18px; background: rgba(255,255,255,0.03); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.07)">
                 <span style="display: flex; align-items: baseline; justify-content: space-between; gap: 10px"><span style="font-size: 14px; font-weight: 700; color: #F4F2EE">Perfis entregues</span><span style="font-size: 11.5px; color: #8F8B85">{{mt.escolhidosNota}}</span></span>

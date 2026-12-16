@@ -1,7 +1,7 @@
 // @ts-nocheck
 /* Lógica da tela Main, portada do protótipo (rascunhos/gabinete/painel-admin-remake/Main.dc.html, versão 1796621586-3a5e). */
 import { DCLogic } from '../dc/runtime';
-import { painel, fmt } from '../ponte';
+import { painel, fmt, comExemplo } from '../ponte';
 import * as V from '../dados/visao';
 import { situacaoDaVisita } from '../dados/negocios';
 import * as EQ from '../dados/equipe';
@@ -132,7 +132,7 @@ export default class Component extends DCLogic {
           (d.srvId ? EQ.resolverUrgencia(d.srvId) : EQ.resolverUrgenciaDoSistema({ chave: d.chave, titulo: d.titulo, texto: d.texto, nivel: d.n, area: d.area, link: d.link }))
             .then(() => this.setState({ ugSalvando: false, ugAviso: 'Marcada como resolvida. Ela fica em Arquivadas.' }), (er) => this.setState({ ugSalvando: false, ugAviso: 'Não deu para salvar: ' + msgErro(er) })); },
         resolverTxt: st.ugSalvando ? 'Salvando…' : 'Marcar como resolvida', resolverDica: d.srvId ? 'Grava no servidor' : 'Grava no servidor; volta se mudar o que está aberto',
-        resolverEstilo: (d.arq ? 'display: none; ' : '') + 'height: 36px; padding: 0 14px; border-radius: 10px; border: 0; background: #F3EFD9; color: #141413; font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: ' + (st.ugSalvando ? 'wait' : 'pointer') }
+        resolverEstilo: (d.arq || !dono ? 'display: none; ' : '') + 'height: 36px; padding: 0 14px; border-radius: 10px; border: 0; background: #F3EFD9; color: #141413; font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: ' + (st.ugSalvando ? 'wait' : 'pointer') }
         : { titulo: '', texto: '', nivel: '', area: '', status: '', link: '#', irEstilo: 'display: none', resolverEstilo: 'display: none', arqEstilo: 'display: none', arqRotEstilo: 'display: none', resolver: () => {} };
       const fN = st.ugNivel || 1, fA = st.ugArea || 'Sistema', fT = st.ugTitulo || '', ok = fT.trim().length > 2;
       const pilula = (on, cor) => 'height: 32px; padding: 0 12px; border-radius: 999px; font-family: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; border: 1px solid ' + (on ? cor : 'rgba(255,255,255,0.1)') + '; color: ' + (on ? cor : '#B5B1AA') + '; background: ' + (on ? rgba(cor, 0.12) : 'transparent');
@@ -143,7 +143,7 @@ export default class Component extends DCLogic {
           textoEstilo: 'max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: ' + (on ? '700; color: #D4551A' : '500; color: #B5B1AA') }; }),
         lista, det, vazio: aba === 'abertas' ? (FALHAS_URG.length ? 'Nenhuma urgência aberta nas partes que responderam. Não deu para ler: ' + FALHAS_URG.join(', ') + '.' : 'Nenhuma urgência aberta.') : 'Nada arquivado ainda.', vazioEstilo: vis.length ? 'display: none' : 'margin: 14px 0; font-size: 13px; color: #8F8B85',
         detEstilo: cartao + (st.ugNova || !d ? 'display: none' : 'display: flex'), formEstilo: cartao + (st.ugNova ? 'display: flex' : 'display: none'),
-        novaAbrir: dono ? () => this.setState({ ugNova: true, ugAviso: '', ugTitulo: '', ugTexto: '' }) : nada, novaTxt: '+ Adicionar urgência', novaDica: dono ? '' : 'Só o dono adiciona urgência', novaEstiloExtra: dono ? '' : 'background: rgba(255,255,255,0.06); color: #6F6C67; cursor: not-allowed', novaCancelar: () => this.setState({ ugNova: false }),
+        novaAbrir: dono ? () => this.setState({ ugNova: true, ugAviso: '', ugTitulo: '', ugTexto: '' }) : nada, novaTxt: '+ Adicionar urgência', novaDica: dono ? '' : 'Só o dono adiciona urgência', novaEstiloExtra: dono ? '' : 'display: none', novaCancelar: () => this.setState({ ugNova: false }),
         euChip: chip('equipe', 22), euNome: (painel.membro && (painel.membro.nome || painel.membro.email)) || 'Equipe', euSigla: fmt.sigla((painel.membro && (painel.membro.nome || painel.membro.email)) || 'EQ'),
         aviso: st.ugAviso || '', avisoEstilo: st.ugAviso ? 'font-size: 12px; color: ' + (/^Não deu/.test(st.ugAviso) ? '#F87171' : '#7EE0B0') : 'display: none', fTitulo: fT, fTexto: st.ugTexto || '', parar: (e) => { if (e && e.stopPropagation) e.stopPropagation(); },
         setTitulo: (e) => this.setState({ ugTitulo: e.target.value }), setTexto: (e) => this.setState({ ugTexto: e.target.value }),
@@ -409,6 +409,9 @@ export default class Component extends DCLogic {
       faixaErro, faixaErroEstilo: faixaErro ? 'margin: 8px 0 0; padding: 8px 12px; border-radius: 10px; font-size: 12.5px; font-weight: 600; color: #F87171; background: rgba(248,113,113,0.08)' : 'display: none',
       hojeTexto: (() => { const t = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }); return t.charAt(0).toUpperCase() + t.slice(1); })(),
       funilFonte: dono ? 'Últimos 30 dias, da Análise (funil).' : '',
+      // lote 4: o revisor não vê os quadros que para ele só diziam "só o dono" (presença, acessos, calendário,
+      // funil e caminhos); o mapa, sem API (Rafael, 07/12), só aparece no exemplo
+      ehDono: dono, verMapa: comExemplo(),
       cm, acoes, alertas, totalAlertas: alertas.length, ug, abrirUrgencias: () => this.setState({ ugAberto: true, ugAba: 'abertas', ugSel: null, ugNova: false }),
       semana: ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'], celulas, proximos,
       tituloMes: MESES[m] + ' ' + base.getFullYear(),

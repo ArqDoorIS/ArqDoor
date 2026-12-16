@@ -591,7 +591,8 @@ export default class Component extends DCLogic {
         // contrato real: só o que o servidor diz que existe (o documento assinado); nada de foto ou comprovante inventado
         if (P.real) { const R = P.documento && P.documento.signed ? [['Contrato assinado', 'aceite do cliente ' + (P.assinadaEm || '-'), PDF, '#7EE0B0']] : [];
           return R.map(([nome, meta, d, cor]) => ({ nome, meta, d, cor, chip: 'width: 32px; height: 32px; flex: none; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: ' + rgbaP(cor, 0.12),
-            abrir: () => set({ pmAviso: 'O arquivo do contrato abre pelas ações do contrato (painel antigo).' }) })); }
+            // lote 4: abre direto as ações do contrato, onde está o arquivo (antes só avisava "painel antigo")
+            abrir: () => (P.real.donoId && !painel.revisor ? painel.abrirAntigo({ tipo: 'contrato', donoId: Number(P.real.donoId), contratoId: Number(P.real.id) }) : set({ pmAviso: 'O arquivo do contrato fica nas ações do contrato, que só o dono abre.' })) })); }
         const L = [['Proposta em PDF', 'gerada ' + P.quando + ' · 2 páginas', PDF, '#B5B1AA']];
         if (P.st === 'gerada') L.push(['Fotos do local', '3 fotos que o profissional anexou', FOTO, '#7AA7FF']);
         else L.push(['Fotos do local', '4 fotos que o cliente mandou no pedido', FOTO, '#7AA7FF']);
@@ -601,7 +602,7 @@ export default class Component extends DCLogic {
         return L.map(([nome, meta, d, cor]) => ({ nome, meta, d, cor, chip: 'width: 32px; height: 32px; flex: none; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: ' + rgbaP(cor, 0.12),
           abrir: () => set({ pmAviso: 'Abrindo ' + nome.toLowerCase() + '. Na versão final, o arquivo abre numa aba nova, direto do armazenamento.' }) })); })();
       return {
-        antPode: !!(P.real && P.real.donoId) && !painel.revisor, antAbrir: () => P.real && painel.abrirAntigo({ tipo: 'contrato', donoId: Number(P.real.donoId), contratoId: Number(P.real.id) }), antTexto: P.real ? 'Cancelar, reembolsar e outras ações com dinheiro ficam nas ações do contrato do painel antigo.' : 'Proposta de exemplo do protótipo. As ações de contrato abrem pelo perfil da pessoa, na proposta, aba Ações.',
+        antPode: !!(P.real && P.real.donoId) && !painel.revisor, antAbrir: () => P.real && painel.abrirAntigo({ tipo: 'contrato', donoId: Number(P.real.donoId), contratoId: Number(P.real.id) }), antTexto: P.real ? 'Cancelar, reembolsar e outras ações com dinheiro ficam nas ações do contrato.' : 'Proposta de exemplo do protótipo. As ações de contrato abrem pelo perfil da pessoa, na proposta, aba Ações.',
         aberto: true, fechar: ctx.fechar, titulo: P.titulo, sub: P.pro + ' → ' + P.cli + ' · ' + (P.via === 'Não enviada' ? 'não enviada' : 'via ' + P.via) + ' · ' + P.quando,
         ocultaEstilo: oculta ? seloP('#F87171') : 'display: none', aviso: st.pmAviso || '',
         abas: ABAS.map(([id, label, d, n]) => { const on = id === aba; return { label, d, on: String(on), pick: () => set({ pmAba: id }), conta: n ? String(n) : '', tinta: on ? '#E8611A' : '#8F8B85',

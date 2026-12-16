@@ -57,13 +57,15 @@ export default class Component extends DCLogic {
         ponto: 'width: 8px; height: 8px; flex: none; margin-top: 6px; border-radius: 4px; background: ' + (n.lida ? 'transparent' : '#E8611A'),
         lerEstilo: n.lida ? 'display: none' : 'flex: none; height: 26px; padding: 0 8px; border-radius: 8px; border: 0; background: rgba(255,255,255,0.06); color: #B5B1AA; font-family: inherit; font-size: 11px; font-weight: 700; cursor: pointer' })),
     };
-    return { ...ambExtra, ...quem, pilulas, aberto,
+    // ehDono: o sino é só do dono (validação do admin, lote 4); o menu da conta não tem mais "Customizar
+    // perfil" (sem backend) nem "Abrir o painel antigo" (o novo alcança tudo; a rota do antigo saiu).
+    return { ...ambExtra, ...quem, pilulas, aberto, ehDono: dono,
       // só pessoa, por nome ou "#id"; o revisor não tem a Lista de Pessoas (lote 2, E7)
       buscaEstilo: dono ? 'display: flex; align-items: center; gap: 10px; height: 42px; padding: 0 8px 0 14px; border-radius: 999px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); flex: 0 1 340px; min-width: 220px' : 'display: none',
       busca: S.busca || '', digitaBusca: (e) => this.setState({ busca: e.target.value }),
       teclaBusca: (e) => { e.stopPropagation(); if (e.key === 'Enter' && (S.busca || '').trim()) this.ir('Pessoas.dc.html#aba=lista&busca=' + encodeURIComponent((S.busca || '').trim())); },
       ...sinoVals,
       sair: () => { this.setState({ menu: false }); painel.sair && painel.sair(); },
-      painelAntigo: () => { try { window.location.href = '/admin?painel=antigo'; } catch (e) { /* sem navegação */ } }, menuAria: String(aberto), alternar: () => this.setState({ menu: !aberto }), fechar: () => this.setState({ menu: false }), setaEstilo: 'flex: none; transition: transform .2s; transform: rotate(' + (aberto ? '180deg' : '0deg') + ')' };
+      menuAria: String(aberto), alternar: () => this.setState({ menu: !aberto }), fechar: () => this.setState({ menu: false }), setaEstilo: 'flex: none; transition: transform .2s; transform: rotate(' + (aberto ? '180deg' : '0deg') + ')' };
   }
 }
