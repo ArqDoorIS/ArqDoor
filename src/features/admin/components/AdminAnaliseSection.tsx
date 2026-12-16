@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Cpu, FileSpreadsheet, LayoutDashboard, Layers, Loader2, Route, Search, Target, Users } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { cn } from "../utils";
-import { Alternador, Janela, ler, type ConteudoJanela } from "./analise/comum";
+import { Alternador, Janela, esquecerConfigPH, ler, type ConteudoJanela } from "./analise/comum";
 import { AbaVisaoGeral } from "./analise/VisaoGeral";
 import { AbaCaminhos } from "./analise/Caminhos";
 import { AbaPerfis } from "./analise/Perfis";
@@ -43,7 +43,7 @@ const ABAS: [Aba, string, typeof Users][] = [
 /** Liga o PostHog para os passos antes do login (chave pessoal de leitura, guardada cifrada no servidor). */
 function AjustesDoPosthog({ fechar }: { fechar: () => void }) {
   const [atual, setAtual] = useState<{ ligado: boolean; projeto_id: string | null; host: string | null; chave_final: string | null } | null>(null);
-  const [projeto, setProjeto] = useState("715328");
+  const [projeto, setProjeto] = useState("");
   const [host, setHost] = useState("https://us.posthog.com");
   const [chave, setChave] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
@@ -53,7 +53,7 @@ function AjustesDoPosthog({ fechar }: { fechar: () => void }) {
   }, []);
   const salvar = async () => {
     setSalvando(true); setMsg(null);
-    try { await apiRequest("PUT", "/admin/analise/posthog", { projeto_id: projeto.trim(), host: host.trim(), chave: chave.trim() || undefined }).then(ler); setMsg("Salvo. Os números do PostHog aparecem na próxima vez que a aba carregar."); setChave(""); }
+    try { await apiRequest("PUT", "/admin/analise/posthog", { projeto_id: projeto.trim(), host: host.trim(), chave: chave.trim() || undefined }).then(ler); esquecerConfigPH(); setMsg("Salvo. Os números do PostHog aparecem na próxima vez que a aba carregar."); setChave(""); }
     catch (e: any) { setMsg(e.message); } finally { setSalvando(false); }
   };
   return (

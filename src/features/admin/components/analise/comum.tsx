@@ -103,12 +103,41 @@ export function SeloTemp({ t, extra }: { t?: Temp | null; extra?: string }) {
   );
 }
 
+/**
+ * Projeto e endereço do PostHog vêm da configuração que o painel já guarda (GET /admin/analise/posthog),
+ * lida uma vez para todas as etiquetas. Antes o número do projeto estava escrito aqui (B19).
+ */
+type ConfigPH = { projeto: string; host: string };
+let configPH: ConfigPH | null = null;
+let lendoPH: Promise<ConfigPH | null> | null = null;
+export function lerConfigPH(): Promise<ConfigPH | null> {
+  if (!lendoPH) {
+    lendoPH = apiRequest("GET", "/admin/analise/posthog").then(ler)
+      .then((b) => { configPH = b?.projeto_id && b?.host ? { projeto: String(b.projeto_id), host: String(b.host).replace(/\/+$/, "") } : null; if (!configPH) lendoPH = null; return configPH; })
+      .catch(() => { lendoPH = null; return null; });
+  }
+  return lendoPH;
+}
+/** Depois de salvar a configuração, os links leem de novo. */
+export const esquecerConfigPH = () => { configPH = null; lendoPH = null; };
+export function useConfigPH() {
+  const [c, setC] = useState<ConfigPH | null>(configPH);
+  useEffect(() => {
+    let vivo = true;
+    if (!configPH) void lerConfigPH().then((x) => { if (vivo) setC(x); });
+    return () => { vivo = false; };
+  }, []);
+  return c;
+}
+
+/** Endereço da pessoa no PostHog (distinct_id = id do usuário), igual ao urlDaPessoa da API; sem a configuração, sem link. */
+export const urlPosthog = (id: number, c: ConfigPH | null = configPH) => (c ? `${c.host}/project/${c.projeto}/person/${id}` : undefined);
 /** Etiqueta com o mesmo código da conta no PostHog (distinct_id = id do usuário). */
-export const urlPosthog = (id: number) => `https://us.posthog.com/project/715328/person/${id}`;
 export function EtiquetaPH({ id, leve }: { id: number; leve?: boolean }) {
+  const ph = useConfigPH();
   return (
     <a
-      href={urlPosthog(id)} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}
+      href={urlPosthog(id, ph)} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}
       title="Abrir esta pessoa no PostHog (o mesmo código da conta)"
       className={cn("inline-flex items-center rounded-md px-1.5 py-0.5 font-mono text-[11px] font-bold no-underline", leve ? "bg-blue-50 text-blue-700 ring-1 ring-blue-200" : "bg-blue-600 text-white")}
     >

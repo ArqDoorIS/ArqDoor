@@ -255,6 +255,16 @@ describe("B18: Kirios lê os números do servidor", () => {
   });
 });
 
+describe("B19: o link do PostHog usa o projeto da configuração", () => {
+  it("projeto e endereço vêm de GET /admin/analise/posthog, lido uma vez", async () => {
+    respostas["GET /admin/analise/posthog"] = { ligado: true, projeto_id: "4242", host: "https://eu.posthog.com/" };
+    render(<><comum.EtiquetaPH id={5} /><comum.EtiquetaPH id={6} leve /></>);
+    await waitFor(() => expect(screen.getByText("PH #5").closest("a")).toHaveAttribute("href", "https://eu.posthog.com/project/4242/person/5"));
+    expect(screen.getByText("PH #6").closest("a")).toHaveAttribute("href", "https://eu.posthog.com/project/4242/person/6");
+    expect(chamadas("GET", "/admin/analise/posthog")).toHaveLength(1);
+  });
+});
+
 /* ------------------------------------------------------------------ B20 */
 
 describe("B20: conversas da IA no modo demonstração", () => {

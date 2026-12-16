@@ -134,6 +134,7 @@ beforeEach(() => {
   baixarMock.mockReset();
   apiRequestMock.mockImplementation((_metodo: string, rota: string, corpo?: { confirmar?: boolean }) => {
     if (rota === "/admin/analise/perguntar") return Promise.resolve(ok(corpo?.confirmar ? { success: true, resposta: "Ligue hoje para PH #5: está quente, chance de 40%.", sabe: true, fontes: ["Últimas análises"], custo_usd: 0.05 } : { success: true, previa: true, chave: "chave-da-previa", custo_estimado_usd: 0.072 }));
+    if (rota === "/admin/analise/posthog") return Promise.resolve(ok({ ligado: false, projeto_id: "715328", host: "https://us.posthog.com", chave_final: null }));
     if (rota.startsWith("/admin/analise/previsoes")) return Promise.resolve(ok({ pendentes: 0, conferidas_agora: 0, geral: null }));
     if (rota === "/admin/users/5/operations") return Promise.resolve(ok(OPERACOES));
     if (rota === "/admin/conversations/40/messages") return Promise.resolve(ok(CHAT));
