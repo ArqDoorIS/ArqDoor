@@ -5,7 +5,7 @@ export const PROPOSAL_STEP_MIN_PRICE = 5;
  * Detecta se um step é a etapa de assinatura do contrato.
  *
  * Prioriza o flag `is_signature_step` (introduzido em 2026-05-08, é a fonte
- * de verdade). Cai pra detecção por título como fallback de compatibilidade —
+ * de verdade). Cai pra detecção por título como fallback de compatibilidade -
  * útil para steps construídos no client antes de persistirem, ou pra
  * registros antigos que ainda não tiveram backfill.
  */

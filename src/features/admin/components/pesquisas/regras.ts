@@ -55,13 +55,13 @@ export const nomeDaPessoa = (l: Pick<LinhaDaPesquisa, "nome" | "user_id" | "cont
 export function respostaEmTexto(p: Pergunta, l: LinhaDaPesquisa): string {
   if (l.agora_nao) return "Agora não";
   if (l.pulou.includes(p.campo)) return "Pulou";
-  if (p.tipo === "texto") return l.p1 || "—";
+  if (p.tipo === "texto") return l.p1 || "-";
   if (p.tipo === "opcao") {
-    if (!l.p2) return "—";
+    if (!l.p2) return "-";
     const rotulo = p.opcoes?.find((o) => o.id === l.p2)?.rotulo ?? l.p2;
     return l.p2 === "outra" && l.p2_outra ? `${rotulo}: ${l.p2_outra}` : rotulo;
   }
-  if (l.p3 == null) return "—";
+  if (l.p3 == null) return "-";
   const r = p.rotulos?.[l.p3 - (p.min ?? 1)];
   return r ? `${l.p3} · ${r}` : String(l.p3);
 }

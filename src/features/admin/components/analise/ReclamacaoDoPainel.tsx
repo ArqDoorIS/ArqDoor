@@ -15,7 +15,7 @@ import type { Acao } from "./DetalheDoContrato";
  * reembolso feito o cliente responde no app se quer continuar com o profissional.
  */
 
-const dia = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) : "—");
+const dia = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) : "-");
 
 export const RESPOSTA: Record<string, string> = {
   reembolso_total: "aceitou devolver o valor da fase",
@@ -64,7 +64,7 @@ export const ondeEsta = (r: ReclamacaoDeFase): { texto: string; acao: boolean } 
   if (temReembolso(r) && !r.reembolso_feito_em) return { texto: `${DECISAO[r.decisao!]} de ${reaisComCentavos(r.valor_reembolso)}: falta fazer na Pagar.me e marcar o reembolso feito.`, acao: true };
   if (r.decisao === "reembolso_parcial" && !r.repasse_feito_em) return { texto: `Falta repassar ${reaisComCentavos(r.valor_ao_profissional)} ao profissional na Pagar.me e marcar o repasse feito.`, acao: true };
   if (r.continuar === false && !r.contrato_encerrado_em) return { texto: "O cliente não quer continuar: devolver as fases pagas e não executadas e encerrar o contrato.", acao: true };
-  return { texto: `Resolvida: ${DECISAO[r.decisao ?? ""]?.toLowerCase() ?? "—"}.`, acao: false };
+  return { texto: `Resolvida: ${DECISAO[r.decisao ?? ""]?.toLowerCase() ?? "-"}.`, acao: false };
 };
 
 /** Fases pagas e não executadas: o que volta ao cliente se ele não continuar. */

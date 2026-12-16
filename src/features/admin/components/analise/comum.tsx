@@ -34,19 +34,19 @@ export function useApi<T>(caminho: string | null, tempo = 60000) {
 }
 
 /* ---------- formatos ---------- */
-export const quando = (iso?: string | null) => (iso ? new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—");
-export const dia = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) : "—");
+export const quando = (iso?: string | null) => (iso ? new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit" }) : "-");
+export const dia = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) : "-");
 export const haQuanto = (iso?: string | null) => {
-  if (!iso) return "—";
+  if (!iso) return "-";
   const d = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000);
   return d <= 0 ? "hoje" : d === 1 ? "há 1 dia" : `há ${d} dias`;
 };
-export const reais = (v?: number | null) => (v == null ? "—" : v >= 10000 ? `R$ ${(v / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mil` : `R$ ${Math.round(v).toLocaleString("pt-BR")}`);
+export const reais = (v?: number | null) => (v == null ? "-" : v >= 10000 ? `R$ ${(v / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mil` : `R$ ${Math.round(v).toLocaleString("pt-BR")}`);
 export const usd = (v?: number | string | null) => `US$ ${Number(v || 0).toFixed(3).replace(".", ",")}`;
 /** chance pode vir 0 a 1 (IA) ou 0 a 100 (agregado). */
-export const pct = (v?: number | string | null) => (v == null || v === "" ? "—" : `${Math.round(Number(v) <= 1 ? Number(v) * 100 : Number(v))}%`);
+export const pct = (v?: number | string | null) => (v == null || v === "" ? "-" : `${Math.round(Number(v) <= 1 ? Number(v) * 100 : Number(v))}%`);
 export const pctNum = (v?: number | string | null) => (v == null || v === "" ? 0 : Math.round(Number(v) <= 1 ? Number(v) * 100 : Number(v)));
-export const rotulo = (s?: string | null) => (s ? s.replace(/_/g, " ") : "—");
+export const rotulo = (s?: string | null) => (s ? s.replace(/_/g, " ") : "-");
 export const parte = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
 
 /* ---------- textos ---------- */
@@ -71,7 +71,7 @@ export const ACOES: Record<string, string> = {
 };
 export const QUANDO: Record<string, string> = { hoje: "hoje", esta_semana: "esta semana", em_15_dias: "em 15 dias", sem_pressa: "sem pressa" };
 export const PERGUNTAS: Record<string, string> = { fecha_contrato: "Fecha contrato", publica_novo_pedido: "Publica novo pedido", volta_ao_app: "Volta ao app", cancela_contrato: "Cancela contrato", envia_oferta: "Envia oferta", responde_convite: "Responde convite" };
-export const nomeCategoria = (c?: string | null) => (c ? NOME_CATEGORIA[c] ?? rotulo(c) : "—");
+export const nomeCategoria = (c?: string | null) => (c ? NOME_CATEGORIA[c] ?? rotulo(c) : "-");
 
 /* ---------- ícones ---------- */
 type Icone = ComponentType<{ className?: string }>;

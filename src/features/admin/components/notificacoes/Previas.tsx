@@ -95,7 +95,7 @@ export function PreviaDoEmail({ pedido, altura = 420, largura, comTexto }: { ped
     <div className={cn("space-y-2", estado.chave !== chave && "opacity-60 transition-opacity")}>
       {/* O assunto que o servidor montou, igual ao que chega na caixa de entrada. */}
       <p className="truncate rounded-lg bg-slate-50 px-2 py-1 text-xs text-slate-600" data-testid="assunto-da-previa">
-        <b>Assunto:</b> {estado.assunto ? <ComDestaque texto={estado.assunto} /> : "—"}
+        <b>Assunto:</b> {estado.assunto ? <ComDestaque texto={estado.assunto} /> : "-"}
       </p>
       <AvisoDeSobra sobras={sobras} />
       <MolduraDoEmail html={estado.html} altura={altura} largura={largura} />

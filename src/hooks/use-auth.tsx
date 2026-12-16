@@ -21,7 +21,7 @@ const persistSession = (
   csrfToken: string | null,
   setUser: React.Dispatch<React.SetStateAction<User | null>>
 ) => {
-  // Guarda apenas metadados do usuário — o token fica no cookie HttpOnly
+  // Guarda apenas metadados do usuário - o token fica no cookie HttpOnly
   if (sessionUser?.id) {
     sessionStorage.setItem("user_id", String(sessionUser.id));
   }
@@ -95,7 +95,7 @@ export const login = async (
     const validate = await apiRequest("POST", "/auth/login", sanitized);
     if (!validate.ok) {
       // Tenta extrair mensagem do backend (formato { error: { message }, message }).
-      // Antes só 401 mostrava toast — qualquer outro erro (403, 500, etc) caía
+      // Antes só 401 mostrava toast - qualquer outro erro (403, 500, etc) caía
       // silenciosamente. Resultado: conta Google tentando logar com senha não
       // mostrava feedback algum.
       let backendMessage: string | null = null;
@@ -318,7 +318,7 @@ export const logout = async (
   try {
     await apiRequest("POST", "/auth/logout");
   } catch {
-    // ignora falha de rede — o sessionStorage é limpo de qualquer forma
+    // ignora falha de rede - o sessionStorage é limpo de qualquer forma
   }
   sessionStorage.clear();
   setUser(null);

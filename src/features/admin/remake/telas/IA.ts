@@ -87,9 +87,9 @@ export default class Component extends DCLogic {
       const nT = RD.total, nR = RD.comResultado, gasto = totalV;
       numeros = [
         { l: 'Conversas com IA', v: num(nT), sub: 'no período', subEstilo: 'font-size: 11px; color: #8F8B85' },
-        { l: 'Com resultado montado', v: nT ? pctOf(nR / nT) : '—', sub: num(nR) + ' montaram o pedido, o perfil ou a proposta', subEstilo: 'font-size: 11px; color: #8F8B85' },
+        { l: 'Com resultado montado', v: nT ? pctOf(nR / nT) : '-', sub: num(nR) + ' montaram o pedido, o perfil ou a proposta', subEstilo: 'font-size: 11px; color: #8F8B85' },
         { l: 'Créditos usados', v: usd(gasto), sub: RD.chamadas ? 'média de ' + usd(gasto / RD.chamadas) + ' por chamada' : 'nenhuma chamada no período', subEstilo: 'font-size: 11px; color: #8F8B85' },
-        { l: 'Custo por resultado', v: nR ? usd(gasto / nR) : '—', sub: 'gasto de todas as IAs dividido pelas conversas com resultado', subEstilo: 'font-size: 11px; color: #8F8B85' },
+        { l: 'Custo por resultado', v: nR ? usd(gasto / nR) : '-', sub: 'gasto de todas as IAs dividido pelas conversas com resultado', subEstilo: 'font-size: 11px; color: #8F8B85' },
       ];
       const CORES = ['#E8611A', '#7AA7FF', '#A57CF0', '#7EE0B0', '#F5B84B', '#F87171', '#B5B1AA'];
       const tiposOrd = RD.tipos.slice().sort((a, b) => Number(b.custo_usd) - Number(a.custo_usd));
@@ -100,7 +100,7 @@ export default class Component extends DCLogic {
       funil = [['Conversas iniciadas', 1, nT], ['Com resultado montado', nT ? nR / nT : 0, nR]].map(([l, p, n], i) => ({ l, n: num(n), pct: i ? pctOf(p) + ' das iniciadas' : '', barra: 'display: block; height: 100%; width: ' + Math.max(1.5, p * 100) + '%; border-radius: 8px; background: ' + rgba('#E8611A', 0.85 - i * 0.18) }));
       saude = [
         { l: 'Tempo de resposta', v: 'sem dado', sub: 'o servidor ainda não mede', estilo: 'font-size: 18px; font-weight: 700; color: #8F8B85' },
-        { l: 'Falhas', v: RD.chamadas ? (Math.round(RD.falhas / RD.chamadas * 1000) / 10).toString().replace('.', ',') + '%' : '—', sub: num(RD.falhas) + ' de ' + num(RD.chamadas) + ' chamadas', estilo: 'font-size: 18px; font-weight: 700; color: ' + (RD.chamadas && RD.falhas / RD.chamadas > 0.05 ? '#F5B84B' : '#7EE0B0') },
+        { l: 'Falhas', v: RD.chamadas ? (Math.round(RD.falhas / RD.chamadas * 1000) / 10).toString().replace('.', ',') + '%' : '-', sub: num(RD.falhas) + ' de ' + num(RD.chamadas) + ' chamadas', estilo: 'font-size: 18px; font-weight: 700; color: ' + (RD.chamadas && RD.falhas / RD.chamadas > 0.05 ? '#F5B84B' : '#7EE0B0') },
         { l: 'Loops', v: 'sem dado', sub: 'o servidor ainda não mede', estilo: 'font-size: 18px; font-weight: 700; color: #8F8B85' },
       ];
       abandono = [{ l: 'Sem dado: o app ainda não registra em que pergunta a conversa parou', n: '', barra: 'display: none' }];
@@ -288,7 +288,7 @@ export default class Component extends DCLogic {
           { l: convRot ? 'Conversas' : 'Usos', v: num(usos), sub: 'últimos 30 dias' },
           { l: 'Gasto', v: usd(gasto), sub: 'últimos 30 dias' },
           { l: 'Custo médio', v: usd(gasto / Math.max(1, usos)), sub: convRot ? 'por conversa' : 'por uso' },
-          { l: 'Deu certo', v: SAI.pct != null ? SAI.pct : SAI.length ? Math.round(SAI.filter((s) => s[4] === 'sim').length / SAI.length * 100) + '%' : '—', sub: convRot ? 'conversas que chegaram ao fim' : 'chamadas com saída gerada' },
+          { l: 'Deu certo', v: SAI.pct != null ? SAI.pct : SAI.length ? Math.round(SAI.filter((s) => s[4] === 'sim').length / SAI.length * 100) + '%' : '-', sub: convRot ? 'conversas que chegaram ao fim' : 'chamadas com saída gerada' },
         ],
         dias: serieD.map((x, i) => ({ dia: x.dia, texto: usd(x.v), estilo: 'flex: 1; height: ' + Math.max(2, x.v / maxD * 100) + '%; border-radius: 4px 4px 0 0; background: ' + (i === 13 ? gc : rgba(gc, 0.5)) })),
         prompt, extra: extra || 'Nenhuma. Usa só o texto padrão.', extraEstilo: 'padding: 12px 14px; border-radius: 12px; font-size: 12.5px; line-height: 1.5; ' + (extra ? 'background: rgba(232,97,26,0.08); color: #EDEBE7; box-shadow: inset 3px 0 0 #E8611A' : 'background: rgba(255,255,255,0.03); color: #8F8B85'),

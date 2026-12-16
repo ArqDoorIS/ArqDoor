@@ -333,7 +333,7 @@ function Confirmar({ acao, t, fase, aoTerminar, aoCancelar }: {
       ) : null}
       {vaiAviso ? destinos.map((p) => (
         <label key={p.id} className="block">
-          <span className="text-xs font-semibold text-slate-600">Mensagem para {p.name ?? "—"} ({papelDe(p)})</span>
+          <span className="text-xs font-semibold text-slate-600">Mensagem para {p.name ?? "-"} ({papelDe(p)})</span>
           <textarea aria-label={`Aviso para o ${papelDe(p)}`} value={textos[p.id] ?? ""} onChange={(e) => setTextos((x) => ({ ...x, [p.id]: e.target.value }))} rows={3}
             className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm outline-none focus:border-orange-400" />
         </label>
@@ -457,7 +457,7 @@ export function DetalheDoContrato({ t: inicial, donoId, aoMudar }: { t: AdminOpe
   const pessoa = (papel: string, p: Participant | null) => (
     <div key={papel} className="min-w-0 flex-1 rounded-xl border border-slate-200 px-3 py-2">
       <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">{papel}</p>
-      <p className="truncate font-bold text-slate-900">{p?.name ?? "—"} {p ? <EtiquetaPH id={p.id} leve /> : null}</p>
+      <p className="truncate font-bold text-slate-900">{p?.name ?? "-"} {p ? <EtiquetaPH id={p.id} leve /> : null}</p>
     </div>
   );
 
@@ -486,7 +486,7 @@ export function DetalheDoContrato({ t: inicial, donoId, aoMudar }: { t: AdminOpe
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
         <span><b className="text-slate-800">{STATUS_CONTRATO[t.status] ?? t.status}</b></span>
-        <span>Pagamento: <b className="text-slate-800">{t.payment_status ? STATUS_PAGAMENTO[t.payment_status] ?? t.payment_status : "—"}</b></span>
+        <span>Pagamento: <b className="text-slate-800">{t.payment_status ? STATUS_PAGAMENTO[t.payment_status] ?? t.payment_status : "-"}</b></span>
         <span>Criado {quando(t.created_at)}</span>
         <span className="inline-flex items-center gap-1">Prazo de conferência: <b className="text-slate-800">{prazoDe(t)} dias</b>
           <Dica texto="Dias que o cliente tem para conferir cada entrega, combinados na proposta. Passou o prazo sem resposta, o servidor aprova a fase sozinho e avisa os dois por notificação e e-mail." /></span>

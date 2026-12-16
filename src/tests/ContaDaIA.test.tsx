@@ -53,7 +53,7 @@ describe("conta da IA de escolha no painel", () => {
   it("% com uma casa em pt-BR", () => {
     expect(pct(92.5)).toBe("92,5%");
     expect(pct(98)).toBe("98%");
-    expect(pct(null)).toBe("—");
+    expect(pct(null)).toBe("-");
   });
 
   it("na lista do pedido, quem foi à IA e ficou de fora aparece com o motivo", async () => {

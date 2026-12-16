@@ -47,7 +47,7 @@ export function Reclamacoes({ abrir }: { abrir: (c: ConteudoJanela) => void }) {
                 className={cn("flex w-full items-start gap-2.5 rounded-lg border px-2.5 py-2 text-left hover:border-orange-300", onde.acao ? "border-rose-200 bg-rose-50/40" : "border-slate-200")}>
                 <MessageSquareWarning className={cn("mt-0.5 h-4 w-4 shrink-0", onde.acao ? "text-rose-600" : "text-amber-600")} />
                 <span className="min-w-0 flex-1">
-                  <b className="block text-[13px] text-slate-900">{r.fase?.titulo ?? "Fase"} · {reais(r.fase?.valor)} · {r.cliente?.nome ?? "—"} com {r.profissional?.nome ?? "—"}</b>
+                  <b className="block text-[13px] text-slate-900">{r.fase?.titulo ?? "Fase"} · {reais(r.fase?.valor)} · {r.cliente?.nome ?? "-"} com {r.profissional?.nome ?? "-"}</b>
                   <small className="line-clamp-1 text-xs text-slate-500">“{r.texto}”</small>
                   <small className={cn("block text-xs font-semibold", onde.acao ? "text-rose-700" : "text-slate-600")}>{onde.texto}</small>
                 </span>

@@ -40,7 +40,7 @@ function Numeros({ v, dias }: { v: Visao; dias: number }) {
   return (
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       <Kpi rotulo="Pedidos" icone={FileText} valor={String(k.pedidos.atual)} ajuda={`${k.pedidos.anterior} nos ${dias} dias anteriores`}><Linhazinha serie={k.pedidos.serie} /><Variacao atual={k.pedidos.atual} anterior={k.pedidos.anterior} /></Kpi>
-      <Kpi rotulo="Liquidez" icone={Clock3} destaque valor={liq.atual_pct == null ? "—" : `${liq.atual_pct}%`} ajuda={`pedidos com oferta em até 48 h · meta ${liq.meta_pct}%`}>
+      <Kpi rotulo="Liquidez" icone={Clock3} destaque valor={liq.atual_pct == null ? "-" : `${liq.atual_pct}%`} ajuda={`pedidos com oferta em até 48 h · meta ${liq.meta_pct}%`}>
         <div className="relative mt-1 h-1.5 flex-1 rounded-full bg-slate-200"><i className="block h-full rounded-full bg-orange-500" style={{ width: `${liq.atual_pct ?? 0}%` }} /><b className="absolute -top-1 h-3.5 w-0.5 bg-slate-900" style={{ left: `${liq.meta_pct}%` }} /></div>
         <Variacao atual={liq.atual_pct} anterior={liq.anterior_pct} pontos />
       </Kpi>
@@ -83,14 +83,14 @@ function TabelaDoFunil({ f }: { f: Funil }) {
                     </div>
                   )}
                 </td>
-                <td className="whitespace-nowrap py-2"><b>{p.n ?? "—"}</b> {p.n != null ? <span className="text-slate-400">{Math.round((p.n / topo) * 100)}%</span> : null}</td>
+                <td className="whitespace-nowrap py-2"><b>{p.n ?? "-"}</b> {p.n != null ? <span className="text-slate-400">{Math.round((p.n / topo) * 100)}%</span> : null}</td>
                 <td className={cn("whitespace-nowrap py-2 font-bold", ruim && "text-rose-600", p.divide && "text-slate-400")}>
-                  {doAnt == null ? "—" : `${doAnt}%`}
+                  {doAnt == null ? "-" : `${doAnt}%`}
                   {p.divide && doAnt != null ? <small className="block text-[11px] font-semibold">dividiu</small> : null}
                   {ruim && queda > 0 ? <small className="block text-[11px] font-semibold">−{queda}</small> : null}
                   {p.ramo && doAnt != null ? <small className="block text-[11px] font-semibold text-slate-400">{antRamo ? "de quem começou" : "de cima"}</small> : null}
                 </td>
-                <td className="py-2 text-slate-500">{p.tempo ?? "—"}</td>
+                <td className="py-2 text-slate-500">{p.tempo ?? "-"}</td>
                 <td className="py-2">
                   <div className="flex flex-wrap gap-1">
                     {(p.detalhes ?? []).map((d, k) => <span key={k} className="rounded-md border border-slate-200 bg-slate-50 px-1.5 text-[11px] text-slate-600">{d}</span>)}
@@ -143,7 +143,7 @@ const TIPO_FILA = {
   conv: ["Convite sem resposta", "bg-sky-50 text-sky-700"], ia: ["Sugestão da IA", "bg-emerald-50 text-emerald-700"],
 } as const;
 function Parado({ desde }: { desde: string | null }) {
-  if (!desde) return <span className="text-slate-400">—</span>;
+  if (!desde) return <span className="text-slate-400">-</span>;
   const d = Math.floor((Date.now() - new Date(desde).getTime()) / 86400000);
   const cor = d >= 7 ? "text-rose-600 bg-rose-500" : d >= 3 ? "text-amber-600 bg-amber-500" : "text-emerald-600 bg-emerald-500";
   const [txt, bola] = cor.split(" ");
@@ -152,10 +152,10 @@ function Parado({ desde }: { desde: string | null }) {
 function FilaDeAcao({ v, investigar }: { v: Visao; investigar: (id: number) => void }) {
   const [filtro, setFiltro] = useState<"todos" | ItemDaFila["tipo"]>("todos");
   const itens = useMemo<ItemDaFila[]>(() => [
-    ...(v.follow_ups ?? []).map((f) => ({ tipo: "ia" as const, quem: f.nome ?? `Conta ${f.user_id}`, userId: f.user_id, detalhe: `${f.papel} · ${f.temperatura} · ${pct(f.chance)}`, desde: null, valor: "—", porque: `${ACOES[f.acao] ?? f.acao} ${QUANDO[f.quando] ?? ""}. ${f.por_que}` })),
+    ...(v.follow_ups ?? []).map((f) => ({ tipo: "ia" as const, quem: f.nome ?? `Conta ${f.user_id}`, userId: f.user_id, detalhe: `${f.papel} · ${f.temperatura} · ${pct(f.chance)}`, desde: null, valor: "-", porque: `${ACOES[f.acao] ?? f.acao} ${QUANDO[f.quando] ?? ""}. ${f.por_que}` })),
     ...(v.propostas_paradas ?? []).map((t) => ({ tipo: "prop" as const, quem: `Proposta ${t.id}`, userId: null, detalhe: "esperando o cliente decidir", desde: t.criado_em, valor: reais(t.valor), porque: "Sem decisão há 5+ dias" })),
-    ...(v.pedidos_sem_oferta ?? []).map((p) => ({ tipo: "ped" as const, quem: p.nome ?? `Conta ${p.user_id}`, userId: p.user_id, detalhe: `cliente · ${p.titulo}`, desde: p.criado_em, valor: "—", porque: "Ninguém mandou oferta: chamar profissionais" })),
-    ...(v.convites_parados ?? []).map((c) => ({ tipo: "conv" as const, quem: c.nome ?? `Conta ${c.user_id}`, userId: c.user_id, detalhe: `profissional · pedido ${c.pedido}`, desde: c.criado_em, valor: "—", porque: c.status === "viewed" ? "Viu e não respondeu" : "Nem abriu o convite" })),
+    ...(v.pedidos_sem_oferta ?? []).map((p) => ({ tipo: "ped" as const, quem: p.nome ?? `Conta ${p.user_id}`, userId: p.user_id, detalhe: `cliente · ${p.titulo}`, desde: p.criado_em, valor: "-", porque: "Ninguém mandou oferta: chamar profissionais" })),
+    ...(v.convites_parados ?? []).map((c) => ({ tipo: "conv" as const, quem: c.nome ?? `Conta ${c.user_id}`, userId: c.user_id, detalhe: `profissional · pedido ${c.pedido}`, desde: c.criado_em, valor: "-", porque: c.status === "viewed" ? "Viu e não respondeu" : "Nem abriu o convite" })),
   ], [v]);
   const conta = (t: ItemDaFila["tipo"]) => itens.filter((i) => i.tipo === t).length;
   const lista = itens.filter((i) => filtro === "todos" || i.tipo === filtro);

@@ -541,7 +541,7 @@ export default function ProfilePage() {
        * Endpoint DEDICADO. Nao use `PUT /users/:id { password }` aqui.
        *
        * Era exatamente isso que esta funcao fazia ate 2026-09-09, e `updateUserService`
-       * grava esse campo em `user.password` — a senha de LOGIN. Quem tinha login
+       * grava esse campo em `user.password` - a senha de LOGIN. Quem tinha login
        * funcionando definia uma "senha de assinatura" diferente e perdia o acesso a
        * conta, com este mesmo toast dizendo "definida com sucesso". Atingia os 38
        * usuarios locais de producao.
@@ -1078,7 +1078,7 @@ export default function ProfilePage() {
                 </CardHeader>
                 <CardContent className="space-y-3">
                   {/* O texto antigo dizia "para contas com e-mail/senha, ela e a mesma
-                      do login" — e o formulario, ao salvar, TROCAVA a senha de login.
+                      do login", e o formulario, ao salvar, TROCAVA a senha de login.
                       Agora sao coisas separadas de verdade, e o texto precisa deixar
                       isso claro antes de a pessoa digitar. */}
                   <p className="text-sm text-muted-foreground">
@@ -1125,11 +1125,11 @@ export default function ProfilePage() {
                   ) : locationInfo ? (
                     <div className="space-y-1 text-sm text-ink">
                       <p><span className="font-medium">CEP:</span> {formatCEP(locationInfo.cep || "")}</p>
-                      <p><span className="font-medium">Rua:</span> {locationInfo.street || "—"}</p>
-                      <p><span className="font-medium">Número:</span> {locationInfo.number || "—"}</p>
-                      <p><span className="font-medium">Bairro:</span> {locationInfo.neighborhood || "—"}</p>
-                      <p><span className="font-medium">Cidade/UF:</span> {locationInfo.city || "—"} / {locationInfo.state || "—"}</p>
-                      <p><span className="font-medium">Tipo:</span> {locationInfo.typeLocation || "—"}</p>
+                      <p><span className="font-medium">Rua:</span> {locationInfo.street || "-"}</p>
+                      <p><span className="font-medium">Número:</span> {locationInfo.number || "-"}</p>
+                      <p><span className="font-medium">Bairro:</span> {locationInfo.neighborhood || "-"}</p>
+                      <p><span className="font-medium">Cidade/UF:</span> {locationInfo.city || "-"} / {locationInfo.state || "-"}</p>
+                      <p><span className="font-medium">Tipo:</span> {locationInfo.typeLocation || "-"}</p>
                     </div>
                   ) : (
                     <p className="text-sm text-muted-foreground">Nenhum endereço cadastrado.</p>

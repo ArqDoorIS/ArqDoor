@@ -1,5 +1,5 @@
 /**
- * Configuração do Sentry — Frontend (React + Vite)
+ * Configuração do Sentry - Frontend (React + Vite)
  *
  * Variável de ambiente necessária no .env.production:
  *   VITE_SENTRY_DSN=https://xxxxx@oxxxxx.ingest.sentry.io/xxxxx
@@ -63,7 +63,7 @@ export const initSentry = () => {
       // Rastreamento de navegação e requisições HTTP
       Sentry.browserTracingIntegration(),
 
-      // Session Replay — grava sessão quando ocorre um erro
+      // Session Replay - grava sessão quando ocorre um erro
       Sentry.replayIntegration({
         maskAllText: true,      // Oculta todo texto (LGPD)
         blockAllMedia: false,   // Permite imagens para contexto visual

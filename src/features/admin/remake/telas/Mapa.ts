@@ -380,7 +380,7 @@ export default class Component extends DCLogic {
       perfil = { nome, sigla, ph, linha: esp + ' · ' + cidade + ' · visto por último ' + visto,
         verif: verif ? 'Verificado' : 'Esperando verificação',
         verifEstilo: 'padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; ' + (verif ? 'color: #7EE0B0; background: rgba(126,224,176,0.1)' : 'color: #F5B84B; background: rgba(245,184,75,0.1)'),
-        prob: ped ? prob + '%' : '—',
+        prob: ped ? prob + '%' : '-',
         pedidoNome: ped ? PED[ped][0].toLowerCase() : 'escolha um pedido',
         probCaixa: 'display: flex; gap: 20px; padding: 16px 18px; border-radius: 16px; ' + (alto ? 'background: rgba(126,224,176,0.06); border: 1px solid rgba(126,224,176,0.28)' : 'background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07)'),
         probNumEstilo: 'font-size: 40px; font-weight: 800; letter-spacing: -1px; font-variant-numeric: tabular-nums; color: ' + (alto ? '#7EE0B0' : ped ? '#F4F2EE' : '#6F6C67'),
@@ -392,7 +392,7 @@ export default class Component extends DCLogic {
           fator('Habilitado para receber', habil ? 1 : 0.2, habil ? 'sim' : 'ainda não'),
           fator('Denúncias', denun ? 0.25 : 1, denun ? denun + (denun === 1 ? ' aberta' : ' abertas') : 'nenhuma'),
         ] : [],
-        tiles: [{ label: 'Nota', valor: nota.toFixed(1).replace('.', ',') + ' ★' }, { label: 'Contratos concluídos', valor: String(contratos) }, { label: 'Responde em', valor: resp }, { label: 'Distância do pedido', valor: ped ? km(xy, PED[ped][5]) : '—' }],
+        tiles: [{ label: 'Nota', valor: nota.toFixed(1).replace('.', ',') + ' ★' }, { label: 'Contratos concluídos', valor: String(contratos) }, { label: 'Responde em', valor: resp }, { label: 'Distância do pedido', valor: ped ? km(xy, PED[ped][5]) : '-' }],
         avaliacoes: [
           { estrelas: '★★★★★', quem: 'Cliente exemplo · nov/2026', texto: esp === 'Pintor' ? 'Acabamento limpo, deixou tudo protegido.' : esp === 'Eletricista' ? 'Resolveu o quadro em um dia, explicou tudo.' : 'Cumpriu as fases no prazo e mandou foto de cada etapa.' },
           { estrelas: nota >= 4.7 ? '★★★★★' : '★★★★☆', quem: 'Rita Gomes · out/2026', texto: nota >= 4.7 ? 'Educado e pontual. Contrataria de novo.' : 'Bom serviço, mas atrasou a visita.' },

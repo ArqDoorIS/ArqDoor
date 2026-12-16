@@ -166,7 +166,7 @@ export default class Component extends DCLogic {
       if (l.tipo === 'pagamento') { const [fl, fc, fd] = FORMA[forma]; const [sl, sc] = situ(l.i); const ok = pago(p);
         const base = retido(p), rep = somaRep(l.i), est = Math.min(somaEst(l.i), base - rep), pr = ok ? Math.min(1, rep / base) : 0, pe = ok ? Math.max(0, est / base) : 0;
         return { data, hora, titulo: cli, sub: ctr + ' · ' + grupo + ' (' + fases + ') · para ' + prof, forma: forma === 'pix' ? 'Pix' : 'Cartão', parcelas: forma === 'pix' ? 'à vista' : n === 1 ? 'à vista' : n + 'x', formaCor: fc, formaD: fd, formaChip: chip(fc, 28),
-          repTexto: ok ? (pr + pe >= 0.999 ? (pe > 0 && pr === 0 ? 'Nada a repassar' : 'Tudo resolvido') : brl0(rep) + ' de ' + brl0(base)) : '—', repTextoEstilo: 'font-size: 11.5px; color: ' + (ok && pr + pe < 0.999 && rep === 0 ? '#F5B84B' : '#A9A59F'),
+          repTexto: ok ? (pr + pe >= 0.999 ? (pe > 0 && pr === 0 ? 'Nada a repassar' : 'Tudo resolvido') : brl0(rep) + ' de ' + brl0(base)) : '-', repTextoEstilo: 'font-size: 11.5px; color: ' + (ok && pr + pe < 0.999 && rep === 0 ? '#F5B84B' : '#A9A59F'),
           repTrilho: ok ? 'height: 5px; border-radius: 999px; background: rgba(255,255,255,0.07); overflow: hidden; display: flex' : vazioBar,
           repFeito: 'display: block; height: 100%; width: ' + (pr * 100) + '%; background: #7EE0B0', repEst: 'display: block; height: 100%; width: ' + (pe * 100) + '%; background: #A57CF0',
           valor: brl0(v), valorCor: '#F4F2EE', status: sl, statusEstilo: tagEstilo(sc), abrir: () => this.setState({ pag: l.i }) }; }
@@ -185,11 +185,11 @@ export default class Component extends DCLogic {
         itens: [
           { l: 'Forma de pagamento', v: fl + (forma === 'pix' ? '' : ' · ' + (n === 1 ? 'à vista (1x)' : n + 'x de ' + brl(v / n))) },
           { l: 'Contrato', v: ctr + ' · ' + grupo + ' (' + fases + ')' },
-          { l: 'Taxa ArqDoor', v: ok ? brl(tx) : '—' },
-          { l: 'Retido para o profissional', v: ok ? brl(retido(PA)) : '—' },
-          { l: 'Já repassado', v: ok ? brl(somaRep(st.pag)) + (reps.length ? ' (' + reps.map((r) => r[3] + ' em ' + r[1]).join(', ') + ')' : '') : '—' },
+          { l: 'Taxa ArqDoor', v: ok ? brl(tx) : '-' },
+          { l: 'Retido para o profissional', v: ok ? brl(retido(PA)) : '-' },
+          { l: 'Já repassado', v: ok ? brl(somaRep(st.pag)) + (reps.length ? ' (' + reps.map((r) => r[3] + ' em ' + r[1]).join(', ') + ')' : '') : '-' },
           { l: 'Estornado ao cliente', v: ests.length ? brl(somaEst(st.pag)) + ' (' + ests.map((e) => e[1] + ': ' + (e[4] || 'sem motivo')).join('; ') + ')' : 'nada' },
-          { l: 'Ainda falta repassar', v: ok ? brl(Math.max(0, retido(PA) - somaRep(st.pag) - Math.min(somaEst(st.pag), retido(PA)))) : '—' },
+          { l: 'Ainda falta repassar', v: ok ? brl(Math.max(0, retido(PA) - somaRep(st.pag) - Math.min(somaEst(st.pag), retido(PA)))) : '-' },
           { l: 'Situação', v: PA[10] === 'aguardando' ? 'Pix gerado, esperando o cliente pagar (vence em 30 min)' : PA[10] === 'recusado' ? 'Cartão recusado pelo banco do cliente' : sl },
           { l: 'Código no gateway', v: 'or_' + (ctr.replace('EX-', '') + 'k' + String(v).slice(0, 3) + 'q' + hora.replace(':', '')).toLowerCase() },
         ] }; }
@@ -329,7 +329,7 @@ export default class Component extends DCLogic {
       realizada !== null
         ? { l: 'Em pagamentos adicionais', v: brl0(Number(tx.summary?.total_fees_additional_realizada || 0)), sub: 'pagos, desde o início · prevista ' + brl0(Number(tx.summary?.total_fees_additional || 0)) }
         : { l: 'Em pagamentos adicionais', v: brl0(Number(tx.summary?.total_fees_additional || 0)), sub: 'desde o início' },
-      { l: 'Regra atual', v: Number.isFinite(rate) ? (rate * 100).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + '%' : '—', sub: Number.isFinite(cap) && cap > 0 ? 'teto de ' + brl0(cap) + ' por fase' : 'sem teto' },
+      { l: 'Regra atual', v: Number.isFinite(rate) ? (rate * 100).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + '%' : '-', sub: Number.isFinite(cap) && cap > 0 ? 'teto de ' + brl0(cap) + ' por fase' : 'sem teto' },
     ] : [];
     const TOP = (tx && Array.isArray(tx.top_providers) ? tx.top_providers : []).slice(0, 5);
     const maxT = Math.max(1, ...TOP.map((p) => Number(p.total_fee || 0)));
@@ -360,16 +360,16 @@ export default class Component extends DCLogic {
     const formas = [['todos', 'Todas'], ['pix', 'Pix'], ['cartao', 'Cartão']].map(([id, label]) => ({ label, estilo: seg(st.pForma === id), pick: () => this.setState({ pForma: id }) }));
     const PA = st.pag !== null && st.pag !== undefined ? PG.itens.find((p) => p.id === st.pag) : null;
     let pg = { itens: [] };
-    if (PA) { const f = formaDe(PA.method); const [fl, fc, fd] = FORMA[f]; const [sl, sc] = situ(PA); const quando = (v) => { const d = new Date(String(v || '')); return Number.isNaN(d.getTime()) ? '—' : dd(d) + '/' + d.getFullYear() + ' ' + hhmm(d); };
+    if (PA) { const f = formaDe(PA.method); const [fl, fc, fd] = FORMA[f]; const [sl, sc] = situ(PA); const quando = (v) => { const d = new Date(String(v || '')); return Number.isNaN(d.getTime()) ? '-' : dd(d) + '/' + d.getFullYear() + ' ' + hhmm(d); };
       pg = { valor: brl(Number(PA.amount || 0)), status: sl, statusEstilo: tagEstilo(sc), formaCor: fc, formaD: fd, formaChipG: chip(fc, 42),
         linha: ((PA.contractor && PA.contractor.name) || 'Cliente') + ' → ' + ((PA.provider && PA.provider.name) || 'profissional'),
         itens: [
           { l: 'Forma de pagamento', v: fl + (f === 'outro' && PA.method ? ' (' + PA.method + ')' : '') },
           PA.tipo === 'visita' ? { l: 'Visita', v: '#' + PA.appointment_id } : { l: 'Contrato', v: '#' + PA.ticket_id + (PA.step_id ? ' · fase #' + PA.step_id : '') },
-          { l: 'Situação no servidor', v: String(PA.status || '—') },
+          { l: 'Situação no servidor', v: String(PA.status || '-') },
           { l: 'Criado em', v: quando(PA.created_at) },
-          { l: 'Pago em', v: PA.paid_at ? quando(PA.paid_at) : '—' },
-          { l: 'Vencimento', v: PA.due_date ? quando(PA.due_date) : '—' },
+          { l: 'Pago em', v: PA.paid_at ? quando(PA.paid_at) : '-' },
+          { l: 'Vencimento', v: PA.due_date ? quando(PA.due_date) : '-' },
           { l: 'Código do pagamento no painel', v: PA.tipo === 'visita' ? 'pagamento de visita #' + PA.visita_id : '#' + PA.id },
         ] }; }
 

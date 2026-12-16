@@ -863,7 +863,7 @@ export function useContract(conversationId?: number) {
         }
 
         // Aplica a taxa de plataforma de 5% (teto R$ 1.500) sobre as etapas
-        // cobráveis. Backend redistribui o valor — preço de cada etapa passa
+        // cobráveis. Backend redistribui o valor - preço de cada etapa passa
         // a incluir sua parcela da taxa. Falha aqui é não-fatal: a proposta
         // funciona mas sem a taxa aplicada (admin pode reaplicar depois).
         try {

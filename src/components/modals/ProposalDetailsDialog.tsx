@@ -267,7 +267,7 @@ export function ProposalDetailsDialog({
     return { paid, total: billable.length };
   }, [groupedSteps]);
 
-  // Itens da sidebar de progresso. Emite um badge "Grupo X — R$ Y" antes do
+  // Itens da sidebar de progresso. Emite um badge "Grupo X - R$ Y" antes do
   // primeiro step de cada grupo, depois lista os steps na sequência.
   const progressSidebarItems = React.useMemo(() => {
     type SidebarItem =
@@ -461,7 +461,7 @@ export function ProposalDetailsDialog({
           </DialogHeader>
 
           <div className="flex-1 flex flex-col md:flex-row gap-4 overflow-hidden">
-            {/* Sidebar de progresso — empilha em cima do conteúdo em mobile */}
+            {/* Sidebar de progresso - empilha em cima do conteúdo em mobile */}
             {steps.length > 0 && (
               <aside className="md:w-72 md:flex-shrink-0 md:overflow-y-auto rounded-xl border border-line bg-surface-soft/60 p-4">
                 <h3 className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground mb-4">
@@ -483,7 +483,7 @@ export function ProposalDetailsDialog({
                     if (item.kind === "group") {
                       return (
                         <div key={item.key} className="relative flex items-stretch gap-3">
-                          {/* Coluna da linha — mesma largura da coluna do dot pra alinhar */}
+                          {/* Coluna da linha - mesma largura da coluna do dot pra alinhar */}
                           <div className="relative w-5 flex-shrink-0">
                             {!isLast && (
                               <div className={`absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-0.5 ${lineColorClass}`} />
@@ -497,7 +497,7 @@ export function ProposalDetailsDialog({
                                   : "bg-surface-warm text-muted-foreground"
                               }`}
                             >
-                              {item.name} —{" "}
+                              {item.name}:{" "}
                               {new Intl.NumberFormat("pt-BR", {
                                 style: "currency",
                                 currency: "BRL",
@@ -525,7 +525,7 @@ export function ProposalDetailsDialog({
                     return (
                       <div key={item.key} className="relative flex items-stretch gap-3">
                         <div className="relative w-5 flex-shrink-0">
-                          {/* Linha de cima — só renderiza se não é o primeiro item */}
+                          {/* Linha de cima - só renderiza se não é o primeiro item */}
                           {idx > 0 && (
                             <div
                               className={`absolute top-0 left-1/2 -translate-x-1/2 w-0.5 ${
@@ -548,7 +548,7 @@ export function ProposalDetailsDialog({
                               {item.status === "concluido" && "✓"}
                             </div>
                           </div>
-                          {/* Linha de baixo — só renderiza se não é o último item */}
+                          {/* Linha de baixo - só renderiza se não é o último item */}
                           {!isLast && (
                             <div
                               className={`absolute bottom-0 left-1/2 -translate-x-1/2 w-0.5 ${lineColorClass}`}
@@ -708,7 +708,7 @@ export function ProposalDetailsDialog({
                     ? "Pendente"
                     : status === "recusado"
                       ? "Recusado"
-                      : "—"
+                      : "-"
 
                 // adiciona cores de fundo com base no status da etapa
                   const stepBackgroundClass = (() => {
@@ -740,7 +740,7 @@ export function ProposalDetailsDialog({
                       <Badge variant="outline">{statusLabel}</Badge>
                     </div>
                     <p className="text-sm text-muted-foreground">
-                      {formatDate((step as any).start_date)} – {formatDate((step as any).end_date)}
+                      {formatDate((step as any).start_date)} a {formatDate((step as any).end_date)}
                     </p>
                     <p className="text-ink mb-2">{step.title}</p>
                     <p className="font-semibold text-lg">
@@ -1303,7 +1303,7 @@ export function ProposalDetailsDialog({
             </div>
           ) : (
             <div className="pt-3 border-t">
-              <p className="text-sm text-muted-foreground">Somente visualização — você não pode adicionar, editar ou excluir feedbacks.</p>
+              <p className="text-sm text-muted-foreground">Somente visualização: você não pode adicionar, editar ou excluir feedbacks.</p>
             </div>
           )}
         </DialogContent>

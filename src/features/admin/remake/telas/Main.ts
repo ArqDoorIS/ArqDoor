@@ -336,7 +336,7 @@ export default class Component extends DCLogic {
     const CORES = MODOS[st.pf].cores;
     const DADOS = MODOS;
     const D = DADOS[st.pf];
-    const pctTexto = (p) => (p == null ? '—' : p + '%'); // % da etapa anterior (V.pctDaAnterior)
+    const pctTexto = (p) => (p == null ? '-' : p + '%'); // % da etapa anterior (V.pctDaAnterior)
     const segs = D.n.map((v, i) => {
       const so = v - (D.n[i + 1] || 0);
       const det = [{ k: 'Chegaram nesta etapa', v: v }, { k: 'Pararam aqui', v: so }].concat((D.det[i] || []).map((t) => ({ k: String(t), v: '' })));
@@ -357,7 +357,7 @@ export default class Component extends DCLogic {
         det: segs[i].det.filter((x) => !/Chegaram/.test(x.k)).map((x) => x.v === '' ? x.k : x.k.toLowerCase() + ': ' + x.v).join(' · '),
         ponto: 'width: 8px; height: 8px; flex: none; border-radius: 2px; background: ' + CORES[i],
         barra: 'display: block; height: 100%; border-radius: 5px; width: ' + Math.max(v ? 2 : 0, Math.round(V.larguraDaBase(v, D.n[0]))) + '%; background: ' + CORES[i],
-        passagem: i ? (V.pctDaAnterior(v, D.n[i - 1]) == null ? '—' : V.pctDaAnterior(v, D.n[i - 1]) + '% passou') : 'entrada',
+        passagem: i ? (V.pctDaAnterior(v, D.n[i - 1]) == null ? '-' : V.pctDaAnterior(v, D.n[i - 1]) + '% passou') : 'entrada',
         passEstilo: 'font-size: 12px; font-weight: 600; text-align: right; color: ' + (i && v === 0 ? '#F87171' : '#A9A59F'),
       })) };
     funil.nota = !dono ? 'Só o dono vê o funil.' : fr && fr.carregando ? 'Carregando o funil…' : fr && fr.erro ? 'Não foi possível ler o funil: ' + fr.erro : !D.n.length ? 'Sem dados no período.' : travada ? 'Etapa travada: ' + travada.toLowerCase() + '. Passe o mouse na barra para ver o detalhe de cada parte. O % é sobre a etapa anterior.' : 'Passe o mouse na barra para ver o detalhe de cada parte. O % é sobre a etapa anterior.';

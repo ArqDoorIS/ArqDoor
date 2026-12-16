@@ -50,9 +50,9 @@ export function MatchsDaPessoa({ id, abrir, investigar }: { id: number; abrir: (
               <tbody>{p.map((x) => (
                 <tr key={`${x.demand_id}`} className="cursor-pointer border-t border-slate-100 hover:bg-slate-50" onClick={() => verLista(x.demand_id, x.titulo)} data-testid="match-como-profissional">
                   <td className="py-1.5"><b className="block text-slate-900">{x.titulo}</b><small className="text-xs text-slate-400">{quando(x.quando)} · {x.config_versao ? `regras v${x.config_versao}` : "regras de fábrica"}</small></td>
-                  <td>{x.cliente?.nome ?? "—"}</td>
+                  <td>{x.cliente?.nome ?? "-"}</td>
                   <td>{x.posicao}º <small className="text-xs text-slate-400">{x.grupo === "principal" ? "mais combinam" : "outras"}</small></td>
-                  <td><b>{x.mostrado ?? "—"}%</b> <small className="text-xs text-slate-400">real {x.real ?? "—"}</small></td>
+                  <td><b>{x.mostrado ?? "-"}%</b> <small className="text-xs text-slate-400">real {x.real ?? "-"}</small></td>
                   <td><Sim ok={!!x.chamado_em} /></td><td><Sim ok={x.respondeu} /></td><td><Sim ok={x.fechou} /></td>
                 </tr>
               ))}</tbody>
@@ -68,7 +68,7 @@ export function MatchsDaPessoa({ id, abrir, investigar }: { id: number; abrir: (
               <li key={`${o.demand_id}-${o.quando}`} className="flex flex-wrap items-center gap-2 py-1.5">
                 <span className="min-w-0 flex-1"><b className="text-slate-900">{o.titulo}</b> <small className="text-xs text-slate-400">{quando(o.quando)}{o.com_mensagem ? " · com mensagem" : ""}</small></span>
                 <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold", o.origem === "posta pelo admin" ? "bg-sky-50 text-sky-700" : "bg-slate-100 text-slate-600")}>{o.origem}</span>
-                <b className="w-12 text-right">{o.compatibilidade ?? "—"}%</b>
+                <b className="w-12 text-right">{o.compatibilidade ?? "-"}%</b>
               </li>
             ))}
           </ul>
@@ -85,7 +85,7 @@ export function MatchsDaPessoa({ id, abrir, investigar }: { id: number; abrir: (
                     <b className="block text-[13px] text-slate-900">{c.titulo} <span className="font-normal text-slate-400">· {quando(c.quando)}</span></b>
                     <small className="flex flex-wrap gap-1.5 text-xs text-slate-500">
                       {c.sugeridos.length ? c.sugeridos.map((s) => (
-                        <span key={s.id} className="inline-flex items-center gap-1">{s.nome} {s.mostrado ?? "—"}%{s.chamado ? " · chamado" : ""}{s.fechou ? " · fechou" : ""} <EtiquetaPH id={s.id} leve /></span>
+                        <span key={s.id} className="inline-flex items-center gap-1">{s.nome} {s.mostrado ?? "-"}%{s.chamado ? " · chamado" : ""}{s.fechou ? " · fechou" : ""} <EtiquetaPH id={s.id} leve /></span>
                       )) : "sem lista (ninguém passou no filtro ou o pedido é antigo)"}
                     </small>
                   </span>

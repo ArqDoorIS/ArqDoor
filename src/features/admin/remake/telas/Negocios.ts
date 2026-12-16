@@ -452,7 +452,7 @@ export default class Component extends DCLogic {
     const cmToast = { tem: !!st.cmAviso, texto: st.cmAviso || '', fechar: () => this.setState({ cmAviso: '' }) };
     const D_ABRIR = 'M14 3h7v7M10 14 21 3M21 14v7H3V3h7', D_PED = 'M6 3h8l4 4v14H6zM14 3v4h4M9 13h6M9 17h4', D_PROP = 'M4 4h16v16H4zM8 9h8M8 13h8M8 17h5', D_CONV = 'M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z', D_TEMPO = 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2', D_MATCH = 'M13 2 4 14h7l-1 8 9-12h-7z', D_COPIA = 'M8 8h12v12H8zM4 16V4h12';
     const pedidos = PEDIDOS.filter((p) => st.fPed === 'todos' || p.st === st.fPed).map((p) => ({ titulo: p.titulo, linha: [p.prof, p.cidade].filter(Boolean).join(' · ') || 'Sem cidade informada', cliente: p.cliente, st: PST[p.st][0], stEstilo: 'display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #D9D5CE', stPonto: ponto(PST[p.st][1]),
-      propTxt: !EX ? (p.cham ? p.cham + (p.cham === 1 ? ' convite' : ' convites') : '—') : p.props ? p.props + (p.props === 1 ? ' proposta' : ' propostas') : '—', quando: p.quando, abrir: abrir(p.id), alertaEstilo: alertaEstilo('ped:' + p.id),
+      propTxt: !EX ? (p.cham ? p.cham + (p.cham === 1 ? ' convite' : ' convites') : '-') : p.props ? p.props + (p.props === 1 ? ' proposta' : ' propostas') : '-', quando: p.quando, abrir: abrir(p.id), alertaEstilo: alertaEstilo('ped:' + p.id),
       menu: menuDe('ped:' + p.id, 'pedido', p.titulo, [['Abrir pedido', '', D_ABRIR, abrir(p.id)], ['Ver match e propostas', '', D_MATCH, () => this.setState({ aberto: p.id, pdAba: 'match' })], ['Ver conversas', '', D_CONV, () => this.setState({ aberto: p.id, pdAba: 'conversas' })], ['Ver linha do tempo', '', D_TEMPO, () => this.setState({ aberto: p.id, pdAba: 'tempo' })]]) }));
     const propsF = PROPS.filter((k) => st.fProp === 'todos' || k.via === st.fProp);
     // ícones iguais aos do app (src/components/fiel/icones.ts: convites e chat)
@@ -589,7 +589,7 @@ export default class Component extends DCLogic {
       const ocOk = (st.pmOcMot || '').trim().length >= 5;
       const anexos = (() => { const PDF = 'M6 3h8l4 4v14H6zM14 3v4h4M9 13h6M9 17h4', FOTO = 'M4 6h16v12H4zM8 13l3-3 5 5M15 10h.01', ADT = 'M12 5v14M5 12h14', REC = 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6';
         // contrato real: só o que o servidor diz que existe (o documento assinado); nada de foto ou comprovante inventado
-        if (P.real) { const R = P.documento && P.documento.signed ? [['Contrato assinado', 'aceite do cliente ' + (P.assinadaEm || '—'), PDF, '#7EE0B0']] : [];
+        if (P.real) { const R = P.documento && P.documento.signed ? [['Contrato assinado', 'aceite do cliente ' + (P.assinadaEm || '-'), PDF, '#7EE0B0']] : [];
           return R.map(([nome, meta, d, cor]) => ({ nome, meta, d, cor, chip: 'width: 32px; height: 32px; flex: none; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: ' + rgbaP(cor, 0.12),
             abrir: () => set({ pmAviso: 'O arquivo do contrato abre pelas ações do contrato (painel antigo).' }) })); }
         const L = [['Proposta em PDF', 'gerada ' + P.quando + ' · 2 páginas', PDF, '#B5B1AA']];
@@ -651,7 +651,7 @@ export default class Component extends DCLogic {
             foto: 'width: 34px; height: 34px; flex: none; border-radius: 17px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; color: #F4F2EE; background: ' + (esta ? 'rgba(232,97,26,0.4)' : m.escolhido ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.04)'),
             esc: m.escolhido ? 'Escolhido pela cliente' : 'Não chamado', escEstilo: m.escolhido ? seloP('#7EE0B0') : seloP('#6F6C67'),
             prop: m.propId ? (m.enviada === false ? 'Proposta não enviada' : 'Enviou proposta') : m.escolhido ? 'Sem proposta' : '', propEstilo: m.propId ? seloP(m.enviada === false ? '#F5B84B' : '#7AA7FF') : m.escolhido ? seloP('#8F8B85') : 'display: none',
-            valor: m.propId ? m.valor : '—', valorEstilo: 'flex: none; min-width: 78px; text-align: right; font-size: 14px; font-weight: 800; color: ' + (m.propId ? '#F4F2EE' : '#55524E'),
+            valor: m.propId ? m.valor : '-', valorEstilo: 'flex: none; min-width: 78px; text-align: right; font-size: 14px; font-weight: 800; color: ' + (m.propId ? '#F4F2EE' : '#55524E'),
             stProp: m.propId ? m.st : '', stPropEstilo: m.propId ? 'font-size: 11px; font-weight: 600; color: ' + m.cor : 'display: none',
             temBotao: !!(m.propId && !esta && ctx.abrirProposta), ehEsta: !!esta, ver: () => ctx.abrirProposta && ctx.abrirProposta(m.propId),
             linha: 'display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; ' + (esta ? 'background: rgba(232,97,26,0.08); box-shadow: inset 0 0 0 1px rgba(232,97,26,0.35)' : 'background: transparent') }; }),
@@ -728,7 +728,7 @@ export default class Component extends DCLogic {
       const encerrado = stAtual === 'inativo';
       const podeRodar = stAtual === 'publicado' || stAtual === 'propostas';
       const ACOES = [
-        { id: 'ocultar', titulo: oculto ? 'Mostrar o pedido de novo' : 'Ocultar o pedido', texto: oculto ? 'Oculto desde ' + (ocultoEm || '—') + '. Os profissionais não veem; a cliente continua vendo.' : 'Some do match e da busca dos profissionais. A cliente continua vendo o pedido dela.', botao: oculto ? 'Mostrar' : 'Ocultar', perigo: !oculto, ok: stAtual !== 'rascunho', trava: 'Rascunho ainda não aparece para ninguém',
+        { id: 'ocultar', titulo: oculto ? 'Mostrar o pedido de novo' : 'Ocultar o pedido', texto: oculto ? 'Oculto desde ' + (ocultoEm || '-') + '. Os profissionais não veem; a cliente continua vendo.' : 'Some do match e da busca dos profissionais. A cliente continua vendo o pedido dela.', botao: oculto ? 'Mostrar' : 'Ocultar', perigo: !oculto, ok: stAtual !== 'rascunho', trava: 'Rascunho ainda não aparece para ninguém',
           faz: (m, q) => R ? R.ocultar(!oculto, m) : salvaOver({ oculto: !oculto, ocultoEm: q, novoLog: [q, (oculto ? 'Pedido voltou a aparecer no match. Motivo: ' : 'Pedido ocultado do match. Motivo: ') + m] }, oculto ? 'Pedido visível de novo.' : 'Pedido ocultado.') },
         { id: 'encerrar', titulo: encerrado ? 'Reabrir o pedido' : 'Encerrar o pedido', texto: encerrado ? 'Volta a receber propostas e a aparecer no match.' : 'Fica inativado: para de receber propostas. As propostas que já chegaram continuam na conversa.', botao: encerrado ? 'Reabrir' : 'Encerrar', perigo: !encerrado, ok: stAtual !== 'rascunho' && stAtual !== 'fechado', trava: stAtual === 'fechado' ? 'Pedido fechado: já virou contrato' : 'Rascunho ainda não foi publicado',
           faz: (m, q) => R ? (encerrado ? R.reativar(m) : R.inativar(m)) : salvaOver({ encerrado: !encerrado, novoLog: [q, (encerrado ? 'Pedido reaberto pela equipe. Motivo: ' : 'Pedido encerrado pela equipe. Motivo: ') + m] }, encerrado ? 'Pedido reaberto.' : 'Pedido encerrado.') },
@@ -736,7 +736,7 @@ export default class Component extends DCLogic {
           faz: (m, q) => R ? R.apagar(m) : salvaOver({ apagado: true, apagadoEm: q, novoLog: [q, 'Pedido apagado em definitivo pela equipe. Motivo: ' + m] }, 'Pedido apagado em definitivo.') },
       ];
       return {
-        aberto: true, fechar: ctx.fechar, titulo: P.titulo, sub: [P.cliente, P.cidade, P.prof, 'publicado ' + (P.publicadoEm || '—')].filter(Boolean).join(' · '),
+        aberto: true, fechar: ctx.fechar, titulo: P.titulo, sub: [P.cliente, P.cidade, P.prof, 'publicado ' + (P.publicadoEm || '-')].filter(Boolean).join(' · '),
         ocultoEstilo: oculto ? seloP('#F87171') : 'display: none', aviso: st.pdAviso || '',
         abas: ABAS.map(([id, label, d, n]) => { const on = id === aba; return { label, d, on: String(on), pick: () => set({ pdAba: id }), conta: n ? String(n) : '', tinta: on ? '#E8611A' : '#8F8B85',
           estilo: 'display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-width: 0; padding: 10px 6px 9px; border: 0; border-radius: 17px; font-family: inherit; cursor: pointer; background: ' + (on ? '#F3EFD9; box-shadow: 0 4px 14px rgba(0,0,0,0.25)' : 'transparent'),
@@ -744,7 +744,7 @@ export default class Component extends DCLogic {
           contaEstilo: n ? 'position: absolute; top: -7px; right: -11px; min-width: 17px; height: 17px; padding: 0 4px; box-sizing: border-box; border-radius: 999px; display: flex; align-items: center; justify-content: center; font-size: 10.5px; font-weight: 800; ' + (on ? 'background: #E8611A; color: #FFFFFF' : 'background: rgba(255,255,255,0.14); color: #D9D5CE') : 'display: none' }; }),
         emGeral: aba === 'geral', emTempo: aba === 'tempo', emConversas: aba === 'conversas', emMatch: aba === 'match', emAcoes: aba === 'acoes',
         rotulo: ST_APP[stAtual][0], rotuloEstilo: 'font-size: 16px; font-weight: 800; color: ' + ST_APP[stAtual][1],
-        rotuloSub: stAtual === 'inativo' ? (over.encerrado || P.inativadoPor === 'equipe' ? 'encerrado pela equipe' : P.inativadoPor === 'inatividade' ? 'inativado por falta de atividade' : 'a cliente inativou') : stAtual === 'rascunho' ? 'ainda não publicado' : 'desde ' + (P.quando || '—'),
+        rotuloSub: stAtual === 'inativo' ? (over.encerrado || P.inativadoPor === 'equipe' ? 'encerrado pela equipe' : P.inativadoPor === 'inatividade' ? 'inativado por falta de atividade' : 'a cliente inativou') : stAtual === 'rascunho' ? 'ainda não publicado' : 'desde ' + (P.quando || '-'),
         pretende: P.pretende ? brl0(P.pretende) : 'Não informou', nPropostas: String(nProps), nPropSub: nProps ? 'de ' + match.filter((m) => m.escolhido).length + ' profissionais chamados' : 'nenhuma ainda',
         sugeridos: String(P.sug + (over.rodadas || 0) * 3), sugSub: P.cham + (Number(P.cham) === 1 ? ' chamado' : ' chamados') + ' pelo cliente' + (over.rodadas ? ' · +' + over.rodadas * 3 + ' do match rodado de novo' : ''),
         texto: P.texto, tags: [P.prof, P.cidade, P.quando ? 'publicado ' + P.quando : 'não publicado'].filter(Boolean).map((t) => ({ t })),
@@ -776,7 +776,7 @@ export default class Component extends DCLogic {
             salvarTxt: F && F.c ? 'Tem certeza? Sim, ' + (F.ed != null ? 'salvar' : 'oferecer') : F && F.ed != null ? 'Salvar oferta' : 'Oferecer',
             salvarEstilo: 'height: 36px; padding: 0 16px; border: 0; border-radius: 10px; font-family: inherit; font-size: 13px; font-weight: 700; ' + (ok ? 'cursor: pointer; background: #E8611A; color: #141413' : 'cursor: default; background: rgba(255,255,255,0.06); color: #6F6C67'),
             salvar: !ok ? () => {} : !F.c ? () => this.setState({ ofF: { ...F, c: true } }) : OR ? () => { this.setState({ ofF: null }); OR.salvar(F.ed != null ? L[F.ed] : null, Number(F.nm), pctN, F.msg.trim()); } : () => { const novo = { nm: F.nm, pct: String(F.pct).replace('.', ','), msg: F.msg.trim(), q: 'agora' }; setL(F.ed != null ? L.map((o, j) => (j === F.ed ? novo : o)) : L.concat([novo])); this.setState({ ofF: null }); },
-            lista: L.map((o, i) => { const c = st.ofRem === P.id + i; return { nome: o.nome || o.nm, pct: o.pct ? o.pct + '%' : '—', msg: o.msg, sub: o.sub || 'oferecida ' + o.q + ' pela equipe',
+            lista: L.map((o, i) => { const c = st.ofRem === P.id + i; return { nome: o.nome || o.nm, pct: o.pct ? o.pct + '%' : '-', msg: o.msg, sub: o.sub || 'oferecida ' + o.q + ' pela equipe',
               editar: () => this.setState({ ofF: { ped: P.id, nm: o.nm, pct: o.pct, msg: o.msg, ed: i, c: false } }),
               remTxt: c ? 'Tem certeza? Remover' : 'Remover', remEstilo: 'height: 30px; padding: 0 12px; border: 0; border-radius: 9px; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; ' + (c ? 'background: #F87171; color: #141413' : 'background: rgba(248,113,113,0.1); color: #FCA5A5'),
               remover: c ? () => { if (OR) { this.setState({ ofRem: null }); OR.remover(o); return; } setL(L.filter((x, j) => j !== i)); this.setState({ ofRem: null }); } : () => this.setState({ ofRem: P.id + i }) }; }),
@@ -790,7 +790,7 @@ export default class Component extends DCLogic {
             foto: 'width: 34px; height: 34px; flex: none; border-radius: 17px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; color: #F4F2EE; background: ' + (esta ? 'rgba(232,97,26,0.4)' : m.escolhido ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.04)'),
             esc: m.escolhido ? 'Escolhido pela cliente' : 'Não chamado', escEstilo: m.escolhido ? seloP('#7EE0B0') : seloP('#6F6C67'),
             prop: m.propId ? (m.enviada === false ? 'Proposta não enviada' : 'Enviou proposta') : m.escolhido ? 'Sem proposta' : '', propEstilo: m.propId ? seloP(m.enviada === false ? '#F5B84B' : '#7AA7FF') : m.escolhido ? seloP('#8F8B85') : 'display: none',
-            valor: m.propId ? m.valor : '—', valorEstilo: 'flex: none; min-width: 78px; text-align: right; font-size: 14px; font-weight: 800; color: ' + (m.propId ? '#F4F2EE' : '#55524E'),
+            valor: m.propId ? m.valor : '-', valorEstilo: 'flex: none; min-width: 78px; text-align: right; font-size: 14px; font-weight: 800; color: ' + (m.propId ? '#F4F2EE' : '#55524E'),
             stProp: m.propId ? m.st : '', stPropEstilo: m.propId ? 'font-size: 11px; font-weight: 600; color: ' + m.cor : 'display: none',
             temBotao: !!(m.propId && !esta && ctx.abrirProposta), ehEsta: !!esta, ver: () => ctx.abrirProposta && ctx.abrirProposta(m.propId),
             linha: 'display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; ' + (esta ? 'background: rgba(232,97,26,0.08); box-shadow: inset 0 0 0 1px rgba(232,97,26,0.35)' : 'background: transparent') }; }),
@@ -914,7 +914,7 @@ export default class Component extends DCLogic {
         infos: [{ l: 'Valor' + ((KP.extras || []).some((e) => situacaoDoExtra(e).conta) ? ' (com extra)' : ''), v: brl(KP.valor + (KP.extras || []).filter((e) => situacaoDoExtra(e).conta).reduce((t, e) => t + e[1], 0)) }, { l: 'Taxa ArqDoor (5%, piso R$ 25)', v: brl(taxa) }, { l: 'Grupos de pagamento', v: KP.grupos.filter((g) => g[2]).length + ' de ' + KP.grupos.length + ' pagos' }],
         listaTitulo: 'Fases e grupos', listaEstilo: 'display: flex; flex-direction: column; padding: 14px; border-radius: 14px; background: rgba(255,255,255,0.025); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.07)',
         lista: (KP.extras || []).map((x) => { const S = situacaoDoExtra(x); return { nome: '+ Serviço extra · ' + x[0], sub: S.sub, valor: brl(x[1]), st: x[4] ? S.st : 'Extra', stEstilo: selo(x[4] ? (x[4].repassado ? '#7EE0B0' : x[4].pago ? '#F5B84B' : '#8F8B85') : '#E8611A') }; }).concat(KP.grupos.map(([g, v, pago]) => ({ nome: 'Grupo · ' + g, sub: 'pagamento de uma vez', valor: brl(v), st: pago ? 'Pago' : 'Não pago', stEstilo: selo(pago ? '#7EE0B0' : '#8F8B85') })))
-          .concat(KP.fases.map(([f, v], i) => ({ nome: 'Fase ' + (i + 1) + ' · ' + f, sub: KP.st === 'finalizada' ? 'liberada' : KP.st === 'paga' ? 'em execução' : 'ainda não começou', valor: brl(v), st: KP.st === 'finalizada' ? 'Liberada' : KP.st === 'paga' ? 'Protegida' : '—', stEstilo: KP.st === 'finalizada' ? selo('#7EE0B0') : KP.st === 'paga' ? selo('#7AA7FF') : 'display: none' }))),
+          .concat(KP.fases.map(([f, v], i) => ({ nome: 'Fase ' + (i + 1) + ' · ' + f, sub: KP.st === 'finalizada' ? 'liberada' : KP.st === 'paga' ? 'em execução' : 'ainda não começou', valor: brl(v), st: KP.st === 'finalizada' ? 'Liberada' : KP.st === 'paga' ? 'Protegida' : '-', stEstilo: KP.st === 'finalizada' ? selo('#7EE0B0') : KP.st === 'paga' ? selo('#7AA7FF') : 'display: none' }))),
         eventos: linhaTempo(KP.ev, cor) }; }
     if (RP) { const f = repFmt(RP); const cor = RP.feito ? '#7EE0B0' : CONF[RP.conf][1];
       md = { ...base, titulo: RP.contrato + ' · ' + RP.fase, sub: RP.pro + ' ' + RP.ph, st: f.st, stEstilo: selo(cor), chip: chip(cor, 42), cor, d: ATALHOS[2][2],
@@ -945,7 +945,7 @@ export default class Component extends DCLogic {
           nomeEstilo: 'font-size: 12.5px; text-align: center; font-weight: ' + (ok || vez ? '700; color: #F4F2EE' : '500; color: #8F8B85') }; });
       const pct = RPS ? (SR && SR.pago ? Math.min(100, Math.round(((SR.repassado + SR.estornado) / SR.pago) * 100)) : 0) : agu ? 0 : esp ? Math.min(100, Math.round((RP.passados / RP.prazoDias) * 100)) : 100;
       const etapaTxt = RPS ? (!SR ? [RPS.erro ? 'Não deu para ler o saldo: ' + RPS.erro : 'Lendo o saldo da fase…', '#B5B1AA'] : feito ? ['Registro encerrado', '#7EE0B0'] : SR.registros ? ['Registro parcial · falta liberar ' + brlC(SR.a_liberar), '#F5B84B'] : ['Pronta para registrar o repasse', '#7EE0B0']) : feito ? ['Repasse registrado', '#7EE0B0'] : agu ? ['Pago · aguardando a entrega da fase', '#9CC7F0'] : esp ? ['Esperando o cliente confirmar', '#F5B84B'] : RP.conf === 'auto' ? ['Pronta para repassar · prazo venceu sem confirmação', '#7AA7FF'] : ['Pronta para repassar · cliente confirmou', '#7EE0B0'];
-      const evs = [[PAGO_EM[RP.id] || '—', 'Cliente pagou ' + (RP.pag === 'PU' ? 'o pagamento único' : 'o pagamento ' + RP.pag.slice(1)) + ' do contrato; pagamento processado na plataforma e valor protegido', '']]
+      const evs = [[PAGO_EM[RP.id] || '-', 'Cliente pagou ' + (RP.pag === 'PU' ? 'o pagamento único' : 'o pagamento ' + RP.pag.slice(1)) + ' do contrato; pagamento processado na plataforma e valor protegido', '']]
         .concat(agu ? [] : [[RP.entregue, 'Profissional declarou o fim da fase', '']])
         .concat(esp || agu ? [] : [[RP.confQuando, RP.conf === 'cliente' ? 'Cliente confirmou a fase' : 'Prazo de ' + RP.prazoDias + ' dias venceu; fase aprovada sozinha', '']])
         .concat(feito ? [[RP.feito.replace('repassado ', ''), 'Repasse registrado' + (RP.okEquipe && RP.okEquipe.antes ? ' antes do fim do prazo, sem confirmação do cliente' : ''), RP.okEquipe ? 'Equipe' : '']] : []);
@@ -1067,7 +1067,7 @@ export default class Component extends DCLogic {
           return { temGps: true, semGps: false, gpsSub: pts.length + (pts.length === 1 ? ' ponto' : ' pontos') + ' · ' + km.toFixed(1).replace('.', ',') + ' km', gpsAria: 'Trajeto com ' + pts.length + ' pontos',
             gpsLinha: xy.map(([x, y], i) => (i ? 'L' : 'M') + x * 4 + ' ' + y * 1.5).join(' '),
             gpsPontos: xy.map(([x, y], i) => ({ x: String(x * 4), y: String(y * 1.5), r: i === 0 || i === xy.length - 1 ? '7' : '4', cor: i === xy.length - 1 ? '#E8611A' : i === 0 ? '#7EE0B0' : '#7AA7FF' })),
-            gpsFatos: [['Primeiro ponto', fmt.dataHora(pts[0].capturada_em || pts[0].created_at)], ['Último ponto', fmt.dataHora(ult.capturada_em || ult.created_at)], ['Combinado', v ? fmt.dataHora(v.scheduled_start) : '—'], ['Distância da obra', ult.distancia_da_obra_m != null ? Math.round(ult.distancia_da_obra_m) + ' m no último ponto' : '—']].map(([l, val]) => ({ l, v: val || '—' })) }; })();
+            gpsFatos: [['Primeiro ponto', fmt.dataHora(pts[0].capturada_em || pts[0].created_at)], ['Último ponto', fmt.dataHora(ult.capturada_em || ult.created_at)], ['Combinado', v ? fmt.dataHora(v.scheduled_start) : '-'], ['Distância da obra', ult.distancia_da_obra_m != null ? Math.round(ult.distancia_da_obra_m) + ' m no último ponto' : '-']].map(([l, val]) => ({ l, v: val || '-' })) }; })();
         // Repasse e estorno da visita (07/12/2026): só registro do que foi feito à mão na Pagar.me.
         const repReal = () => {
           const R = RVL && RVL.valor; const contestada = v && v.status === 'disputed';
@@ -1108,16 +1108,16 @@ export default class Component extends DCLogic {
           ['Estorno combinado', C.estorno_valor != null ? brlC(C.estorno_valor) : ''], ['Resolvida', C.resolvida_em ? fmt.dataHora(C.resolvida_em) + (C.resolvida_por ? ' por ' + C.resolvida_por : '') : '']]
           .filter(([, t]) => t).map(([rotulo, texto]) => ({ rotulo, texto }));
         return { ...gps, temCt: !!C, ct, ctSituacao: C ? C.situacao_rotulo : '',
-          rua: VSD.carregando ? 'Lendo…' : (v && v.address) || '—', endLinhas: [], servico: (v && v.notes) || '—',
+          rua: VSD.carregando ? 'Lendo…' : (v && v.address) || '-', endLinhas: [], servico: (v && v.notes) || '-',
           vinculos: [], vincNota: !v ? '' : v.demand_invite_id ? 'a visita nasceu de um convite de pedido (convite #' + v.demand_invite_id + ')' : 'sem pedido: a visita foi combinada pela conversa',
           ...repReal(),
           destaque: '', resumo: [{ rotulo: 'Sem resumo', texto: 'o servidor não guarda resumo da IA para visita; o combinado fica na conversa entre os dois.' }],
           // Linha do tempo (07/12/2026): cada evento com quem fez, o detalhe (motivo, valor, ID, prazo)
           // e, em visita antiga, o aviso do que não ficou gravado.
           eventos: linhaEv(H.length
-            ? ((VSD.v && VSD.v.historico_aviso) ? [['—', 'Histórico parcial', VSD.v.historico_aviso]] : []).concat(H.map((h) => [fmt.dataHora(h.quando),
+            ? ((VSD.v && VSD.v.historico_aviso) ? [['-', 'Histórico parcial', VSD.v.historico_aviso]] : []).concat(H.map((h) => [fmt.dataHora(h.quando),
                 h.o_que + (QUEM[h.quem] ? ' · ' + (h.autor ? h.autor + ' (' + QUEM[h.quem] + ')' : QUEM[h.quem]) : ''), h.detalhe || '']))
-            : [['—', VSD.carregando ? 'Lendo o histórico…' : VSD.erro ? 'Não deu para ler: ' + VSD.erro : 'Sem histórico.']]) }; };
+            : [['-', VSD.carregando ? 'Lendo o histórico…' : VSD.erro ? 'Não deu para ler: ' + VSD.erro : 'Sem histórico.']]) }; };
       const obj = {
         aberto: true, fechar: () => this.setState({ aberto: null, vmAba: null }),
         titulo: 'Visita · ' + VS.quando, sub: VS.pro + ' e ' + VS.cli, st: VST[VS.st][0] + (VS.col === 'arquivada' ? ' · arquivada' : ''), stEstilo: 'font-weight: 700; color: ' + cor, cor, d: VST[VS.st][2],
@@ -1132,7 +1132,7 @@ export default class Component extends DCLogic {
         resumo: linhas.map(([rotulo, texto]) => ({ rotulo, texto })),
         rua: D.rua, endLinhas: D.end.map((t) => ({ t })),
         valor: VS.valor ? brl(VS.valor) : 'Sem cobrança', valorSub: VS.valor ? 'combinado entre os dois para a visita' : 'visita combinada sem valor',
-        servico: D.servico || '—',
+        servico: D.servico || '-',
         vinculos, vincNota: PDv ? 'vínculo automático: a conversa começou pelo pedido' : KPv ? 'sem pedido: a conversa não nasceu de um pedido; a proposta saiu dela' : 'sem pedido nem proposta: a conversa não nasceu de um pedido',
         // Trajeto (GET /visitas/:id, localizações) e repasse da visita (routerAdmin.js:166-167, só marca)
         ...(() => { const apagado = false; const G = GPS[VS.id];
@@ -1202,9 +1202,9 @@ export default class Component extends DCLogic {
     const fRasc = st.fRasc || 'em_andamento', fLink = st.fLink || 'todas';
     const LR = EX || st.aba !== 'rascunhos' ? null : ler(this, '/admin/negocios/rascunhos?por_pagina=50&situacao=' + fRasc + qsPessoa, (j) => (Array.isArray(j && j.dados) ? j.dados : []));
     const LL = EX || st.aba !== 'links' ? null : ler(this, '/admin/negocios/propostas-por-link?por_pagina=50' + (fLink === 'todas' ? '' : '&situacao=' + fLink) + qsPessoa, (j) => (Array.isArray(j && j.dados) ? j.dados : []));
-    const linhaNeg = (titulo, linha, quem, sit, mapa, total, quando, extra) => { const s = mapa[sit] || [sit || '—', '#8F8B85'];
-      return { titulo: titulo || 'Sem título', linha, quem: quem || '—', st: s[0], stEstilo: 'display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #D9D5CE', stPonto: ponto(s[1]), total: total ? brl(Number(total)) : '—', extra: extra || '', quando: quando ? fmt.data(quando) : '' }; };
-    const rascunhos = (LR && LR.valor ? LR.valor : []).map((r) => linhaNeg(r.titulo, 'Etapa: ' + (r.etapa || '—') + (r.versao ? ' · versão ' + r.versao : ''), r.profissional && r.profissional.nome, r.situacao, SIT_RASC, r.total, r.atualizado_em, ''));
+    const linhaNeg = (titulo, linha, quem, sit, mapa, total, quando, extra) => { const s = mapa[sit] || [sit || '-', '#8F8B85'];
+      return { titulo: titulo || 'Sem título', linha, quem: quem || '-', st: s[0], stEstilo: 'display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #D9D5CE', stPonto: ponto(s[1]), total: total ? brl(Number(total)) : '-', extra: extra || '', quando: quando ? fmt.data(quando) : '' }; };
+    const rascunhos = (LR && LR.valor ? LR.valor : []).map((r) => linhaNeg(r.titulo, 'Etapa: ' + (r.etapa || '-') + (r.versao ? ' · versão ' + r.versao : ''), r.profissional && r.profissional.nome, r.situacao, SIT_RASC, r.total, r.atualizado_em, ''));
     const links = (LL && LL.valor ? LL.valor : []).map((r) => linhaNeg(r.titulo, (r.fases ? r.fases + (r.fases === 1 ? ' fase' : ' fases') : 'sem fases') + (r.cliente && r.cliente.nome ? ' · cliente ' + r.cliente.nome : ''), r.profissional && r.profissional.nome, r.situacao, SIT_LINK, r.total, r.atualizado_em, r.aceito_em ? 'aceita ' + fmt.data(r.aceito_em) : ''));
     const L_ATUAL = st.aba === 'rascunhos' ? LR : LL;
     const negAviso = !L_ATUAL ? '' : L_ATUAL.carregando ? 'Carregando do servidor…' : L_ATUAL.erro ? 'Não foi possível carregar: ' + L_ATUAL.erro : '';

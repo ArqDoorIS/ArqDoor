@@ -82,7 +82,7 @@ function FichaDaPessoa({ id, abrir, irParaPerfis, investigar }: { id: number; ab
   };
   const abrirCategoria = () => a && abrir({
     titulo: nomeCategoria(a.categoria), sub: `Perfil de ${papel}`,
-    corpo: <><p>Como a IA reconhece: <b>{COMO_RECONHECE[a.categoria] ?? "—"}</b>.</p><button type="button" onClick={irParaPerfis} className="rounded-full bg-slate-900 px-3 py-1.5 text-xs font-bold text-white">Ver todos deste perfil em Perfis</button></>,
+    corpo: <><p>Como a IA reconhece: <b>{COMO_RECONHECE[a.categoria] ?? "-"}</b>.</p><button type="button" onClick={irParaPerfis} className="rounded-full bg-slate-900 px-3 py-1.5 text-xs font-bold text-white">Ver todos deste perfil em Perfis</button></>,
   });
 
   return (
@@ -177,7 +177,7 @@ function FichaDaPessoa({ id, abrir, irParaPerfis, investigar }: { id: number; ab
             {!f.uso_do_app ? <p className="text-xs text-slate-400">Sem dado de uso ainda.</p> : (
               <>
                 <Linha k="Sessões" v={f.uso_do_app.sessoes} />
-                <Linha k="Tempo médio por sessão" v={f.uso_do_app.tempo_medio_seg == null ? "—" : `${Math.floor(f.uso_do_app.tempo_medio_seg / 60)} min ${Math.round(f.uso_do_app.tempo_medio_seg % 60)} s`} />
+                <Linha k="Tempo médio por sessão" v={f.uso_do_app.tempo_medio_seg == null ? "-" : `${Math.floor(f.uso_do_app.tempo_medio_seg / 60)} min ${Math.round(f.uso_do_app.tempo_medio_seg % 60)} s`} />
                 <Linha k="Último evento" v={quando(f.uso_do_app.ultimo_evento)} />
                 {f.uso_do_app.telas.length ? <><p className="mt-2 text-[11px] font-semibold text-slate-400">Telas mais vistas</p>{f.uso_do_app.telas.slice(0, 6).map(([t, n]) => <Linha key={t} k={t} v={`${n}×`} />)}</> : null}
                 {f.uso_do_app.botoes.length ? <><p className="mt-2 text-[11px] font-semibold text-slate-400">Botões mais tocados</p>{f.uso_do_app.botoes.slice(0, 6).map(([t, n]) => <Linha key={t} k={t} v={`${n}×`} />)}</> : null}
@@ -194,7 +194,7 @@ function FichaDaPessoa({ id, abrir, irParaPerfis, investigar }: { id: number; ab
           <Bloco titulo="Contratos e pagamentos" icone={Banknote}><Itens itens={f.pagamentos ?? []} nome={nome} rotuloDoTipo="pagamento" abrir={abrir} /></Bloco>
           <details className="rounded-xl border border-slate-200 p-3 text-xs md:col-span-2">
             <summary className="cursor-pointer font-semibold text-slate-700">O que a IA lê: {r.dossie.fatos.length} fatos e os números da conta</summary>
-            <div className="mt-2 grid grid-cols-2 gap-1 sm:grid-cols-4">{Object.entries(r.dossie.numeros).map(([k, v]) => <div key={k} className="rounded border border-slate-200 px-2 py-1"><span className="text-slate-500">{rotulo(k)}</span><br /><b>{v ?? "—"}</b></div>)}</div>
+            <div className="mt-2 grid grid-cols-2 gap-1 sm:grid-cols-4">{Object.entries(r.dossie.numeros).map(([k, v]) => <div key={k} className="rounded border border-slate-200 px-2 py-1"><span className="text-slate-500">{rotulo(k)}</span><br /><b>{v ?? "-"}</b></div>)}</div>
             <ul className="mt-2 max-h-80 space-y-0.5 overflow-auto">{[...r.dossie.fatos].reverse().map((x) => <li key={x.id}><b>{x.id}</b> [{quando(x.em)}] <span className="text-slate-500">{x.tipo}</span> {x.texto}</li>)}</ul>
             {r.dossie.faltou.length ? <p className="mt-2 text-amber-700">Não deu para ler: {r.dossie.faltou.join("; ")}</p> : null}
           </details>

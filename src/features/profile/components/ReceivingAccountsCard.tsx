@@ -259,11 +259,11 @@ export function ReceivingAccountsCard({
                               {formatBankLabel(account)}
                             </p>
                             <p className="text-sm text-muted-foreground">
-                              Agência {account.bank_agency || "—"} · Conta{" "}
+                              Agência {account.bank_agency || "-"} · Conta{" "}
                               {maskAccount(account.bank_account)}
                             </p>
                             <p className="text-sm text-muted-foreground">
-                              Documento {formatDocument(account.bank_document || "") || "—"}
+                              Documento {formatDocument(account.bank_document || "") || "-"}
                             </p>
                           </div>
                         ) : null}

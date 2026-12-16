@@ -204,7 +204,7 @@ export function AdminUsersSection({
                     {user.is_excluded ? <EtiquetaForaDosDados /> : null}
                   </div>
                   <p className="truncate text-[11px] text-slate-500">
-                    {user.email || user.masked_email || "—"}
+                    {user.email || user.masked_email || "-"}
                     {user.phone ? ` · ${formatPhoneBr(user.phone)}` : " · sem tel"}
                     {" · #"}{user.id}
                   </p>
@@ -244,7 +244,7 @@ export function AdminUsersSection({
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-3">
               <div>
                 <p className="text-base font-semibold text-slate-900">{selectedUser.name}</p>
-                {/* Dados de contato completos (decisão 2026-05-18) — só admin vê,
+                {/* Dados de contato completos (decisão 2026-05-18) - só admin vê,
                     pra conseguir contatar via WhatsApp ou email quando precisar. */}
                 <div className="mt-2 flex flex-col gap-1 text-sm text-slate-700">
                   {selectedUser.email ? (
@@ -258,7 +258,7 @@ export function AdminUsersSection({
                   ) : (
                     <span className="inline-flex items-center gap-1.5 text-slate-500">
                       <Mail className="h-3.5 w-3.5 text-slate-400" />
-                      <span className="text-xs">{selectedUser.masked_email || "—"}</span>
+                      <span className="text-xs">{selectedUser.masked_email || "-"}</span>
                     </span>
                   )}
                   {selectedUser.phone ? (

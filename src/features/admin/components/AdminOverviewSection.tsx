@@ -133,7 +133,7 @@ export function AdminDashboardView({
       ) : null}
       {activeTab === "dashboard" ? (
         <div className="mt-2 space-y-2">
-          {/* Cards de "trabalho a fazer" — só aparecem quando há algo acionável.
+          {/* Cards de "trabalho a fazer" - só aparecem quando há algo acionável.
               Cor amber/rose e clique navega pra aba relevante. */}
           {(() => {
             const transfersReady = dashboard.transfers?.length || 0;
