@@ -168,3 +168,12 @@ const MAPA: Caminhos = {
 
 /* ------------------------------------------------------------------ B20 */
 
+describe("B20: conversas da IA no modo demonstração", () => {
+  it("a prévia é a última fala, sem a função chamar a si mesma", async () => {
+    window.history.pushState(null, "", "/admin?demo=dono");
+    window.location.hash = "aba=conversas";
+    await abrir("IA");
+    await waitFor(() => expect(texto()).toContain("Visitante a71c e a IA"));
+    expect(texto()).toContain("IA: Te mostro em 5 passos rápidos");
+  });
+});

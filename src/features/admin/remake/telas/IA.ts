@@ -129,7 +129,8 @@ export default class Component extends DCLogic {
     const CONVERSAS = RD ? RD.CONVERSAS : CONVERSAS_EX;
     const custoDe = (msgs) => (msgs.custo != null ? usd(msgs.custo) : usd(0.004 * msgs.length + 0.006));
     const nMsg = (msgs) => { const n = msgs.n != null ? msgs.n : msgs.length; return n + (n === 1 ? ' mensagem' : ' mensagens'); };
-    const ultimaDe = (msgs) => (msgs.previa != null ? msgs.previa : msgs.length ? ultimaDe(msgs) : '');
+    // Sem prévia do servidor (modo demonstração), a última fala no mesmo formato "autor: texto" (B20: antes chamava a si mesma sem fim).
+    const ultimaDe = (msgs) => (msgs.previa != null ? msgs.previa : msgs.length ? msgs[msgs.length - 1][0] + ': ' + msgs[msgs.length - 1][2] : '');
     const chaveC = (part, quando, msgs) => (msgs && msgs.id != null ? 'id:' + msgs.id : titConvX(part) + '|' + quando);
     const situacao = (sit, extra) => Array.isArray(extra) ? ['Concluiu · criou conta', '#7EE0B0'] : sit === 'sim' ? ['Concluiu', '#7EE0B0'] : ['Não concluiu', '#8F8B85'];
     const titConv = (part) => part[0] + ' e a IA';
