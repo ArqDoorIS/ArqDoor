@@ -171,6 +171,18 @@ describe("B12: status do SINAPI com o nome que a API manda", () => {
   });
 });
 
+describe("B13: dispositivos dizem que são só os de quem está logado", () => {
+  it("o título e o texto não prometem os aparelhos da equipe", async () => {
+    respostas["GET /admin/devices"] = { data: [{ id: 4, label: "Navegador de teste", ip: "10.0.0.1", last_seen_at: agora, created_at: agora }] };
+    window.location.hash = "sec=dispositivos";
+    await abrir("Sistema");
+    await waitFor(() => expect(texto()).toContain("Navegador de teste"));
+    expect(texto()).toContain("Seus dispositivos");
+    expect(texto()).toContain("Cada membro vê e revoga só os dele");
+    expect(texto()).not.toContain("Dispositivos da equipe");
+  });
+});
+
 /* ------------------------------------------------------------------ Análise (B14, B15, B16, B18, B19) */
 
 const MAPA: Caminhos = {

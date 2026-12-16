@@ -633,7 +633,8 @@ export default class Component extends DCLogic {
       taxa: ['Taxa da plataforma', cont('taxa', numS(txAt.pct) + '% · ' + brl2(txAt.piso).replace(',00', '') + ' a ' + (txAt.teto == null ? 'sem teto' : brl2(txAt.teto).replace(',00', ''))), 'Quanto a ArqDoor fica de cada fase paga: percentual com piso e teto. Mudança vale só para propostas novas; contrato aceito mantém a taxa da época.'],
       algoritmo: ['Algoritmo do match', cont('algoritmo', alVers[0].v), 'Regras e pesos que montam a lista de profissionais de cada pedido. Quem entra no match fica em Pessoas, Match, Configurações.'],
       documentos: ['Documentos do sistema', cont('documentos', snAtiva ? snAtiva.mes : ''), 'Arquivos que o sistema usa por trás. Por enquanto, a tabela do SINAPI.'],
-      dispositivos: ['Dispositivos da equipe', cont('dispositivos', String(DV_BASE.filter(([id]) => !dvRev[id]).length)), 'Aparelhos que a equipe usa para entrar no painel. Revogue um aparelho perdido ou estranho.'],
+      // Real: GET /admin/devices traz só os aparelhos de quem está logado; o título não promete os da equipe (B13).
+      dispositivos: [RD ? 'Seus dispositivos' : 'Dispositivos da equipe', cont('dispositivos', String(DV_BASE.filter(([id]) => !dvRev[id]).length)), RD ? 'Os aparelhos em que você entra no painel. Cada membro vê e revoga só os dele. Revogue um aparelho perdido ou estranho.' : 'Aparelhos que a equipe usa para entrar no painel. Revogue um aparelho perdido ou estranho.'],
       telemetria: ['Telemetria', cont('telemetria', tmOn ? 'ligada' : 'desligada'), 'Liga e desliga o envio do uso do app para o PostHog, e apaga a localização de uma visita.'],
       lembrete: ['Lembrete em massa', lb.n, 'Lembra de uma vez os perfis que ainda não cadastraram telefone.'],
       impulso: ['Impulsionamento', cont('impulso', impVers[0].v), 'Regras padrão de pontos. Valem para todo perfil que segue o padrão; quem tem faixas próprias não muda.'],
