@@ -56,7 +56,8 @@ export function AbaPerfis({ abrir, investigar }: { abrir: (c: ConteudoJanela) =>
       subtitle="Cada cartão é um tipo de pessoa: quantos são, quanto fecham e o que funciona com eles. Clique num cartão para ver os números e a lista de pessoas."
       action={<Alternador valor={papel} mudar={setPapel} opcoes={[["cliente", "Clientes", User], ["profissional", "Profissionais", Hammer]]} />}
     >
-      {erro ? <Erro msg={erro} /> : !dado ? <Carregando /> : !dado.categorias?.length ? (
+      {/* o servidor manda todas as categorias do catálogo, mesmo com 0 pessoas: sem ninguém analisado, diz que não há (B15) */}
+      {erro ? <Erro msg={erro} /> : !dado ? <Carregando /> : !dado.categorias?.some((c) => c.n > 0) ? (
         <p className="text-sm text-slate-500">Ninguém analisado ainda. Rode a IA analista em Pessoas para os perfis aparecerem.</p>
       ) : (
         <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(260px,1fr))]">

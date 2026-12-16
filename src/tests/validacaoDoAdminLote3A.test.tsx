@@ -213,6 +213,18 @@ describe("B14: rótulos de Caminhos dizem o que o número conta", () => {
   });
 });
 
+describe("B15: Perfis sem ninguém analisado diz que não há", () => {
+  it("as categorias com 0 pessoas não viram cartões vazios", async () => {
+    respostas["GET /admin/analise/perfis?papel=cliente"] = { papel: "cliente", media_geral_fecha_pct: null, categorias: [
+      { id: "decidido_com_pressa", n: 0, chance_media_pct: null, fecham_pct: null, valor_tipico: null, tracos_comuns: [], origens: [], acao_mais_comum: null, pessoas: [] },
+      { id: "indeciso", n: 0, chance_media_pct: null, fecham_pct: null, valor_tipico: null, tracos_comuns: [], origens: [], acao_mais_comum: null, pessoas: [] },
+    ] };
+    render(<AbaPerfis abrir={() => {}} investigar={() => {}} />);
+    expect(await screen.findByText(/Ninguém analisado ainda/)).toBeInTheDocument();
+    expect(texto()).not.toContain("Decidido com pressa");
+  });
+});
+
 /* ------------------------------------------------------------------ B20 */
 
 describe("B20: conversas da IA no modo demonstração", () => {
