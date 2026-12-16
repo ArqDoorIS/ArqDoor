@@ -6,6 +6,7 @@
  *   B4  Perfil: conta suspensa mostra o motivo e a data da suspensão.
  *   B5  Punição com prazo: o último dia sai do dia em São Paulo, não do dia em UTC.
  *   B6  Cliente: "Fora do algoritmo" não é oferecido (o servidor recusa em conta de cliente).
+ *   B7  Pessoas > Lista: sem a coluna "Sessões", que a lista da API não traz.
  * Só interceptação, nomes de teste; nada vai à Pagar.me.
  */
 import { render, fireEvent, cleanup, act, screen } from "@testing-library/react";
@@ -172,5 +173,24 @@ describe("B6: Fora do algoritmo só para profissional", () => {
     await aba(r, "Denúncias e punições");
     await clicar(botaoCom(r, "Aplicar punição"));
     expect(niveisDoModal()).toContain("Fora do algoritmo");
+  });
+});
+
+/* ------------------------------------------------------------------ B7 */
+
+describe("B7: lista de Pessoas sem a coluna Sessões", () => {
+  it("a tabela não tem a coluna que ficava sempre vazia", async () => {
+    apiRequestMock.mockImplementation(async (_m: string, c: string) => {
+      if (c.startsWith("/admin/analise/pessoas/colunas")) return ok({ total: 1, por_coluna: { pronto: 1 } });
+      if (c.startsWith("/admin/analise/pessoas?papel=profissional")) return ok({ total: 1, pessoas: [{ id: 5, nome: "Pro Teste", papel: "profissional", etapa: "Esperando o 1º convite", coluna: "pronto", cidade: "Cidade A", uf: "SP" }] });
+      if (c.startsWith("/admin/analise/pessoas?papel=cliente")) return ok({ total: 0, pessoas: [] });
+      return ok({});
+    });
+    const r = await abrirTela("Pessoas");
+    await aba(r, "Lista");
+    const cabecalho = Array.from(r.container.querySelectorAll("th")).map((th) => limpo(th.textContent).trim());
+    expect(cabecalho).toContain("Último acesso");
+    expect(cabecalho).not.toContain("Sessões");
+    expect(texto(r)).toContain("Pro Teste");
   });
 });
