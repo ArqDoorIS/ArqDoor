@@ -8,6 +8,7 @@
  *   B6  Cliente: "Fora do algoritmo" não é oferecido (o servidor recusa em conta de cliente).
  *   B7  Pessoas > Lista: sem a coluna "Sessões", que a lista da API não traz.
  *   B8  Termos e Avaliações: "prestador" é Profissional e "contratante" é Cliente.
+ *   B21 Transferências: os números do alto somam a fila inteira, não só a página aberta.
  * Só interceptação, nomes de teste; nada vai à Pagar.me.
  */
 import { render, fireEvent, cleanup, act, screen } from "@testing-library/react";
@@ -237,5 +238,44 @@ describe("B8: Termos e Avaliações com o papel certo", () => {
     expect(t).toContain("Profissional · Pro Avaliou");
     expect(t).toContain("Cliente · Cli Avaliou");
     expect(t).not.toContain("Conta · Pro Avaliou");
+  });
+});
+
+/* ------------------------------------------------------------------ B21 */
+
+describe("B21: Transferências somam a fila inteira", () => {
+  const PRO = { id: 50, name: "Pro Teste", type: "prestador", masked_email: null, is_admin: false, perfil_completo: true, city: null, state: null, perfil: null, banner: null };
+  // página 1 de 2: R$ 5.015.100,00 nesta página; a fila inteira tem R$ 5.016.961,00
+  const transfers = [{
+    provider_id: 40, provider: PRO, active_contracts_count: 1, contracts_count: 1, ready_steps_count: 3, ready_extras_count: 0, ready_total: 5015100,
+    contracts: [],
+  }];
+  const resumo = { prestadores: 9, etapas: 12, extras: 1, a_liberar: 5016961 };
+  // os três cartões do alto (Prestadores prontos, Etapas liberadas, A liberar)
+  const cartoes = () => limpo(screen.getByText("Prestadores prontos").closest("div.grid")?.textContent);
+
+  it("o quadro aberto pelo painel novo usa o total da API, não a soma da página", async () => {
+    apiRequestMock.mockImplementation(async (metodo: string, rota: string) => {
+      if (metodo === "GET" && rota.startsWith("/admin/dashboard?section=transferencias")) {
+        return ok({ data: { transfers, summary: { transferencias: resumo }, meta: { pagination: { transfers: { page: 1, page_size: 8, total: 9, total_pages: 2 } } } } });
+      }
+      return ok({});
+    });
+    render(<AcoesDoPainelAntigo pedido={{ tipo: "transferencias" }} fechar={() => {}} />);
+    await screen.findByText("Prestadores prontos");
+    const t = cartoes();
+    expect(t).toContain("R$ 5.016.961,00");
+    expect(t).not.toContain("R$ 5.015.100,00");
+    expect(t).toMatch(/Prestadores prontos.*9/);
+    expect(t).toMatch(/Etapas liberadas.*12/);
+    expect(t).not.toContain("nesta página");
+    expect(limpo(document.body.textContent)).toContain("Página 1 de 2");
+  });
+
+  it("sem o total da API (servidor antigo), soma a página e diz \"nesta página\"", () => {
+    render(<AdminTransfersSection transfers={transfers as never} onPayTransfer={async () => {}} payingTicketId={null} payTransferError={null} />);
+    const t = cartoes();
+    expect(t).toContain("R$ 5.015.100,00");
+    expect(t).toContain("Falta repassar ao profissional (nesta página)");
   });
 });
