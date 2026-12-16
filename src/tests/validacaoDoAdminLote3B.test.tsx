@@ -1,6 +1,7 @@
 /**
  * Validação do admin, lote 3, frente B (15/12/2026, spec 2026-12-validacao-do-admin):
  *   B1  Disputas: "Confirmar visita feita" diz o valor que o profissional recebe (original_price, sem a taxa).
+ *   B2  Perfil > Habilitação: documento recusado mostra o motivo da recusa.
  * Só interceptação, nomes de teste; nada vai à Pagar.me.
  */
 import { render, fireEvent, cleanup, act, screen } from "@testing-library/react";
@@ -62,5 +63,25 @@ describe("B1: concluir visita diz o valor sem a taxa", () => {
     const t = texto(r);
     expect(t).toContain("A visita conta como feita e o profissional recebe R$ 100,00 (o valor da visita sem a taxa).");
     expect(t).not.toContain("R$ 110,00 seguem para o profissional");
+  });
+});
+
+/* ------------------------------------------------------------------ B2 */
+
+describe("B2: documento recusado mostra o motivo", () => {
+  const doc = (o: Record<string, unknown>) => ({ id: 1, type: "rg", label: "RG", status: "recusado", created_at: "2026-12-12T10:00:00Z", user: { id: 5, name: "Pro Teste", type: "prestador" }, ...o });
+
+  it("Habilitação mostra \"Recusado\" com o motivo que a pessoa lê no app", async () => {
+    rotasDaPessoa({ documentos: [doc({ rejection_reason: "Foto cortada, falta o verso" })] });
+    const r = await abrirTela("Perfil", { id: 5 });
+    await aba(r, "Habilitação");
+    expect(texto(r)).toContain("Recusado: \"Foto cortada, falta o verso\" · aguardando novo envio");
+  });
+
+  it("sem o motivo (API antiga), continua o texto de antes", async () => {
+    rotasDaPessoa({ documentos: [doc({})] });
+    const r = await abrirTela("Perfil", { id: 5 });
+    await aba(r, "Habilitação");
+    expect(texto(r)).toContain("Recusado · aguardando novo envio");
   });
 });

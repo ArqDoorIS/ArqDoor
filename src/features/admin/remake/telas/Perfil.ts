@@ -47,12 +47,14 @@ export default class Component extends DCLogic {
     const DSIT = { em_analise: ['Enviado em ' + DOC0.identidade[3] + ' · aguardando análise', '#F5B84B'], aprovado: ['Enviado · aprovado', '#7EE0B0'], recusado: ['Recusado · aguardando novo envio', '#F87171'], outro: ['Pedimos outro · espaço livre para novo envio', '#9CC7F0'], nao_enviado: ['Não enviado', '#8F8B85'] };
     // leitura dos documentos que falhou não vira "Não enviado" (lote 2, E1)
     const docsErro = R.docsErro ? 'Não deu para ler: ' + R.docsErro : '';
+    // recusado mostra o motivo que a pessoa lê no app (GET /admin/documents, rejection_reason; lote 3, B2)
+    const sitTxt = (id) => { const d = DOCR[id]; return sitDoc(id) === 'recusado' && d && d.rejection_reason ? 'Recusado: "' + d.rejection_reason + '" · aguardando novo envio' : DSIT[sitDoc(id)][0]; };
     const docs = Object.keys(DOC0).map((id) => {
       const [nome, regra] = DOC0[id];
       const sit = sitDoc(id), on = obrig(id);
       const trava = regra === 'fixo' || (regra === 'cnpj' && CNPJ);
       return {
-        nome, status: (on ? 'Obrigatório · ' : 'Opcional · ') + (docsErro || DSIT[sit][0]), statusEstilo: 'font-size: 12px; color: ' + (docsErro ? '#F87171' : DSIT[sit][1]),
+        nome, status: (on ? 'Obrigatório · ' : 'Opcional · ') + (docsErro || sitTxt(id)), statusEstilo: 'font-size: 12px; color: ' + (docsErro ? '#F87171' : DSIT[sit][1]),
         chip: 'width: 36px; height: 36px; flex: none; border-radius: 11px; display: flex; align-items: center; justify-content: center; background: ' + rgb(DSIT[sit][1], 0.12),
         cor: DSIT[sit][1], trava: true, travaTexto: trava ? (regra === 'cnpj' ? 'Obrigatório · informou CNPJ' : 'Obrigatório') : 'Opcional · escolher por pessoa: falta backend', livre: false,
         on: String(on), alternar: () => this.setState({ obrig: { ...(st.obrig || {}), [id]: !on } }),
@@ -67,7 +69,7 @@ export default class Component extends DCLogic {
     const ITENS = [
       ['CPF ou CNPJ', R.a && (R.a.cpf || R.a.cnpj) ? (R.a.cnpj ? 'CNPJ informado' : 'CPF informado') : 'Não informado', R.a && (R.a.cpf || R.a.cnpj) ? 'ok' : 'falta'],
       ['Nome completo', R.a && R.a.name ? 'Informado' : 'Não informado', R.a && R.a.name ? 'ok' : 'falta'],
-      ['Documento de identificação', docsErro || DSIT[idSit][0], docsErro ? 'erro' : porDoc],
+      ['Documento de identificação', docsErro || sitTxt('identidade'), docsErro ? 'erro' : porDoc],
       ['Data de nascimento', R.a && R.a.birth ? 'Informada' : 'Não informada', R.a && R.a.birth ? 'ok' : 'falta'],
       ['Localização', R.lo && R.lo.city ? R.lo.city + (R.lo.state ? ', ' + R.lo.state : '') : 'Não informada', R.lo && R.lo.city ? 'ok' : 'falta'],
       // O selo de verificado (is_verified) é o que diz que ele está habilitado (Rafael, 07/12/2026). perfil_completo não entra:
