@@ -3,6 +3,7 @@
  *   B1  Disputas: "Confirmar visita feita" diz o valor que o profissional recebe (original_price, sem a taxa).
  *   B2  Perfil > Habilitação: documento recusado mostra o motivo da recusa.
  *   B3  Cliente > Pagamentos: meio de pagamento normalizado ("PIX" e "pix" viram "Pix").
+ *   B4  Perfil: conta suspensa mostra o motivo e a data da suspensão.
  * Só interceptação, nomes de teste; nada vai à Pagar.me.
  */
 import { render, fireEvent, cleanup, act, screen } from "@testing-library/react";
@@ -107,5 +108,21 @@ describe("B3: meio de pagamento normalizado", () => {
     expect(t).toContain("valor cobrado · Cartão de crédito");
     expect(t).not.toContain("PIX");
     expect(t).not.toContain("CREDIT_CARD");
+  });
+});
+
+/* ------------------------------------------------------------------ B4 */
+
+describe("B4: suspensão com o motivo", () => {
+  it("a faixa de conta suspensa mostra a data e o motivo que a pessoa vê", async () => {
+    rotasDaPessoa({ conta: { suspended: true, suspended_at: "2026-12-14T13:00:00Z", suspended_reason: "Pediu pagamento fora da plataforma" } });
+    const r = await abrirTela("Perfil", { id: 5 });
+    const t = texto(r);
+    expect(t).toContain("Conta suspensa");
+    expect(t).toContain("motivo: Pediu pagamento fora da plataforma");
+    expect(t).toContain("desde 14/12");
+    expect(t).not.toContain("veja o motivo no painel antigo");
+    await clicar(screen.getByLabelText("Mais ações: suspender ou excluir a conta"));
+    expect(texto(r)).toContain("Motivo mostrado à pessoa: \"Pediu pagamento fora da plataforma\".");
   });
 });

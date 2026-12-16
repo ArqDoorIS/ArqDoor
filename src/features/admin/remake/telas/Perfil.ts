@@ -857,7 +857,8 @@ export default class Component extends DCLogic {
 
 
     const mx = (() => {
-      const ab = !!st.mxAb && !RO, aba = st.mxAba || 'susp', susp = R.a && R.a.suspended ? { motivo: 'veja o motivo no painel antigo', data: '' } : null, mot = st.mxMot || '', pend = st.mxPend || null, excl = !!st.mxExcl;
+      // motivo e data da suspensão vêm do cadastro (suspended_reason, suspended_at; lote 3, B4)
+      const ab = !!st.mxAb && !RO, aba = st.mxAba || 'susp', susp = R.a && R.a.suspended ? { motivo: R.a.suspended_reason || 'sem motivo registrado', data: R.a.suspended_at ? fmt.dataHora(R.a.suspended_at) : '' } : null, mot = st.mxMot || '', pend = st.mxPend || null, excl = !!st.mxExcl;
       const ok = mot.trim().length >= 5;
       // banimento em vigor (dados/perfil.ts: punição "banida" não revogada)
       const banida = pnLista.find((p) => p.nivel === 'banida' && !p.revogada && !p.vencida) || null;
@@ -878,7 +879,7 @@ export default class Component extends DCLogic {
         suspEstilo = btE(true, false);
         suspAcao = () => this.setState({ aba: 'moderacao', mxAb: false, mxPend: null });
       } else {
-        suspDica = (st.mxAvisoErro ? 'Não reativou: ' + st.mxAvisoErro + '. ' : '') + 'Suspensa em ' + susp.data + '. Motivo mostrado à pessoa: "' + susp.motivo + '".';
+        suspDica = (st.mxAvisoErro ? 'Não reativou: ' + st.mxAvisoErro + '. ' : '') + (susp.data ? 'Suspensa em ' + susp.data + '. ' : '') + 'Motivo mostrado à pessoa: "' + susp.motivo + '".';
         suspFalta = pend === 'reat' ? 'Confirme para devolver o acesso.' : '';
         suspBt = pend === 'reat' ? 'Tem certeza? Sim, reativar' : 'Reativar conta';
         suspEstilo = btE(true, false);
@@ -889,7 +890,7 @@ export default class Component extends DCLogic {
         .concat(erroKR ? [{ st: '?', cor: '#F87171', txt: 'Contratos: ' + erroKR + '. Sem ler, não dá para saber se algum está aberto.' }] : []);
       const livre = travas.length === 0;
       return { aberto: ab, alternar: () => this.setState({ mxAb: !ab, mxPend: null }), abas, emSusp: aba === 'susp', emExcl: aba === 'excl',
-        suspensa: !!susp, suspTxt: susp ? 'desde ' + susp.data + ' · ' + susp.motivo : '', podeSuspender: !susp, motivo: mot,
+        suspensa: !!susp, suspTxt: susp ? (susp.data ? 'desde ' + susp.data + ' · ' : '') + 'motivo: ' + susp.motivo : '', podeSuspender: !susp, motivo: mot,
         digMotivo: (e) => this.setState({ mxMot: e.target.value, mxPend: null }), suspDica, suspFalta, suspBt, suspEstilo, suspAcao,
         travas, exclFalta: (st.mxAvisoErro && aba === 'excl' ? 'Não excluiu: ' + st.mxAvisoErro + ' ' : '') + (livre ? (pend === 'excl' ? 'Isto não tem volta. O servidor ainda confere visitas e pagamentos.' : '') : 'Só dá para excluir depois que o contrato terminar e a visita passar.'),
         exclBt: excl ? 'Conta excluída' : (pend === 'excl' ? 'Tem certeza? Sim, excluir' : 'Excluir conta'), exclEstilo: btE(livre && !excl, true),
