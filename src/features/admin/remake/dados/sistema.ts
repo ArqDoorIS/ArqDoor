@@ -10,7 +10,7 @@
  *   indicações      GET /admin/referrals, POST /admin/referrals/:id/mark-paid (só registro, não paga nada)
  *   auditoria       GET /admin/audit-log
  *   erros           GET /admin/erros, GET /admin/erros/:id, PATCH /admin/erros/:id
- *   dispositivos    GET /admin/devices, POST /admin/devices/:id/revoke
+ *   dispositivos    GET /admin/devices/equipe (só o dono, B13), POST /admin/devices/:id/revoke (só o próprio)
  *   telemetria      GET/PUT /admin/telemetria, GET /admin/visitas, DELETE /admin/visitas/:id/localizacoes
  *   impulsionamento GET/PUT /admin/impulsionamento/config, POST .../restaurar
  *   algoritmo       GET/PUT /admin/algoritmo/config, POST .../restaurar
@@ -51,6 +51,8 @@ export const erro = (quem, id) => ler(quem, "/admin/erros/" + id, (j) => j?.erro
 /** Quantos erros estão em "investigando" (o total da rota filtrada, não a página). */
 export const errosInvestigando = (quem) => ler(quem, "/admin/erros?status=investigando&pagina=1", (j) => Number(j?.total ?? 0));
 export const dispositivos = (quem) => ler(quem, "/admin/devices", (j) => lista(j));
+/** Aparelhos de toda a equipe (B13): cada um traz `membro` e `meu` (se é do dono logado). Só o dono lê. */
+export const dispositivosDaEquipe = (quem) => ler(quem, "/admin/devices/equipe", (j) => lista(j));
 export const telemetria = (quem) => ler(quem, "/admin/telemetria", (j) => ({ ligada: !!j?.telemetria_ligada, em: j?.updated_at ?? null }));
 export const visitas = (quem) => ler(quem, "/admin/visitas?pagina=1", (j) => (Array.isArray(j?.itens) ? j.itens : []));
 export const impulso = (quem) => ler(quem, "/admin/impulsionamento/config", (j) => j ?? null);
@@ -73,7 +75,7 @@ export const publicarTermos = (conteudo, resumo) => e("POST", "/admin/termos", {
 export const salvarTexto = (chave, titulo, texto) => e("PUT", "/admin/textos-do-app/" + encodeURIComponent(chave), { titulo, texto }, ["/admin/textos-do-app"]);
 export const marcarIndicacaoPaga = (id) => e("POST", "/admin/referrals/" + id + "/mark-paid", undefined, ["/admin/referrals"]);
 export const salvarErro = (id, corpo) => e("PATCH", "/admin/erros/" + id, corpo, ["/admin/erros"]);
-export const revogarDispositivo = (id) => e("POST", "/admin/devices/" + id + "/revoke", undefined, ["/admin/devices"]);
+export const revogarDispositivo = (id) => e("POST", "/admin/devices/" + id + "/revoke", undefined, ["/admin/devices", "/admin/devices/equipe"]);
 export const mudarTelemetria = (ligada, motivo) => e("PUT", "/admin/telemetria", { telemetria_ligada: ligada, motivo }, ["/admin/telemetria", "/admin/audit-log"]);
 export const apagarLocalizacoes = (id) => e("DELETE", "/admin/visitas/" + id + "/localizacoes", undefined, ["/admin/visitas"]);
 export const salvarImpulso = (params, motivo) => e("PUT", "/admin/impulsionamento/config", { params, motivo }, ["/admin/impulsionamento"]);

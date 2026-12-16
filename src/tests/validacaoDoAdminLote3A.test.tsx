@@ -1,6 +1,6 @@
 /**
  * Validação do painel admin, lote 3 (frente A): teto de IA por conta com 0 (B9), Haiku com piso de
- * Sonnet (B10), status do SINAPI (B12), dispositivos de quem está logado (B13), rótulos de Caminhos
+ * Sonnet (B10), status do SINAPI (B12), dispositivos da equipe para o dono (B13), rótulos de Caminhos
  * (B14), Perfis vazio (B15), reticências do PostHog (B16), textos do Kirios (B18), projeto do
  * PostHog nos links (B19) e a prévia da conversa no modo demonstração (B20).
  * Só interceptação e nomes de teste. Nenhuma chamada vai para rota de pagamento.
@@ -171,15 +171,24 @@ describe("B12: status do SINAPI com o nome que a API manda", () => {
   });
 });
 
-describe("B13: dispositivos dizem que são só os de quem está logado", () => {
-  it("o título e o texto não prometem os aparelhos da equipe", async () => {
-    respostas["GET /admin/devices"] = { data: [{ id: 4, label: "Navegador de teste", ip: "10.0.0.1", last_seen_at: agora, created_at: agora }] };
+// B13 (Vitor, 15/12/2026: "pode deixar o dono ver os aparelhos da equipe"): o Sistema (só do dono)
+// lê os aparelhos de toda a equipe; revogar continua só o próprio.
+describe("B13: o dono vê os aparelhos da equipe e revoga só os seus", () => {
+  it("lista os aparelhos de cada membro, e só os do dono logado têm Revogar", async () => {
+    respostas["GET /admin/devices/equipe"] = { data: [
+      { id: 4, label: "Navegador do dono", ip: "10.0.0.1", last_seen_at: agora, created_at: agora, meu: true, membro: { id: 1, papel: "owner", nome: "Dono Teste", ativo: true } },
+      { id: 5, label: "Celular do revisor", ip: "10.0.0.2", last_seen_at: agora, created_at: agora, meu: false, membro: { id: 2, papel: "reviewer", nome: "Revisora Teste", ativo: true } },
+    ] };
     window.location.hash = "sec=dispositivos";
-    await abrir("Sistema");
-    await waitFor(() => expect(texto()).toContain("Navegador de teste"));
-    expect(texto()).toContain("Seus dispositivos");
-    expect(texto()).toContain("Cada membro vê e revoga só os dele");
-    expect(texto()).not.toContain("Dispositivos da equipe");
+    const r = await abrir("Sistema");
+    await waitFor(() => expect(texto()).toContain("Celular do revisor"));
+    expect(texto()).toContain("Navegador do dono");
+    expect(texto()).toContain("Dispositivos da equipe");
+    expect(texto()).toContain("Revisora Teste (revisor)");
+    expect(texto()).toContain("Você revoga só os seus");
+    expect(chamadas("GET", "/admin/devices")).toHaveLength(0);
+    // um botão de revogar por aparelho do dono; nenhum no do revisor
+    expect(botoesCom(r.container, "Revogar").length).toBe(1);
   });
 });
 
