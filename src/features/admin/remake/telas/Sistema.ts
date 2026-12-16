@@ -144,7 +144,7 @@ export default class Component extends DCLogic {
       clausulas: tAt.cl.map(([t, p]) => ({ t, p })),
       versoes: termos.map((t) => ({ label: t.v, on: String(t.v === tAt.v), estilo: seg(t.v === tAt.v), pick: go({ termoAberto: t.v, copiado: false }) })),
       ...(RD ? (() => { const b = (st.termBusca || '').trim(); const lq = tAt.n ? S.quemAceitou(this, tAt.n, b) : null; const v = lq && lq.ok ? lq.valor : { total: 0, pessoas: [] };
-        const f = v.pessoas.map((x) => ({ nome: (x.nome || x.email || 'Conta') + ' · ' + fmt.ph(x.user_id), tipo: x.tipo === 'provider' || x.tipo === 'profissional' ? 'Profissional' : 'Cliente', quando: dm(x.aceito_em) }));
+        const f = v.pessoas.map((x) => ({ nome: (x.nome || x.email || 'Conta') + ' · ' + fmt.ph(x.user_id), tipo: S.papelDaConta(x.tipo), quando: dm(x.aceito_em) }));
         return { quem: f, quemConta: v.total + (v.total > f.length ? ' (mostrando os ' + f.length + ' mais recentes)' : ''), busca: st.termBusca || '', buscar: (e) => this.setState({ termBusca: e && e.target ? e.target.value : '' }), quemVazio: f.length ? 'display: none' : 'display: block; padding: 8px 0; font-size: 12.5px; color: #8F8B85' }; })() : (() => { const NOMES = [['Diego Ramos', 'PH #75', 'Profissional'], ['Bruno Teixeira', 'PH #83', 'Profissional'], ['Ana Prado', 'PH #78', 'Profissional'], ['Marina Alves', 'PH #90', 'Cliente'], ['Renata Costa', 'PH #82', 'Profissional'], ['Paulo Mendes', 'PH #91', 'Cliente'], ['Júlia Serra', 'PH #85', 'Profissional'], ['Carla Nunes', 'PH #94', 'Cliente'], ['Heitor Campos', 'PH #81', 'Profissional'], ['Luana Freitas', 'PH #87', 'Profissional']];
         const lista = NOMES.slice(0, Math.min(NOMES.length, tAt.aceitos)).map(([n, ph, tipo], i) => ({ nome: n + ' · ' + ph, tipo, quando: (i < 3 ? '0' + (6 - i) : String(30 - i)) + (i < 3 ? '/12' : '/11') }));
         const b = (st.termBusca || '').trim().toLowerCase(); const f = lista.filter((x) => !b || x.nome.toLowerCase().includes(b));
@@ -157,7 +157,7 @@ export default class Component extends DCLogic {
 
     // ---------- Avaliações ----------
     const lAv = RD ? S.avaliacoes(this) : null; const avR = lAv && lAv.ok ? lAv.valor : null;
-    const tipoP = (t) => (t === 'provider' || t === 'profissional' ? 'Profissional' : t === 'client' || t === 'cliente' ? 'Cliente' : 'Conta');
+    const tipoP = S.papelDaConta;
     const AVS_EX = [
       [5, 'play', 'Profissional · Salvador', '04/12', 'Recebi o pagamento da fase no dia seguinte à confirmação. Passa muita segurança.'],
       [5, 'app', 'Cliente · Lauro de Freitas', '03/12', 'A IA montou o orçamento em poucos minutos e o profissional aceitou do jeito que estava.'],

@@ -7,6 +7,7 @@
  *   B5  Punição com prazo: o último dia sai do dia em São Paulo, não do dia em UTC.
  *   B6  Cliente: "Fora do algoritmo" não é oferecido (o servidor recusa em conta de cliente).
  *   B7  Pessoas > Lista: sem a coluna "Sessões", que a lista da API não traz.
+ *   B8  Termos e Avaliações: "prestador" é Profissional e "contratante" é Cliente.
  * Só interceptação, nomes de teste; nada vai à Pagar.me.
  */
 import { render, fireEvent, cleanup, act, screen } from "@testing-library/react";
@@ -192,5 +193,49 @@ describe("B7: lista de Pessoas sem a coluna Sessões", () => {
     expect(cabecalho).toContain("Último acesso");
     expect(cabecalho).not.toContain("Sessões");
     expect(texto(r)).toContain("Pro Teste");
+  });
+});
+
+/* ------------------------------------------------------------------ B8 */
+
+describe("B8: Termos e Avaliações com o papel certo", () => {
+  const agora = new Date().toISOString();
+  const servidor = () => apiRequestMock.mockImplementation(async (metodo: string, c: string) => {
+    if (metodo !== "GET") return ok({ success: true });
+    if (c === "/admin/members") return ok({ data: [] });
+    if (c === "/admin/termos") return ok({ atual: { versao: 2, conteudo: "# Termos\n\n## 1. Quem somos\nTexto.", resumo: "Versão de teste" }, versoes: [{ versao: 2, resumo: "Versão de teste", publicada_em: agora, aceites: 2 }], total_contas: 2 });
+    if (c.startsWith("/admin/termos/pessoas")) return ok({ total: 2, pessoas: [
+      { user_id: 50, nome: "Pro Aceitou", tipo: "prestador", aceito_em: agora },
+      { user_id: 51, nome: "Cli Aceitou", tipo: "contratante", aceito_em: agora },
+    ] });
+    if (c === "/admin/textos-do-app") return ok({ textos: [] });
+    if (c.startsWith("/admin/avaliacoes-do-app")) return ok({ total: 2, media: 4.5, distribuicao: { 4: 1, 5: 1 }, avaliacoes: [
+      { nota: 5, comentario: "Comentário do profissional", plataforma: "android", em: agora, pessoa: { nome: "Pro Avaliou", tipo: "prestador" } },
+      { nota: 4, comentario: "Comentário do cliente", plataforma: "android", em: agora, pessoa: { nome: "Cli Avaliou", tipo: "contratante" } },
+    ] });
+    return ok({});
+  });
+  const linhaCom = (r: { container: HTMLElement }, nome: string) => limpo(Array.from(r.container.querySelectorAll("span")).find((s) => (s.textContent || "").includes(nome) && s.children.length >= 2)?.textContent);
+
+  it("quem aceitou os termos: prestador é Profissional, contratante é Cliente", async () => {
+    servidor();
+    const r = await abrirTela("Sistema");
+    await clicar(botaoCom(r, "Termos de uso"));
+    // abre a versão: a lista de quem aceitou fica no quadro dela
+    await clicar(botaoCom(r, "Versão de teste"));
+    await espera();
+    expect(linhaCom(r, "Pro Aceitou")).toContain("Profissional");
+    expect(linhaCom(r, "Cli Aceitou")).toContain("Cliente");
+  });
+
+  it("avaliações: prestador é Profissional, contratante é Cliente, nenhum vira \"Conta\"", async () => {
+    servidor();
+    const r = await abrirTela("Sistema");
+    await clicar(botaoCom(r, "Textos e avaliações"));
+    await espera();
+    const t = texto(r);
+    expect(t).toContain("Profissional · Pro Avaliou");
+    expect(t).toContain("Cliente · Cli Avaliou");
+    expect(t).not.toContain("Conta · Pro Avaliou");
   });
 });
