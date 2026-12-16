@@ -4,6 +4,7 @@ import { mensagensDaConversa, contratoParaModal, situacaoDoExtra, mudarFase, tex
 import { DCLogic } from '../dc/runtime';
 import { notasDaEquipe, salvarNota, acoesDoImpulso, contratosReais, impulsoReal, perfilReal, acoesDaConta, corpoDoCadastro, conversasReais, matchsDaPessoa, recebimentoReal } from '../dados/perfil';
 import { painel, fmt, comExemplo, ler, api, esquecer } from '../ponte';
+import { formatoDoDocumento, visualizadorDoDocumento, soltarArquivos } from '../dados/arquivosDoDocumento';
 import { reaisComCentavos } from '../../utils';
 export const definicaoDasProps = {"$preview":{"width":1440,"height":1100}};
 export default class Component extends DCLogic {
@@ -37,18 +38,20 @@ export default class Component extends DCLogic {
     const sitDe = (d) => (!d ? 'nao_enviado' : d.status === 'em_analise' ? 'em_analise' : d.status === 'aprovado' ? 'aprovado' : 'recusado');
     const DOCR = { identidade: ultimoDe(['rg', 'cnh']), contrato_social: ultimoDe(['contrato_social']), situacao_cadastral: ultimoDe(['situacao_cadastral']), carteira_profissional: ultimoDe(['carteira_profissional']) };
     const DOC0 = {
-      identidade: ['Documento de identificação (RG ou CNH)', 'fixo', sitDe(DOCR.identidade), DOCR.identidade ? fmt.dataHora(DOCR.identidade.created_at) : '', DOCR.identidade ? DOCR.identidade.label : ''],
+      identidade: ['Documento de identificação (RG / CIN ou CNH)', 'fixo', sitDe(DOCR.identidade), DOCR.identidade ? fmt.dataHora(DOCR.identidade.created_at) : '', DOCR.identidade ? DOCR.identidade.label : ''],
       contrato_social: ['Contrato social', 'cnpj', sitDe(DOCR.contrato_social), DOCR.contrato_social ? fmt.dataHora(DOCR.contrato_social.created_at) : '', 'Contrato social'],
       situacao_cadastral: ['Situação cadastral (CNPJ)', 'livre', sitDe(DOCR.situacao_cadastral), DOCR.situacao_cadastral ? fmt.dataHora(DOCR.situacao_cadastral.created_at) : '', 'Situação cadastral'],
       carteira_profissional: ['Carteira profissional (CAU/CREA)', 'livre', sitDe(DOCR.carteira_profissional), DOCR.carteira_profissional ? fmt.dataHora(DOCR.carteira_profissional.created_at) : '', 'Carteira profissional'],
     };
     const sitDoc = (id) => DOC0[id][2];
+    // frente e verso (16/12/2026): o envio antigo do RG/CIN ou da CNH em foto tem só a frente
+    const soFrenteDe = (id) => !!(DOCR[id] && formatoDoDocumento(DOCR[id]).soFrente);
     const obrig = (id) => { const r = DOC0[id][1]; if (r === 'fixo') return true; if (r === 'cnpj' && CNPJ) return true; return !!(st.obrig || {})[id]; };
     const DSIT = { em_analise: ['Enviado em ' + DOC0.identidade[3] + ' · aguardando análise', '#F5B84B'], aprovado: ['Enviado · aprovado', '#7EE0B0'], recusado: ['Recusado · aguardando novo envio', '#F87171'], outro: ['Pedimos outro · espaço livre para novo envio', '#9CC7F0'], nao_enviado: ['Não enviado', '#8F8B85'] };
     // leitura dos documentos que falhou não vira "Não enviado" (lote 2, E1)
     const docsErro = R.docsErro ? 'Não deu para ler: ' + R.docsErro : '';
     // recusado mostra o motivo que a pessoa lê no app (GET /admin/documents, rejection_reason; lote 3, B2)
-    const sitTxt = (id) => { const d = DOCR[id]; return sitDoc(id) === 'recusado' && d && d.rejection_reason ? 'Recusado: "' + d.rejection_reason + '" · aguardando novo envio' : DSIT[sitDoc(id)][0]; };
+    const sitTxt = (id) => { const d = DOCR[id]; return sitDoc(id) === 'recusado' && d && d.rejection_reason ? 'Recusado: "' + d.rejection_reason + '" · aguardando novo envio' : DSIT[sitDoc(id)][0] + (sitDoc(id) !== 'recusado' && soFrenteDe(id) ? ' · Só frente' : ''); };
     const docs = Object.keys(DOC0).map((id) => {
       const [nome, regra] = DOC0[id];
       const sit = sitDoc(id), on = obrig(id);
@@ -60,7 +63,9 @@ export default class Component extends DCLogic {
         on: String(on), alternar: () => this.setState({ obrig: { ...(st.obrig || {}), [id]: !on } }),
         trilho: 'width: 34px; height: 20px; border-radius: 10px; position: relative; display: inline-block; background: ' + (on ? '#E8611A' : 'rgba(255,255,255,0.12)'),
         bola: 'position: absolute; top: 2px; left: ' + (on ? '16px' : '2px') + '; width: 16px; height: 16px; border-radius: 8px; background: #FFFFFF',
-        ver: sit === 'em_analise' && !RO && !docsErro, abrir: () => this.setState({ docAberto: id, docModo: 'ver', docMotivo: '' }),
+        // em análise: aprovar, recusar ou pedir outro. Antigo "Só frente" já aprovado: abre para pedir o verso (16/12/2026).
+        ver: (sit === 'em_analise' || (sit === 'aprovado' && soFrenteDe(id))) && !RO && !docsErro,
+        abrir: () => this.setState({ docAberto: id, docModo: 'ver', docMotivo: '', docZoom: null, docZoomMaior: false }),
       };
     });
     // Itens que validam o perfil: nivelDeConfiancaService.js (perfil de demanda não entra: ele só alimenta o match).
@@ -95,13 +100,23 @@ export default class Component extends DCLogic {
     const fecha = (sit, aviso) => async () => { const d = DOCR[DA]; if (!d || RO) return;
       const mot = sit === 'outro' ? 'Pedimos outro documento: ' + (st.docMotivo || '').trim() : (st.docMotivo || '').trim();
       try { await AC.decidirDocumento(d.id, sit === 'aprovado', sit === 'aprovado' ? '' : mot); } catch (e) { this.setState({ habAviso: 'Não salvou: ' + ((e && e.message) || e) }); return; }
-      this.setState({ docAberto: null, docModo: 'ver', docMotivo: '', habAviso: aviso }); };
+      soltarArquivos();
+      this.setState({ docAberto: null, docModo: 'ver', docMotivo: '', docZoom: null, habAviso: aviso }); };
+    // O arquivo dentro do modal: frente e verso lado a lado, ou o PDF (16/12/2026, documento-frente-e-verso).
+    const VZ = DA && DOCR[DA] ? visualizadorDoDocumento(this, DOCR[DA], { lado: st.docZoom || null, maior: !!st.docZoomMaior, mudar: (z) => this.setState({ docZoom: z.lado, docZoomMaior: z.maior }) }) : null;
+    const emAnalise = DA ? sitDoc(DA) === 'em_analise' : false;
     const dm = DA ? {
       aberto: true, tipo: DOC0[DA][0], quando: DOC0[DA][3] || '', arquivo: DOC0[DA][4] || '',
-      fechar: () => this.setState({ docAberto: null, docModo: 'ver', docMotivo: '' }),
+      fechar: () => { soltarArquivos(); this.setState({ docAberto: null, docModo: 'ver', docMotivo: '', docZoom: null }); },
+      situacao: emAnalise ? 'Em análise' : 'Aprovado',
+      situacaoEstilo: 'padding: 3px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; ' + (emAnalise ? 'color: #F5B84B; background: rgba(245,184,75,0.12)' : 'color: #7EE0B0; background: rgba(126,224,176,0.12)'),
+      ...(VZ || { como: '', soFrente: false, soFrenteTxt: '', semArquivo: true, lados: [], grade: '', zoomAberto: false }),
       botoes: modo === 'ver', modoMotivo: modo !== 'ver',
+      // aprovado (antigo só com a frente): só dá para pedir outro
+      decideTudo: emAnalise,
       aprovar: fecha('aprovado', 'Documento aprovado.'),
-      recusar: () => this.setState({ docModo: 'recusa' }), pedirOutro: () => this.setState({ docModo: 'outro' }),
+      recusar: () => this.setState({ docModo: 'recusa' }),
+      pedirOutro: () => this.setState({ docModo: 'outro', docMotivo: st.docMotivo || (VZ && VZ.soFrente ? 'envie a frente e o verso do documento.' : '') }),
       titulo: modo === 'recusa' ? 'Recusar o documento?' : 'Pedir outro documento?',
       explica: modo === 'recusa' ? 'Ele recebe o motivo e precisa enviar de novo.' : 'O espaço fica livre para ele enviar outro. O atual fica guardado no histórico.',
       caixa: 'display: flex; flex-direction: column; gap: 12px; padding: 14px; border-radius: 14px; ' + (modo === 'recusa' ? 'background: rgba(248,113,113,0.05); box-shadow: inset 0 0 0 1px rgba(248,113,113,0.25)' : 'background: rgba(156,199,240,0.05); box-shadow: inset 0 0 0 1px rgba(156,199,240,0.25)'),

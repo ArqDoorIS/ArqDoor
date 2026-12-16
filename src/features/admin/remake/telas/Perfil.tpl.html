@@ -648,19 +648,34 @@ a{color:#F3EFD9;text-decoration:none}a:hover{color:#FFFFFF}
       <div role="dialog" aria-label="Documento" style="position: fixed; z-index: 41; top: 40px; left: 50%; transform: translateX(-50%); width: 760px; max-width: calc(100% - 40px); max-height: calc(100vh - 80px); overflow-y: auto; box-sizing: border-box; padding: 22px; border-radius: 22px; background: #141617; border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 30px 80px rgba(0,0,0,0.55); display: flex; flex-direction: column; gap: 16px">
         <div style="display: flex; align-items: center; gap: 12px">
           <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 19px; font-weight: 700; color: #F4F2EE">{{dm.tipo}} · {{cab.nome}}</span><span style="font-size: 12.5px; color: #9A9792">{{cab.ph}} · {{cab.cidade}} · enviado {{dm.quando}}</span></div>
-          <span style="padding: 3px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; color: #F5B84B; background: rgba(245,184,75,0.12)">Em análise</span>
+          <span style="{{dm.situacaoEstilo}}">{{dm.situacao}}</span>
           <button aria-label="Fechar" onClick="{{dm.fechar}}" style="width: 36px; height: 36px; flex: none; border-radius: 10px; border: 0; background: rgba(255,255,255,0.05); color: #D9D5CE; cursor: pointer; font-size: 16px">✕</button>
         </div>
-        <div style="display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 14px; background: rgba(255,255,255,0.03); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08)">
-          <span style="width: 40px; height: 40px; flex: none; border-radius: 11px; display: flex; align-items: center; justify-content: center; background: rgba(248,113,113,0.1); box-shadow: inset 0 0 0 1px rgba(248,113,113,0.22)"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F87171" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6v18h12V7zM14 3v4h4M9 13h6M9 17h4"></path></svg></span>
-          <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13.5px; font-weight: 600; color: #F4F2EE">{{dm.arquivo}}</span><span style="font-size: 12px; color: #8F8B85">PDF · enviado {{dm.quando}}</span></span>
-          <button style="flex: none; height: 36px; padding: 0 14px; border-radius: 10px; border: 0; background: rgba(255,255,255,0.08); color: #EDEBE7; font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer">Abrir PDF</button>
+        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+          <span style="font-size: 12.5px; color: #A9A59F">{{dm.como}}</span>
+          <sc-if value="{{dm.soFrente}}" hint-placeholder-val="{{ false }}"><span style="padding: 3px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; color: #F5B84B; background: rgba(245,184,75,0.12)">Só frente</span></sc-if>
+        </div>
+        <sc-if value="{{dm.soFrente}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12.5px; color: #A9A59F; line-height: 1.45">{{dm.soFrenteTxt}}</span></sc-if>
+        <sc-if value="{{dm.semArquivo}}" hint-placeholder-val="{{ false }}"><span style="padding: 14px; border-radius: 14px; font-size: 12.5px; color: #F87171; background: rgba(248,113,113,0.06)">O documento não tem arquivo para mostrar.</span></sc-if>
+        <div style="{{dm.grade}}">
+          <sc-for list="{{dm.lados}}" as="l" hint-placeholder-count="2">
+            <div style="{{l.caixa}}">
+              <span style="font-size: 12px; font-weight: 700; color: #D9D5CE">{{l.rotulo}}</span>
+              <sc-if value="{{l.carregando}}" hint-placeholder-val="{{ false }}"><div aria-busy="true" style="height: 220px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 12.5px; color: #8F8B85; background: rgba(255,255,255,0.04)">Abrindo o arquivo…</div></sc-if>
+              <sc-if value="{{l.foto}}" hint-placeholder-val="{{ true }}"><img src="{{l.url}}" alt="{{l.alt}}" title="Clique para ampliar" onClick="{{l.ampliar}}" style="display: block; width: 100%; height: 240px; object-fit: contain; border-radius: 10px; background: #0B0C0D; cursor: zoom-in"></sc-if>
+              <sc-if value="{{l.pdf}}" hint-placeholder-val="{{ false }}"><iframe src="{{l.url}}" title="PDF do documento" style="display: block; width: 100%; height: 520px; border: 0; border-radius: 10px; background: #FFFFFF"></iframe></sc-if>
+              <sc-if value="{{l.soBaixar}}" hint-placeholder-val="{{ false }}"><a href="{{l.url}}" download="documento" style="font-size: 12.5px; font-weight: 700; color: #9CC7F0">O navegador não mostra este formato. Baixar o arquivo</a></sc-if>
+              <sc-if value="{{l.temErro}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12.5px; color: #F87171">{{l.erro}}</span></sc-if>
+            </div>
+          </sc-for>
         </div>
         <sc-if value="{{dm.botoes}}" hint-placeholder-val="{{ true }}">
           <div style="display: flex; justify-content: flex-end; gap: 8px">
             <button onClick="{{dm.pedirOutro}}" style="height: 38px; padding: 0 16px; border-radius: 10px; border: 0; background: rgba(255,255,255,0.06); color: #D9D5CE; font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer">Pedir outro</button>
-            <button onClick="{{dm.recusar}}" style="height: 38px; padding: 0 16px; border-radius: 10px; border: 0; background: rgba(248,113,113,0.12); color: #F87171; font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer">Recusar</button>
-            <button onClick="{{dm.aprovar}}" style="height: 38px; padding: 0 18px; border-radius: 10px; border: 0; background: #F3EFD9; color: #141413; font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer">Aprovar</button>
+            <sc-if value="{{dm.decideTudo}}" hint-placeholder-val="{{ true }}">
+              <button onClick="{{dm.recusar}}" style="height: 38px; padding: 0 16px; border-radius: 10px; border: 0; background: rgba(248,113,113,0.12); color: #F87171; font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer">Recusar</button>
+              <button onClick="{{dm.aprovar}}" style="height: 38px; padding: 0 18px; border-radius: 10px; border: 0; background: #F3EFD9; color: #141413; font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer">Aprovar</button>
+            </sc-if>
           </div>
         </sc-if>
         <sc-if value="{{dm.modoMotivo}}" hint-placeholder-val="{{ false }}">
@@ -675,6 +690,17 @@ a{color:#F3EFD9;text-decoration:none}a:hover{color:#FFFFFF}
           </section>
         </sc-if>
       </div>
+      <sc-if value="{{dm.zoomAberto}}" hint-placeholder-val="{{ false }}">
+        <div style="position: fixed; inset: 0; z-index: 60; background: rgba(6,7,8,0.9); display: flex; flex-direction: column; padding: 18px; box-sizing: border-box; gap: 10px">
+          <div style="display: flex; align-items: center; gap: 12px">
+            <span style="flex: 1; font-size: 14px; font-weight: 700; color: #F4F2EE">{{dm.zoomRotulo}} <span style="font-size: 12px; font-weight: 500; color: #9A9792">· {{dm.zoomDica}}</span></span>
+            <button aria-label="Fechar a foto" onClick="{{dm.zoomFechar}}" style="height: 36px; padding: 0 14px; border-radius: 10px; border: 0; background: rgba(255,255,255,0.08); color: #EDEBE7; font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer">Fechar</button>
+          </div>
+          <div style="flex: 1; min-height: 0; overflow: auto; border-radius: 12px">
+            <img src="{{dm.zoomUrl}}" alt="{{dm.zoomRotulo}} ampliada" onClick="{{dm.zoomAlternar}}" style="{{dm.zoomImg}}">
+          </div>
+        </div>
+      </sc-if>
     </sc-if>
     <sc-if value="{{pm.aberto}}" hint-placeholder-val="{{ false }}">
       <div onClick="{{pm.fechar}}" style="position: fixed; inset: 0; z-index: 40; background: rgba(6,7,8,0.62); backdrop-filter: blur(6px)"></div>
