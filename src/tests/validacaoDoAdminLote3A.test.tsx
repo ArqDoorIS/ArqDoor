@@ -157,6 +157,20 @@ describe("B10: Haiku numa IA com piso de Sonnet não é trocado em silêncio", (
 
 /* ------------------------------------------------------------------ Sistema (B12, B13) */
 
+describe("B12: status do SINAPI com o nome que a API manda", () => {
+  it("\"reprovada\" aparece como checagem que não passou, não como arquivo que não deu para ler", async () => {
+    respostas["GET /admin/sinapi"] = { ativa: null, versoes: [
+      { id: 9, mes_referencia: "2026-11-01", status: "reprovada", enviado_em: agora, enviado_por: "Equipe Teste", composicoes: 4800 },
+      { id: 8, mes_referencia: "2026-10-01", status: "erro", enviado_em: agora, enviado_por: "Equipe Teste", composicoes: 0 },
+    ] };
+    window.location.hash = "sec=documentos";
+    await abrir("Sistema");
+    await waitFor(() => expect(texto()).toContain("11/2026"));
+    expect(texto()).toContain("Checagem não passou");
+    expect(texto().split("Não deu para ler").length - 1).toBe(1);
+  });
+});
+
 /* ------------------------------------------------------------------ Análise (B14, B15, B16, B18, B19) */
 
 const MAPA: Caminhos = {

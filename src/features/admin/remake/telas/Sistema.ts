@@ -397,9 +397,10 @@ export default class Component extends DCLogic {
     const lSn = RD ? S.sinapi(this) : null; const snR = lSn && lSn.ok ? lSn.valor : null;
     const mesBr = (v) => { const m = String(v || '').match(/^(\d{4})-(\d{2})/); return m ? m[2] + '/' + m[1] : 'mês não lido'; };
     const antId = snR ? ((snR.versoes.filter((x) => x.status === 'arquivada' && x.ativada_em).sort((a, b) => String(b.ativada_em).localeCompare(String(a.ativada_em)))[0]) || {}).id : null;
-    const stSn = (x) => (x.status === 'ativa' ? 'ativa' : x.status === 'arquivada' ? (x.id === antId ? 'anterior' : 'guardada') : x.status === 'lida' ? 'lida' : x.status === 'checada' ? 'checada' : x.status === 'lendo' ? 'lendo' : 'falhou');
+    // "reprovada" (checagem não passou) caía em "Não deu para ler", que é o "erro" da leitura (B12).
+    const stSn = (x) => (x.status === 'ativa' ? 'ativa' : x.status === 'arquivada' ? (x.id === antId ? 'anterior' : 'guardada') : x.status === 'lida' ? 'lida' : x.status === 'checada' ? 'checada' : x.status === 'reprovada' ? 'reprovada' : x.status === 'lendo' ? 'lendo' : 'falhou');
     const snV = RD ? (snR ? snR.versoes.map((x) => ({ id: x.id, mes: mesBr(x.mes_referencia), st: stSn(x), quando: fmt.data(x.enviado_em), por: x.enviado_por || '', itens: Number(x.composicoes || 0) })) : []) : st.snV || SN0;
-    const SN_ST = { ativa: ['Ativa: a IA usa esta', '#7EE0B0'], anterior: ['Versão anterior, guardada', '#8F8B85'], lida: ['Lida: falta checar', '#F5B84B'], checada: ['Checada: pode ativar', '#7AA7FF'], falhou: ['Não deu para ler', '#F87171'], guardada: ['Guardada', '#6F6C67'], lendo: ['Lendo o arquivo', '#F5B84B'] };
+    const SN_ST = { ativa: ['Ativa: a IA usa esta', '#7EE0B0'], anterior: ['Versão anterior, guardada', '#8F8B85'], lida: ['Lida: falta checar', '#F5B84B'], checada: ['Checada: pode ativar', '#7AA7FF'], reprovada: ['Checagem não passou', '#F87171'], falhou: ['Não deu para ler', '#F87171'], guardada: ['Guardada', '#6F6C67'], lendo: ['Lendo o arquivo', '#F5B84B'] };
     const snAtiva = snV.find((x) => x.st === 'ativa');
     const snAnt = snV.find((x) => x.st === 'anterior');
     // Ativar e voltar pedem confirmação em dois passos (lote 2, E3). Enquanto uma chamada do SINAPI
