@@ -5,6 +5,7 @@
  *   B3  Cliente > Pagamentos: meio de pagamento normalizado ("PIX" e "pix" viram "Pix").
  *   B4  Perfil: conta suspensa mostra o motivo e a data da suspensão.
  *   B5  Punição com prazo: o último dia sai do dia em São Paulo, não do dia em UTC.
+ *   B6  Cliente: "Fora do algoritmo" não é oferecido (o servidor recusa em conta de cliente).
  * Só interceptação, nomes de teste; nada vai à Pagar.me.
  */
 import { render, fireEvent, cleanup, act, screen } from "@testing-library/react";
@@ -146,5 +147,30 @@ describe("B5: prazo da punição no dia de São Paulo", () => {
 
   it("de manhã continua igual", async () => {
     expect(await prazoEnviado("2026-12-15T13:00:00Z")).toBe("2026-12-22");
+  });
+});
+
+/* ------------------------------------------------------------------ B6 */
+
+describe("B6: Fora do algoritmo só para profissional", () => {
+  const niveisDoModal = () => limpo(screen.getByRole("dialog", { name: "Aplicar punição" }).textContent);
+
+  it("na conta de cliente, Aplicar punição não oferece Fora do algoritmo", async () => {
+    rotasDaPessoa({ id: 6 });
+    const r = await abrirTela("Cliente", { id: 6 });
+    await aba(r, "Denúncias e punições");
+    await clicar(botaoCom(r, "Aplicar punição"));
+    const t = niveisDoModal();
+    expect(t).toContain("Aviso");
+    expect(t).toContain("Conta congelada");
+    expect(t).not.toContain("Fora do algoritmo");
+  });
+
+  it("no profissional continua oferecendo", async () => {
+    rotasDaPessoa({ id: 5 });
+    const r = await abrirTela("Perfil", { id: 5 });
+    await aba(r, "Denúncias e punições");
+    await clicar(botaoCom(r, "Aplicar punição"));
+    expect(niveisDoModal()).toContain("Fora do algoritmo");
   });
 });

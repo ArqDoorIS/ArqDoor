@@ -587,7 +587,8 @@ export default class Component extends DCLogic {
       abrirEstilo: 'height: 40px; padding: 0 16px; border-radius: 999px; font-family: inherit; font-size: 13px; font-weight: 700; ' + (punErro ? 'border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.04); color: #6F6C67; cursor: not-allowed' : 'border: 1px solid rgba(248,113,113,0.4); background: rgba(248,113,113,0.08); color: #FCA5A5; cursor: pointer'),
       abrir: () => RO ? null : punErro ? this.setState({ pnAviso: 'Aplicar punição está travado: ' + punErro + '. Sem saber as punições que já existem, não dá para aplicar outra.' }) : this.setState({ pnAberto: true, pnNivel: 'aviso', pnMotivo: '', pnNota: '', pnVal: '', pnConf: false }),
       modal: !!st.pnAberto, fechar: () => this.setState({ pnAberto: false, pnConf: false }),
-      niveis: Object.keys(NIV).map((id) => { const on = id === pnNivel; const [nome, cor, d, texto] = NIV[id]; return { nome, cor, d, texto, on: String(on), pick: () => this.setState({ pnNivel: id, pnConf: false }),
+      // fora do algoritmo é só para profissional: o servidor recusa em conta de cliente (lote 3, B6)
+      niveis: Object.keys(NIV).filter((id) => id !== 'fora_do_algoritmo').map((id) => { const on = id === pnNivel; const [nome, cor, d, texto] = NIV[id]; return { nome, cor, d, texto, on: String(on), pick: () => this.setState({ pnNivel: id, pnConf: false }),
         estilo: 'display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 14px; border: 0; font-family: inherit; text-align: left; cursor: pointer; ' + (on ? 'background: ' + rgba(cor, 0.1) + '; box-shadow: inset 0 0 0 1.5px ' + cor : 'background: rgba(255,255,255,0.03); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.07)') }; }),
       motivo: st.pnMotivo || '', nota: st.pnNota || '',
       motivoDigita: (e) => this.setState({ pnMotivo: e.target.value, pnConf: false }), notaDigita: (e) => this.setState({ pnNota: e.target.value }),
