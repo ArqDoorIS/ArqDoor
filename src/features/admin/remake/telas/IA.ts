@@ -349,7 +349,10 @@ export default class Component extends DCLogic {
     const ini = (n) => n.split(' ').map((x) => x[0]).slice(0, 2).join('');
     const barra = (u, m) => { const p = Math.min(1, u / Math.max(1, m)); return 'display: block; height: 100%; width: ' + (p * 100) + '%; border-radius: 999px; background: ' + (p >= 1 ? '#F87171' : p >= 0.8 ? '#F5B84B' : '#7EE0B0'); };
     const fmt = (c) => (c / 100).toFixed(2).replace('.', ',');
-    const ler = (t) => { const x = String(t || '').trim().replace(/^US\$\s*/i, '').replace(/\./g, (m, i, all) => (all.indexOf(',') >= 0 ? '' : '.')).replace(',', '.'); if (!/^\d+(\.\d{0,2})?$/.test(x)) return NaN; const n = Math.round(parseFloat(x) * 100); return n > 0 ? n : NaN; };
+    const ler = (t, zeroVale) => { const x = String(t || '').trim().replace(/^US\$\s*/i, '').replace(/\./g, (m, i, all) => (all.indexOf(',') >= 0 ? '' : '.')).replace(',', '.'); if (!/^\d+(\.\d{0,2})?$/.test(x)) return NaN; const n = Math.round(parseFloat(x) * 100); return n > 0 || (zeroVale && n === 0) ? n : NaN; };
+    // Teto por conta (padrão e próprio): a API aceita de 0 a 1.000 dólares e 0 deixa a IA da conta parada (B9).
+    const lerConta = (t) => { const n = ler(t, true); return n <= 100000 ? n : NaN; };
+    const RUIM_CONTA = 'Valor inválido: de 0 a 1.000 dólares, ex.: 0,50 (0 deixa a IA parada)';
     const caixa = (mudou, ruim) => 'display: flex; align-items: center; gap: 6px; padding: 7px 10px; border-radius: 10px; background: rgba(255,255,255,0.05); box-shadow: inset 0 0 0 1px ' + (ruim ? '#F87171' : mudou ? '#E8611A' : 'rgba(255,255,255,0.1)');
     const aviso = (ruim, mudou, ok, textoOk) => ({ bloq: ruim || !mudou ? 'true' : 'false',
       t: ruim ? 'Valor inválido: digite só o número em dólares, ex.: 0,50' : mudou ? 'Alteração pendente: só passa a valer depois de confirmar.' : ok ? textoOk : '',
@@ -359,9 +362,10 @@ export default class Component extends DCLogic {
     const chaves = [];
     ['cliente', 'profissional'].forEach((t) => ['dia', 'mes'].forEach((c) => chaves.push([t, c])));
     const rv = (t, c) => (rasc[t + '.' + c] !== undefined ? rasc[t + '.' + c] : fmt(lim[t][c]));
-    const pRuim = chaves.some(([t, c]) => isNaN(ler(rv(t, c))));
-    const pMudou = chaves.some(([t, c]) => ler(rv(t, c)) !== lim[t][c]);
+    const pRuim = chaves.some(([t, c]) => isNaN(lerConta(rv(t, c))));
+    const pMudou = chaves.some(([t, c]) => lerConta(rv(t, c)) !== lim[t][c]);
     const pAviso = aviso(pRuim, pMudou, st.confirmado, 'Confirmado. Já vale para todos que seguem o padrão.');
+    if (pRuim) pAviso.t = RUIM_CONTA;
     if (RD && st.padErro) pAviso.t = 'Não salvou: ' + st.padErro;
     if (RD && st.padSalvando) pAviso.t = 'Salvando…';
 
@@ -441,14 +445,14 @@ export default class Component extends DCLogic {
           }
           this.setState({ desligadas: { ...this.state.desligadas, [id]: !cur.sit }, cfg: { ...(this.state.cfg || {}), [id]: { chave: cur.chave, modelo: cur.modelo, esf: cur.esf, maxT: tokN, teto: cur.tetoOn ? tetoN : 0 } }, cfgR: null, cfgOk: true }); } }; }
     const confirmarPadrao = () => { if (pRuim || !pMudou) return;
-      if (RD) { const v = (t, c) => ler(rv(t, c)) / 100;
+      if (RD) { const v = (t, c) => lerConta(rv(t, c)) / 100;
         this.setState({ padSalvando: true, padErro: null });
         salvarPadroes({ cliente: { dia: v('cliente', 'dia'), mes: v('cliente', 'mes') }, profissional: { dia: v('profissional', 'dia'), mes: v('profissional', 'mes') }, motivo: 'Padrão de gasto por conta alterado no painel novo' })
           .then(() => this.setState({ padSalvando: false, rasc: null, confirmado: true })).catch((e) => this.setState({ padSalvando: false, padErro: e && e.message ? e.message : 'erro' }));
-        return; } const novo = { cliente: { ...lim.cliente }, profissional: { ...lim.profissional } }; chaves.forEach(([t, c]) => { novo[t][c] = ler(rv(t, c)); }); this.setState({ lim: novo, rasc: null, confirmado: true }); };
+        return; } const novo = { cliente: { ...lim.cliente }, profissional: { ...lim.profissional } }; chaves.forEach(([t, c]) => { novo[t][c] = lerConta(rv(t, c)); }); this.setState({ lim: novo, rasc: null, confirmado: true }); };
     const mudaPes = (nome, patch) => this.setState({ pes: { ...st.pes, [nome]: { ...(st.pes[nome] || {}), ...patch } } });
     const padroes = ['cliente', 'profissional'].map((t) => ({ nome: t === 'cliente' ? 'Clientes' : 'Profissionais', quantos: pessoas.filter((p) => p.tipo === t && p.segue).length + ' seguem o padrão',
-      campos: [['dia', 'Gasto máximo por dia'], ['mes', 'Gasto máximo por mês']].map(([c, l]) => { const v = rv(t, c), n = ler(v); return { l, v, caixa: caixa(n !== lim[t][c], isNaN(n)), digita: (e) => { if (e && e.target) this.setState({ rasc: { ...(this.state.rasc || {}), [t + '.' + c]: e.target.value }, confirmado: false }); } }; }) }));
+      campos: [['dia', 'Gasto máximo por dia'], ['mes', 'Gasto máximo por mês']].map(([c, l]) => { const v = rv(t, c), n = lerConta(v); return { l, v, caixa: caixa(n !== lim[t][c], isNaN(n)), digita: (e) => { if (e && e.target) this.setState({ rasc: { ...(this.state.rasc || {}), [t + '.' + c]: e.target.value }, confirmado: false }); } }; }) }));
     const doTipoP = pessoas.filter((p) => st.pTipo === 'todos' || p.tipo === st.pTipo);
     const vis = doTipoP.filter((p) => st.pModo === 'todos' || (st.pModo === 'padrao') === p.segue).sort((a, b) => (a.segue - b.segue) || a.nome.localeCompare(b.nome));
     const pessoasL = vis.map((p) => { const [tl, tc] = TIPO[p.tipo];
@@ -460,14 +464,14 @@ export default class Component extends DCLogic {
     const PA = pessoas.find((p) => p.nome === st.pessoa);
     let pe = { campos: [] };
     if (PA) { const [tl, tc] = TIPO[PA.tipo]; const rp = st.rp || { proprio: !PA.segue, dia: fmt(PA.dia), mes: fmt(PA.mes) };
-      const nD = ler(rp.dia), nM = ler(rp.mes), ruim = rp.proprio && (isNaN(nD) || isNaN(nM));
+      const nD = lerConta(rp.dia), nM = lerConta(rp.mes), ruim = rp.proprio && (isNaN(nD) || isNaN(nM));
       const mudou = rp.proprio !== !PA.segue || (rp.proprio && (nD !== PA.dia || nM !== PA.mes));
       const setRp = (patch) => this.setState({ rp: { ...(this.state.rp || rp), ...patch } });
       const daPadrao = lim[PA.tipo];
       pe = { nome: PA.nome, ini: ini(PA.nome), avatar: avatar(tc, 42), tipo: tl, hoje: cu(PA.uDia) + ' de ' + cu(PA.dia), mes: cu(PA.uMes) + ' de ' + cu(PA.mes), motivo: PA.motivo, proprio: rp.proprio, aria: rp.proprio ? 'true' : 'false',
-        explica: rp.proprio ? 'Ligado: usa os valores abaixo e não muda quando o padrão muda.' : 'Desligado: segue o padrão de ' + (PA.tipo === 'cliente' ? 'clientes' : 'profissionais') + ' (' + cu(daPadrao.dia) + ' por dia, ' + cu(daPadrao.mes) + ' por mês).',
+        explica: rp.proprio ? 'Ligado: usa os valores abaixo e não muda quando o padrão muda. 0 deixa a IA desta conta parada.' : 'Desligado: segue o padrão de ' + (PA.tipo === 'cliente' ? 'clientes' : 'profissionais') + ' (' + cu(daPadrao.dia) + ' por dia, ' + cu(daPadrao.mes) + ' por mês).',
         alternar: () => setRp({ proprio: !rp.proprio }), swEstilo: sw(rp.proprio), swBola: bola(rp.proprio),
-        aviso: (() => { const a = aviso(ruim, mudou, false, ''); if (RD && st.peErro) a.t = 'Não salvou: ' + st.peErro; if (RD && st.peSalvando) a.t = 'Salvando…'; return a; })(),
+        aviso: (() => { const a = aviso(ruim, mudou, false, ''); if (ruim) a.t = RUIM_CONTA; if (RD && st.peErro) a.t = 'Não salvou: ' + st.peErro; if (RD && st.peSalvando) a.t = 'Salvando…'; return a; })(),
         confirmar: () => { if (ruim || !mudou) return;
           if (RD) { if (st.peSalvando) return; this.setState({ peSalvando: true, peErro: null });
             salvarTetoDaConta(PA.id, rp.proprio ? { dia_usd: nD / 100, mes_usd: nM / 100, motivo: 'Teto próprio definido no painel novo' } : { dia_usd: null, mes_usd: null, motivo: 'Voltou ao padrão no painel novo' })

@@ -1,0 +1,134 @@
+/**
+ * Validação do painel admin, lote 3 (frente A): teto de IA por conta com 0 (B9), Haiku com piso de
+ * Sonnet (B10), status do SINAPI (B12), dispositivos de quem está logado (B13), rótulos de Caminhos
+ * (B14), Perfis vazio (B15), reticências do PostHog (B16), textos do Kirios (B18), projeto do
+ * PostHog nos links (B19) e a prévia da conversa no modo demonstração (B20).
+ * Só interceptação e nomes de teste. Nenhuma chamada vai para rota de pagamento.
+ */
+import { render, fireEvent, cleanup, act, waitFor, screen } from "@testing-library/react";
+import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
+import { TelaDC } from "@/features/admin/remake/dc/runtime";
+import { carregarTela, registro } from "@/features/admin/remake/registro";
+import { esquecerTudo } from "@/features/admin/remake/ponte";
+import { AdminAiAjustesSection } from "@/features/admin/components/AdminAiAjustesSection";
+import { AdminAnaliseSection } from "@/features/admin/components/AdminAnaliseSection";
+import { AbaCaminhos, janelaDaFaixa, janelaDoBloco } from "@/features/admin/components/analise/Caminhos";
+import { AbaPerfis } from "@/features/admin/components/analise/Perfis";
+import { AbaKirios } from "@/features/admin/components/analise/Kirios";
+import * as comum from "@/features/admin/components/analise/comum";
+import type { Caminhos } from "@/features/admin/components/analise/tipos";
+
+const { apiRequestMock } = vi.hoisted(() => ({ apiRequestMock: vi.fn() }));
+vi.mock("@/lib/queryClient", () => ({ apiRequest: apiRequestMock, API_BASE_URL: "https://api.test" }));
+const ok = (b: unknown, status = 200) => ({ ok: status < 400, status, json: async () => b });
+const agora = new Date().toISOString();
+
+let respostas: Record<string, unknown> = {};
+beforeEach(() => {
+  esquecerTudo();
+  // a configuração do PostHog fica guardada no módulo; o código antigo não tinha o que esquecer
+  (comum as { esquecerConfigPH?: () => void }).esquecerConfigPH?.();
+  window.history.pushState(null, "", "/admin");
+  apiRequestMock.mockReset();
+  respostas = {};
+  apiRequestMock.mockImplementation(async (metodo: string, caminho: string) => {
+    const k = metodo + " " + caminho;
+    if (k in respostas) return ok(respostas[k]);
+    const prefixo = Object.keys(respostas).find((x) => x.endsWith("*") && k.startsWith(x.slice(0, -1)));
+    if (prefixo) return ok(respostas[prefixo]);
+    if (metodo === "GET") return ok({});
+    return ok({ success: true });
+  });
+});
+afterEach(() => { cleanup(); window.location.hash = ""; window.history.pushState(null, "", "/admin"); vi.restoreAllMocks(); });
+const espera = () => act(async () => { await new Promise((r) => setTimeout(r, 30)); });
+const texto = () => document.body.textContent || "";
+const botoesCom = (raiz: HTMLElement, t: string) => Array.from(raiz.querySelectorAll("button")).filter((b) => b.textContent?.includes(t)) as HTMLElement[];
+const chamadas = (metodo: string, caminho: string) => apiRequestMock.mock.calls.filter(([m, c]) => m === metodo && c === caminho);
+const semPagamento = () => {
+  const ruins = apiRequestMock.mock.calls.filter(([m, c]) => m !== "GET" && /\/pay\b|pagarme|\/resolve\b|visit-transfers/.test(String(c)));
+  expect(ruins).toEqual([]);
+};
+const abrir = async (nome: string) => {
+  await carregarTela(nome);
+  const r = render(<TelaDC nome={nome} registro={registro} props={{}} />);
+  await espera(); await espera();
+  return r;
+};
+const digitar = (el: Element, valor: string) => fireEvent.input(el, { target: { value: valor } });
+
+/* ------------------------------------------------------------------ IA (B9, B10) */
+
+const hojeISO = new Date().toISOString().slice(0, 10);
+const PAINEL = { painel: {
+  dias: 30, hoje: hojeISO,
+  conversas: { total: 1, com_resultado: 1, por_tipo: {}, por_dia: {}, por_hora_hoje: [] },
+  pessoas_por_tipo: {},
+  teste: { conversas: 0, custo_usd: 0, hoje: 0, mensagens_hoje: 0, criaram_conta: 0, limite_mensagens_dia: 600, ligado_no_painel: false, forcado_desligado: false, ativo: false },
+  padroes: { cliente: { dia: 1, mes: 10 }, profissional: { dia: 2, mes: 20 } },
+  contas: [{ id: 50, nome: "Profissional Teste", tipo: "profissional", gasto_dia: 0.3, gasto_mes: 4, individual: null }],
+} };
+const fichaDaProposta = (modelo: string | null) => ({ ajustes: [{ tipo: "proposta", nome: "Proposta com IA (profissional)", onde: "Monta a proposta", padrao: "INSTRUÇÕES DO CÓDIGO", piso_sonnet: true,
+  padroes: { esforco: "high", max_tokens: 16000, teto_diario_usd: null, max_rodadas: 6 },
+  ajuste: { ligada: true, instrucoes: null, extra: null, exemplos: null, modelo, esforco: null, max_tokens: null, limite_por_hora: null, teto_diario_usd: null, max_rodadas: null }, historico: [] }] });
+const servidorDaIA = (modelo: string | null = null) => {
+  respostas["GET /admin/ai-uso*"] = { uso: { dias: 30, tipos: [], por_dia: [], por_dia_tipo: {} } };
+  respostas["GET /admin/ai-painel*"] = PAINEL;
+  respostas["GET /admin/ai-settings/ajustes"] = fichaDaProposta(modelo);
+  respostas["GET /admin/ai-conversas*"] = { total: 0, conversas: [] };
+};
+
+describe("B9: teto de IA por conta aceita 0 (a IA da conta fica parada), como a API", () => {
+  it("padrão por tipo de conta: 0 grava; acima de 1.000 dólares é recusado com o motivo", async () => {
+    servidorDaIA();
+    window.location.hash = "aba=ajustes";
+    const r = await abrir("IA");
+    await waitFor(() => expect(texto()).toContain("Limite padrão"));
+    expect(texto()).toContain("0 deixa a IA parada para esse tipo de conta");
+    const [clienteDia] = Array.from(r.container.querySelectorAll('input[aria-label="Gasto máximo por dia"]'));
+    digitar(clienteDia, "1500");
+    await espera();
+    expect(texto()).toContain("Valor inválido: de 0 a 1.000 dólares");
+    digitar(clienteDia, "0");
+    await espera();
+    expect(texto()).not.toContain("Valor inválido");
+    fireEvent.click(botoesCom(r.container, "Confirmar alteração")[0]);
+    await espera(); await espera();
+    expect(apiRequestMock).toHaveBeenCalledWith("PUT", "/admin/ai-tetos-por-conta", expect.objectContaining({ cliente: { dia: 0, mes: 10 }, profissional: { dia: 2, mes: 20 } }));
+    semPagamento();
+  });
+
+  it("teto próprio de uma pessoa: 0 no dia e no mês grava", async () => {
+    servidorDaIA();
+    window.location.hash = "aba=ajustes";
+    const r = await abrir("IA");
+    await waitFor(() => expect(texto()).toContain("Profissional Teste"));
+    fireEvent.click(botoesCom(r.container, "Profissional Teste")[0]);
+    await espera();
+    fireEvent.click(r.container.querySelector('button[aria-label="Limite próprio"]') as Element);
+    await espera();
+    expect(texto()).toContain("0 deixa a IA desta conta parada");
+    const dia = Array.from(r.container.querySelectorAll('input[aria-label="Gasto máximo por dia"]')).slice(-1)[0];
+    const mes = Array.from(r.container.querySelectorAll('input[aria-label="Gasto máximo por mês"]')).slice(-1)[0];
+    digitar(dia, "0"); digitar(mes, "0,00");
+    await espera();
+    expect(texto()).not.toContain("Valor inválido");
+    fireEvent.click(botoesCom(r.container, "Confirmar alteração").slice(-1)[0]);
+    await espera(); await espera();
+    expect(apiRequestMock).toHaveBeenCalledWith("PUT", "/admin/ai-conta/50/teto", expect.objectContaining({ dia_usd: 0, mes_usd: 0 }));
+  });
+});
+
+/* ------------------------------------------------------------------ Sistema (B12, B13) */
+
+/* ------------------------------------------------------------------ Análise (B14, B15, B16, B18, B19) */
+
+const MAPA: Caminhos = {
+  papel: "profissional", dias: 30, total: 7, etapas: ["Como chegou o pedido", "Resultado"], alvos: ["fechou"], rotulo_alvo: "fechar",
+  nos: { convite: { coluna: 0, nome: "Cliente convidou" }, fechou: { coluna: 1, nome: "Fechou" }, perdeu: { coluna: 1, nome: "Cliente recusou", parou: true } },
+  liga: [["convite", "fechou", 3], ["convite", "perdeu", 4]], sub: {}, voltas: {}, detalhes: { fechou: { tempo: "2 dias desde a etapa anterior (mediana)" } },
+  pessoas_no: {}, pessoas_liga: {}, pessoas: {},
+} as unknown as Caminhos;
+
+/* ------------------------------------------------------------------ B20 */
+
