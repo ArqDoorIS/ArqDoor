@@ -4,6 +4,7 @@
  *   B2  Perfil > Habilitação: documento recusado mostra o motivo da recusa.
  *   B3  Cliente > Pagamentos: meio de pagamento normalizado ("PIX" e "pix" viram "Pix").
  *   B4  Perfil: conta suspensa mostra o motivo e a data da suspensão.
+ *   B5  Punição com prazo: o último dia sai do dia em São Paulo, não do dia em UTC.
  * Só interceptação, nomes de teste; nada vai à Pagar.me.
  */
 import { render, fireEvent, cleanup, act, screen } from "@testing-library/react";
@@ -124,5 +125,26 @@ describe("B4: suspensão com o motivo", () => {
     expect(t).not.toContain("veja o motivo no painel antigo");
     await clicar(screen.getByLabelText("Mais ações: suspender ou excluir a conta"));
     expect(texto(r)).toContain("Motivo mostrado à pessoa: \"Pediu pagamento fora da plataforma\".");
+  });
+});
+
+/* ------------------------------------------------------------------ B5 */
+
+describe("B5: prazo da punição no dia de São Paulo", () => {
+  const prazoEnviado = async (agoraIso: string) => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(agoraIso));
+    apiRequestMock.mockImplementation(async () => ok({ success: true }, 201));
+    await acoesDaConta(5).aplicarPunicao({ nivel: "congelada", motivo: "Motivo de teste", nota: "", dias: "7" });
+    const post = apiRequestMock.mock.calls.find((c) => c[0] === "POST");
+    return (post?.[2] as { valido_ate: string }).valido_ate;
+  };
+
+  it("às 21h30 de 15/12 em São Paulo (já 16/12 em UTC), 7 dias vão até 22/12", async () => {
+    expect(await prazoEnviado("2026-12-16T00:30:00Z")).toBe("2026-12-22");
+  });
+
+  it("de manhã continua igual", async () => {
+    expect(await prazoEnviado("2026-12-15T13:00:00Z")).toBe("2026-12-22");
   });
 });

@@ -89,11 +89,23 @@ export function perfilReal(quem, id, papel) {
   };
 }
 
+/**
+ * Último dia da punição ("AAAA-MM-DD"): hoje em São Paulo mais `dias`. O servidor lê o dia como
+ * fim do dia em Brasília (23:59:59-03:00). Antes saía do dia em UTC: das 21h à meia-noite de São
+ * Paulo já era o dia seguinte e a punição valia um dia a mais (lote 3, B5).
+ */
+export function diaDaValidade(dias, agora = new Date()) {
+  const hoje = agora.toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
+  const d = new Date(hoje + "T12:00:00Z");
+  d.setUTCDate(d.getUTCDate() + Number(dias));
+  return d.toISOString().slice(0, 10);
+}
+
 /** Ações da conta, todas em rotas existentes. Atualiza os dados da tela depois. */
 export const acoesDaConta = (id) => ({
   async aplicarPunicao({ nivel, motivo, nota, dias }) {
     let valido_ate = null;
-    if (dias) { const d = new Date(); d.setDate(d.getDate() + Number(dias)); valido_ate = d.toISOString().slice(0, 10); }
+    if (dias) valido_ate = diaDaValidade(dias);
     await api("POST", "/admin/users/" + id + "/punicoes", { nivel, motivo, nota_interna: nota || null, valido_ate });
     esquecer("/admin/users/" + id);
   },
