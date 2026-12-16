@@ -377,11 +377,11 @@ a{color:#F3EFD9;text-decoration:none}a:hover{color:#FFFFFF}
                   <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid rgba(255,255,255,0.06); font-size: 13px">
                     <span style="width: 72px; font-weight: 800; color: #F4F2EE">{{v.mes}}</span>
                     <span style="flex: 1; min-width: 180px; display: flex; flex-direction: column; gap: 2px"><span style="{{v.stEstilo}}">{{v.st}}</span><span style="font-size: 11.5px; color: #8F8B85">{{v.sub}}</span></span>
-                    <button onClick="{{v.checar}}" style="{{v.checarEstilo}}">Checar se a IA consegue ler</button>
-                    <button onClick="{{v.ativar}}" style="{{v.ativarEstilo}}">Ativar esta versão</button>
+                    <button onClick="{{v.checar}}" aria-disabled="{{sn.trava}}" style="{{v.checarEstilo}}">{{v.checarTxt}}</button>
+                    <button onClick="{{v.ativar}}" aria-disabled="{{sn.trava}}" style="{{v.ativarEstilo}}">{{v.ativarTxt}}</button>
                   </div>
                 </sc-for>
-                <button onClick="{{sn.voltar}}" style="{{sn.voltarEstilo}}">{{sn.voltarTxt}}</button>
+                <button onClick="{{sn.voltar}}" aria-disabled="{{sn.trava}}" style="{{sn.voltarEstilo}}">{{sn.voltarTxt}}</button>
               </div>
 
               <div style="display: flex; flex-direction: column; gap: 8px">

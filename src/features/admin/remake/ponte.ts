@@ -11,7 +11,7 @@
  *     só as rotas que o antigo não usa.
  */
 import { API_BASE_URL, apiRequest } from "@/lib/queryClient";
-import { ambienteDoServidor } from "@/lib/ambienteDoPainel";
+import { ambienteDoServidor, modoDeTeste } from "@/lib/ambienteDoPainel";
 import type { DCLogic } from "./dc/runtime";
 
 export type Papel = "owner" | "reviewer";
@@ -34,6 +34,8 @@ const ROTAS_BLOQUEADAS: { metodo: string; padrao: RegExp; motivo: string }[] = [
 
 /** Ambiente do servidor em uso (o do seletor do painel ou o da compilação). */
 export const AMBIENTE = ambienteDoServidor(API_BASE_URL);
+/** Atalho de teste do staging (staging.arqdoor.com/admin?testar=1): o código do painel do staging. */
+export const EM_TESTE = modoDeTeste();
 export const NO_STAGING = AMBIENTE === "staging";
 
 export class ErroDaPonte extends Error {
@@ -112,6 +114,12 @@ type Entrada = {
   formas: Map<string, { de: any; valor?: any; erro?: string }>;
 };
 const cache = new Map<string, Entrada>();
+/**
+ * Dado lido há mais que isto é relido quando a tela usa de novo, em segundo plano: o valor antigo
+ * fica na tela até o novo chegar (lote 2 da validação do admin, E1, 15/12/2026). Antes a Visão geral
+ * mostrava o dado da primeira leitura a sessão inteira.
+ */
+export const RELER_DEPOIS_MS = 2 * 60 * 1000;
 
 export interface Leitura<T> {
   carregando: boolean;
@@ -168,6 +176,10 @@ export function ler<T = any>(quem: DCLogic | null, caminho: string, transformar?
     buscar(e, caminho);
   }
   if (quem) e.ouvintes.add(quem);
+  if (e.estado === "ok" && !e.revalidando && Date.now() - e.quando > RELER_DEPOIS_MS) {
+    e.revalidando = true;
+    buscar(e, caminho);
+  }
   if (e.estado !== "ok") return { carregando: e.estado === "carregando", ok: false, erro: e.erro ?? null, valor: undefined };
   const f = forma(e, caminho, transformar);
   if (f.erro) return { carregando: false, ok: false, erro: f.erro, valor: undefined };
@@ -195,6 +207,14 @@ export function esquecer(prefixo: string) {
 
 export function esquecerTudo() {
   cache.clear();
+}
+
+/**
+ * Leitura que deu erro é tentada de novo na próxima vez que uma tela pedir. Chamado a cada troca de
+ * tela: antes, uma leitura com erro ficava com erro até sair do painel (lote 2, E1, 15/12/2026).
+ */
+export function tentarDeNovoOsErros() {
+  cache.forEach((e, k) => { if (e.estado === "erro") cache.delete(k); });
 }
 
 /* ---------------------------------------------------------------- formatos */

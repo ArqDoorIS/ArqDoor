@@ -63,17 +63,35 @@ export function matchReal(quem, st, h) {
     };
   });
   const n = listas.length;
+  const total = Number(L.valor?.total ?? n);
   const com = listas.filter((l) => l.sugeridos).length;
   const prop = listas.filter((l) => l.responderam || l.fecharam).length;
-  const pct = (x) => (n ? Math.round((x / n) * 100) : 0) + "% dos pedidos";
-  const mtNumeros = [["Matches feitos", String(L.valor?.total ?? n), "pedidos com lista", "#B5B1AA"], ["Entregaram alguém", String(com), pct(com), "#7EE0B0"], ["Viraram proposta", String(prop), pct(prop), "#E8611A"], ["Ninguém entregue", String(n - com), pct(n - com), "#F87171"]]
+  // A conta usa só a página que veio (as mais recentes); o rótulo diz quantas (lote 2, E5).
+  const pct = (x) => (n ? Math.round((x / n) * 100) : 0) + "%" + (n < total ? " nos " + n + " mais recentes" : " dos pedidos");
+  const mtNumeros = [["Matches feitos", String(total), "pedidos com lista", "#B5B1AA"], ["Entregaram alguém", String(com), pct(com), "#7EE0B0"], ["Viraram proposta", String(prop), pct(prop), "#E8611A"], ["Ninguém entregue", String(n - com), pct(n - com), "#F87171"]]
     .map(([l, v, sub, cor]) => ({ l, v, sub, ponto: "width: 8px; height: 8px; border-radius: 99px; background: " + cor }));
   const mtFiltros = [["todos", "Todos", n], ["ninguem", "Ninguém entregue", listas.filter((l) => !l.sugeridos).length]].map(([id, label, c]) => ({ label, conta: String(c), pick: () => set({ mtFil: id }), estilo: h.seg(mtFil === id), contaEstilo: "font-size: 11px; font-weight: 600; color: " + (mtFil === id ? "#D9D5CE" : "#6F6C67") }));
 
   const aberto = typeof st.mtAberto === "string" && st.mtAberto.startsWith("R") ? Number(st.mtAberto.slice(1)) : null;
   let mt = null;
   if (aberto) mt = detalhe(quem, st, h, aberto, listas.find((l) => l.demand_id === aberto));
-  return { mtCards, mtNumeros, mtFiltros, mt, mtModal: !!aberto, erro: !!L.erro ? String(L.erro?.message || L.erro || "") : "" };
+  return { mtCards, mtNumeros, mtFiltros, mt, mtModal: !!aberto, erro: L.erro ? String(L.erro?.message || L.erro || "") : "" };
+}
+
+/**
+ * A estimativa que o pedido guarda (Demand.estimativa): um valor só, em reais, com a referência do
+ * SINAPI, o orçamento do cliente e a confiança ao lado quando existem. Sem faixa (lote 2, E8).
+ */
+const CONFIANCA = { alta: "alta", media: "média", baixa: "baixa" };
+export function textoDaEstimativa(est) {
+  if (!est || typeof est !== "object") return "";
+  const valor = Number(est.valor);
+  if (!Number.isFinite(valor) || valor <= 0) return "";
+  const lado = [];
+  if (Number(est.valor_sinapi) > 0) lado.push("SINAPI " + fmt.reais(est.valor_sinapi));
+  if (Number(est.orcamento_cliente) > 0) lado.push("orçamento do cliente " + fmt.reais(est.orcamento_cliente));
+  if (CONFIANCA[est.confianca]) lado.push("confiança " + CONFIANCA[est.confianca]);
+  return fmt.reais(valor) + (lado.length ? " · " + lado.join(" · ") : "");
 }
 
 function detalhe(quem, st, h, id, resumo) {
@@ -92,7 +110,9 @@ function detalhe(quem, st, h, id, resumo) {
   const nomeEstilo = "flex: 1; display: flex; align-items: center; gap: 10px; min-width: 0; padding: 0; border: 0; background: transparent; color: inherit; font-family: inherit; text-align: left; cursor: pointer";
   const seloEst = (s) => (s ? "padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 700; color: #7EE0B0; background: rgba(126,224,176,0.12)" : "display: none");
   const btn = (on) => "height: 28px; padding: 0 10px; border: 0; border-radius: 8px; font-family: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer; " + (on ? "background: #F3EFD9; color: #141413" : "background: rgba(255,255,255,0.06); color: #D9D5CE");
-  const aviso = st.mtAviso || "";
+  // Resultado das ações do par e das liberações vai para o aviso da tela (maAviso), que aparece
+  // mesmo com o formulário fechado; erro começa com "Não deu" e fica vermelho (lote 2, E2).
+  const msgDe = (e) => String((e && e.message) || e || "erro");
 
   const sugeridos = (d?.sugeridos || []).filter((s) => !s.substituida);
   const pro = (s, i) => {
@@ -108,12 +128,14 @@ function detalhe(quem, st, h, id, resumo) {
     const salvarPar = async () => {
       const corpo = { motivo: F.mot.trim() };
       const base = "/admin/algoritmo/pares/" + id + "/" + uid;
+      const oQue = F.tipo === "pct" ? "ajustar a % mostrada" : F.tipo === "selo" ? "tirar o selo" : "tirar o bônus da IA";
       try {
         if (F.tipo === "pct") await api("PUT", base + "/compatibilidade", { ...corpo, compatibilidade: pN });
         else await api("POST", base + (F.tipo === "selo" ? "/tirar-selo" : "/tirar-bonus"), corpo);
-        set({ mtParF: null, mtAviso: "Ajuste salvo." });
+        set({ mtParF: null, maAviso: F.tipo === "pct" ? "Pronto: " + nm + " aparece com " + num(pN) + "% neste pedido." : F.tipo === "selo" ? "Pronto: selo tirado de " + nm + " neste pedido." : "Pronto: bônus da IA tirado de " + nm + " neste pedido." });
       } catch (e) {
-        set({ mtParF: null, mtAviso: "Não salvou: " + (e?.message || e) });
+        // no erro o formulário fica aberto, com o que foi digitado, para tentar de novo
+        set({ mtParF: { ...F, c: false }, maAviso: "Não deu para " + oQue + ": " + msgDe(e) });
       }
       esquecer("/admin/algoritmo/listas");
     };
@@ -152,9 +174,9 @@ function detalhe(quem, st, h, id, resumo) {
     const tirar = async () => {
       try {
         await api("POST", "/admin/algoritmo/liberacoes/" + l.id + "/remover", { motivo: "Liberação desfeita pela equipe no painel" });
-        set({ mtRecTira: null, mtAviso: "Liberação desfeita." });
+        set({ mtRecTira: null, maAviso: "Pronto: liberação de " + nm + " desfeita." });
       } catch (e) {
-        set({ mtRecTira: null, mtAviso: "Não desfez: " + (e?.message || e) });
+        set({ mtRecTira: null, maAviso: "Não deu para desfazer a liberação: " + msgDe(e) });
       }
       esquecer("/admin/algoritmo/listas/" + id);
     };
@@ -176,19 +198,21 @@ function detalhe(quem, st, h, id, resumo) {
   const liberar = async () => {
     try {
       await api("POST", "/admin/algoritmo/liberacoes", { demand_id: id, provider_user_id: Number(rf.nm), motivo: rf.mot.trim() });
-      set({ mtRecF: null, mtAviso: "Pedido liberado. O profissional já vê o pedido e pode mandar proposta." });
+      set({ mtRecF: null, maAviso: "Pedido liberado. O profissional já vê o pedido e pode mandar proposta." });
     } catch (e) {
-      set({ mtRecF: { ...rf, conf: false }, mtAviso: "Não liberou: " + (e?.message || e) });
+      set({ mtRecF: { ...rf, conf: false }, maAviso: "Não deu para liberar o pedido: " + msgDe(e) });
     }
     esquecer("/admin/algoritmo/listas/" + id);
   };
+  // Só pedido "pendente" pode ser liberado: em andamento, concluído ou cancelado, o botão some (lote 2, E2).
+  const podeLiberar = !h.revisor && ped.status === "pendente";
   const recCampos = {
-    recAbrir: h.revisor ? () => {} : () => set({ mtRecF: rf ? null : { id, nm: "", mot: "", conf: false } }), recForm: !!rf,
+    recAbrir: !podeLiberar ? () => {} : () => set({ mtRecF: rf ? null : { id, nm: "", mot: "", conf: false } }), recForm: !!rf && podeLiberar,
     recNm: rf ? rf.nm : "", recMot: rf ? rf.mot : "",
     recOpcoes: pros.filter((p) => p.elegivel && !p.suspenso && !naLista.has(p.user_id)).map((p) => ({ v: String(p.user_id), t: p.nome + " · " + (p.profissao || "sem profissão") + (p.cidade ? " · " + p.cidade : "") })),
     recEscolhe: (e) => set({ mtRecF: { ...rf, nm: e?.target?.value ?? "", conf: false } }),
     recMotivo: (e) => set({ mtRecF: { ...rf, mot: e?.target?.value ?? "", conf: false } }),
-    recFalta: !rf ? aviso : !rf.nm ? "Escolha o profissional." : !recOk ? "Escreva o motivo (5 letras ou mais)." : rf.conf ? "Ele passa a ver este pedido e pode mandar proposta. A lista da cliente não muda." : "",
+    recFalta: !rf ? "" : !rf.nm ? "Escolha o profissional." : !recOk ? "Escreva o motivo (5 letras ou mais)." : rf.conf ? "Ele passa a ver este pedido e pode mandar proposta. A lista da cliente não muda." : "",
     recCancelar: () => set({ mtRecF: null }),
     recSalvarTxt: rf && rf.conf ? "Tem certeza? Sim, liberar" : "Liberar",
     recSalvarEstilo: "height: 36px; padding: 0 16px; border-radius: 10px; border: 0; font-family: inherit; font-size: 13px; font-weight: 700; " + (recOk ? "cursor: pointer; background: #E8611A; color: #141413" : "cursor: default; background: rgba(255,255,255,0.06); color: #6F6C67"),
@@ -230,8 +254,7 @@ function detalhe(quem, st, h, id, resumo) {
   });
   const quando = fmt.dataHora(d?.criada_em || resumo?.criada_em);
   const iaTxt = d?.ia ? [d.ia.modelo, d.ia.ms ? num(d.ia.ms / 1000) + " s" : "", d.ia.status].filter(Boolean).join(" · ") : "";
-  const est = d?.estimativa;
-  const estTxt = est && (est.minimo || est.maximo) ? fmt.reais(est.minimo) + " a " + fmt.reais(est.maximo) : "";
+  const estTxt = textoDaEstimativa(d?.estimativa);
   return {
     id: "#" + id, titulo: ped.titulo, sub: quando + (profs.length ? " · " + profs.join(" ou ") : ""), quando, profissao: profs.join(" ou "),
     cli, cliSigla: h.sig(cli), cliAvatar: h.av(40) + "; font-size: 13px", abrirCli: ped.cliente?.id ? irPerfil(ped.cliente.id, true) : () => {},
@@ -249,13 +272,15 @@ function detalhe(quem, st, h, id, resumo) {
     verEntregues: vai("entregues"), verFunil: vai("funil"),
     escolhidosNota: lista.length ? lista.length + (lista.length === 1 ? " perfil entregue" : " perfis entregues") + " à cliente" : "",
     semEntTxt: "Veja no funil onde cada um ficou de fora.",
-    temEnt: lista.length > 0, semEnt: !D.carregando && lista.length === 0,
+    temEnt: lista.length > 0, semEnt: !D.carregando && !D.erro && lista.length === 0,
+    // erro ao ler a lista do pedido não vira "ninguém passou" (lote 2, E1)
+    erroLeitura: D.erro ? "Não deu para ler: " + D.erro : "",
     diretrizes: [],
     grupos: [
       ["Os que mais combinam", "as 3 primeiras da lista", lista.slice(0, 3), true],
       ["Outras opções", "da 4ª em diante", lista.slice(3), false],
       ["Liberados pela equipe", "veem o pedido e podem mandar proposta; a lista da cliente não muda", listaRec, false],
-    ].filter((g, i) => i === 0 || g[2].length).map(([titulo, sub, pros2, primeiro]) => ({ titulo, sub, pros: pros2, primeiro: primeiro && !h.revisor })),
+    ].filter((g, i) => i === 0 || g[2].length).map(([titulo, sub, pros2, primeiro]) => ({ titulo, sub, pros: pros2, primeiro: primeiro && podeLiberar })),
     funil, perto: [], pesos: [], tempo, ia: iaTxt,
     ...recCampos,
   };

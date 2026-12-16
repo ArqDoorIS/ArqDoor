@@ -36,23 +36,25 @@ export function colunaDe(p) {
 }
 
 /** Todas as pessoas de um papel (até 8 páginas de 25). Devolve null enquanto a 1ª página carrega. */
-export function pessoasDoPapel(quem, papel) {
-  const p1 = ler(quem, "/admin/analise/pessoas?papel=" + papel + "&pagina=1", (j) => j);
+export function pessoasDoPapel(quem, papel, busca = "") {
+  // busca pelo servidor (nome ou "#id"), lote 2 da validação do admin, E7
+  const q = busca ? "&busca=" + encodeURIComponent(busca) : "";
+  const p1 = ler(quem, "/admin/analise/pessoas?papel=" + papel + q + "&pagina=1", (j) => j);
   if (!p1.ok) return p1.erro ? { total: 0, pessoas: [], erro: String(p1.erro?.message || p1.erro || "") } : null;
   const total = Number(p1.valor?.total ?? 0);
   const paginas = Math.min(MAX_PAGINAS, Math.ceil(total / 25));
   let pessoas = [...(p1.valor?.pessoas ?? [])];
   for (let i = 2; i <= paginas; i++) {
-    const pi = ler(quem, "/admin/analise/pessoas?papel=" + papel + "&pagina=" + i, (j) => j);
+    const pi = ler(quem, "/admin/analise/pessoas?papel=" + papel + q + "&pagina=" + i, (j) => j);
     if (pi.ok) pessoas = pessoas.concat(pi.valor?.pessoas ?? []);
   }
   return { total, pessoas, cortado: total > MAX_PAGINAS * 25 };
 }
 
 /** Linhas no formato do protótipo: [nome, ph, papel, cidade, coluna, sessões, tempo, último, online, falta, id, etapa]. */
-export function linhasDePessoas(quem) {
-  const pro = pessoasDoPapel(quem, "profissional");
-  const cli = pessoasDoPapel(quem, "cliente");
+export function linhasDePessoas(quem, busca = "") {
+  const pro = pessoasDoPapel(quem, "profissional", busca);
+  const cli = pessoasDoPapel(quem, "cliente", busca);
   const linhas = [];
   const totais = { Profissional: pro?.total ?? 0, Cliente: cli?.total ?? 0 };
   // Sinal ao vivo (dados/presenca.ts): só o dono recebe; para o revisor fica "Desconectado".
@@ -106,7 +108,10 @@ export function filaDeAtencao(quem, revisor) {
     n: d.total_do_denunciado > 1 ? 3 : 1, id: d.denunciado.id, nome: d.denunciado.name || "Sem nome", papel: papelDe(d.denunciado.type), ph: fmt.ph(d.denunciado.id), motivo: "Denúncia",
     detalhe: (d.motivo_rotulo || "Denúncia") + (d.texto ? ": " + String(d.texto).slice(0, 140) : "") + (d.total_do_denunciado > 1 ? " (" + d.total_do_denunciado + " denúncias no total)" : ""),
     docs: [], acao: "Analisar", quando: fmt.relativo(d.created_at) }));
-  return fila.sort((a, b) => b.n - a.n);
+  // com erro, a tela diz que não leu, em vez de mostrar a fila como se estivesse vazia (lote 2, E1)
+  const ordenada: any = fila.sort((a, b) => b.n - a.n);
+  ordenada.erro = [docs.erro && "documentos: " + docs.erro, den && den.erro && "denúncias: " + den.erro].filter(Boolean).join("; ");
+  return ordenada;
 }
 
 /**

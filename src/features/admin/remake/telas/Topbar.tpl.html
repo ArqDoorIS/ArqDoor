@@ -5,7 +5,7 @@ body{margin:0}
 </style>
 </helmet>
 <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: #EDEBE7">
-  <div style="{{faixaEstilo}}">STAGING · dados de teste, nada aqui chega aos clientes</div>
+  <div style="{{faixaEstilo}}">{{faixaTexto}}</div>
   <div style="display: flex; flex-wrap: wrap; gap: 8px; flex: 1 1 520px">
     <sc-for list="{{pilulas}}" as="p" hint-placeholder-count="4">
       <span style="display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border-radius: 999px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); font-size: 12.5px; color: #A9A59F; white-space: nowrap">
@@ -22,9 +22,9 @@ body{margin:0}
       </div>
     </sc-if>
   </div>
-  <label style="display: flex; align-items: center; gap: 10px; height: 42px; padding: 0 8px 0 14px; border-radius: 999px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); flex: 0 1 340px; min-width: 220px">
+  <label style="{{buscaEstilo}}">
     <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9A9792" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
-    <input placeholder="Buscar pessoa, contrato, pedido…" aria-label="Buscar no painel" value="{{busca}}" onInput="{{digitaBusca}}" onKeyDown="{{teclaBusca}}" style="flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: #EDEBE7; font-family: inherit; font-size: 13px">
+    <input placeholder="Buscar pessoa por nome ou #número…" aria-label="Buscar pessoa" value="{{busca}}" onInput="{{digitaBusca}}" onKeyDown="{{teclaBusca}}" style="flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: #EDEBE7; font-family: inherit; font-size: 13px">
     <span style="padding: 3px 8px; border-radius: 8px; background: rgba(255,255,255,0.08); font-size: 11px; color: #B5B1AA">⌘K</span>
   </label>
 <div style="position: relative; flex: none">

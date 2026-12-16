@@ -402,6 +402,13 @@ export default class Component extends DCLogic {
     const SN_ST = { ativa: ['Ativa: a IA usa esta', '#7EE0B0'], anterior: ['Versão anterior, guardada', '#8F8B85'], lida: ['Lida: falta checar', '#F5B84B'], checada: ['Checada: pode ativar', '#7AA7FF'], falhou: ['Não deu para ler', '#F87171'], guardada: ['Guardada', '#6F6C67'], lendo: ['Lendo o arquivo', '#F5B84B'] };
     const snAtiva = snV.find((x) => x.st === 'ativa');
     const snAnt = snV.find((x) => x.st === 'anterior');
+    // Ativar e voltar pedem confirmação em dois passos (lote 2, E3). Enquanto uma chamada do SINAPI
+    // anda, os botões ficam travados: dois cliques mandavam duas chamadas.
+    const snOc = st.snOcupado || '';
+    const snConf = st.snConf || '';
+    const snFazer = (qual, chamar, aviso) => { if (this.state.snOcupado) return; this.setState({ snOcupado: qual, snConf: null, aviso: '' });
+      chamar().then(() => this.setState({ snOcupado: null, aviso })).catch((err) => { this.setState({ snOcupado: null }); falhou(err); }); };
+    const snPede = (chave, fazerJa) => () => { if (this.state.snOcupado) return; if (this.state.snConf !== chave) { this.setState({ snConf: chave, aviso: '' }); return; } this.setState({ snConf: null }); fazerJa(); };
     const snSet = (fn) => this.setState({ snV: fn(snV.map((x) => ({ ...x }))), aviso: '' });
     // Busca de verdade: POST /admin/sinapi/buscar, um pouco depois de parar de digitar.
     const snBuscaReal = (t) => { clearTimeout(this.__snT); if (t.trim().length < 3) return; this.__snT = setTimeout(() => { S.buscarSinapi(t.trim()).then((j) => { if ((this.state.snBusca || '').trim() === t.trim()) this.setState({ snAchR: Array.isArray(j && j.composicoes) ? j.composicoes : [] }); }).catch(falhou); }, 400); };
@@ -421,16 +428,19 @@ export default class Component extends DCLogic {
       enviar: RD ? () => painel.abrirAntigo({ tipo: 'sinapi' }) : () => { if (!snPode) return; this.setState({ snV: [{ id: 's' + (snV.length + 1), mes: st.snMes.trim(), st: 'lida', quando: '07/12/2026', por: 'Rafael', itens: 4836 }].concat(snV), snMes: '', snArq: null, aviso: 'Arquivo recebido e lido. Agora rode a checagem antes de ativar.' }); },
       dica: RD ? 'O envio do arquivo abre o quadro do SINAPI (o mesmo do painel antigo), que lê o .zip da Caixa. Checar, ativar e voltar funcionam aqui.' : !snMesOk ? 'Escreva o mês de referência no formato mm/aaaa e anexe o arquivo baixado da Caixa.' : !st.snArq ? 'Agora anexe o arquivo.' : 'Pronto para enviar. Depois de lido, rode a checagem e ative.',
       versoes: snV.map((x) => ({ mes: x.mes, st: SN_ST[x.st][0], stEstilo: 'font-size: 12.5px; font-weight: 700; color: ' + SN_ST[x.st][1], sub: x.itens.toLocaleString('pt-BR') + ' itens · enviada em ' + x.quando + ' por ' + x.por,
-        checarEstilo: x.st === 'lida' ? btnS(true) : 'display: none', checar: RD ? () => fazer(S.checarSinapi(x.id), 'Checagem de ' + x.mes + ' feita. Se passou, já dá para ativar.') : () => snSet((l) => l.map((y) => y.id === x.id ? { ...y, st: 'checada' } : y)),
-        ativarEstilo: x.st === 'checada' ? btnS(true, '#F3EFD9') : 'display: none',
-        ativar: RD ? () => fazer(S.ativarSinapi(x.id), 'SINAPI ' + x.mes + ' ativado. A IA passa a usar esta tabela.') : () => snSet((l) => l.map((y) => y.id === x.id ? { ...y, st: 'ativa' } : y.st === 'ativa' ? { ...y, st: 'anterior' } : y.st === 'anterior' ? { ...y, st: 'guardada' } : y)) })),
-      voltarEstilo: snAnt ? 'align-self: flex-start; margin-top: 6px; height: 32px; padding: 0 12px; border-radius: 9px; border: 0; background: rgba(255,255,255,0.06); color: #EDEBE7; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer' : 'display: none',
-      voltarTxt: snAnt ? 'Voltar para ' + snAnt.mes + ' (a atual fica guardada)' : '',
-      voltar: RD ? () => fazer(S.voltarSinapi(), 'Voltou para ' + (snAnt ? snAnt.mes : 'a versão anterior') + '.') : () => snSet((l) => l.map((y) => y.st === 'ativa' ? { ...y, st: 'anterior' } : y.id === (snAnt || {}).id ? { ...y, st: 'ativa' } : y)),
+        checarEstilo: x.st === 'lida' ? btnS(!snOc) : 'display: none', checarTxt: snOc === 'c' + x.id ? 'Checando…' : 'Checar se a IA consegue ler',
+        checar: RD ? () => snFazer('c' + x.id, () => S.checarSinapi(x.id), 'Checagem de ' + x.mes + ' feita. Se passou, já dá para ativar.') : () => snSet((l) => l.map((y) => y.id === x.id ? { ...y, st: 'checada' } : y)),
+        ativarEstilo: x.st === 'checada' ? btnS(!snOc, snConf === 'a' + x.id ? '#E8611A' : '#F3EFD9') : 'display: none',
+        ativarTxt: snOc === 'a' + x.id ? 'Ativando…' : snConf === 'a' + x.id ? 'Tem certeza? Sim, ativar' : 'Ativar esta versão',
+        ativar: snPede('a' + x.id, RD ? () => snFazer('a' + x.id, () => S.ativarSinapi(x.id), 'SINAPI ' + x.mes + ' ativado. A IA passa a usar esta tabela.') : () => snSet((l) => l.map((y) => y.id === x.id ? { ...y, st: 'ativa' } : y.st === 'ativa' ? { ...y, st: 'anterior' } : y.st === 'anterior' ? { ...y, st: 'guardada' } : y))) })),
+      voltarEstilo: snAnt ? 'align-self: flex-start; margin-top: 6px; height: 32px; padding: 0 12px; border-radius: 9px; border: 0; font-family: inherit; font-size: 12px; font-weight: 700; ' + (snOc ? 'cursor: default; background: rgba(255,255,255,0.04); color: #6F6C67' : snConf === 'voltar' ? 'cursor: pointer; background: #E8611A; color: #141413' : 'cursor: pointer; background: rgba(255,255,255,0.06); color: #EDEBE7') : 'display: none',
+      voltarTxt: !snAnt ? '' : snOc === 'voltar' ? 'Voltando…' : snConf === 'voltar' ? 'Tem certeza? Sim, voltar para ' + snAnt.mes : 'Voltar para ' + snAnt.mes + ' (a atual fica guardada)',
+      voltar: snPede('voltar', RD ? () => snFazer('voltar', () => S.voltarSinapi(), 'Voltou para ' + (snAnt ? snAnt.mes : 'a versão anterior') + '.') : () => snSet((l) => l.map((y) => y.st === 'ativa' ? { ...y, st: 'anterior' } : y.id === (snAnt || {}).id ? { ...y, st: 'ativa' } : y))),
       busca: st.snBusca || '', digitaBusca: (e) => { const t = e.target.value; this.setState({ snBusca: t, ...(RD ? { snAchR: [] } : {}) }); if (RD) snBuscaReal(t); },
       achados: snAch.map(([cod, desc, un, p]) => ({ cod, desc, un, preco: p == null ? 'sem custo na UF' : 'R$ ' + Number(p).toLocaleString('pt-BR', { minimumFractionDigits: 2 }) + (RD ? ' de mão de obra' : '') })),
       semAchado: snQ.length < 3 ? 'Digite um serviço para ver o preço de referência.' : snAch.length ? '' : 'Nada encontrado na versão ativa.',
       semAchadoEstilo: snQ.length >= 3 && snAch.length ? 'display: none' : 'font-size: 12px; color: #8F8B85',
+      trava: String(!!snOc),
     };
 
     // ---------- Algoritmo do match ----------
@@ -502,7 +512,10 @@ export default class Component extends DCLogic {
     };
 
     // ---------- Seções ----------
-    const abertos = RD ? (lEr && lEr.ok ? lEr.valor.itens.filter((x) => x.status !== 'resolvido').length : 0) : ERR.filter((e) => e[2] !== 'ok').length;
+    // Abertos = novos (contagem global que vem da rota) + o total dos "investigando" (lote 2, E5).
+    // Antes contava só a página 1 (30 erros) e parecia ser o total.
+    const lEi = RD ? S.errosInvestigando(this) : null;
+    const abertos = RD ? (lEr && lEr.ok && lEi && lEi.ok ? lEr.valor.novos + lEi.valor : null) : ERR.filter((e) => e[2] !== 'ok').length;
     // ---------- Dispositivos da equipe ----------
     // Real: GET /admin/devices traz os aparelhos de quem está logado (o backend não lista os dos outros).
     const lDv = RD ? S.dispositivos(this) : null;
@@ -624,7 +637,7 @@ export default class Component extends DCLogic {
       lembrete: ['Lembrete em massa', lb.n, 'Lembra de uma vez os perfis que ainda não cadastraram telefone.'],
       impulso: ['Impulsionamento', cont('impulso', impVers[0].v), 'Regras padrão de pontos. Valem para todo perfil que segue o padrão; quem tem faixas próprias não muda.'],
       auditoria: ['Auditoria', '', 'Toda ação da equipe no painel, com quem, quando e o quê.'],
-      erros: ['Auditoria de erros', cont('erros', String(abertos)), 'Erros que o app relatou, agrupados por rota.'],
+      erros: ['Auditoria de erros', cont('erros', abertos == null ? '' : String(abertos)), 'Erros que o app relatou, agrupados por rota.'],
     };
     const secoes = Object.keys(def).map((id) => ({ label: def[id][0], conta: def[id][1], pick: go({ sec: id, aviso: '', filtroAberto: false, excluir: null }), estilo: 'border: 0; cursor: pointer; display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border-radius: 14px; font-family: inherit; font-size: 13.5px; font-weight: 600; text-align: left; ' + (id === sec ? 'background: #F3EFD9; color: #141413' : 'background: transparent; color: #CFCAC2') }));
     const d = def[sec];

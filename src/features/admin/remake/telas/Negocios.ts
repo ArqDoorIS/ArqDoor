@@ -1,14 +1,14 @@
 // @ts-nocheck
 /* Lógica da tela Negocios, portada do protótipo (rascunhos/gabinete/painel-admin-remake/Negocios.dc.html, versão 1796621586-3a5e). */
 import { DCLogic } from '../dc/runtime';
-import { comExemplo, painel, fmt } from '../ponte';
+import { comExemplo, painel, fmt, ler } from '../ponte';
 import { lerReais, reaisComCentavos } from '../../utils';
 import { negociosReais, respostaDaContestacao } from '../dados/negocios';
 import { registroDaVisita, registrarRepasseDaVisita, registrarEstornoDaVisita } from '../dados/equipe';
-import { contratoParaModal, situacaoDoExtra, mudarFase, mensagensDaConversa, pedidoDetalhe, acoesDoPedido, candidatosDaOferta, saldoDaFase, registrarRepasse, saldoDoExtra, registrarRepasseDoExtra, visitaDetalhe, acoesDaReclamacao, acoesDaContestacao } from '../dados/detalhes';
+import { textoSemMatch, contratoParaModal, situacaoDoExtra, mudarFase, mensagensDaConversa, pedidoDetalhe, acoesDoPedido, candidatosDaOferta, saldoDaFase, registrarRepasse, saldoDoExtra, registrarRepasseDoExtra, visitaDetalhe, acoesDaReclamacao, acoesDaContestacao } from '../dados/detalhes';
 export const definicaoDasProps = {"$preview":{"width":1440,"height":1000}};
 export default class Component extends DCLogic {
-  constructor(p) { super(p); this.state = { aba: 'pedidos', fPed: 'todos', fProp: 'todos', fVis: 'todas', fRep: 'todos', aberto: null, repVer: false }; this.state = { ...this.state, ...(() => { const o = {}; try { new URLSearchParams(String(window.location.hash || '').slice(1)).forEach((v, k) => { if (['aba', 'aberto'].includes(k)) o[k] = v; }); } catch (e) { /* sem endereço */ } return o; })() }; }
+  constructor(p) { super(p); this.state = { aba: 'pedidos', fPed: 'todos', fProp: 'todos', fVis: 'todas', fRep: 'todos', aberto: null, repVer: false }; this.state = { ...this.state, ...(() => { const o = {}; try { new URLSearchParams(String(window.location.hash || '').slice(1)).forEach((v, k) => { if (['aba', 'aberto', 'pessoa'].includes(k)) o[k] = v; }); } catch (e) { /* sem endereço */ } return o; })() }; }
   renderVals() {
     // Fora do `npm run dev` com ?demo, tudo vem do backend (dados/negocios.ts); nada de exemplo.
     const EX = comExemplo();
@@ -394,6 +394,9 @@ export default class Component extends DCLogic {
       ['disputas', 'Disputas', 'M12 3v18M5 7h14M5 7l-3 6a3 3 0 0 0 6 0zM19 7l-3 6a3 3 0 0 0 6 0zM8 21h8', 'Reclamações que viraram disputa: decidir e registrar'],
       ['analise', 'Análise com IA', 'M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z', 'Pergunte à IA sobre os dados do painel e baixe tudo'],
       ['match', 'Match', 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 12h.01', 'Quem entra nas recomendações e o que o algoritmo fez em cada pedido'],
+      // 10/12/2026: o que o profissional monta antes do contrato (leitura da equipe, GET /admin/negocios/...)
+      ['rascunhos', 'Rascunhos', 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4', 'Rascunhos em andamento: propostas que os profissionais estão montando com a IA'],
+      ['links', 'Por link', 'M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7', 'Propostas por link: enviadas antes de existir contrato'],
     ];
     // Análise com IA: conversa da equipe com a IA sobre o painel, sem rota no backend. Só no exemplo.
     const atalhos = ATALHOS.filter((a) => EX || a[0] !== 'analise').map(([id, label, d, dica]) => { const on = st.aba === id; const nb = id === 'repasses' ? repProntos.length : id === 'disputas' ? dsPara : 0;
@@ -417,8 +420,8 @@ export default class Component extends DCLogic {
       if (st.aba === 'pedidos') resumo = PEDIDOS.filter((p) => p.st === 'publicado').length + ' pedidos publicados' + mais(PEDIDOS.length, NR.totalPedidos);
       if (st.aba === 'propostas') { filtros = []; resumo = brl(PROPS.filter((k) => k.st === 'pendente').reduce((t, k) => t + k.valor, 0)) + ' em contratos pendentes · ' + PROPS.filter((k) => k.st === 'andamento').length + ' em andamento' + mais(PROPS.length, NR.totalPropostas); }
       if (st.aba === 'repasses') { const nx = repProntos.filter((r) => r.extra).length, nf = repProntos.length - nx;
-        resumo = (nf || !nx ? nf + (nf === 1 ? ' fase pronta' : ' fases prontas') : '') + (nx ? (nf ? ' e ' : '') + nx + (nx === 1 ? ' serviço extra pago' : ' serviços extras pagos') : '') + ' para registrar o repasse (' + brlC(repProntos.reduce((t, r) => t + r.valor, 0)) + '). O repasse é feito na Pagar.me; aqui só se registra.'; }
-      if (st.aba === 'visitas') resumo = VISITAS.filter((v) => v.st === 'confirmada').length + ' confirmadas · ' + VISITAS.filter((v) => v.st === 'pedida').length + ' esperando confirmação · ' + VISITAS.filter((v) => v.st === 'reclamacao').length + ' contestadas' + mais(VISITAS.length, NR.totalVisitas);
+        resumo = (nf || !nx ? nf + (nf === 1 ? ' fase pronta' : ' fases prontas') : '') + (nx ? (nf ? ' e ' : '') + nx + (nx === 1 ? ' serviço extra pago' : ' serviços extras pagos') : '') + ' para registrar o repasse (' + brlC(repProntos.reduce((t, r) => t + r.valor, 0)) + '). O repasse é feito na Pagar.me; aqui só se registra.' + (NR.repassesCortados ? ' A fila passa de 300 profissionais: a conta mostra só os 300 primeiros.' : ''); }
+      if (st.aba === 'visitas') resumo = VISITAS.filter((v) => v.st === 'confirmada').length + ' confirmadas · ' + VISITAS.filter((v) => v.st === 'pedida').length + ' esperando confirmação · ' + NR.totalContestadas + (NR.totalContestadas === 1 ? ' contestada' : ' contestadas') + mais(VISITAS.length, NR.totalVisitas);
       if (vazia && !vazia.length && NR.carregando) resumo = 'Carregando do servidor…';
       if (NR.erro) resumo = 'Não foi possível carregar tudo do servidor: ' + NR.erro;
     }
@@ -452,9 +455,9 @@ export default class Component extends DCLogic {
       menu: menuDe('ped:' + p.id, 'pedido', p.titulo, [['Abrir pedido', '', D_ABRIR, abrir(p.id)], ['Ver match e propostas', '', D_MATCH, () => this.setState({ aberto: p.id, pdAba: 'match' })], ['Ver conversas', '', D_CONV, () => this.setState({ aberto: p.id, pdAba: 'conversas' })], ['Ver linha do tempo', '', D_TEMPO, () => this.setState({ aberto: p.id, pdAba: 'tempo' })]]) }));
     const propsF = PROPS.filter((k) => st.fProp === 'todos' || k.via === st.fProp);
     // ícones iguais aos do app (src/components/fiel/icones.ts: convites e chat)
-    const VIA_D = { Convite: 'M22 12h-6l-2 3h-4l-2-3H2M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z', Chat: 'M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z' };
+    const VIA_D = { Convite: 'M22 12h-6l-2 3h-4l-2-3H2M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z', Chat: 'M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z', 'Pedido (match)': 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8' };
     const colunas = Object.keys(KST).map((id) => { const [titulo, cor, d, sub] = KST[id]; const cs = propsF.filter((k) => k.st === id).sort((a, b) => ((b.extras || []).length ? 1 : 0) - ((a.extras || []).length ? 1 : 0));
-      return { titulo, cor, d, sub, chip: chip(cor, 30), total: String(cs.length), vazioEstilo: cs.length ? 'display: none' : 'padding: 14px 6px; font-size: 12px; color: #6F6C67; text-align: center',
+      return { titulo, cor, d, sub, chip: chip(cor, 30), total: String(cs.length), vazioTxt: NR && NR.erros && NR.erros.propostas ? 'Não deu para ler: ' + NR.erros.propostas : 'Nenhuma proposta aqui.', vazioEstilo: cs.length ? 'display: none' : 'padding: 14px 6px; font-size: 12px; color: #6F6C67; text-align: center',
         cards: cs.map((k) => { const pago = k.grupos.filter((g) => g[2]).reduce((t, g) => t + g[1], 0); const parcial = id === 'assinada';
           return { alertaEstilo: alertaEstilo('prop:' + k.id), menu: menuDe('prop:' + k.id, 'proposta', k.titulo + ' · ' + k.pro, [['Abrir proposta', '', D_ABRIR, abrir(k.id)]].concat(k.pedido ? [['Abrir o pedido de origem', '', D_PED, () => this.setState({ aberto: k.pedido, pdAba: null })]] : []).concat([['Ver conversas', '', D_CONV, () => this.setState({ aberto: k.id, pmAba: 'conversas' })], ['Ver linha do tempo', '', D_TEMPO, () => this.setState({ aberto: k.id, pmAba: 'tempo' })]])),
             titulo: k.titulo, valor: brl(k.valor), partes: k.pro + ' → ' + k.cli, extraEstilo: (k.extras || []).length ? 'flex: none; display: inline-flex; color: #E8611A' : 'display: none', extraDica: (k.extras || []).map((e) => 'Cobrança extra: ' + e[0] + ' · ' + brl(e[1])).join(' | '), via: k.via, viaD: VIA_D[k.via] || '', viaEstilo: !VIA_D[k.via] ? 'display: none' : 'flex: none; width: 30px; height: 26px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; ' + (k.via === 'Chat' ? 'background: rgba(126,224,176,0.16); box-shadow: inset 0 0 0 1px rgba(126,224,176,0.3); color: #8FE8BC' : 'background: rgba(122,167,255,0.16); box-shadow: inset 0 0 0 1px rgba(122,167,255,0.3); color: #9DBEFF'), quando: k.quando, abrir: abrir(k.id),
@@ -474,7 +477,7 @@ export default class Component extends DCLogic {
     const repAbertos = repAbertosL.map(repFmt), repFeitosL = REPS.filter((r) => r.feito).sort((a, b) => b.ord - a.ord);
     const visF = VISITAS;
     const visCols = Object.keys(VST).map((id) => { const [titulo, cor, d, sub] = VST[id]; const cs = visF.filter((v) => v.col === id);
-      return { titulo, cor, d, sub, chip: chip(cor, 30), total: String(cs.length), vazioEstilo: cs.length ? 'display: none' : 'padding: 14px 6px; font-size: 12px; color: #6F6C67; text-align: center',
+      return { titulo, cor, d, sub, chip: chip(cor, 30), total: String(cs.length), vazioTxt: NR && NR.erros && NR.erros.visitas ? 'Não deu para ler: ' + NR.erros.visitas : 'Nenhuma visita aqui.', vazioEstilo: cs.length ? 'display: none' : 'padding: 14px 6px; font-size: 12px; color: #6F6C67; text-align: center',
         cards: cs.map((v) => ({ marcaEstilo: alertaEstilo('vis:' + v.id), menu: menuDe('vis:' + v.id, 'visita', 'Visita · ' + v.quando, [['Abrir visita', '', D_ABRIR, abrir(v.id)]].concat((VIS_DET[v.id] || {}).ped ? [['Abrir o pedido', '', D_PED, () => this.setState({ aberto: VIS_DET[v.id].ped, pdAba: null })]] : []).concat((VIS_DET[v.id] || {}).prop ? [['Abrir a proposta', '', D_PROP, () => this.setState({ aberto: VIS_DET[v.id].prop, pmAba: null })]] : []).concat([['Ver linha do tempo', '', D_TEMPO, () => this.setState({ aberto: v.id, vmAba: 'tempo' })]])),
           quando: v.quando, partes: v.pro + ' e ' + v.cli, local: v.local + (id === 'arquivada' ? ' · ' + VST[v.st][0].toLowerCase() : ''), valor: v.valor ? brl(v.valor) : '', valorEstilo: v.valor ? 'flex: none; font-size: 13px; font-weight: 700; color: #EDEBE7' : 'display: none', alerta: { pedida: 'Pedida', confirmada: 'Confirmada', realizada: 'Realizada', cancelada: 'Cancelada', reclamacao: 'Reclamação' }[v.st] + (v.ev.length ? ' · ' + v.ev[v.ev.length - 1][0] : v.alerta ? ' · ' + v.alerta : ''), alertaEstilo: 'font-size: 11.5px; font-weight: 600; color: #8F8B85', abrir: abrir(v.id) })) }; });
 
@@ -500,7 +503,8 @@ export default class Component extends DCLogic {
       const cliPagaV = real$ ? (P.taxaReal != null ? total : total + taxa) : total + taxa + TARIFA;
       // fases em grupos de pagamento, na ordem (soma das fases fecha o valor do grupo)
       let gi = 0, acc = 0; const grupoDa = fases.map((f) => { const g = P.grupos[gi]; const idx = gi; acc += f[1]; if (g && acc >= g[1] - 0.5 && gi < P.grupos.length - 1) { gi++; acc = 0; } return idx; });
-      const convite = P.via === 'Convite';
+      // o passo a passo do convite só com os dados dele (lote 2, E8, igual ao Perfil)
+      const convite = P.via === 'Convite' && !!P.convite;
       const ORD = { gerada: -1, enviada: 0, assinada: 1, paga: 2, finalizada: 3 };
       const o = ORD[P.st];
       const IC = { link: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3z', cadastro: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0', enviada: 'M22 2 11 13M22 2l-7 20-4-9-9-4z', assinada: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z', paga: 'M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 7l12-4v4M17 14h.01', aberto: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z' };
@@ -655,7 +659,7 @@ export default class Component extends DCLogic {
         pedEstilo: 'flex: none; display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 16px; border: 0; border-radius: 11px; font-family: inherit; font-size: 13px; font-weight: 700; text-decoration: none; cursor: pointer; color: #141413; background: #F3EFD9',
         temResumo: !!(ctx.pedido && (ctx.pedido.resumo || []).length), resumo: ctx.pedido ? (ctx.pedido.resumo || []).map(([rotulo, texto]) => ({ rotulo, texto })) : [],
         resumoPerfil: ctx.pedido && ctx.pedido.paraOMatch ? ctx.pedido.paraOMatch : '', resumoPerfilEstilo: ctx.pedido && ctx.pedido.paraOMatch ? 'display: flex; flex-direction: column; gap: 4px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.07)' : 'display: none',
-        semMatch: P.via === 'Chat' ? 'Veio do chat direto com o profissional, sem pedido público: o match não participou.' : 'Ainda não foi enviada para ninguém.',
+        semMatch: textoSemMatch(P.via),
         semMatchEstilo: convite || ctx.pedido ? 'display: none' : 'display: block; padding: 18px 6px; font-size: 13px; color: #8F8B85',
         temAcao: !!pend, acTexto, acNota, acMot: st.pmMot || '', acMotDigita: (e) => set({ pmMot: e.target.value }),
         acFalta: acOk ? '' : 'Escreva o motivo interno', acTrava: String(!acOk), acConfirmarEstilo: botao(acOk), acCancelar: () => set({ pmAcao: null, pmMot: '' }),
@@ -1189,7 +1193,28 @@ export default class Component extends DCLogic {
             citarEstilo: 'width: 28px; height: 28px; flex: none; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 14px; cursor: pointer; ' + (citado ? 'color: #141413; background: #E8611A' : 'color: #8F8B85; background: rgba(255,255,255,0.05)'),
             marcasEstilo: marcas.length ? 'display: flex; gap: 4px' : 'display: none',
             marcas: marcas.map((j) => ({ t: 'Nota ' + (j + 1), ver: () => this.setState({ notaFoco: j, convFoco: i }) })) }; }) }; })() : { aberta: false, msgs: [], niveis: [], notas: [], citas: [] };
-    return { nc, verAnalise: EX && st.aba === 'analise', analise, exportar, painelIA, verDisputas: st.aba === 'disputas', disputas, dsFiltros, dsAviso, verMatch: st.aba === 'match', atalhos, filtros, resumo, filtrosEstilo: filtros.length ? 'display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: rgba(255,255,255,0.04)' : 'display: none', verPedidos: st.aba === 'pedidos', verPropostas: st.aba === 'propostas', verRepasses: st.aba === 'repasses', verVisitas: st.aba === 'visitas',
+    // ---------- Rascunhos em andamento e Propostas por link (10/12/2026) ----------
+    const pessoaF = /^\d+$/.test(String(st.pessoa || '')) ? String(st.pessoa) : '';
+    const qsPessoa = pessoaF ? '&user_id=' + pessoaF : '';
+    const SIT_RASC = { em_andamento: ['Em andamento', '#F5B84B'], virou_proposta: ['Virou proposta', '#7EE0B0'], descartado: ['Descartado', '#8F8B85'] };
+    const SIT_LINK = { draft: ['Rascunho', '#8F8B85'], active: ['Enviada', '#F5B84B'], accepted: ['Aceita', '#7EE0B0'], cancelled: ['Cancelada', '#F87171'] };
+    const fRasc = st.fRasc || 'em_andamento', fLink = st.fLink || 'todas';
+    const LR = EX || st.aba !== 'rascunhos' ? null : ler(this, '/admin/negocios/rascunhos?por_pagina=50&situacao=' + fRasc + qsPessoa, (j) => (Array.isArray(j && j.dados) ? j.dados : []));
+    const LL = EX || st.aba !== 'links' ? null : ler(this, '/admin/negocios/propostas-por-link?por_pagina=50' + (fLink === 'todas' ? '' : '&situacao=' + fLink) + qsPessoa, (j) => (Array.isArray(j && j.dados) ? j.dados : []));
+    const linhaNeg = (titulo, linha, quem, sit, mapa, total, quando, extra) => { const s = mapa[sit] || [sit || '—', '#8F8B85'];
+      return { titulo: titulo || 'Sem título', linha, quem: quem || '—', st: s[0], stEstilo: 'display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #D9D5CE', stPonto: ponto(s[1]), total: total ? brl(Number(total)) : '—', extra: extra || '', quando: quando ? fmt.data(quando) : '' }; };
+    const rascunhos = (LR && LR.valor ? LR.valor : []).map((r) => linhaNeg(r.titulo, 'Etapa: ' + (r.etapa || '—') + (r.versao ? ' · versão ' + r.versao : ''), r.profissional && r.profissional.nome, r.situacao, SIT_RASC, r.total, r.atualizado_em, ''));
+    const links = (LL && LL.valor ? LL.valor : []).map((r) => linhaNeg(r.titulo, (r.fases ? r.fases + (r.fases === 1 ? ' fase' : ' fases') : 'sem fases') + (r.cliente && r.cliente.nome ? ' · cliente ' + r.cliente.nome : ''), r.profissional && r.profissional.nome, r.situacao, SIT_LINK, r.total, r.atualizado_em, r.aceito_em ? 'aceita ' + fmt.data(r.aceito_em) : ''));
+    const L_ATUAL = st.aba === 'rascunhos' ? LR : LL;
+    const negAviso = !L_ATUAL ? '' : L_ATUAL.carregando ? 'Carregando do servidor…' : L_ATUAL.erro ? 'Não foi possível carregar: ' + L_ATUAL.erro : '';
+    if (st.aba === 'rascunhos') { filtros = Object.keys(SIT_RASC).map((id) => { const on = fRasc === id; return { label: SIT_RASC[id][0], conta: on ? String(rascunhos.length) : '', contaEstilo: conta(on), estilo: seg(on), pick: () => this.setState({ fRasc: id }) }; }); resumo = negAviso || (rascunhos.length + (rascunhos.length === 1 ? ' rascunho' : ' rascunhos') + (pessoaF ? ' desta pessoa' : '')); }
+    if (st.aba === 'links') { filtros = [['todas', 'Todas']].concat(Object.keys(SIT_LINK).map((k) => [k, SIT_LINK[k][0]])).map(([id, label]) => { const on = fLink === id; return { label, conta: on ? String(links.length) : '', contaEstilo: conta(on), estilo: seg(on), pick: () => this.setState({ fLink: id }) }; }); resumo = negAviso || (links.length + (links.length === 1 ? ' proposta por link' : ' propostas por link') + (pessoaF ? ' desta pessoa' : '')); }
+    const negPessoa = { tem: !!pessoaF, texto: 'Filtrando pela conta ' + pessoaF, limpar: () => this.setState({ pessoa: '' }), estilo: pessoaF ? 'display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: #D9D5CE' : 'display: none' };
+    return { verRascunhos: st.aba === 'rascunhos', verLinks: st.aba === 'links', rascunhos, links, negPessoa, semRascunho: rascunhos.length ? 'display: none' : 'padding: 18px 8px; font-size: 13px; color: #8F8B85', semLink: links.length ? 'display: none' : 'padding: 18px 8px; font-size: 13px; color: #8F8B85',
+      nc, verAnalise: EX && st.aba === 'analise', analise, exportar, painelIA, verDisputas: st.aba === 'disputas', disputas, dsFiltros, dsAviso, verMatch: st.aba === 'match', atalhos, filtros, resumo, filtrosEstilo: filtros.length ? 'display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: rgba(255,255,255,0.04)' : 'display: none', verPedidos: st.aba === 'pedidos', verPropostas: st.aba === 'propostas', verRepasses: st.aba === 'repasses', verVisitas: st.aba === 'visitas',
+      semPedidoTxt: NR && NR.erros && NR.erros.pedidos ? 'Não deu para ler os pedidos: ' + NR.erros.pedidos : 'Nenhum pedido com esse filtro.',
+      semRepasseTxt: NR && NR.erros && NR.erros.repasses ? 'Não deu para ler a fila de repasses: ' + NR.erros.repasses : 'Nada esperando repasse.',
+      semDisputaTxt: NR && NR.erros && NR.erros.disputas ? 'Não deu para ler as disputas: ' + NR.erros.disputas : 'Nenhuma disputa com esse filtro.',
       pedidos, semPedido: pedidos.length ? 'display: none' : 'display: block; padding: 18px 8px; font-size: 12.5px; color: #8F8B85', colunas,
       repAbertos, repFeitos: repFeitosL.map(repFmt), semRepasse: repAbertos.length ? 'display: none' : 'display: block; padding: 18px 8px; font-size: 12.5px; color: #8F8B85',
       repFeitosTitulo: 'Já repassados (' + repFeitosL.length + ')', repSeta: 'display: inline-block; font-size: 16px; transition: transform .2s; transform: rotate(' + (st.repVer ? '90' : '0') + 'deg)',

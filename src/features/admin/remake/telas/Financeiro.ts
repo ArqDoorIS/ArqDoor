@@ -237,7 +237,7 @@ export default class Component extends DCLogic {
     if (st.aba === 'pagamentos') { filtros = TIPF.map(([id, label]) => ({ label, conta: String(daForma.filter((l) => id === 'todos' || l.tipo === id).length), contaEstilo: conta(st.pTipo === id), estilo: seg(st.pTipo === id), pick: () => this.setState({ pTipo: id }) }));
       const falta = PAGS.reduce((t, p, i) => t + (pago(p) ? Math.max(0, retido(p) - somaRep(i) - Math.min(somaEst(i), retido(p))) : 0), 0); resumo = PAGS.filter(pago).length + ' pagamentos aprovados · ' + brl0(falta) + ' ainda a repassar'; }
 
-    const textosDoExemplo = { grafDica: 'Passe o mouse no gráfico para ver o volume, quantos pagamentos e quanto de taxa em cada dia.', semTipos: 'display: none', verFaixas: true,
+    const textosDoExemplo = { grafDica: 'Passe o mouse no gráfico para ver o volume, quantos pagamentos e quanto de taxa em cada dia.', semTipos: 'display: none', semTiposTxt: '', verFaixas: true,
       mesesTitulo: 'Receita e gastos por mês', mesesSub: 'Taxa arrecadada contra o gasto total, últimos 6 meses', mesesLegenda: 'Laranja é a taxa arrecadada e azul é o gasto. Embaixo, o resultado do mês. Passe o mouse para ver os valores.',
       taxaTitulo: 'Taxa arrecadada', taxaSub: '5% por contrato, com piso de R$ 25', topTitulo: 'Profissionais que mais geraram taxa:', semGastos: 'display: none', verGastos: true, gastoHead: 'No período. Marketing e custos fixos são lançados à mão.',
       pagTitulo: 'Pagamentos, repasses e estornos', pagSub: 'Aqui só se lança estorno. O repasse é registrado em Negócios, na fase do contrato, e aparece aqui sozinho. Toque numa linha para ver os detalhes.', colRep: 'Repassado', semPagamentoTxt: 'Nada com esse filtro.' };
@@ -282,13 +282,24 @@ export default class Component extends DCLogic {
       rotulo: x.rotulo, rotuloEstilo: 'flex: 1; min-width: 0; text-align: center; white-space: nowrap; overflow: visible; ' + (i % cadaRot === 0 || i === nB - 1 ? '' : 'visibility: hidden') }));
     const eixoY = [curto(teto), curto(teto / 2), 'R$ 0'];
     const noPer = PG.itens.filter((p) => dataDoPagamento(p) >= inicio);
-    const aprov = noPer.filter((p) => p.status_bucket === 'paid'), falhos = noPer.filter((p) => p.status_bucket === 'failed'), abertos = noPer.filter((p) => p.status_bucket === 'running');
+    // estorno e contestação saem de "Recusado" (lote 2 da validação do admin, E4)
+    const aprov = noPer.filter((p) => p.status_bucket === 'paid'), falhos = noPer.filter((p) => p.status_bucket === 'failed' && !p.refund_kind), abertos = noPer.filter((p) => p.status_bucket === 'running');
+    const estornados = noPer.filter((p) => p.refund_kind);
+    const somaEst = estornados.filter((p) => p.refund_kind !== 'estorno_parcial').reduce((t, p) => t + Number(p.amount || 0), 0);
+    const parciais = estornados.filter((p) => p.refund_kind === 'estorno_parcial').length;
     const profs = new Set(aprov.map((p) => p.provider && p.provider.id).filter(Boolean));
+    // erro de leitura não vira R$ 0 (lote 2, E1)
+    const semLer = !!PG.erro && !PG.itens.length;
+    const vermelho = 'font-size: 11px; color: #F87171';
+    const realizada = tx && tx.summary && tx.summary.total_fees_realizada !== undefined ? Number(tx.summary.total_fees_realizada || 0) : null;
+    const prevista = tx ? Number(tx.summary?.total_fees || 0) : 0;
     const numeros = [
-      { l: 'Volume transacionado', v: curto(totalV), sub: 'pagamentos aprovados no período', subEstilo: cinza },
-      { l: 'Pagamentos aprovados', v: num(aprov.length), sub: num(falhos.length) + ' recusados · ' + num(abertos.length) + ' em aberto', subEstilo: cinza },
-      { l: 'Taxa nas fases', v: tx ? brl0(Number(tx.summary?.total_fees || 0)) : TX.carregando ? '…' : '—', sub: 'desde o início (relatório de taxas)', subEstilo: cinza },
-      { l: 'Profissionais com pagamento', v: num(profs.size), sub: 'aprovado no período', subEstilo: cinza },
+      { l: 'Volume transacionado', v: semLer ? '?' : curto(totalV), sub: semLer ? 'não deu para ler os pagamentos' : 'aprovados no período, já sem estornos' + (estornados.length ? ' · fora ' + brl0(somaEst) + ' estornados ou contestados' + (parciais ? ' e ' + num(parciais) + (parciais === 1 ? ' estorno parcial' : ' estornos parciais') + ' (valor na Pagar.me)' : '') : ''), subEstilo: semLer ? vermelho : cinza },
+      { l: 'Pagamentos aprovados', v: semLer ? '?' : num(aprov.length), sub: semLer ? 'não deu para ler os pagamentos' : num(falhos.length) + ' recusados · ' + num(abertos.length) + ' em aberto · ' + num(estornados.length) + ' estornos ou contestações', subEstilo: semLer ? vermelho : cinza },
+      realizada !== null
+        ? { l: 'Taxa realizada', v: brl0(realizada), sub: 'desde o início, de fase paga e não devolvida · ' + brl0(Math.max(0, prevista - realizada)) + ' prevista em fases ainda não pagas', subEstilo: cinza }
+        : { l: 'Taxa nas fases', v: tx ? brl0(prevista) : TX.erro ? '?' : TX.carregando ? '…' : 'sem dados', sub: TX.erro ? 'não deu para ler o relatório de taxas' : 'desde o início (relatório de taxas)', subEstilo: TX.erro ? vermelho : cinza },
+      { l: 'Profissionais com pagamento', v: semLer ? '?' : num(profs.size), sub: semLer ? 'não deu para ler os pagamentos' : 'aprovado no período', subEstilo: semLer ? vermelho : cinza },
     ];
     const FORMAS = [['pix', 'Pix', '#7EE0B0'], ['cartao', 'Cartão de crédito', '#7AA7FF'], ['outro', 'Outra forma', '#B5B1AA']];
     const tipos = FORMAS.map(([id, l, cor]) => { const ps = aprov.filter((p) => formaDe(p.method) === id); const v = ps.reduce((t, p) => t + Number(p.amount || 0), 0); const fr = aprov.length ? ps.length / aprov.length : 0;
@@ -297,14 +308,22 @@ export default class Component extends DCLogic {
     // Taxa por mês: fee_amount das fases criadas no mês (relatório de taxas). Gasto não é registrado no servidor.
     const NOMES_MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
     const hist = (tx && Array.isArray(tx.monthly_histogram) ? tx.monthly_histogram : []).slice(-6);
-    const maxM = Math.max(1, ...hist.map((m) => Number(m.total_fee || 0)));
-    const meses = hist.map((m) => { const [a, mm] = String(m.month || '').split('-'); const rotulo = (NOMES_MES[Number(mm) - 1] || m.month) + (a ? '/' + a.slice(2) : ''); const v = Number(m.total_fee || 0);
-      return { rotulo, ...bal(rotulo, [['#E8611A', 'Taxa nas fases criadas', brl0(v)], ['', 'Fases com taxa', String(m.steps_count || 0)]]),
+    // realizada por mês quando a API manda (lote 2, E4); a prevista fica no balão
+    const daBarra = (m) => Number(m.total_fee_realizada !== undefined ? m.total_fee_realizada : m.total_fee || 0);
+    const maxM = Math.max(1, ...hist.map(daBarra));
+    const meses = hist.map((m) => { const [a, mm] = String(m.month || '').split('-'); const rotulo = (NOMES_MES[Number(mm) - 1] || m.month) + (a ? '/' + a.slice(2) : ''); const v = daBarra(m);
+      return { rotulo, ...bal(rotulo, m.total_fee_realizada !== undefined
+        ? [['#E8611A', 'Taxa realizada (fases pagas)', brl0(v)], ['', 'Prevista (todas as fases criadas)', brl0(Number(m.total_fee || 0))], ['', 'Fases com taxa', String(m.steps_count || 0)]]
+        : [['#E8611A', 'Taxa nas fases criadas', brl0(v)], ['', 'Fases com taxa', String(m.steps_count || 0)]]),
         receita: 'display: block; width: 40%; max-width: 40px; height: ' + Math.max(1, v / maxM * 100) + '%; border-radius: 4px 4px 0 0; background: #E8611A', gasto: 'display: none', saldo: '', saldoEstilo: 'display: none' }; });
     const rate = tx ? Number(tx.fee_rate) : NaN, cap = tx ? Number(tx.fee_cap) : NaN;
     const taxaNums = tx ? [
-      { l: 'Nas fases', v: brl0(Number(tx.summary?.total_fees_steps || 0)), sub: 'desde o início' },
-      { l: 'Em pagamentos adicionais', v: brl0(Number(tx.summary?.total_fees_additional || 0)), sub: 'desde o início' },
+      realizada !== null
+        ? { l: 'Nas fases', v: brl0(Number(tx.summary?.total_fees_steps_realizada || 0)), sub: 'pagas, desde o início · prevista ' + brl0(Number(tx.summary?.total_fees_steps || 0)) }
+        : { l: 'Nas fases', v: brl0(Number(tx.summary?.total_fees_steps || 0)), sub: 'desde o início' },
+      realizada !== null
+        ? { l: 'Em pagamentos adicionais', v: brl0(Number(tx.summary?.total_fees_additional_realizada || 0)), sub: 'pagos, desde o início · prevista ' + brl0(Number(tx.summary?.total_fees_additional || 0)) }
+        : { l: 'Em pagamentos adicionais', v: brl0(Number(tx.summary?.total_fees_additional || 0)), sub: 'desde o início' },
       { l: 'Regra atual', v: Number.isFinite(rate) ? (rate * 100).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + '%' : '—', sub: Number.isFinite(cap) && cap > 0 ? 'teto de ' + brl0(cap) + ' por fase' : 'sem teto' },
     ] : [];
     const TOP = (tx && Array.isArray(tx.top_providers) ? tx.top_providers : []).slice(0, 5);
@@ -318,14 +337,18 @@ export default class Component extends DCLogic {
     const D_CARD = 'M3 6h18v12H3zM3 10h18M7 15h3';
     const FORMA = { pix: ['Pix', '#7EE0B0', D_PIX], cartao: ['Cartão de crédito', '#7AA7FF', D_CARD], outro: ['Outra forma', '#B5B1AA', D_CARD] };
     const SIT = { paid: ['Aprovado', '#7EE0B0'], running: ['Em aberto', '#F5B84B'], failed: ['Recusado', '#F87171'] };
-    const situ = (p) => SIT[p.status_bucket] || [String(p.status || 'Outro'), '#B5B1AA'];
+    const VOLTA = { estorno: ['Estornado', '#F59B6A'], estorno_parcial: ['Estorno parcial', '#F59B6A'], contestacao: ['Contestado', '#F87171'] };
+    // status da Pagar.me fora dos grupos: PROCESSING é cobrança ainda em processamento; o resto aparece como "Outra situação"
+    const OUTRO = { PROCESSING: ['Processando', '#F5B84B'] };
+    const situ = (p) => VOLTA[p.refund_kind] || SIT[p.status_bucket] || OUTRO[String(p.status || '').toUpperCase()] || [p.status ? 'Outra situação (' + p.status + ')' : 'Sem situação', '#B5B1AA'];
     const daForma = PG.itens.filter((p) => st.pForma === 'todos' || formaDe(p.method) === st.pForma);
-    const TIPF = [['todos', 'Tudo'], ['paid', 'Aprovados'], ['running', 'Em aberto'], ['failed', 'Recusados']];
+    const TIPF = [['todos', 'Tudo'], ['paid', 'Aprovados'], ['running', 'Em aberto'], ['estorno', 'Estornos e contestações'], ['failed', 'Recusados']];
+    const doTipo = (p, id) => id === 'todos' || (id === 'estorno' ? !!p.refund_kind : id === 'failed' ? p.status_bucket === 'failed' && !p.refund_kind : p.status_bucket === id);
     const pTipo = TIPF.some((t) => t[0] === st.pTipo) ? st.pTipo : 'todos';
-    const vis = daForma.filter((p) => pTipo === 'todos' || p.status_bucket === pTipo);
+    const vis = daForma.filter((p) => doTipo(p, pTipo));
     const nada = 'display: none';
     const pagamentos = vis.map((p) => { const t = new Date(dataDoPagamento(p) || 0); const f = formaDe(p.method); const [fl, fc, fd] = FORMA[f]; const [sl, sc] = situ(p);
-      return { data: dd(t), hora: hhmm(t), titulo: (p.contractor && p.contractor.name) || 'Cliente', sub: 'Contrato #' + p.ticket_id + (p.step_id ? ' · fase #' + p.step_id : '') + ' · para ' + ((p.provider && p.provider.name) || 'profissional'),
+      return { data: dd(t), hora: hhmm(t), titulo: (p.contractor && p.contractor.name) || 'Cliente', sub: (p.tipo === 'visita' ? 'Visita #' + p.appointment_id : 'Contrato #' + p.ticket_id + (p.step_id ? ' · fase #' + p.step_id : '')) + ' · para ' + ((p.provider && p.provider.name) || 'profissional'),
         forma: f === 'pix' ? 'Pix' : f === 'cartao' ? 'Cartão' : String(p.method || 'Outra'), parcelas: '', formaCor: fc, formaD: fd, formaChip: chip(fc, 28),
         repTexto: '', repTextoEstilo: nada, repTrilho: nada, repFeito: nada, repEst: nada,
         valor: brl(Number(p.amount || 0)), valorCor: '#F4F2EE', status: sl, statusEstilo: tagEstilo(sc), abrir: () => this.setState({ pag: p.id }) }; });
@@ -337,36 +360,36 @@ export default class Component extends DCLogic {
         linha: ((PA.contractor && PA.contractor.name) || 'Cliente') + ' → ' + ((PA.provider && PA.provider.name) || 'profissional'),
         itens: [
           { l: 'Forma de pagamento', v: fl + (f === 'outro' && PA.method ? ' (' + PA.method + ')' : '') },
-          { l: 'Contrato', v: '#' + PA.ticket_id + (PA.step_id ? ' · fase #' + PA.step_id : '') },
+          PA.tipo === 'visita' ? { l: 'Visita', v: '#' + PA.appointment_id } : { l: 'Contrato', v: '#' + PA.ticket_id + (PA.step_id ? ' · fase #' + PA.step_id : '') },
           { l: 'Situação no servidor', v: String(PA.status || '—') },
           { l: 'Criado em', v: quando(PA.created_at) },
           { l: 'Pago em', v: PA.paid_at ? quando(PA.paid_at) : '—' },
           { l: 'Vencimento', v: PA.due_date ? quando(PA.due_date) : '—' },
-          { l: 'Código do pagamento no painel', v: '#' + PA.id },
+          { l: 'Código do pagamento no painel', v: PA.tipo === 'visita' ? 'pagamento de visita #' + PA.visita_id : '#' + PA.id },
         ] }; }
 
     // ---------- Topo ----------
     let filtros = [], resumo = '';
-    const aviso = PG.erro ? 'Não foi possível carregar os pagamentos: ' + PG.erro : carregando ? 'Carregando do servidor…' : '';
+    const aviso = PG.erro ? 'Não foi possível carregar os pagamentos: ' + PG.erro : carregando ? 'Carregando do servidor…' : PG.visitasErro ? 'Não deu para ler os pagamentos de visita; os números abaixo estão sem eles.' : '';
     const corte = PG.cortado ? ' · mostrando os ' + num(POR_PAGINA * MAX_PAGINAS) + ' mais recentes de ' + num(PG.total) : '';
     if (st.aba === 'geral') { filtros = PER.map(([id, label]) => ({ label, conta: '', contaEstilo: 'display: none', estilo: seg(per[0] === id), pick: () => this.setState({ per: id }) }));
       resumo = aviso || 'Período: ' + per[1] + ' · ' + num(aprov.length) + ' pagamentos aprovados, ' + brl0(totalV) + corte; }
-    if (st.aba === 'pagamentos') { filtros = TIPF.map(([id, label]) => ({ label, conta: String(daForma.filter((p) => id === 'todos' || p.status_bucket === id).length), contaEstilo: conta(pTipo === id), estilo: seg(pTipo === id), pick: () => this.setState({ pTipo: id }) }));
+    if (st.aba === 'pagamentos') { filtros = TIPF.map(([id, label]) => ({ label, conta: String(daForma.filter((p) => doTipo(p, id)).length), contaEstilo: conta(pTipo === id), estilo: seg(pTipo === id), pick: () => this.setState({ pTipo: id }) }));
       resumo = aviso || num(PG.itens.filter((p) => p.status_bucket === 'paid').length) + ' pagamentos aprovados · ' + num(PG.itens.filter((p) => p.status_bucket === 'running').length) + ' em aberto' + corte; }
 
     const vazio = (txt) => 'display: block; padding: 18px 10px; font-size: 12.5px; color: #8F8B85';
     return { atalhos, filtros, resumo, verGeral: st.aba === 'geral', verPagamentos: st.aba === 'pagamentos',
-      numeros, barras, eixoY, grafTotal: brl0(totalV), grafSub: 'Por dia, últimos ' + nB + ' dias, pela data do pagamento aprovado',
+      numeros, barras, eixoY, grafTotal: semLer ? '?' : brl0(totalV), grafSub: 'Por dia, últimos ' + nB + ' dias, pela data do pagamento aprovado',
       grafDica: 'Passe o mouse no gráfico para ver o volume e quantos pagamentos foram aprovados em cada dia.',
-      aprovados: num(aprov.length), tipos, semTipos: tipos.length ? 'display: none' : vazio(), verFaixas: false, faixas: [], linhaD, areaD, pontoFinal,
-      mesesTitulo: 'Taxa por mês', mesesSub: hist.length ? 'Taxa das fases criadas em cada mês, últimos ' + hist.length + (hist.length === 1 ? ' mês' : ' meses') : TX.carregando ? 'Carregando…' : 'Sem dados ainda',
-      mesesLegenda: 'Laranja é a taxa das fases criadas no mês (relatório de taxas). O gasto operacional não é registrado no servidor.', meses,
-      taxaTitulo: 'Taxa da plataforma', taxaSub: tx ? 'Relatório de taxas, fora as contas de teste' : TX.carregando ? 'Carregando…' : 'Sem dados ainda', taxaNums,
+      aprovados: semLer ? '?' : num(aprov.length), tipos, semTipos: tipos.length ? 'display: none' : vazio(), semTiposTxt: semLer ? 'Não deu para ler os pagamentos.' : 'Sem pagamento aprovado no período.', verFaixas: false, faixas: [], linhaD, areaD, pontoFinal,
+      mesesTitulo: 'Taxa por mês', mesesSub: hist.length ? 'Taxa das fases criadas em cada mês, últimos ' + hist.length + (hist.length === 1 ? ' mês' : ' meses') : TX.erro ? 'Não deu para ler o relatório de taxas: ' + TX.erro : TX.carregando ? 'Carregando…' : 'Sem dados ainda',
+      mesesLegenda: realizada !== null ? 'Laranja é a taxa realizada: das fases criadas no mês que o cliente já pagou e que não foram devolvidas. O balão mostra também a prevista. O gasto operacional não é registrado no servidor.' : 'Laranja é a taxa das fases criadas no mês (relatório de taxas). O gasto operacional não é registrado no servidor.', meses,
+      taxaTitulo: 'Taxa da plataforma', taxaSub: tx ? 'Relatório de taxas, fora as contas de teste' : TX.erro ? 'Não deu para ler o relatório de taxas: ' + TX.erro : TX.carregando ? 'Carregando…' : 'Sem dados ainda', taxaNums,
       topTitulo: topProf.length ? 'Profissionais que mais geraram taxa:' : 'Nenhum profissional com taxa ainda.', topProf,
       verGastos: false, semGastos: vazio(), gastoHead: 'Marketing, servidores e ferramentas', gastoTotal: '', gastoSub: '', gastos: [], lancamentos: [],
       abrirLanc: () => {}, fecharLanc: () => {}, lancAberto: false, lc: { cats: [], canais: [] },
       pagTitulo: 'Pagamentos', pagSub: 'Pagamentos registrados no servidor, do mais recente ao mais antigo. Repasse e estorno são feitos na Pagar.me; o registro do repasse fica em Negócios, aba Repasses, ou no quadro Transferências (botão no alto).',
-      colRep: '', pagamentos, formas, semPagamento: pagamentos.length ? 'display: none' : vazio(), semPagamentoTxt: carregando ? 'Carregando…' : PG.itens.length ? 'Nada com esse filtro.' : 'Sem pagamentos ainda.',
+      colRep: '', pagamentos, formas, semPagamento: pagamentos.length ? 'display: none' : vazio(), semPagamentoTxt: carregando ? 'Carregando…' : semLer ? 'Não deu para ler os pagamentos: ' + PG.erro : PG.itens.length ? 'Nada com esse filtro.' : 'Sem pagamentos ainda.',
       pagAberto: !!PA, pg, fecharPag: () => this.setState({ pag: null }), estAberto: false, es: { opcoes: [] }, abrirEst: () => {}, fecharEst: () => {},
       parar: (e) => { if (e && e.stopPropagation) e.stopPropagation(); } };
   }

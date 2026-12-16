@@ -14,7 +14,15 @@ import type { GoogleLoginPayload, User as UserType } from "@/lib/Interfaces";
 
 type Props = {
   user: UserType | null;
-  onSuccess: () => void;
+  /** "cadastro" quando a conta foi criada aqui; "login" quando entrou numa que já existia. */
+  onSuccess: (como?: "cadastro" | "login") => void;
+  /**
+   * Tipo da conta nova (10/12/2026): o link do pedido cria conta de profissional, sem CPF
+   * (o resto do perfil fica para o app). Padrão: cliente, como sempre foi.
+   */
+  tipo?: "contratante" | "prestador";
+  titulo?: string;
+  subtitulo?: string;
 };
 
 type Mode = "opcoes" | "login" | "cadastro";
@@ -144,7 +152,8 @@ function FormLogin({ onSuccess }: { onSuccess: () => void }) {
   );
 }
 
-function FormCadastro({ onSuccess }: { onSuccess: () => void }) {
+function FormCadastro({ onSuccess, tipo = "contratante" }: { onSuccess: (como?: "cadastro" | "login") => void; tipo?: "contratante" | "prestador" }) {
+  const pedeCpf = tipo === "contratante";
   const { login } = useAuth();
   const { toast } = useToast();
   const [nome, setNome] = useState("");
@@ -161,7 +170,7 @@ function FormCadastro({ onSuccess }: { onSuccess: () => void }) {
     e.preventDefault();
     const cpfDigits = cpf.replace(/\D/g, "");
 
-    if (!validateCpf(cpfDigits)) {
+    if (pedeCpf && !validateCpf(cpfDigits)) {
       toast({ title: "CPF inválido", description: "Verifique os dígitos.", variant: "destructive" });
       return;
     }
@@ -183,11 +192,11 @@ function FormCadastro({ onSuccess }: { onSuccess: () => void }) {
       const res = await apiRequest("POST", "/users", {
         name: nome.trim(),
         email: email.trim().toLowerCase(),
-        cpf: cpfDigits,
+        ...(pedeCpf ? { cpf: cpfDigits } : {}),
         phone: celular.replace(/\D/g, ""),
         birth: nascimento,
         gender: "Prefiro não dizer",
-        type: "contratante",
+        type: tipo,
         password,
         confirmPassword,
         termos_aceitos: true,
@@ -216,7 +225,7 @@ function FormCadastro({ onSuccess }: { onSuccess: () => void }) {
 
       // Cadastro OK: faz login automaticamente
       const loggedIn = await login({ email: email.trim().toLowerCase(), password });
-      if (loggedIn) onSuccess();
+      if (loggedIn) onSuccess("cadastro");
     } finally {
       setLoading(false);
     }
@@ -255,6 +264,7 @@ function FormCadastro({ onSuccess }: { onSuccess: () => void }) {
           />
         </div>
       </div>
+      {pedeCpf && (
       <div className="space-y-1.5">
         <Label htmlFor="cad-cpf">
           CPF <span className="text-brand-dark">*</span>
@@ -274,6 +284,7 @@ function FormCadastro({ onSuccess }: { onSuccess: () => void }) {
         </div>
         <p className="text-xs text-muted-foreground">Necessário para assinar o contrato.</p>
       </div>
+      )}
       <div className="space-y-1.5">
         <Label htmlFor="cad-celular">Celular / WhatsApp</Label>
         <div className="relative">
@@ -416,7 +427,7 @@ function FormCpf({ user, onSuccess }: { user: UserType; onSuccess: () => void })
   );
 }
 
-export function StepConta({ user, onSuccess }: Props) {
+export function StepConta({ user, onSuccess, tipo = "contratante", titulo, subtitulo }: Props) {
   const { loginWithGoogle } = useAuth();
   const { toast } = useToast();
   const [mode, setMode] = useState<Mode>("opcoes");
@@ -452,7 +463,7 @@ export function StepConta({ user, onSuccess }: Props) {
     onSuccess: async (tokenResponse) => {
       await concluirGoogle({
         accessToken: tokenResponse.access_token,
-        type: "contratante",
+        type: tipo,
         mode: "login",
       });
     },
@@ -464,7 +475,7 @@ export function StepConta({ user, onSuccess }: Props) {
 
   // Caso especial: usuario logado sem CPF (depois dos hooks: o usuario muda com a folha aberta)
   const cpfDigits = (user?.cpf || "").replace(/\D/g, "");
-  const needsCpf = !!user && cpfDigits.length !== 11;
+  const needsCpf = tipo === "contratante" && !!user && cpfDigits.length !== 11;
   if (needsCpf) {
     return (
       <div className="space-y-5" data-testid="step-conta">
@@ -483,9 +494,9 @@ export function StepConta({ user, onSuccess }: Props) {
   return (
     <div className="space-y-5" data-testid="step-conta">
       <div>
-        <h2 className="text-xl font-bold text-ink-strong">Entre para assinar</h2>
+        <h2 className="text-xl font-bold text-ink-strong">{titulo ?? "Entre para assinar"}</h2>
         <p className="text-sm text-muted-foreground mt-0.5">
-          Faça login ou crie sua conta para assinar o contrato.
+          {subtitulo ?? "Faça login ou crie sua conta para assinar o contrato."}
         </p>
       </div>
 
@@ -543,7 +554,7 @@ export function StepConta({ user, onSuccess }: Props) {
           >
             Voltar
           </Button>
-          <FormLogin onSuccess={onSuccess} />
+          <FormLogin onSuccess={() => onSuccess("login")} />
           <p className="text-sm text-center text-muted-foreground">
             Não tem conta?{" "}
             <button
@@ -590,7 +601,7 @@ export function StepConta({ user, onSuccess }: Props) {
               </div>
             </>
           )}
-          <FormCadastro onSuccess={onSuccess} />
+          <FormCadastro onSuccess={onSuccess} tipo={tipo} />
           <p className="text-sm text-center text-muted-foreground">
             Já tem conta?{" "}
             <button

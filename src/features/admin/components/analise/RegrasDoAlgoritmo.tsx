@@ -179,6 +179,8 @@ export function RegrasDoAlgoritmo() {
 
   const salvar = async () => {
     if (!pronto || !montado) return;
+    // pede confirmação antes de gravar, como o "restaurar" (lote 2, E3)
+    if (!window.confirm(`Salvar as regras como versão ${(versoes[0]?.versao ?? 0) + 1}? Vale para as listas criadas daqui em diante.`)) return;
     setSalvando(true); setAviso(null);
     try {
       const r = (await apiRequest("PUT", "/admin/algoritmo/config", { params: montado, motivo: motivo.trim() }).then(ler)) as { versao: number };
