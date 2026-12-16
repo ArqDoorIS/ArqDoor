@@ -87,7 +87,7 @@ function TabelaDoFunil({ f }: { f: Funil }) {
                 <td className={cn("whitespace-nowrap py-2 font-bold", ruim && "text-rose-600", p.divide && "text-slate-400")}>
                   {doAnt == null ? "-" : `${doAnt}%`}
                   {p.divide && doAnt != null ? <small className="block text-[11px] font-semibold">dividiu</small> : null}
-                  {ruim && queda > 0 ? <small className="block text-[11px] font-semibold">−{queda}</small> : null}
+                  {ruim && queda > 0 ? <small className="block text-[11px] font-semibold">-{queda}</small> : null}
                   {p.ramo && doAnt != null ? <small className="block text-[11px] font-semibold text-slate-400">{antRamo ? "de quem começou" : "de cima"}</small> : null}
                 </td>
                 <td className="py-2 text-slate-500">{p.tempo ?? "-"}</td>

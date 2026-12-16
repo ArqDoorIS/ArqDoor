@@ -326,7 +326,7 @@ export default function InvitePublic() {
             ))}
             <div className="cartao total" data-testid="convite-total">
               <div className="linha1"><span>Total dos {total.pagamentos} pagamentos</span><b>{brl(total.cartao)}</b></div>
-              <div className="apoio">No cartão à vista, ou {brl(total.pix)} pagando tudo no Pix{descontoPix(total.cartao, total.pix) >= 0.1 ? ` (−${descontoPix(total.cartao, total.pix).toLocaleString("pt-BR")}%)` : ""}.</div>
+              <div className="apoio">No cartão à vista, ou {brl(total.pix)} pagando tudo no Pix{descontoPix(total.cartao, total.pix) >= 0.1 ? ` (-${descontoPix(total.cartao, total.pix).toLocaleString("pt-BR")}%)` : ""}.</div>
             </div>
           </section>
 
