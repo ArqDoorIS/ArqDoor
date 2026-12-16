@@ -42,7 +42,7 @@ export type GrupoVista = {
 export type Total = { cartao: number; pix: number; pagamentos: number };
 
 export const brl = (v: number | null | undefined) =>
-  v == null ? "—" : Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  v == null ? "-" : Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 /** "2026-12-01" (ou um ISO com hora em UTC) → "01/12/2026" / "01/12", sem fuso no meio. */
 /**

@@ -203,8 +203,8 @@ function Versoes({ painel, aoVer }: { painel: Painel; aoVer: (v: ItemDaVersao) =
                 {v.versao} {v.versao === painel.atual?.versao ? <StatusBadge label="Em vigor" tone="emerald" /> : null}
               </td>
               <td className="whitespace-nowrap px-2 py-2 text-slate-600">{quando(v.publicada_em)}</td>
-              <td className="px-2 py-2 text-slate-600">{v.criado_por || "—"}</td>
-              <td className="max-w-md px-2 py-2 text-slate-700">{v.resumo || "—"}</td>
+              <td className="px-2 py-2 text-slate-600">{v.criado_por || "-"}</td>
+              <td className="max-w-md px-2 py-2 text-slate-700">{v.resumo || "-"}</td>
               <td className="whitespace-nowrap px-2 py-2 text-slate-700">
                 {numero(v.aceites)} de {numero(painel.total_contas)} contas
               </td>
@@ -302,14 +302,14 @@ function Acompanhamento({ painel }: { painel: Painel }) {
                   {dado.pessoas.map((p) => (
                     <tr key={p.user_id} className="border-t border-slate-100">
                       <td className="px-2 py-2 font-medium text-slate-900">{p.nome || `Conta ${p.user_id}`}</td>
-                      <td className="px-2 py-2 text-slate-600">{p.email || "—"}</td>
-                      <td className="px-2 py-2 text-slate-600">{p.tipo ? TIPO[p.tipo] ?? p.tipo : "—"}</td>
+                      <td className="px-2 py-2 text-slate-600">{p.email || "-"}</td>
+                      <td className="px-2 py-2 text-slate-600">{p.tipo ? TIPO[p.tipo] ?? p.tipo : "-"}</td>
                       {pendente ? (
                         <td className="px-2 py-2 text-slate-600">{p.ultima_versao_aceita ? `Versão ${p.ultima_versao_aceita}` : "Nenhuma"}</td>
                       ) : (
                         <>
                           <td className="whitespace-nowrap px-2 py-2 text-slate-600">{quando(p.aceito_em)}</td>
-                          <td className="px-2 py-2 text-slate-600">{p.origem ? ORIGEM[p.origem] ?? p.origem : "—"}</td>
+                          <td className="px-2 py-2 text-slate-600">{p.origem ? ORIGEM[p.origem] ?? p.origem : "-"}</td>
                         </>
                       )}
                     </tr>

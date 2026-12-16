@@ -34,7 +34,7 @@ export type ContaIA = {
 };
 type AvaliacaoIA = ContaIA & { profissional: { id: number; nome: string | null; profissao: string | null }; na_lista: boolean; fora_porque: string | null };
 /** "92,5%" (uma casa, pt-BR). */
-export const pct = (v: number | null | undefined) => (v == null ? "—" : `${v.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`);
+export const pct = (v: number | null | undefined) => (v == null ? "-" : `${v.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`);
 const STATUS_DA_IA: Record<string, string> = {
   ok: "a IA avaliou", nota_invalida: "nota fora de 0 a 4: vale a regra", sem_resposta: "a IA não avaliou este: vale a regra", erro: "a IA deu erro: vale a regra",
   timeout: "a IA passou do prazo: vale a regra", teto: "teto de gasto da IA: vale a regra", desligada: "IA de escolha desligada: vale a regra", sem_chave: "sem chave de IA: vale a regra",
@@ -72,8 +72,8 @@ export function ContaDaIA({ c }: { c: ContaIA }) {
         <ul className="mt-0.5">{c.conexoes.map((x, i) => <li key={i}>conexão ({x.campo}): "{x.trecho_perfil}" ↔ "{x.trecho_pedido}"</li>)}</ul>
       ) : c.status === "ok" ? <p className="mt-0.5">sem conexão válida com o perfil (bônus 0)</p> : null}
       {c.motivo ? <p className="mt-0.5 italic">"{c.motivo}"</p> : null}
-      {c.bonus_removido_em ? <p className="mt-0.5 font-semibold text-rose-700" data-testid="bonus-tirado">Bônus e selo tirados pelo admin: {c.bonus_removido_por ?? "—"} · {quando(c.bonus_removido_em)}{c.bonus_removido_motivo ? ` · "${c.bonus_removido_motivo}"` : ""}</p>
-        : c.selo_removido_em ? <p className="mt-0.5 font-semibold text-rose-700" data-testid="selo-tirado">Selo tirado pelo admin: {c.selo_removido_por ?? "—"} · {quando(c.selo_removido_em)}{c.selo_removido_motivo ? ` · "${c.selo_removido_motivo}"` : ""}</p> : null}
+      {c.bonus_removido_em ? <p className="mt-0.5 font-semibold text-rose-700" data-testid="bonus-tirado">Bônus e selo tirados pelo admin: {c.bonus_removido_por ?? "-"} · {quando(c.bonus_removido_em)}{c.bonus_removido_motivo ? ` · "${c.bonus_removido_motivo}"` : ""}</p>
+        : c.selo_removido_em ? <p className="mt-0.5 font-semibold text-rose-700" data-testid="selo-tirado">Selo tirado pelo admin: {c.selo_removido_por ?? "-"} · {quando(c.selo_removido_em)}{c.selo_removido_motivo ? ` · "${c.selo_removido_motivo}"` : ""}</p> : null}
       {c.status === "ok" && c.bonus_partes ? <PartesDoBonus p={c.bonus_partes} /> : null}
       <p className="mt-0.5 font-semibold text-slate-700">{c.pontos} ponto(s) · bônus +{(c.bonus ?? 0).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} · código {pct(c.base)} → final {pct(c.final)}{c.mostrado !== c.final ? ` (mostrado ${pct(c.mostrado)})` : ""}</p>
       {c.ficha ? (
@@ -108,7 +108,7 @@ export type EstimativaDoPedido = {
   orcamento_por_unidade?: { valor: number; unidade: string } | null;
 };
 const REGRA: Record<string, string> = { sinapi: "sem orçamento do cliente: vale o SINAPI", cliente: "cliente oferece mais que o SINAPI: vale o do cliente", media: "cliente oferece menos que o SINAPI: média", so_cliente: "sem composição no SINAPI: só o valor do cliente", nenhum: "sem dado: nota neutra" };
-const rs = (v: number | null | undefined) => (v == null ? "—" : v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }));
+const rs = (v: number | null | undefined) => (v == null ? "-" : v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }));
 
 /**
  * Quanto o cliente oferece por unidade (spec unidades e preço, fase 1): orçamento ÷ metragem usada
@@ -166,8 +166,8 @@ export function DetalheDaLista({ demandId, investigar }: { demandId: number; inv
   return (
     <div className="space-y-4 text-sm" data-testid="detalhe-da-lista">
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
-        <span>Cliente: <b className="text-slate-800">{l.pedido.cliente.nome ?? "—"}</b> <EtiquetaPH id={l.pedido.cliente.id} leve /></span>
-        <span>Profissões do pedido: <b className="text-slate-800">{(l.pedido.profissoes ?? []).join(", ") || "—"}</b></span>
+        <span>Cliente: <b className="text-slate-800">{l.pedido.cliente.nome ?? "-"}</b> <EtiquetaPH id={l.pedido.cliente.id} leve /></span>
+        <span>Profissões do pedido: <b className="text-slate-800">{(l.pedido.profissoes ?? []).join(", ") || "-"}</b></span>
         <span>Regras: <b className="text-slate-800">{l.config_versao ? `versão ${l.config_versao}` : "de fábrica"}</b></span>
         <span>Feita em {quando(l.criada_em)}</span>
       </div>
@@ -178,7 +178,7 @@ export function DetalheDaLista({ demandId, investigar }: { demandId: number; inv
         </p>
       ) : null}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {([["Olhou", l.candidatos ?? "—"], ["Passaram no filtro", l.elegiveis ?? "—"], ["Sugeridos", l.sugeridos.length], ["Fecharam", l.sugeridos.filter((s) => s.fechou).length]] as [string, string | number][]).map(([k, v]) => (
+        {([["Olhou", l.candidatos ?? "-"], ["Passaram no filtro", l.elegiveis ?? "-"], ["Sugeridos", l.sugeridos.length], ["Fecharam", l.sugeridos.filter((s) => s.fechou).length]] as [string, string | number][]).map(([k, v]) => (
           <div key={k} className="rounded-xl border border-slate-200 px-3 py-2"><p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">{k}</p><p className="text-lg font-bold text-slate-950">{v}</p></div>
         ))}
       </div>
@@ -196,7 +196,7 @@ export function DetalheDaLista({ demandId, investigar }: { demandId: number; inv
                 {s.diversidade ? <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800" data-testid="vaga-de-diversidade">vaga de diversidade</span> : null}
                 <span className="ml-auto text-right">
                   <b className="text-base text-slate-950">{pct(s.mostrado)}</b>
-                  <span className="block text-[11px] text-slate-400">real {s.real ?? "—"} · chance {s.chance != null ? `${(s.chance * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%` : "—"}</span>
+                  <span className="block text-[11px] text-slate-400">real {s.real ?? "-"} · chance {s.chance != null ? `${(s.chance * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%` : "-"}</span>
                 </span>
               </div>
               {s.porque ? (
@@ -291,11 +291,11 @@ export function HistoricoDeListas({ abrir, investigar }: { abrir: (c: ConteudoJa
               {itens.map((l) => (
                 <li key={l.demand_id}>
                   <button type="button" data-testid="lista-do-historico"
-                    onClick={() => abrir({ titulo: `Lista do pedido "${l.titulo}"`, sub: `Pedido ${l.demand_id} · ${l.cliente?.nome ?? "—"}`, corpo: <DetalheDaLista demandId={l.demand_id} investigar={investigar} /> })}
+                    onClick={() => abrir({ titulo: `Lista do pedido "${l.titulo}"`, sub: `Pedido ${l.demand_id} · ${l.cliente?.nome ?? "-"}`, corpo: <DetalheDaLista demandId={l.demand_id} investigar={investigar} /> })}
                     className="flex w-full items-start justify-between gap-3 rounded-lg border border-slate-200 px-3 py-2 text-left hover:border-orange-300">
                     <span className="min-w-0">
-                      <b className="block text-[13px] text-slate-900">{l.titulo} <span className="font-normal text-slate-400">· pedido {l.demand_id} · {l.cliente?.nome ?? "—"}</span></b>
-                      <small className="block text-xs text-slate-500">{quando(l.criada_em)} · {l.config_versao ? `regras v${l.config_versao}` : "regras de fábrica"} · olhou {l.candidatos ?? "—"}, passaram {l.elegiveis ?? "—"}, sugeriu {l.sugeridos} · chamou {l.chamados} · responderam {l.responderam} · fecharam {l.fecharam}</small>
+                      <b className="block text-[13px] text-slate-900">{l.titulo} <span className="font-normal text-slate-400">· pedido {l.demand_id} · {l.cliente?.nome ?? "-"}</span></b>
+                      <small className="block text-xs text-slate-500">{quando(l.criada_em)} · {l.config_versao ? `regras v${l.config_versao}` : "regras de fábrica"} · olhou {l.candidatos ?? "-"}, passaram {l.elegiveis ?? "-"}, sugeriu {l.sugeridos} · chamou {l.chamados} · responderam {l.responderam} · fecharam {l.fecharam}</small>
                       <small className="block truncate text-xs text-slate-400">{l.primeiros.map((p) => `${p.nome} ${pct(p.mostrado)}`).join(" · ") || "ninguém sugerido"}{l.ia ? ` · IA: ${STATUS_DA_IA[l.ia.status ?? ""] ?? l.ia.status}` : ""}</small>
                     </span>
                     <span className="text-slate-400">›</span>

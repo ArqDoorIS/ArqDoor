@@ -214,7 +214,7 @@ export function RegrasDoAlgoritmo() {
                   <li key={v.versao} className="flex flex-wrap items-start gap-2 px-3 py-2" data-testid="versao-do-algoritmo">
                     <span className="min-w-0 flex-1">
                       <b className="text-slate-900">Versão {v.versao}</b>{v.versao === ativa.versao ? <span className="ml-1.5 rounded bg-emerald-50 px-1.5 text-[11px] font-bold text-emerald-700">em vigor</span> : null}
-                      <span className="block text-xs text-slate-500">{quando(v.criado_em)} · {v.criado_por ?? "—"} · {v.motivo ?? "sem motivo"}</span>
+                      <span className="block text-xs text-slate-500">{quando(v.criado_em)} · {v.criado_por ?? "-"} · {v.motivo ?? "sem motivo"}</span>
                       <span className="block text-[11px] text-slate-400">{d.length ? `mudou: ${d.join(", ")}` : "igual à anterior"}</span>
                     </span>
                     {v.versao !== ativa.versao ? <button type="button" disabled={salvando} onClick={() => void restaurar(v.versao)} className="rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-slate-800 ring-1 ring-slate-200 hover:ring-orange-300">Voltar para esta</button> : null}

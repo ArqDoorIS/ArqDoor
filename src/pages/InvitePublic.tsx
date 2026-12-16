@@ -527,7 +527,7 @@ function BlocoDoPagamento({ g, gi, prazo, proximo, aoPagar, aoAprovar, aoAjuste 
           return (
             <div key={f.id ?? i} className={`fase ${st === "execucao" ? "execucao" : st}`}>
               <span className="ponto"><Ic className="ico" /></span>
-              <div><div className="t">{f.titulo}</div><div className="d">{f.inicio && f.fim ? `${diaMes(f.inicio)} – ${diaMes(f.fim)}` : ""}{rot ? ` · ${rot}` : ""}</div></div>
+              <div><div className="t">{f.titulo}</div><div className="d">{f.inicio && f.fim ? `${diaMes(f.inicio)} a ${diaMes(f.fim)}` : ""}{rot ? ` · ${rot}` : ""}</div></div>
               <div className="v">{f.parte != null && <><b>{brl(f.parte)}</b>{st === "aprovada" ? "liberado" : "ao aprovar"}</>}</div>
               {st === "entregue" && f.id && (
                 <div className="acoes">
@@ -671,7 +671,7 @@ function FolhaAprovar({ fase, nome, fechar, pronto }: { fase: FaseVista; nome: s
     <FolhaBase titulo="Aprovar fase" fechar={fechar}>
       <div className="cartao" style={{ display: "flex", flexDirection: "column", gap: 6 }}>
         <div style={{ fontWeight: 800 }}>{fase.titulo}</div>
-        {fase.inicio && fase.fim && <div className="apoio">{diaMes(fase.inicio)} – {diaMes(fase.fim)}</div>}
+        {fase.inicio && fase.fim && <div className="apoio">{diaMes(fase.inicio)} a {diaMes(fase.fim)}</div>}
         {fase.parte != null && <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6 }}><span>Liberado a {nome || "o profissional"}</span><b>{brl(fase.parte)}</b></div>}
       </div>
       <div className="apoio">Aprovando, você confirma que a fase foi entregue como combinado. O valor vai para {nome || "o profissional"} e não volta.</div>

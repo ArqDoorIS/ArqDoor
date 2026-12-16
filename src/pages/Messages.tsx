@@ -236,7 +236,7 @@ export default function Messages() {
       };
       localStorage.setItem(draftKey, JSON.stringify(payload));
     } catch (e) {
-      // localStorage cheio ou desabilitado — silencia
+      // localStorage cheio ou desabilitado - silencia
     }
   }, [
     draftKey,
@@ -1204,7 +1204,7 @@ export default function Messages() {
     // com o projeto concluído. Exigir pagamento para iniciar fecha o ciclo em si mesmo:
     // sem pagar não começa, sem concluir não paga. Espelha `requiresPaymentBeforeWork`
     // do backend (services/payment/paymentTimingService), que olha SÓ o modo de
-    // recebimento — não a preferência de parcelamento.
+    // recebimento - não a preferência de parcelamento.
     const recebimento =
       ticket?.provider_receiving_method || ticket?.providerReceivingMethod;
     const pagaAntes = recebimento !== "standard";

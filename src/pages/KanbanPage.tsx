@@ -342,7 +342,7 @@ export default function KanbanPage() {
         )}
       </div>
 
-      {/* Kanban board — full width, horizontal scroll on narrow viewports */}
+      {/* Kanban board - full width, horizontal scroll on narrow viewports */}
       {(isLoading || totalItems > 0) && (
         <div className="w-full overflow-x-auto px-4 sm:px-6">
           <div className="flex flex-wrap xl:flex-nowrap gap-4 min-w-0 pb-4">

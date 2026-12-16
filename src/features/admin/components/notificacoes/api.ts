@@ -322,14 +322,14 @@ export const PUBLICOS: { tipo: TipoDePublico; rotulo: string }[] = [
 ];
 
 export function descreverPublico(p: Envio["publico"]): string {
-  if (!p) return "—";
+  if (!p) return "-";
   if (typeof p === "string") return PUBLICOS.find((x) => x.tipo === p)?.rotulo ?? p;
   if (p.tipo === "cidade") return p.cidade ? `Cidade: ${p.cidade}` : "Uma cidade";
   if (p.tipo === "pessoa") {
     const ids = p.user_ids ?? [];
     return ids.length === 1 ? `Conta #${ids[0]}` : ids.length ? `${ids.length} contas` : "Uma pessoa";
   }
-  return PUBLICOS.find((x) => x.tipo === p.tipo)?.rotulo ?? String(p.tipo ?? "—");
+  return PUBLICOS.find((x) => x.tipo === p.tipo)?.rotulo ?? String(p.tipo ?? "-");
 }
 
 export const STATUS: Record<string, { rotulo: string; tom: "amber" | "emerald" | "slate" | "rose" | "sky" }> = {
@@ -558,7 +558,7 @@ export function normalizarHistorico(bruto: any): LinhaDoHistorico[] {
   const lista = Array.isArray(b) ? b : Array.isArray(b?.agendadas) ? b.agendadas : Array.isArray(b?.historico) ? b.historico : [];
   return lista.map((h: any) => {
     const u = h?.user ?? h?.usuario;
-    const quem = u && typeof u === "object" ? (u.nome || u.name || (u.id != null ? `#${u.id}` : "—")) : u != null ? String(u) : h?.user_id != null ? `#${h.user_id}` : "—";
+    const quem = u && typeof u === "object" ? (u.nome || u.name || (u.id != null ? `#${u.id}` : "-")) : u != null ? String(u) : h?.user_id != null ? `#${h.user_id}` : "-";
     return {
       quem, papel: textoOuNulo(h?.papel), enviar_em: textoOuNulo(h?.enviar_em), status: h?.status ?? "", motivo: textoOuNulo(h?.motivo),
       atualizado_em: textoOuNulo(h?.atualizado_em ?? h?.updated_at ?? h?.updatedAt),

@@ -104,7 +104,7 @@ function EditorDoEvento({ evento, regra, modelos, aoSalvar, aoVoltarAoPadrao, pe
   return (
     <div className="space-y-4" data-testid="editor-do-evento">
       <p className="text-xs text-slate-500">
-        <b className="text-slate-700">Quando:</b> {evento.quando || "—"} · <b className="text-slate-700">Para:</b> {evento.para || "—"}
+        <b className="text-slate-700">Quando:</b> {evento.quando || "-"} · <b className="text-slate-700">Para:</b> {evento.para || "-"}
         {!regra.ativo ? <span className="ml-2 font-semibold text-amber-700">O evento está desligado na lista; nada sai até ligar.</span> : null}
       </p>
       {!editavel ? (
@@ -234,7 +234,7 @@ function EventosAutomaticos({ painel, recarregar }: { painel: Painel; recarregar
                         {!e.editavel ? <span className="inline-flex items-center gap-0.5 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600 ring-1 ring-slate-200"><Lock className="h-2.5 w-2.5" />só para ver</span> : null}
                         {personalizado(e) ? <span className="rounded-full bg-orange-50 px-2 py-0.5 text-[10px] font-bold text-orange-700 ring-1 ring-orange-200">personalizado</span> : null}
                       </span>
-                      <span className="block text-xs text-slate-500">{[e.quando, e.para && `Para: ${e.para}`].filter(Boolean).join(" · ") || "—"}</span>
+                      <span className="block text-xs text-slate-500">{[e.quando, e.para && `Para: ${e.para}`].filter(Boolean).join(" · ") || "-"}</span>
                     </button>
                     <span className="flex items-center gap-1">
                       {CANAIS.map((c) => (
@@ -482,7 +482,7 @@ function Entregas({ e }: { e: Envio }) {
     e.canais.email && e.email_ok != null ? `E-mail ${numero(e.email_ok)}` : null,
     e.falhas ? `${numero(e.falhas)} ${e.falhas === 1 ? "falha" : "falhas"}` : null,
   ].filter(Boolean);
-  return <>{partes.length ? partes.join(" · ") : "—"}</>;
+  return <>{partes.length ? partes.join(" · ") : "-"}</>;
 }
 
 function Historico({ vez }: { vez: number }) {
@@ -522,7 +522,7 @@ function Historico({ vez }: { vez: number }) {
           </thead>
           <tbody>
             {lista.envios.map((e) => {
-              const s = STATUS[e.status] ?? { rotulo: e.status || "—", tom: "slate" as const };
+              const s = STATUS[e.status] ?? { rotulo: e.status || "-", tom: "slate" as const };
               return (
                 <tr key={e.id} className="border-t border-slate-100 align-top" data-testid="envio">
                   <td className="whitespace-nowrap px-2 py-2 text-slate-600">
@@ -530,11 +530,11 @@ function Historico({ vez }: { vez: number }) {
                     {e.criado_por ? <span className="block text-xs text-slate-400">{e.criado_por}</span> : null}
                   </td>
                   <td className="max-w-sm px-2 py-2">
-                    <span className="block font-semibold text-slate-900">{e.titulo || "—"}</span>
+                    <span className="block font-semibold text-slate-900">{e.titulo || "-"}</span>
                     <span className="line-clamp-2 text-xs text-slate-500">{e.texto}</span>
                   </td>
                   <td className="px-2 py-2 text-slate-600">{descreverPublico(e.publico)}</td>
-                  <td className="px-2 py-2 text-xs text-slate-600">{[e.canais.sino && "Sino", e.canais.push && "Push", e.canais.email && "E-mail"].filter(Boolean).join(", ") || "—"}</td>
+                  <td className="px-2 py-2 text-xs text-slate-600">{[e.canais.sino && "Sino", e.canais.push && "Push", e.canais.email && "E-mail"].filter(Boolean).join(", ") || "-"}</td>
                   <td className="px-2 py-2"><StatusBadge label={s.rotulo} tone={s.tom} /></td>
                   <td className="px-2 py-2 text-xs text-slate-600"><Entregas e={e} /></td>
                   <td className="px-2 py-2 text-right">

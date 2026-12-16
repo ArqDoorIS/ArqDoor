@@ -30,7 +30,7 @@ const NOME_VAR: Variavel = { chave: "nome", descricao: "Primeiro nome de quem re
 /** Mesmo intervalo do backend (personalizadas.js): 1 a 10 por pessoa por dia. */
 const LIMITE_MAXIMO = 10;
 const minuscula = (s: string) => (s ? s.charAt(0).toLowerCase() + s.slice(1) : s);
-const contar = (n: number | null, um: string, varios: string) => (n == null ? "—" : `${n.toLocaleString("pt-BR")} ${n === 1 ? um : varios}`);
+const contar = (n: number | null, um: string, varios: string) => (n == null ? "-" : `${n.toLocaleString("pt-BR")} ${n === 1 ? um : varios}`);
 
 type Rascunho = Pick<CorpoDaPersonalizada, "evento" | "atraso_minutos" | "condicao" | "para" | "titulo">;
 
@@ -290,14 +290,14 @@ function HistoricoDaRegra({ id }: { id: number }) {
       </thead>
       <tbody>
         {linhas.map((h, i) => {
-          const s = STATUS_DA_FILA[h.status] ?? { rotulo: h.status || "—", tom: "slate" as const };
+          const s = STATUS_DA_FILA[h.status] ?? { rotulo: h.status || "-", tom: "slate" as const };
           return (
             <tr key={i} className="border-t border-slate-100" data-testid="linha-do-historico">
               <td className="px-2 py-1.5 text-slate-900">{h.quem}</td>
-              <td className="px-2 py-1.5 capitalize text-slate-600">{h.papel ?? "—"}</td>
+              <td className="px-2 py-1.5 capitalize text-slate-600">{h.papel ?? "-"}</td>
               <td className="whitespace-nowrap px-2 py-1.5 text-slate-600">{quando(h.enviar_em)}</td>
               <td className="px-2 py-1.5"><StatusBadge label={s.rotulo} tone={s.tom} /></td>
-              <td className="px-2 py-1.5 text-xs text-slate-500">{h.motivo ?? "—"}</td>
+              <td className="px-2 py-1.5 text-xs text-slate-500">{h.motivo ?? "-"}</td>
             </tr>
           );
         })}

@@ -76,7 +76,7 @@ export default class Component extends DCLogic {
       // só o onboarding do site grava esse campo; o app só lê. Ele fica em Dados e Histórico como dado técnico.
       ['Selo de verificado da ArqDoor', R.a && R.a.is_verified ? 'Verificado' : 'Ainda sem o selo', R.a && R.a.is_verified ? 'ok' : 'falta'],
     ];
-    const IS = { ok: ['✓', 'Enviado', '#7EE0B0'], analise: ['!', 'Em análise', '#F5B84B'], falta: ['×', 'Falta', '#F87171'], depois: ['–', 'Pode ser depois', '#8F8B85'], carregando: ['…', 'Carregando', '#8F8B85'], erro: ['?', 'Não deu para ler', '#F87171'] };
+    const IS = { ok: ['✓', 'Enviado', '#7EE0B0'], analise: ['!', 'Em análise', '#F5B84B'], falta: ['×', 'Falta', '#F87171'], depois: ['-', 'Pode ser depois', '#8F8B85'], carregando: ['…', 'Carregando', '#8F8B85'], erro: ['?', 'Não deu para ler', '#F87171'] };
     // Conta de recebimento (GET /admin/users/:id/contas-de-recebimento): aparece na lista, mas não conta na validação
     const REC = recebimentoReal(this, this.props.id);
     const itemRec = ['Conta de recebimento', REC.carregando ? 'Carregando…' : REC.erro ? 'Não carregou: ' + REC.erro : REC.ativa ? REC.texto + ' · ' + REC.situacao : 'Não cadastrada (só precisa para receber os repasses)', REC.carregando ? 'carregando' : REC.ativa ? 'ok' : 'depois'];
@@ -333,7 +333,7 @@ export default class Component extends DCLogic {
             foto: 'width: 34px; height: 34px; flex: none; border-radius: 17px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; color: #F4F2EE; background: ' + (esta ? 'rgba(232,97,26,0.4)' : m.escolhido ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.04)'),
             esc: m.escolhido ? 'Escolhido pela cliente' : 'Não chamado', escEstilo: m.escolhido ? seloP('#7EE0B0') : seloP('#6F6C67'),
             prop: m.propId ? (m.enviada === false ? 'Proposta não enviada' : 'Enviou proposta') : m.escolhido ? 'Sem proposta' : '', propEstilo: m.propId ? seloP(m.enviada === false ? '#F5B84B' : '#7AA7FF') : m.escolhido ? seloP('#8F8B85') : 'display: none',
-            valor: m.propId ? m.valor : '—', valorEstilo: 'flex: none; min-width: 78px; text-align: right; font-size: 14px; font-weight: 800; color: ' + (m.propId ? '#F4F2EE' : '#55524E'),
+            valor: m.propId ? m.valor : '-', valorEstilo: 'flex: none; min-width: 78px; text-align: right; font-size: 14px; font-weight: 800; color: ' + (m.propId ? '#F4F2EE' : '#55524E'),
             stProp: m.propId ? m.st : '', stPropEstilo: m.propId ? 'font-size: 11px; font-weight: 600; color: ' + m.cor : 'display: none',
             temBotao: !!(m.propId && !esta && ctx.abrirProposta), ehEsta: !!esta, ver: () => ctx.abrirProposta && ctx.abrirProposta(m.propId),
             linha: 'display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; ' + (esta ? 'background: rgba(232,97,26,0.08); box-shadow: inset 0 0 0 1px rgba(232,97,26,0.35)' : 'background: transparent') }; }),
@@ -386,7 +386,7 @@ export default class Component extends DCLogic {
     // "Gerada": propostas começadas com a IA ou por link e não enviadas (ficha.guardados.rascunhos, sem valor ainda)
     const GERADAS = (((R.ficha && R.ficha.guardados && R.ficha.guardados.rascunhos) || []).filter((g) => /^Proposta/.test(g.titulo || ''))).map((g, i) => ({
       id: 'g' + i, titulo: String(g.titulo).replace(/^[^:]*:\s*/, '') === g.titulo ? 'Proposta não enviada' : String(g.titulo).replace(/^[^:]*:\s*/, ''),
-      pro: cab.nome, cli: '—', valor: 0, st: 'gerada', via: '', quando: g.sub || '', grupos: [], fases: [], ev: [[g.sub || '', g.titulo]] }));
+      pro: cab.nome, cli: '-', valor: 0, st: 'gerada', via: '', quando: g.sub || '', grupos: [], fases: [], ev: [[g.sub || '', g.titulo]] }));
     const PROPS = KR.props.concat(GERADAS);
     const OUTRAS = [];
     const KP = contratoParaModal(this, this.props.id, PROPS.find((k) => k.id === st.pcAberto) || OUTRAS.find((k) => k.id === st.pcAberto) || null);
@@ -405,7 +405,7 @@ export default class Component extends DCLogic {
         titulo: KP.titulo, sub: KP.pro + ' → ' + KP.cli + ' · ' + KP.via, st: KST[KP.st][0], stEstilo: seloN(cor), chip: chipN(cor, 42), cor, d: KST[KP.st][2],
         infos: [{ l: 'Valor', v: brl(KP.valor) }, { l: 'Taxa ArqDoor (5%, piso R$ 25)', v: brl(Math.max(25, KP.valor * 0.05)) }, { l: 'Grupos de pagamento', v: KP.grupos.filter((g) => g[2]).length + ' de ' + KP.grupos.length + ' pagos' }],
         lista: KP.grupos.map(([g, v, pago]) => ({ nome: 'Grupo · ' + g, sub: 'pagamento de uma vez', valor: brl(v), st: pago ? 'Pago' : 'Não pago', stEstilo: seloN(pago ? '#7EE0B0' : '#8F8B85') }))
-          .concat(KP.fases.map(([f, v], i) => ({ nome: 'Fase ' + (i + 1) + ' · ' + f, sub: KP.st === 'finalizada' ? 'liberada' : KP.st === 'paga' ? 'em execução' : 'ainda não começou', valor: brl(v), st: KP.st === 'finalizada' ? 'Liberada' : KP.st === 'paga' ? 'Protegida' : '—', stEstilo: KP.st === 'finalizada' ? seloN('#7EE0B0') : KP.st === 'paga' ? seloN('#7AA7FF') : 'display: none' }))),
+          .concat(KP.fases.map(([f, v], i) => ({ nome: 'Fase ' + (i + 1) + ' · ' + f, sub: KP.st === 'finalizada' ? 'liberada' : KP.st === 'paga' ? 'em execução' : 'ainda não começou', valor: brl(v), st: KP.st === 'finalizada' ? 'Liberada' : KP.st === 'paga' ? 'Protegida' : '-', stEstilo: KP.st === 'finalizada' ? seloN('#7EE0B0') : KP.st === 'paga' ? seloN('#7AA7FF') : 'display: none' }))),
         eventos: linhaTempo(KP.ev, cor) }; })() : { infos: [], lista: [], eventos: [] },
     };
 
@@ -526,7 +526,7 @@ export default class Component extends DCLogic {
     const IMR = impulsoReal(this, this.props.id), IMC = IMR.cfg, IMPC = (IMR.p && IMR.p.conta) || null, IMA = acoesDoImpulso(this.props.id);
     const IMP = IMC ? { base: IMC.base.inicial, teto: IMC.base.teto, faixas: IMC.faixas.map((f) => [f.ate, f.pontos]), porReclamacao: IMC.punicoes.por_reclamacao, porReembolso: IMC.punicoes.por_reembolso, lanc: { ate: fmt.data(IMC.lancamento.previsto_para), porCliente: IMC.lancamento.bonus_por_cliente, max: IMC.lancamento.bonus_maximo } }
       // sem as regras do servidor (carregando ou erro): nada inventado, tudo zerado e o aviso diz por quê
-      : { base: 0, teto: 100, faixas: [], porReclamacao: 0, porReembolso: 0, lanc: { ate: '—', porCliente: 0, max: 0 } };
+      : { base: 0, teto: 100, faixas: [], porReclamacao: 0, porReembolso: 0, lanc: { ate: '-', porCliente: 0, max: 0 } };
     const imCarga = IMC ? '' : IMR.carregando ? 'Carregando as regras do impulsionamento…' : 'Sem dados: as regras do impulsionamento não carregaram' + (IMR.erro ? ' (' + String(IMR.erro.message || IMR.erro) + ')' : '') + '.';
     const proprio = false; // faixas próprias por profissional: falta backend (o backend tem o multiplicador individual)
     const fxAtual = proprio && st.imFx ? st.imFx : IMP.faixas;
@@ -587,7 +587,7 @@ export default class Component extends DCLogic {
         if (!proprio) return { prefixo: '', editaLimite: false, texto: rotFx(fxAtual, i), textoEstilo: 'color: #D9D5CE', editaPts: false, lePts: true, pts: num(r[1]), tirarEstilo: 'display: none' };
         const ant = i ? lerNum(ed[i - 1][0]) : NaN;
         return { prefixo: ult ? 'acima de' : 'até R$', editaLimite: !ult, limite: r[0], digitaLimite: setEd(i, 0), inLimite: inBase + '; width: 110px',
-          texto: ult ? (isNaN(ant) ? '—' : brl(ant)) : (i && !isNaN(ant) ? 'a partir de ' + brl(ant + 1) : ''), textoEstilo: ult ? 'color: #D9D5CE' : 'font-size: 11.5px; color: #77736E',
+          texto: ult ? (isNaN(ant) ? '-' : brl(ant)) : (i && !isNaN(ant) ? 'a partir de ' + brl(ant + 1) : ''), textoEstilo: ult ? 'color: #D9D5CE' : 'font-size: 11.5px; color: #77736E',
           editaPts: true, lePts: false, pts: r[1], digitaPts: setEd(i, 1), inPts: inBase + '; width: 90px; text-align: right',
           tirarEstilo: ult || arr.length <= 2 ? 'display: none' : 'width: 26px; height: 26px; border-radius: 7px; border: 0; background: rgba(255,255,255,0.05); color: #8F8B85; font-size: 12px; cursor: pointer',
           tirar: () => this.setState({ imFxEd: ed.filter((x, j) => j !== i), imFxConf: false }) }; }),
@@ -703,7 +703,7 @@ export default class Component extends DCLogic {
     const AREA = AR ? {
       tipo: AR.raio_km && AR_C.length ? 'os dois' : AR.raio_km ? 'raio' : 'cidades', km: AR.raio_km || 0,
       centro: AR.base ? [AR.base.bairro, AR.base.cidade].filter(Boolean).join(', ') + (AR.base.uf ? ', ' + AR.base.uf : '') : (R.lo && R.lo.city ? R.lo.city : 'cidade do cadastro'),
-      cidades: AR_C.length ? AR_C.join(', ') : (AR.regiao || '—'), servicos: AR_S.join(', ') || '—', fonte: 'Perfil de demanda (o que ele declarou)',
+      cidades: AR_C.length ? AR_C.join(', ') : (AR.regiao || '-'), servicos: AR_S.join(', ') || '-', fonte: 'Perfil de demanda (o que ele declarou)',
     } : null;
     const OBRAS = PROPS.filter((k) => k.st === 'finalizada');
     const modoMapa = st.mapaModo || 'area';
@@ -711,9 +711,9 @@ export default class Component extends DCLogic {
     const mapa = {
       modos: [['area', 'Área de atendimento', ''], ['obras', 'Obras feitas', erroKR ? '?' : String(OBRAS.length)]].map(([id, label, n]) => ({ label, conta: n, pick: () => this.setState({ mapaModo: id }), estilo: seg(id === modoMapa), contaEstilo: n ? 'font-size: 11px; font-weight: 600; color: ' + (id === modoMapa ? '#B5B1AA' : '#6F6C67') : 'display: none' })),
       infos: modoMapa === 'area'
-        ? (AREA ? [{ l: 'Como definiu', v: AREA.tipo === 'raio' ? 'Raio a partir de um ponto' : AREA.tipo === 'cidades' ? 'Por cidade' : 'Raio e cidades' }, { l: 'Ponto e raio', v: AREA.km ? AREA.centro + ' · ' + AREA.km + ' km' : '—' }, { l: 'Cidades', v: AREA.cidades }, { l: 'Serviços', v: AREA.servicos }, { l: 'Fonte', v: AREA.fonte }]
+        ? (AREA ? [{ l: 'Como definiu', v: AREA.tipo === 'raio' ? 'Raio a partir de um ponto' : AREA.tipo === 'cidades' ? 'Por cidade' : 'Raio e cidades' }, { l: 'Ponto e raio', v: AREA.km ? AREA.centro + ' · ' + AREA.km + ' km' : '-' }, { l: 'Cidades', v: AREA.cidades }, { l: 'Serviços', v: AREA.servicos }, { l: 'Fonte', v: AREA.fonte }]
           : [{ l: 'Área de atendimento', v: R.carregando ? 'Carregando…' : 'Sem dados ainda: ele não declarou a área no perfil de demanda' }])
-        : [{ l: 'Obras feitas', v: erroKR ? '? · ' + erroKR : String(OBRAS.length) }, { l: 'Valor somado', v: erroKR ? '?' : OBRAS.length ? brl(OBRAS.reduce((t, k) => t + (Number(k.valor) || 0), 0)) : '—' }, { l: 'Endereço das obras', v: 'o mapa ainda não marca o endereço de cada obra' }],
+        : [{ l: 'Obras feitas', v: erroKR ? '? · ' + erroKR : String(OBRAS.length) }, { l: 'Valor somado', v: erroKR ? '?' : OBRAS.length ? brl(OBRAS.reduce((t, k) => t + (Number(k.valor) || 0), 0)) : '-' }, { l: 'Endereço das obras', v: 'o mapa ainda não marca o endereço de cada obra' }],
       verArea: modoMapa === 'area' && !!(AREA && AREA.km), verObras: modoMapa === 'obras', siglaCentro: cab.sigla, obrasTxt: OBRAS.length ? OBRAS.length + (OBRAS.length === 1 ? ' obra feita' : ' obras feitas') + ' (contratos finalizados). O endereço de cada obra ainda não aparece no mapa.' : 'Nenhuma obra ainda. Cada contrato finalizado conta aqui.',
       circulo: 'position: absolute; left: 36%; top: 41%; width: ' + d + 'px; height: ' + d + 'px; transform: translate(-50%, -50%); border-radius: 50%; background: rgba(232,97,26,0.12); box-shadow: inset 0 0 0 2px rgba(232,97,26,0.7); pointer-events: none',
       centro: 'position: absolute; left: 36%; top: 41%; transform: translate(-50%, -50%); width: 28px; height: 28px; border-radius: 14px; display: flex; align-items: center; justify-content: center; background: #E8611A; color: #FFFFFF; font-size: 10px; font-weight: 800; box-shadow: 0 0 0 4px rgba(232,97,26,0.25)',
@@ -834,7 +834,7 @@ export default class Component extends DCLogic {
       return { aberto: true, fechar: () => this.setState({ ssAberta: null }),
         titulo: vivo ? 'Sessão ao vivo' : 'Sessão de ' + dia, sub: fez,
         infos: [['Início', dia + ' ' + hora], ['Fim', vivo ? 'ainda no app' : hm(x.fim)], ['Duração', min + ' min'], ['Eventos registrados', String(x.eventos || 0)]].map(([l, v]) => ({ l, v })),
-        telas: tl.map((t, k) => ({ t: t.tela, quando: hm(t.em), dur: k < tl.length - 1 ? Math.max(1, Math.round((new Date(tl[k + 1].em).getTime() - new Date(t.em).getTime()) / 60000)) + ' min' : (vivo ? 'agora' : '—') })),
+        telas: tl.map((t, k) => ({ t: t.tela, quando: hm(t.em), dur: k < tl.length - 1 ? Math.max(1, Math.round((new Date(tl[k + 1].em).getTime() - new Date(t.em).getTime()) / 60000)) + ' min' : (vivo ? 'agora' : '-') })),
         toques: (x.eventos || 0) + ' eventos', fonte: UZ0 && UZ0.fonte === 'posthog' ? 'PostHog' : 'eventos do app' };
     })();
 
@@ -908,7 +908,7 @@ export default class Component extends DCLogic {
           : 'Apareceu em ' + M.length + (M.length === 1 ? ' match' : ' matchs') + ' · chamado em ' + ch + ' · fechou ' + fe + (mediaPos ? ' · média de posição ' + mediaPos : ''),
         btTxt: todos ? 'Ver menos' : 'Ver todos (' + M.length + ')', alternar: () => this.setState({ mpTodos: !todos }), btOculto: M.length > 4 ? '' : '; display: none',
         cabOculto: M.length ? '' : '; display: none',
-        linhas: lista.map((m) => ({ pedido: m.titulo, data: m.quando ? fmt.data(m.quando) : '—', pos: m.posicao != null ? m.posicao + 'º' : '—', ch: m.chamado ? 'Sim' : 'Não', chCor: m.chamado ? '#7EE0B0' : '#8F8B85', fe: m.fechou ? 'Fechou' : (m.chamado ? 'Não fechou' : 'Não'), feCor: m.fechou ? '#7EE0B0' : (m.chamado ? '#F5C26B' : '#8F8B85'), preco: m.mostrado != null ? m.mostrado + '% mostrada' + (m.respondeu ? ' · respondeu' : '') : (m.respondeu ? 'respondeu' : '—') })) };
+        linhas: lista.map((m) => ({ pedido: m.titulo, data: m.quando ? fmt.data(m.quando) : '-', pos: m.posicao != null ? m.posicao + 'º' : '-', ch: m.chamado ? 'Sim' : 'Não', chCor: m.chamado ? '#7EE0B0' : '#8F8B85', fe: m.fechou ? 'Fechou' : (m.chamado ? 'Não fechou' : 'Não'), feCor: m.fechou ? '#7EE0B0' : (m.chamado ? '#F5C26B' : '#8F8B85'), preco: m.mostrado != null ? m.mostrado + '% mostrada' + (m.respondeu ? ' · respondeu' : '') : (m.respondeu ? 'respondeu' : '-') })) };
     })();
     // Botões do topo do perfil: "Tirar dos dados" (PUT fora-dos-dados) e "Verificar perfil" (POST verify), em dois passos.
     const cabPend = st.cabPend || null;

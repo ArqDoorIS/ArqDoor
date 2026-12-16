@@ -116,7 +116,7 @@ function Avaliacoes() {
       <SectionCard title="Avaliações do app" subtitle={dados.total ? `${dados.total} ${dados.total === 1 ? "avaliação" : "avaliações"}` : "Ninguém avaliou ainda"}>
         <div className="flex flex-wrap items-start gap-8">
           <div>
-            <div className="text-4xl font-semibold text-slate-900">{dados.media ?? "–"}</div>
+            <div className="text-4xl font-semibold text-slate-900">{dados.media ?? "-"}</div>
             {dados.media ? <Estrelas nota={Math.round(dados.media)} /> : null}
           </div>
           <div className="min-w-[220px] flex-1 space-y-1">

@@ -27,7 +27,7 @@ const EXEMPLO = {
 };
 const LARGURA = { celular: 375, computador: 640 } as const;
 type Tela = keyof typeof LARGURA;
-const padraoLegivel = (v: string | boolean | null) => (v == null || v === "" ? "—" : typeof v === "boolean" ? (v ? "Ligado" : "Desligado") : v);
+const padraoLegivel = (v: string | boolean | null) => (v == null || v === "" ? "-" : typeof v === "boolean" ? (v ? "Ligado" : "Desligado") : v);
 
 function Ajuda() {
   return (
@@ -80,7 +80,7 @@ function CartaoDoModelo({ modelo, acoes }: { modelo: Modelo; acoes?: ReactNode }
       {modelo.variaveis_do_molde?.length ? (
         <p className="mb-3 text-xs text-slate-500" data-testid="variaveis-do-molde">
           O arquivo usa do evento: {modelo.variaveis_do_molde.map((k) => <code key={k} className="mr-1 font-mono text-slate-800">{`{{${k}}}`}</code>)}
-          — só aparece para escolher nos envios que têm essas variáveis.
+          . Só aparece para escolher nos envios que têm essas variáveis.
         </p>
       ) : null}
       {comErro ? (
@@ -108,7 +108,7 @@ function CartaoDoModelo({ modelo, acoes }: { modelo: Modelo; acoes?: ReactNode }
                         {c.tipo === "cor" && typeof c.padrao === "string" ? <span className="mr-1 inline-block h-2.5 w-2.5 rounded-sm align-middle ring-1 ring-slate-200" style={{ background: c.padrao }} /> : null}
                         {padraoLegivel(c.padrao)}
                       </td>
-                      <td className="py-1 text-slate-600">{c.aceita_variaveis ? "Aceita" : "—"}</td>
+                      <td className="py-1 text-slate-600">{c.aceita_variaveis ? "Aceita" : "-"}</td>
                     </tr>
                   ))}
                 </tbody>

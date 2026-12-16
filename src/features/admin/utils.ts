@@ -66,9 +66,9 @@ export const formatCompact = (value: number) =>
  * dá impressão de "stale" mesmo quando é recente.
  */
 export const formatRelativeTime = (value: string | null | undefined, nowMs?: number) => {
-  if (!value) return "—";
+  if (!value) return "-";
   const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return "—";
+  if (Number.isNaN(parsed.getTime())) return "-";
   const diffMs = (nowMs ?? Date.now()) - parsed.getTime();
   if (diffMs < 0) return "agora";
   const seconds = Math.floor(diffMs / 1000);
@@ -84,9 +84,9 @@ export const formatRelativeTime = (value: string | null | undefined, nowMs?: num
 };
 
 export const formatDateTime = (value: string | null | undefined) => {
-  if (!value) return "—";
+  if (!value) return "-";
   const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return "—";
+  if (Number.isNaN(parsed.getTime())) return "-";
 
   return new Intl.DateTimeFormat("pt-BR", {
     day: "2-digit",
@@ -99,10 +99,10 @@ export const formatDateTime = (value: string | null | undefined) => {
 
 /**
  * Formata um telefone armazenado em dígitos (10 ou 11) para o padrão BR
- * `(XX) XXXXX-XXXX` ou `(XX) XXXX-XXXX`. Retorna `—` quando ausente.
+ * `(XX) XXXXX-XXXX` ou `(XX) XXXX-XXXX`. Retorna `-` quando ausente.
  */
 export const formatPhoneBr = (value: string | null | undefined) => {
-  if (!value) return "—";
+  if (!value) return "-";
   const digits = String(value).replace(/\D/g, "");
   if (digits.length === 11) {
     return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`;
@@ -124,9 +124,9 @@ export const buildWhatsappUrl = (phone: string | null | undefined) => {
 };
 
 export const formatDate = (value: string | null | undefined) => {
-  if (!value) return "—";
+  if (!value) return "-";
   const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return "—";
+  if (Number.isNaN(parsed.getTime())) return "-";
 
   return new Intl.DateTimeFormat("pt-BR", {
     day: "2-digit",
@@ -174,7 +174,7 @@ export const preferenceLabel = (value: string | null) => {
   if (value === "at_end") return "Em garantia";
   if (value === "per_step") return "Por etapas";
   if (value === "custom") return "Em garantia";
-  return "—";
+  return "-";
 };
 
 export const receivingMethodLabel = (value: string | null | undefined) =>

@@ -7,8 +7,8 @@ import { Carregando, Erro, quando, useApi } from "./comum";
  * Só o admin vê: tem reais (D8). Sem cores de abaixo, dentro e acima contra o SINAPI (D53): só o
  * par abaixo da tolerância (o mesmo aviso de preço do app) aparece destacado; a razão é só número.
  */
-const rs = (v: number | null | undefined) => (v == null ? "—" : v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 }));
-const num = (v: number | null | undefined, casas = 1) => (v == null ? "—" : v.toLocaleString("pt-BR", { maximumFractionDigits: casas }));
+const rs = (v: number | null | undefined) => (v == null ? "-" : v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 }));
+const num = (v: number | null | undefined, casas = 1) => (v == null ? "-" : v.toLocaleString("pt-BR", { maximumFractionDigits: casas }));
 const UNIDADE: Record<string, string> = { m2: "m²", m: "m", un: "un", dia: "dia(s)", servico: "serviço" };
 const ORIGEM: Record<string, string> = { cliente: "cliente disse", calculadora: "conta da calculadora", aproximada: "conta aproximada", ia: "palpite da IA" };
 const POR: Record<string, string> = { preco_do_profissional: "preço dele para o serviço", diaria: "diária × dias", padrao: "faixa padrão dele", padrao_por_servico: "faixa pelo serviço inteiro" };
@@ -33,7 +33,7 @@ export function PartesDoPedido({ partes, cobertura }: { partes: ParteDaEstimativ
               <td>{p.quantidade != null ? `${num(p.quantidade, 2)} ${UNIDADE[p.unidade] ?? p.unidade}` : "sem quantidade"}{p.quantidade_min != null && p.quantidade_max != null && p.quantidade_min !== p.quantidade_max ? <small className="block text-slate-400">faixa {num(p.quantidade_min, 2)} a {num(p.quantidade_max, 2)}</small> : null}</td>
               <td>{ORIGEM[p.origem] ?? p.origem}{p.conta ? <small className="block text-slate-500">{p.conta}{p.confirmada ? " · confirmada" : " · não confirmada"}</small> : null}</td>
               <td>{rs(p.valor_sinapi)}{p.composicoes?.length ? <small className="block text-slate-400">{p.composicoes.map((c) => c.codigo).join(", ")}</small> : null}</td>
-              <td>{p.dias != null ? `${num(p.dias)}` : "—"}{p.dias_brutos != null ? <small className="block text-slate-400">brutos {num(p.dias_brutos, 2)} · {p.dias_origem === "sinapi" ? "SINAPI" : p.dias_origem === "ia" ? "IA" : "—"}</small> : null}</td>
+              <td>{p.dias != null ? `${num(p.dias)}` : "-"}{p.dias_brutos != null ? <small className="block text-slate-400">brutos {num(p.dias_brutos, 2)} · {p.dias_origem === "sinapi" ? "SINAPI" : p.dias_origem === "ia" ? "IA" : "-"}</small> : null}</td>
             </tr>
           ))}</tbody>
         </table>
@@ -106,10 +106,10 @@ export function PrecoDoProfissional({ id }: { id: number }) {
                   <td className="py-1"><b className="text-slate-900">{l.pedido.titulo ?? `Pedido ${l.pedido.id}`}</b><small className="block text-slate-400">{quando(l.em)}{l.calculado_agora ? " · calculado agora" : ""}</small></td>
                   <td>{rs(l.valor_sinapi)}</td>
                   <td>{rs(l.faixa?.minimo)} a {rs(l.faixa?.maximo)}</td>
-                  <td>{l.razao != null ? `${num(l.razao, 2)}×` : "—"}</td>
+                  <td>{l.razao != null ? `${num(l.razao, 2)}×` : "-"}</td>
                   <td>{rs(l.estimativa)}</td>
-                  <td>{l.destaque ? <b className="text-rose-700">abaixo da tolerância</b> : l.posicao ?? "—"}</td>
-                  <td>{l.cobertura ? `${l.cobertura.itens} de ${l.cobertura.de}` : "—"}</td>
+                  <td>{l.destaque ? <b className="text-rose-700">abaixo da tolerância</b> : l.posicao ?? "-"}</td>
+                  <td>{l.cobertura ? `${l.cobertura.itens} de ${l.cobertura.de}` : "-"}</td>
                 </tr>
               ))}</tbody>
             </table>

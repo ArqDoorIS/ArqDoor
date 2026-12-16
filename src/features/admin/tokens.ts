@@ -6,7 +6,7 @@
  * Operador entrava no admin e parecia outro produto.
  *
  * Aqui ficam as classes Tailwind consumidas por todos os componentes do admin.
- * Mudanças de identidade visual passam por aqui — não por cada componente.
+ * Mudanças de identidade visual passam por aqui - não por cada componente.
  *
  * Filosofia:
  * - orange-600 = cor de marca, ações primárias (selecionar tab, CTAs neutras)

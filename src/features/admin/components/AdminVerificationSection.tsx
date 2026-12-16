@@ -3,8 +3,8 @@
  *
  * É o que aprova ou recusa RG, CNH, contrato social e situação cadastral de gente real (o
  * comprovantes de endereço e bancário não se pedem mais desde 03/12/2026: o backend os tira
- * da fila e recusa envio novo; contrato social e situação cadastral são opcionais). Cada decisão mexe no nível de confiança do perfil — que é o que
- * um cliente olha antes de contratar —, então a tela é feita para NÃO deixar errar por
+ * da fila e recusa envio novo; contrato social e situação cadastral são opcionais). Cada decisão mexe no nível de confiança do perfil - que é o que
+ * um cliente olha antes de contratar -, então a tela é feita para NÃO deixar errar por
  * distração:
  *
  *   - conferir o arquivo é obrigatório antes de decidir. O botão de aprovar só destrava
@@ -96,7 +96,7 @@ export function AdminVerificationSection() {
       window.alert("Arquivo indisponível.");
       return;
     }
-    // A rota é `/admin/documents/:id/file`, protegida por COOKIE de sessão de admin —
+    // A rota é `/admin/documents/:id/file`, protegida por COOKIE de sessão de admin -
     // por isso `window.open` funciona e um fetch com Bearer não funcionaria.
     window.open(url, "_blank", "noopener,noreferrer");
     setConferidos((antes) => new Set(antes).add(doc.id));
@@ -244,7 +244,7 @@ export function AdminVerificationSection() {
                       onChange={(e) =>
                         setMotivos((antes) => ({ ...antes, [doc.id]: e.target.value }))
                       }
-                      placeholder="Motivo da recusa — a pessoa lê este texto para corrigir"
+                      placeholder="Motivo da recusa (a pessoa lê este texto para corrigir)"
                       rows={2}
                     />
 

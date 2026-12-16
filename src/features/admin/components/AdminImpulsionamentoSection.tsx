@@ -70,14 +70,14 @@ export const paraNumero = (s: string, reais = false) => {
 };
 const num = (v: unknown) => {
   const n = Number(v);
-  return Number.isFinite(n) ? n.toLocaleString("pt-BR", { maximumFractionDigits: 2 }) : "—";
+  return Number.isFinite(n) ? n.toLocaleString("pt-BR", { maximumFractionDigits: 2 }) : "-";
 };
 const reaisCurto = (v: number) => `R$ ${v.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}`;
 /** Data do banco (fim do dia em Brasília) para o campo AAAA-MM-DD. */
 const paraData = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" }) : "");
 /** Hoje no fuso de Brasília (AAAA-MM-DD), o mínimo dos campos "Vale até". */
 const hoje = () => new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
-const diaBr = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "—");
+const diaBr = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "-");
 const diaDoCampo = (aaaaMmDd: string) => (/^\d{4}-\d{2}-\d{2}$/.test(aaaaMmDd) ? aaaaMmDd.split("-").reverse().join("/") : aaaaMmDd);
 const DATA_OK = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -250,7 +250,7 @@ export function RegrasDoImpulsionamento() {
                   <li key={v.versao} className="flex flex-wrap items-start gap-2 px-3 py-2" data-testid="versao-do-impulsionamento">
                     <span className="min-w-0 flex-1">
                       <b className="text-slate-900">Versão {v.versao}</b>{v.versao === ativa.versao ? <span className="ml-1.5 rounded bg-emerald-50 px-1.5 text-[11px] font-bold text-emerald-700">em vigor</span> : null}
-                      <span className="block text-xs text-slate-500">{quando(v.criado_em)} · {v.criado_por ?? "—"} · {v.motivo ?? "sem motivo"}</span>
+                      <span className="block text-xs text-slate-500">{quando(v.criado_em)} · {v.criado_por ?? "-"} · {v.motivo ?? "sem motivo"}</span>
                       <span className="block text-[11px] text-slate-400">{d.length ? `mudou: ${d.join(", ")}` : "igual à anterior"}</span>
                     </span>
                     {v.versao !== ativa.versao ? <button type="button" disabled={salvando} onClick={() => void restaurar(v.versao)} className="rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-slate-800 ring-1 ring-slate-200 hover:ring-orange-300">Voltar para esta</button> : null}
@@ -492,8 +492,8 @@ function DetalheDoProfissional({ userId, aoMudar }: { userId: number; aoMudar: (
                     <b className={a.tipo === "bonus" ? "text-emerald-700" : "text-rose-700"}>{a.tipo === "bonus" ? `Bônus +${num(a.pontos)}` : `Punição −${num(a.pontos)}`}</b>
                     <span className="text-slate-600"> · {a.motivo || "sem motivo"}</span>
                     <span className="block text-xs text-slate-500">
-                      {quando(a.created_at)} · {a.criado_por ?? "—"} · {a.valido_ate ? `até ${diaBr(a.valido_ate)}` : "sem prazo"}
-                      {a.revogado_em ? ` · revogado em ${quando(a.revogado_em)} por ${a.revogado_por ?? "—"}` : venceu(a.valido_ate) ? " · venceu" : ""}
+                      {quando(a.created_at)} · {a.criado_por ?? "-"} · {a.valido_ate ? `até ${diaBr(a.valido_ate)}` : "sem prazo"}
+                      {a.revogado_em ? ` · revogado em ${quando(a.revogado_em)} por ${a.revogado_por ?? "-"}` : venceu(a.valido_ate) ? " · venceu" : ""}
                     </span>
                   </span>
                   {!a.revogado_em ? (
@@ -545,7 +545,7 @@ export function ProfissionaisDoImpulsionamento() {
                   {Number(p.bonus) > 0 ? <Chip tom="emerald">+{num(p.bonus)} bônus</Chip> : null}
                   {Number(p.punicoes) > 0 ? <Chip tom="rose">−{num(p.punicoes)} punições</Chip> : null}
                 </span>
-                <span className="w-16 text-right text-base font-bold text-slate-950">{p.valor == null ? "—" : `${num(p.valor)}%`}</span>
+                <span className="w-16 text-right text-base font-bold text-slate-950">{p.valor == null ? "-" : `${num(p.valor)}%`}</span>
               </button>
             </li>
           ))}
