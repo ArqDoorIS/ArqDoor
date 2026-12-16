@@ -225,6 +225,26 @@ describe("B15: Perfis sem ninguém analisado diz que não há", () => {
   });
 });
 
+describe("B18: Kirios lê os números do servidor", () => {
+  it("versão, simulação, mínimo de contratos e semanas vêm dos dados", async () => {
+    respostas["GET /admin/analise/kirios?dias=90"] = {
+      dias: 90,
+      versao: { nome: "Kirios Beta 2", ligado: true, fonte_do_match: "misto", fase: "arranque", contratos_reais: 10, minimo_para_selecao: 150, transicao_em: 900, simulacao: { auc_arranque: 0.7, auc_com_dado_real: 0.81 } },
+      acerto: { cartoes: 20, contratos: 3, auc: 0.6, auc_dentro_do_pedido: null, intervalo: null, sem_dado: null },
+      calibracao: [], funil_por_faixa: [], posicao: [],
+      mercado: { pedidos: 4, liquidez_48h_pct: null, ofertas_por_pedido: null, pedidos_sem_oferta: 0, retomadas: null, profissionais_ativos: 2, profissionais_sem_oferta_pct: null, concentracao_top10_pct: null, sairam: null },
+      sinais: [], registro: [],
+      semanas: [{ inicio: "2026-11-23", cartoes: 1, contratos: 0, auc: null }, { inicio: "2026-11-30", cartoes: 2, contratos: 1, auc: null }, { inicio: "2026-12-07", cartoes: 3, contratos: 0, auc: null }],
+    };
+    render(<AbaKirios />);
+    await waitFor(() => expect(texto()).toContain("versão Beta 2"));
+    expect(texto()).toContain("Na simulação, a versão Beta 2 teve 0,70 de acerto geral no arranque e 0,81 com ~900 contratos reais.");
+    expect(texto()).toContain("só depois de 150 contratos reais");
+    expect(texto()).toContain("(últimas 3)");
+    expect(texto()).not.toMatch(/Alpha 1\.1|0,75|0,78|~700|100 contratos reais|últimas 12/);
+  });
+});
+
 /* ------------------------------------------------------------------ B20 */
 
 describe("B20: conversas da IA no modo demonstração", () => {

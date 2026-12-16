@@ -122,7 +122,7 @@ export type Nota = {
 export type FaixaKirios = { faixa: string; cartoes: number; disse_media: number | null; fechou_pct: number | null };
 export type Kirios = {
   dias: number;
-  versao: { nome: string; ligado: boolean; fonte_do_match: "admin" | "kirios" | "misto"; fase: "arranque" | "principal"; contratos_reais: number; minimo_para_selecao: number; transicao_em: number };
+  versao: { nome: string; ligado: boolean; fonte_do_match: "admin" | "kirios" | "misto"; fase: "arranque" | "principal"; contratos_reais: number; minimo_para_selecao: number; transicao_em: number; simulacao?: { auc_arranque: number; auc_com_dado_real: number } | null };
   acerto: { cartoes: number; contratos: number; auc: number | null; auc_dentro_do_pedido: number | null; intervalo: [number, number] | null; sem_dado: string | null };
   calibracao: FaixaKirios[];
   funil_por_faixa: { faixa: string; mostrados: number; perfil_aberto: number | null; conversa: number; proposta: number; contrato: number }[];
