@@ -7,7 +7,7 @@ import { SectionCard } from "../AdminPrimitives";
 import { cn } from "../../utils";
 import {
   ACOES, Bloco, COMO_RECONHECE, Carregando, Erro, EtiquetaPH, ICONE_CATEGORIA, ICONE_PAPEL, PERGUNTAS, QUANDO, SeloTemp, dia, haQuanto, ler,
-  nomeCategoria, pct, quando, rotulo, urlPosthog, useApi, usd, type ConteudoJanela,
+  nomeCategoria, pct, quando, rotulo, urlPosthog, useApi, useConfigPH, usd, type ConteudoJanela,
 } from "./comum";
 import { Sankey } from "./Sankey";
 import { ContaDaPessoa, ConversasDaPessoa } from "./ContaDaPessoa";
@@ -63,6 +63,7 @@ function FichaDaPessoa({ id, abrir, irParaPerfis, investigar }: { id: number; ab
   const papel = f?.papel ?? (r?.dossie.pessoa.papel === "profissional" ? "profissional" : "cliente");
   const principal = useApi<Caminhos>(sub === "mapa" && r ? `/admin/analise/caminhos?papel=${papel}&dias=90` : null);
   const pos = useApi<Caminhos>(sub === "mapa" && r ? `/admin/analise/caminhos?papel=pos&dias=90` : null);
+  const ph = useConfigPH();
 
   if (erro) return <Erro msg={erro} />;
   if (!r) return <Carregando />;
@@ -107,7 +108,7 @@ function FichaDaPessoa({ id, abrir, irParaPerfis, investigar }: { id: number; ab
           <button type="button" disabled={rodando} onClick={() => void analisar()} className="inline-flex items-center gap-1.5 rounded-full bg-orange-600 px-3.5 py-2 text-xs font-bold text-white disabled:opacity-60">
             {rodando ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}Analisar com IA · ≈ {usd(r.custo_estimado_usd)}
           </button>
-          <a href={f?.posthog_url ?? urlPosthog(id)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-800 no-underline"><ExternalLink className="h-3.5 w-3.5" />Ver todos os cliques no PostHog</a>
+          <a href={f?.posthog_url ?? urlPosthog(id, ph)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-800 no-underline"><ExternalLink className="h-3.5 w-3.5" />Ver todos os cliques no PostHog</a>
           <button type="button" onClick={() => void navigator.clipboard?.writeText(String(id))} className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-800"><Copy className="h-3.5 w-3.5" />Copiar código {id}</button>
         </div>
       </section>

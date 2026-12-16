@@ -254,7 +254,9 @@ export default class Component extends DCLogic {
   valsReais(st, h) {
     const { rgba, seg, conta, tagEstilo, chip, bal, brl, brl0, curto, num, pct, atalhos } = h;
     const PG = pagamentosReais(this);
-    const TX = relatorioDeTaxas(this);
+    // a taxa realizada acompanha o período escolhido (lote 3, B22)
+    const diasTx = ({ '7d': 7, '15d': 15, '30d': 30, '60d': 60, '90d': 90 })[st.per] || 30;
+    const TX = relatorioDeTaxas(this, diasTx);
     const tx = TX.valor || null;
     const cinza = 'font-size: 11px; color: #8F8B85';
     const dd = (d) => String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0');
@@ -292,11 +294,14 @@ export default class Component extends DCLogic {
     const semLer = !!PG.erro && !PG.itens.length;
     const vermelho = 'font-size: 11px; color: #F87171';
     const realizada = tx && tx.summary && tx.summary.total_fees_realizada !== undefined ? Number(tx.summary.total_fees_realizada || 0) : null;
+    const noPeriodo = tx && tx.summary && tx.summary.periodo ? tx.summary.periodo : null;
     const prevista = tx ? Number(tx.summary?.total_fees || 0) : 0;
     const numeros = [
       { l: 'Volume transacionado', v: semLer ? '?' : curto(totalV), sub: semLer ? 'não deu para ler os pagamentos' : 'aprovados no período, já sem estornos' + (estornados.length ? ' · fora ' + brl0(somaEst) + ' estornados ou contestados' + (parciais ? ' e ' + num(parciais) + (parciais === 1 ? ' estorno parcial' : ' estornos parciais') + ' (valor na Pagar.me)' : '') : ''), subEstilo: semLer ? vermelho : cinza },
       { l: 'Pagamentos aprovados', v: semLer ? '?' : num(aprov.length), sub: semLer ? 'não deu para ler os pagamentos' : num(falhos.length) + ' recusados · ' + num(abertos.length) + ' em aberto · ' + num(estornados.length) + ' estornos ou contestações', subEstilo: semLer ? vermelho : cinza },
-      realizada !== null
+      noPeriodo
+        ? { l: 'Taxa realizada', v: brl0(Number(noPeriodo.fees_realizada || 0)), sub: 'no período, pela data do pagamento aprovado · ' + brl0(realizada) + ' desde o início · ' + brl0(Math.max(0, prevista - realizada)) + ' prevista em fases ainda não pagas', subEstilo: cinza }
+        : realizada !== null
         ? { l: 'Taxa realizada', v: brl0(realizada), sub: 'desde o início, de fase paga e não devolvida · ' + brl0(Math.max(0, prevista - realizada)) + ' prevista em fases ainda não pagas', subEstilo: cinza }
         : { l: 'Taxa nas fases', v: tx ? brl0(prevista) : TX.erro ? '?' : TX.carregando ? '…' : 'sem dados', sub: TX.erro ? 'não deu para ler o relatório de taxas' : 'desde o início (relatório de taxas)', subEstilo: TX.erro ? vermelho : cinza },
       { l: 'Profissionais com pagamento', v: semLer ? '?' : num(profs.size), sub: semLer ? 'não deu para ler os pagamentos' : 'aprovado no período', subEstilo: semLer ? vermelho : cinza },

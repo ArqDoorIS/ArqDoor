@@ -35,6 +35,8 @@ type TipoDeIA = {
   onde: string;
   padrao: string;
   padroes?: { esforco: string; max_tokens: number; teto_diario_usd?: number | null; max_rodadas?: number };
+  /** piso de Sonnet no servidor: Haiku nesta IA vira Sonnet (B10) */
+  piso_sonnet?: boolean;
   ajuste: Ajuste;
   historico?: Versao[];
   /** backend antigo não manda: sem caixas */
@@ -92,6 +94,7 @@ function CartaoDaIA({ ia, aoSalvar }: { ia: TipoDeIA; aoSalvar: (tipo: string, a
           <select value={a.modelo ?? ""} onChange={(e) => setA({ ...a, modelo: e.target.value || null })} className={`${campo} h-10`}>
             {MODELOS.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
           </select>
+          {ia.piso_sonnet && a.modelo === "claude-haiku-5-5" ? <span role="alert" className="mt-1 block text-xs font-semibold text-amber-700">Esta IA não usa Haiku: o mínimo dela é Sonnet, e o servidor troca Haiku por Sonnet.</span> : null}
         </label>
         <label className={rotulo}>
           Esforço (quanto pensa antes de responder)

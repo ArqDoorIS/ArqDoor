@@ -236,6 +236,7 @@ function AdminAntigo() {
         return (
           <AdminTransfersSection
             transfers={dashboard.transfers}
+            resumo={dashboard.summary?.transferencias}
             onPayTransfer={admin.payTransfer}
             payingTicketId={admin.payingTransferTicketId}
             payTransferError={admin.payTransferError}

@@ -107,8 +107,8 @@ const KIRIOS = {
   dias: 90,
   versao: { nome: "Kirios Alpha 1.1", ligado: false, fonte_do_match: "admin", fase: "arranque", contratos_reais: 62, minimo_para_selecao: 100, transicao_em: 700 },
   acerto: { cartoes: 412, contratos: 62, auc: 0.71, auc_dentro_do_pedido: 0.63, intervalo: [0.66, 0.76], sem_dado: null },
-  calibracao: [{ faixa: "80–100%", cartoes: 50, disse_media: 88, fechou_pct: 34 }],
-  funil_por_faixa: [{ faixa: "80–100%", mostrados: 50, perfil_aberto: null, conversa: 29, proposta: 22, contrato: 17 }],
+  calibracao: [{ faixa: "80 a 100%", cartoes: 50, disse_media: 88, fechou_pct: 34 }],
+  funil_por_faixa: [{ faixa: "80 a 100%", mostrados: 50, perfil_aberto: null, conversa: 29, proposta: 22, contrato: 17 }],
   posicao: [{ posicao: 1, cartoes: 145, contratos: 31 }],
   mercado: { pedidos: 145, liquidez_48h_pct: 64, ofertas_por_pedido: 2.8, pedidos_sem_oferta: 25, retomadas: null, profissionais_ativos: 88, profissionais_sem_oferta_pct: 31, concentracao_top10_pct: 38, sairam: null },
   sinais: [{ sinal: "data_confirmada", pedidos_com: 58, pct: 40 }], semanas: [], registro: [],
@@ -134,6 +134,7 @@ beforeEach(() => {
   baixarMock.mockReset();
   apiRequestMock.mockImplementation((_metodo: string, rota: string, corpo?: { confirmar?: boolean }) => {
     if (rota === "/admin/analise/perguntar") return Promise.resolve(ok(corpo?.confirmar ? { success: true, resposta: "Ligue hoje para PH #5: está quente, chance de 40%.", sabe: true, fontes: ["Últimas análises"], custo_usd: 0.05 } : { success: true, previa: true, chave: "chave-da-previa", custo_estimado_usd: 0.072 }));
+    if (rota === "/admin/analise/posthog") return Promise.resolve(ok({ ligado: false, projeto_id: "715328", host: "https://us.posthog.com", chave_final: null }));
     if (rota.startsWith("/admin/analise/previsoes")) return Promise.resolve(ok({ pendentes: 0, conferidas_agora: 0, geral: null }));
     if (rota === "/admin/users/5/operations") return Promise.resolve(ok(OPERACOES));
     if (rota === "/admin/conversations/40/messages") return Promise.resolve(ok(CHAT));

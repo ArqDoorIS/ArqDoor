@@ -114,7 +114,8 @@ export function pedidosAbertos(quem: DCLogic) {
 
 /**
  * Em proteção (lote 2, E5): o que os clientes pagaram e ainda está guardado, sem repasse nem
- * estorno, somado pela API em todas as fases pagas. `null` quando a API ainda não manda o total.
+ * estorno, somado pela API em todas as fases pagas e, desde o lote 3 (B24), nas visitas pagas
+ * ainda sem repasse. `null` quando a API ainda não manda o total.
  */
 export function emProtecao(quem: DCLogic) {
   return ler(quem, "/admin/dashboard?section=pagamentos&pageSize=50", (j) => {

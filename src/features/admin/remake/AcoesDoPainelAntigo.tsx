@@ -163,7 +163,7 @@ export function AtendimentoDoAntigo({ userId, aoMudar }: { userId: number; aoMud
 function TransferenciasDoAntigo({ aoMudar }: { aoMudar: () => void }) {
   const [pagina, setPagina] = useState(1);
   const [versao, setVersao] = useState(0);
-  const [dados, setDados] = useState<{ transfers: DashboardData["transfers"]; total: number } | null>(null);
+  const [dados, setDados] = useState<{ transfers: DashboardData["transfers"]; total: number; resumo: DashboardData["summary"]["transferencias"] } | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [erroDoRepasse, setErroDoRepasse] = useState<string | null>(null);
   useEffect(() => {
@@ -174,7 +174,8 @@ function TransferenciasDoAntigo({ aoMudar }: { aoMudar: () => void }) {
       .then((b) => {
         if (!vivo) return;
         const d = (b as { data: DashboardData }).data;
-        setDados({ transfers: d.transfers ?? [], total: d.meta?.pagination?.transfers?.total_pages ?? 1 });
+        // resumo: o total da fila inteira, não só desta página de 8 (lote 3, B21)
+        setDados({ transfers: d.transfers ?? [], total: d.meta?.pagination?.transfers?.total_pages ?? 1, resumo: d.summary?.transferencias ?? null });
       })
       .catch((e: unknown) => vivo && setErro(e instanceof Error ? e.message : "Não foi possível abrir as transferências."));
     return () => { vivo = false; };
@@ -190,7 +191,7 @@ function TransferenciasDoAntigo({ aoMudar }: { aoMudar: () => void }) {
   if (!dados) return <p className="text-sm text-slate-500">Abrindo as transferências…</p>;
   return (
     <>
-      <AdminTransfersSection transfers={dados.transfers} onPayTransfer={registrarContrato} payingTicketId={null} payTransferError={erroDoRepasse} onRegistrado={registrado} />
+      <AdminTransfersSection transfers={dados.transfers} resumo={dados.resumo} onPayTransfer={registrarContrato} payingTicketId={null} payTransferError={erroDoRepasse} onRegistrado={registrado} />
       {dados.total > 1 && (
         <div className="mt-3 flex items-center justify-end gap-2 text-sm">
           <button type="button" disabled={pagina <= 1} onClick={() => setPagina((p) => p - 1)} className="rounded-lg bg-slate-100 px-3 py-1 disabled:opacity-40">Anterior</button>

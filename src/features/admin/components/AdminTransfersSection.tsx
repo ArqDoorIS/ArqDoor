@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatCnpj, formatCpf } from "@/lib/utils";
-import type { AdminTransferRow, DashboardData } from "../types";
+import type { AdminTransferRow, DashboardData, ResumoDaFilaDeRepasse } from "../types";
 import {
   formatCurrency,
   formatDateTime,
@@ -21,6 +21,11 @@ type AdminTransfersSectionProps = {
   payTransferError: string | null;
   /** recarrega a lista depois de um registro de repasse ou estorno */
   onRegistrado?: () => void;
+  /**
+   * Total da fila inteira, de todas as páginas (summary.transferencias da API; lote 3, B21).
+   * Sem ele (API antiga), os números do alto somam só a página aberta e dizem isso.
+   */
+  resumo?: ResumoDaFilaDeRepasse | null;
 };
 
 const maskBankDocument = (value: string | null | undefined) => {
@@ -70,29 +75,37 @@ export function AdminTransfersSection({
   transfers,
   payTransferError,
   onRegistrado,
+  resumo,
 }: AdminTransfersSectionProps) {
   const [registrando, setRegistrando] = useState<number | null>(null);
   // serviço extra pago (lote 2, E9): `ready_total` já soma o valor deles; agora a lista também mostra
   const [registrandoExtra, setRegistrandoExtra] = useState<number | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
+  // números do alto: a fila inteira quando a API manda o resumo; senão, só esta página (B21)
+  const nesta = resumo ? "" : " (nesta página)";
+  const prestadores = resumo ? Number(resumo.prestadores || 0) : transfers.length;
+  const etapas = resumo
+    ? Number(resumo.etapas || 0)
+    : transfers.reduce((sum, item) => sum + Number(item.ready_steps_count || 0), 0);
+  const aLiberar = resumo
+    ? Number(resumo.a_liberar || 0)
+    : transfers.reduce((sum, item) => sum + Number(item.ready_total || 0), 0);
   return (
     <div className="mt-2 space-y-2">
       <div className="grid gap-2 grid-cols-3">
-        <SectionCard title="Prestadores prontos" subtitle="Com repasse liberado">
+        <SectionCard title="Prestadores prontos" subtitle={`Com repasse liberado${nesta}`}>
           <p className="text-xl font-semibold tracking-tight text-slate-950">
-            {transfers.length}
+            {prestadores}
           </p>
         </SectionCard>
-        <SectionCard title="Etapas liberadas" subtitle="Já pagas e concluídas">
+        <SectionCard title="Etapas liberadas" subtitle={`Já pagas e concluídas${nesta}`}>
           <p className="text-xl font-semibold tracking-tight text-slate-950">
-            {transfers.reduce((sum, item) => sum + Number(item.ready_steps_count || 0), 0)}
+            {etapas}
           </p>
         </SectionCard>
-        <SectionCard title="A liberar" subtitle="Falta repassar ao profissional">
+        <SectionCard title="A liberar" subtitle={`Falta repassar ao profissional${nesta}`}>
           <p className="text-xl font-semibold tracking-tight text-slate-950">
-            {formatCurrency(
-              transfers.reduce((sum, item) => sum + Number(item.ready_total || 0), 0)
-            )}
+            {formatCurrency(aLiberar)}
           </p>
         </SectionCard>
       </div>

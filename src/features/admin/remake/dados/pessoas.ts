@@ -51,7 +51,11 @@ export function pessoasDoPapel(quem, papel, busca = "") {
   return { total, pessoas, cortado: total > MAX_PAGINAS * 25 };
 }
 
-/** Linhas no formato do protótipo: [nome, ph, papel, cidade, coluna, sessões, tempo, último, online, falta, id, etapa]. */
+/**
+ * Linhas no formato do protótipo: [nome, ph, papel, cidade, coluna, sessões, tempo, último, online, falta, id, etapa].
+ * Sessões fica null: GET /admin/analise/pessoas não traz (só a ficha de cada pessoa, PostHog ou
+ * eventos do app). Por isso a tabela de Pessoas não tem mais a coluna "Sessões" (lote 3, B7).
+ */
 export function linhasDePessoas(quem, busca = "") {
   const pro = pessoasDoPapel(quem, "profissional", busca);
   const cli = pessoasDoPapel(quem, "cliente", busca);
