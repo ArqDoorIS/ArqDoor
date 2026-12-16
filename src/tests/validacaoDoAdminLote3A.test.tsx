@@ -225,6 +225,16 @@ describe("B15: Perfis sem ninguém analisado diz que não há", () => {
   });
 });
 
+describe("B16: PostHog sem reticências em dobro", () => {
+  it("a chave aparece com as reticências que o servidor já manda, uma vez só", async () => {
+    respostas["GET /admin/analise/posthog"] = { ligado: true, projeto_id: "4242", host: "https://us.posthog.com", chave_final: "…abcd" };
+    render(<AdminAnaliseSection />);
+    fireEvent.click(await screen.findByRole("button", { name: "Ligar o PostHog" }));
+    await waitFor(() => expect(texto()).toContain("ligado (chave …abcd)"));
+    expect(texto()).not.toMatch(/……|\.\.\.…/);
+  });
+});
+
 describe("B18: Kirios lê os números do servidor", () => {
   it("versão, simulação, mínimo de contratos e semanas vêm dos dados", async () => {
     respostas["GET /admin/analise/kirios?dias=90"] = {
