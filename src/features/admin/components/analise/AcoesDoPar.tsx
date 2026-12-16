@@ -25,7 +25,7 @@ export type Liberacao = {
   compatibilidade_exibida: number | null; exibida_original: number | null; exibida_por: string | null; exibida_em: string | null; exibida_motivo: string | null;
 };
 
-const pct = (v: number | null | undefined) => (v == null ? "—" : `${v.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`);
+const pct = (v: number | null | undefined) => (v == null ? "-" : `${v.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`);
 const botao = "rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-slate-800 ring-1 ring-slate-200 hover:ring-orange-300 disabled:opacity-40";
 
 /** Pede o motivo (obrigatório). null = cancelou. */
@@ -93,7 +93,7 @@ export function BotoesDoPar({ demandId, userId, selo, bonus, bonusTirado, mostra
       </div>
       {exibida ? (
         <p className="mt-1 text-[11px] text-amber-800" data-testid="exibida-do-par">
-          % ajustada pelo admin: {pct(exibida.compatibilidade)} (calculada {pct(exibida.original)}) · {exibida.por ?? "—"} · {quando(exibida.em)}{exibida.motivo ? ` · "${exibida.motivo}"` : ""}
+          % ajustada pelo admin: {pct(exibida.compatibilidade)} (calculada {pct(exibida.original)}) · {exibida.por ?? "-"} · {quando(exibida.em)}{exibida.motivo ? ` · "${exibida.motivo}"` : ""}
         </p>
       ) : null}
       <Aviso a={aviso} />
@@ -139,7 +139,7 @@ export function LiberacoesDoPedido({ demandId, aberto, liberacoes, aoMudar, inve
               <div className="flex flex-wrap items-center gap-2">
                 <b className="text-slate-800">{l.profissional.nome ?? "Profissional"}</b>
                 <button type="button" onClick={() => investigar?.(l.profissional.id)}><EtiquetaPH id={l.profissional.id} leve /></button>
-                <span className="text-slate-500">{l.liberada_por ?? "—"} · {quando(l.liberada_em)}{l.motivo ? ` · "${l.motivo}"` : ""}</span>
+                <span className="text-slate-500">{l.liberada_por ?? "-"} · {quando(l.liberada_em)}{l.motivo ? ` · "${l.motivo}"` : ""}</span>
                 <b className="ml-auto text-slate-950">{pct(l.compatibilidade)}</b>
                 <button type="button" disabled={ocupado} onClick={() => desfazer(l)} className={botao}>Desfazer</button>
               </div>
@@ -149,7 +149,7 @@ export function LiberacoesDoPedido({ demandId, aberto, liberacoes, aoMudar, inve
           ))}
         </ul>
       ) : <p className="mt-1 text-xs text-slate-400">Nenhum profissional liberado.</p>}
-      {desfeitas.length ? <p className="mt-1 text-[11px] text-slate-400">Desfeitas: {desfeitas.map((l) => `${l.profissional.nome ?? l.profissional.id} (${l.removida_por ?? "—"}, ${quando(l.removida_em)})`).join(" · ")}</p> : null}
+      {desfeitas.length ? <p className="mt-1 text-[11px] text-slate-400">Desfeitas: {desfeitas.map((l) => `${l.profissional.nome ?? l.profissional.id} (${l.removida_por ?? "-"}, ${quando(l.removida_em)})`).join(" · ")}</p> : null}
       {aberto ? (
         <div className="mt-2">
           <form onSubmit={(e) => { e.preventDefault(); void buscar(); }} className="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1">

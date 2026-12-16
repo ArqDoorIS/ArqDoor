@@ -127,7 +127,7 @@ export function SectionCard({
 const STAT_CARD_TONES: Record<NonNullable<StatCardProps["tone"]>, string> = {
   // default mantém slate neutro pra cards de contexto (métricas frias)
   default: "border-slate-200 bg-white",
-  // alert = cor de marca ArqDoor — sinaliza "tem trabalho a fazer"
+  // alert = cor de marca ArqDoor - sinaliza "tem trabalho a fazer"
   alert: "border-orange-300 bg-orange-50",
   // danger = ações que precisam de atenção imediata
   danger: "border-rose-300 bg-rose-50",

@@ -133,7 +133,7 @@ export default class Component extends DCLogic {
       abrir: go({ termoAberto: t.v, copiado: false }),
     }));
     const tiAt = Math.max(0, termos.findIndex((t) => t.v === st.termoAberto));
-    const tAt = termos[tiAt] || { v: '—', titulo: lTe && lTe.erro ? 'Não deu para ler os termos: ' + lTe.erro : RD && !teR ? 'Carregando os termos…' : 'Nenhuma versão publicada', data: '', aceitos: 0, cl: [] };
+    const tAt = termos[tiAt] || { v: '-', titulo: lTe && lTe.erro ? 'Não deu para ler os termos: ' + lTe.erro : RD && !teR ? 'Carregando os termos…' : 'Nenhuma versão publicada', data: '', aceitos: 0, cl: [] };
     const textoPlano = RD ? (tAt.conteudo || '') : tAt.cl.map(([t, p]) => t + '\n' + p).join('\n\n');
     const tm = {
       v: tAt.v, titulo: tAt.titulo, data: tAt.data, status: tStatus(tiAt)[0], seloEstilo: selo(tStatus(tiAt)[1]),
@@ -176,7 +176,7 @@ export default class Component extends DCLogic {
     const nFil = st.fEst !== 'todas' ? 1 : 0;
     const pill = (on) => 'border: 0; cursor: pointer; padding: 7px 12px; border-radius: 9px; font-family: inherit; font-size: 12.5px; font-weight: 600; ' + (on ? 'background: #F3EFD9; color: #141413' : 'background: rgba(255,255,255,0.06); color: #CFCAC2');
     const avd = {
-      media: avR ? (avR.media == null ? '—' : String(avR.media).replace('.', ',')) : AVS.length ? (soma / AVS.length).toFixed(1).replace('.', ',') : '—',
+      media: avR ? (avR.media == null ? '-' : String(avR.media).replace('.', ',')) : AVS.length ? (soma / AVS.length).toFixed(1).replace('.', ',') : '-',
       total: (avR ? avR.total : AVS.length) + ' avaliações' + (avR && avR.total > AVS.length ? ' (as ' + AVS.length + ' mais recentes abaixo)' : ''),
       origens: 'Feitas no app',
       barras: [5, 4, 3, 2, 1].map((n) => { const q = qDe(n); return { n: String(n), q: String(q), estilo: 'display: block; height: 100%; border-radius: 3px; background: #F5B84B; width: ' + Math.round((q / maxQ) * 100) + '%' }; }),
@@ -212,7 +212,7 @@ export default class Component extends DCLogic {
       ['Fernanda L.', 'Engenheira', 'codigo', 'FERL-1170', '26/11', 0, ['void', 0, 0]],
     ];
     // De verdade, cada linha é uma indicação usada (Referral). O backend não guarda se veio por link ou código.
-    const IND = RD ? (lIn && lIn.ok ? lIn.valor : []).map((x) => [(x.referrer && x.referrer.name) || 'Conta #' + x.id, 'indicou ' + ((x.referred && x.referred.name) || 'uma conta'), 'usado', x.code || '—', dm(x.created_at), 1, [x.status, Number(x.reward_amount || 0), Number(x.fee_amount || 0)], x.id, x.paid_at]) : IND_EX;
+    const IND = RD ? (lIn && lIn.ok ? lIn.valor : []).map((x) => [(x.referrer && x.referrer.name) || 'Conta #' + x.id, 'indicou ' + ((x.referred && x.referred.name) || 'uma conta'), 'usado', x.code || '-', dm(x.created_at), 1, [x.status, Number(x.reward_amount || 0), Number(x.fee_amount || 0)], x.id, x.paid_at]) : IND_EX;
     const formaDe = (r) => (r.indexOf('arqdoor.com') === 0 ? 'link' : 'codigo');
     const indLinhas = IND.filter((r) => st.indFil === 'todos' || formaDe(r[3]) === st.indFil);
     const ind = {
@@ -222,7 +222,7 @@ export default class Component extends DCLogic {
         const RST = { registered: ['Cadastrou', '#9A9792'], qualified: ['A pagar', '#F5B84B'], paid: ['Paga', '#7EE0B0'], void: ['Anulada', '#F87171'] };
         const brlI = (v) => 'R$ ' + v.toFixed(2).replace('.', ',');
         return { nome, prof, ref, data, cad: String(cad), ini: ini(nome), avEstilo: av('#7AA7FF'), estado: IEST[e][0], seloEstilo: selo(IEST[e][1]),
-          rec: r ? RST[r[0]][0] + (r[1] ? ' · ' + brlI(r[1]) : '') : '—', recEstilo: r ? 'font-size: 12.5px; font-weight: 700; color: ' + RST[r[0]][1] : 'font-size: 12.5px; color: #6F6C67',
+          rec: r ? RST[r[0]][0] + (r[1] ? ' · ' + brlI(r[1]) : '') : '-', recEstilo: r ? 'font-size: 12.5px; font-weight: 700; color: ' + RST[r[0]][1] : 'font-size: 12.5px; color: #6F6C67',
           recSub: r && r[2] ? 'da taxa de ' + brlI(r[2]) + (pago ? ' · paga ' + pago : '') : r && r[0] === 'registered' ? 'indicado ainda não fechou' : r && r[0] === 'void' ? 'conta saiu dos dados' : '',
           podePagar: !!(r && r[0] === 'qualified'), pagarTxt: conf ? 'Tem certeza? Sim, paga' : 'Marcar como paga',
           pagarEstilo: 'height: 30px; padding: 0 12px; border: 0; border-radius: 9px; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; ' + (conf ? 'background: #E8611A; color: #141413' : 'background: rgba(255,255,255,0.06); color: #D9D5CE'),
@@ -297,7 +297,7 @@ export default class Component extends DCLogic {
       filtros: [['todos', 'Todos']].concat(Object.keys(mapa).map((k) => [k, mapa[k][0]])).map(([k, l]) => ({ label: l, on: String(st.histFil === k), estilo: seg(st.histFil === k), pick: go({ histFil: k, histPag: 0 }) })),
       linhas: histRows.slice(pg * POR, pg * POR + POR).map(paraLinha),
       vazio: histRows.length === 0,
-      faixa: histRows.length ? (pg * POR + 1) + '–' + Math.min(histRows.length, pg * POR + POR) + ' de ' + histRows.length : '',
+      faixa: histRows.length ? (pg * POR + 1) + '-' + Math.min(histRows.length, pg * POR + POR) + ' de ' + histRows.length : '',
       pagina: (pg + 1) + ' / ' + nPag,
       semAntes: pg === 0, semDepois: pg >= nPag - 1,
       antesEstilo: seta(pg > 0), depoisEstilo: seta(pg < nPag - 1),
@@ -334,7 +334,7 @@ export default class Component extends DCLogic {
     const imp = {
       faixas: impEd.faixas.map((r, i, arr) => { const ult = i === arr.length - 1; const ant = i ? lerN(arr[i - 1][0]) : NaN; return {
         prefixo: ult ? 'acima de' : 'até R$', editaLimite: !ult, limite: r[0], digitaLimite: (e) => muda((n) => { n.faixas[i][0] = e.target.value; }), inLimite: inB + '; width: 120px',
-        texto: ult ? (isNaN(ant) ? '—' : brlS(ant)) : (i && !isNaN(ant) ? 'a partir de ' + brlS(ant + 1) : ''), textoEstilo: ult ? 'color: #D9D5CE' : 'font-size: 11.5px; color: #77736E',
+        texto: ult ? (isNaN(ant) ? '-' : brlS(ant)) : (i && !isNaN(ant) ? 'a partir de ' + brlS(ant + 1) : ''), textoEstilo: ult ? 'color: #D9D5CE' : 'font-size: 11.5px; color: #77736E',
         pts: r[1], digitaPts: (e) => muda((n) => { n.faixas[i][1] = e.target.value; }), inPts: inB + '; width: 90px; text-align: right',
         tirarEstilo: ult || arr.length <= 2 ? 'display: none' : 'width: 26px; height: 26px; border-radius: 7px; border: 0; background: rgba(255,255,255,0.05); color: #8F8B85; font-size: 12px; cursor: pointer',
         tirar: () => muda((n) => { n.faixas.splice(i, 1); }) }; }),
@@ -585,7 +585,7 @@ export default class Component extends DCLogic {
       const [rota, ...resto] = ERow[1].split(' · '); const mudou = est !== (x.estado || ERow[2]) || nota !== (x.nota || '');
       return { aberto: true, rota, sub: resto.join(' · ') + ' · último ' + ERow[0], estado: ESEV[est][0], seloEstilo: selo(ESEV[est][1]),
         contexto: RD ? (() => { if (!edR) return [{ l: 'Detalhe', v: lEd && lEd.erro ? 'Não deu para abrir: ' + lEd.erro : 'Abrindo…' }]; const c = (edR.ultimos || [])[(edR.ultimos || []).length - 1] || {}; const a = c.aparelho || {}; const v = c.versao || {}; const u = c.usuario;
-            return [['Versão do app', [v.app, v.atualizacao ? 'atualização ' + String(v.atualizacao).slice(0, 8) : null, v.variante].filter(Boolean).join(' ') || '—'], ['Aparelho', [a.fabricante, a.modelo, a.plataforma, a.versao_do_sistema ? 'sistema ' + a.versao_do_sistema : null].filter(Boolean).join(' · ') || '—'], ['Conta', u ? (u.nome || u.email || 'conta') + ' · ' + fmt.ph(u.id) + (u.tipo ? ' · ' + u.tipo : '') : 'sem conta'], ['Passos', (c.trilha || []).slice(-5).map((t) => t.texto || t.tipo || '').filter(Boolean).join(' → ') || '—'], ['Ocorrências', (edR.ocorrencias || 0) + ' vezes, ' + (edR.pessoas || 0) + ' pessoas']].map(([l, v]) => ({ l, v })); })()
+            return [['Versão do app', [v.app, v.atualizacao ? 'atualização ' + String(v.atualizacao).slice(0, 8) : null, v.variante].filter(Boolean).join(' ') || '-'], ['Aparelho', [a.fabricante, a.modelo, a.plataforma, a.versao_do_sistema ? 'sistema ' + a.versao_do_sistema : null].filter(Boolean).join(' · ') || '-'], ['Conta', u ? (u.nome || u.email || 'conta') + ' · ' + fmt.ph(u.id) + (u.tipo ? ' · ' + u.tipo : '') : 'sem conta'], ['Passos', (c.trilha || []).slice(-5).map((t) => t.texto || t.tipo || '').filter(Boolean).join(' → ') || '-'], ['Ocorrências', (edR.ocorrencias || 0) + ' vezes, ' + (edR.pessoas || 0) + ' pessoas']].map(([l, v]) => ({ l, v })); })()
           : [['Versão do app', '2.0.2 (build 14)'], ['Aparelho', 'Android 14 · Samsung A54'], ['Conta', 'PH #82 · profissional'], ['Passos', 'Abriu a conversa, ficou 40 min parado, mandou mensagem']].map(([l, v]) => ({ l, v })),
         log: RD ? (edR ? (edR.stack || String(edR.mensagem || '')) : '') : '[' + ERow[0] + '] ' + rota + '\nstatus=' + (resto[0] || '') + '\nrequest_id=req_7f3a91\nat handler (controllers/' + rota.split('/')[1] + '.js:88)\nat middleware/auth.js:41',
         estados: Object.keys(ESEV).map((k) => ({ label: ESEV[k][0], on: String(k === est), estilo: seg(k === est), pick: () => this.setState({ errEd: { estado: k, nota } }) })),
@@ -612,7 +612,7 @@ export default class Component extends DCLogic {
     // PostHog de leitura: routerAdmin.js:218-219
     const phT = travado('ph', [['projeto', 'Projeto', '48213', (v) => v, (v) => /^\d+$/.test(String(v).trim()), 'Número do projeto'], ['host', 'Endereço', 'https://us.posthog.com', (v) => v, (v) => /^https:\/\//.test(String(v).trim()), 'https://…'], ['chave', 'Chave pessoal', 'phx_••••••••ab12', (v) => String(v).startsWith('phx_') && String(v).length > 12 ? 'phx_••••••••' + String(v).slice(-4) : v, (v) => String(v).startsWith('phx_'), 'phx_… (fica cifrada)']], 'Leitura do PostHog atualizada.');
     const lPh = RD ? S.posthog(this) : null; const phR = lPh && lPh.ok ? lPh.valor : null;
-    const ph = RD ? { ...phT, editando: false, lendo: true, campos: [{ l: 'Projeto', v: phR ? phR.projeto || '—' : '…', ed: '', dica: '' }, { l: 'Endereço', v: phR ? phR.host || '—' : '…', ed: '', dica: '' }, { l: 'Chave pessoal', v: phR ? (phR.ligado ? 'Configurada (fica fora do painel novo)' : 'Não configurada') : '…', ed: '', dica: '' }],
+    const ph = RD ? { ...phT, editando: false, lendo: true, campos: [{ l: 'Projeto', v: phR ? phR.projeto || '-' : '…', ed: '', dica: '' }, { l: 'Endereço', v: phR ? phR.host || '-' : '…', ed: '', dica: '' }, { l: 'Chave pessoal', v: phR ? (phR.ligado ? 'Configurada (fica fora do painel novo)' : 'Não configurada') : '…', ed: '', dica: '' }],
         liberar: () => this.setState({ aviso: 'A leitura do PostHog usa uma chave pessoal, e chaves ficam fora do painel novo. Para trocar, use o painel antigo.' }),
         status: !phR ? 'Lendo…' : phR.ligado ? 'Chave configurada' : 'Sem chave', statusEstilo: selo(phR && phR.ligado ? '#7EE0B0' : '#F5B84B'), falta: '', testar: () => this.setState({ aviso: 'O teste de conexão usa a chave do PostHog e fica no painel antigo.' }) }
       : { ...phT, status: st.phTeste === 'falhou' ? 'Sem resposta' : 'Conectado', statusEstilo: selo(st.phTeste === 'falhou' ? '#F87171' : '#7EE0B0'),

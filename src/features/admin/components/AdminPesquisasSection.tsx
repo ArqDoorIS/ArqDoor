@@ -16,8 +16,8 @@ import {
  * pesquisa), nunca ficam fixos aqui.
  */
 
-const nota = (n?: number | null) => (n == null ? "—" : n.toLocaleString("pt-BR", { maximumFractionDigits: 2 }));
-const dataCurta = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString("pt-BR") : "—");
+const nota = (n?: number | null) => (n == null ? "-" : n.toLocaleString("pt-BR", { maximumFractionDigits: 2 }));
+const dataCurta = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString("pt-BR") : "-");
 
 function ResumoDaPesquisa({ d, r, linhas }: { d: Definicao; r: Resumo; linhas: LinhaDaPesquisa[] }) {
   const escala = d.perguntas.find((p) => p.tipo === "escala");
@@ -30,7 +30,7 @@ function ResumoDaPesquisa({ d, r, linhas }: { d: Definicao; r: Resumo; linhas: L
           ["Respostas", r.total, "no período"],
           ["Responderam", r.responderam, `${parte(r.responderam, r.total)}% do total`],
           ["Agora não", r.agora_nao, `${parte(r.agora_nao, r.total)}% do total`],
-          [escala ? `Média da ${escala.campo.toUpperCase()}` : "Média", mediaEscala == null ? "—" : `${nota(mediaEscala)} de ${escala?.max ?? 5}`, escala ? `${r.perguntas[escala.campo]?.respondidas ?? 0} notas` : undefined],
+          [escala ? `Média da ${escala.campo.toUpperCase()}` : "Média", mediaEscala == null ? "-" : `${nota(mediaEscala)} de ${escala?.max ?? 5}`, escala ? `${r.perguntas[escala.campo]?.respondidas ?? 0} notas` : undefined],
         ]}
       />
       <div className="grid gap-3 lg:grid-cols-2">

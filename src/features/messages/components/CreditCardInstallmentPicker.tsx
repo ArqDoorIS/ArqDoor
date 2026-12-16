@@ -70,7 +70,7 @@ export function CreditCardInstallmentPicker({
          *
          * Antes a primeira opcao (1x) ja vinha marcada e o formulario de cartao aparecia
          * junto, entao dava para digitar o cartao inteiro sem nunca ter olhado para o
-         * parcelamento — e o cliente pagava a vista achando que ia parcelar. Agora a
+         * parcelamento - e o cliente pagava a vista achando que ia parcelar. Agora a
          * escolha e um passo consciente: os campos do cartao so aparecem depois dela.
          */
         setSelectedCount(null);

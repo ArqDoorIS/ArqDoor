@@ -17,11 +17,11 @@ export function janelaDaCategoria(c: Categoria, papel: Papel, media: number | nu
         <MiniKpis itens={[
           ["Pessoas", c.n, papel === "cliente" ? "clientes analisados" : "profissionais analisados"],
           // não há janela de 90 dias: junta previsões de 7 a 90 dias que já foram conferidas (lote 2, E10)
-          ["Fecharam (previsões conferidas)", c.fecham_pct == null ? "—" : `${c.fecham_pct}%`, c.fecham_pct == null ? "ainda sem previsões conferidas" : `média geral ${media ?? "—"}%`],
+          ["Fecharam (previsões conferidas)", c.fecham_pct == null ? "-" : `${c.fecham_pct}%`, c.fecham_pct == null ? "ainda sem previsões conferidas" : `média geral ${media ?? "-"}%`],
           ["Chance média (IA)", pct(c.chance_media_pct), "da última análise"],
           ["Valor típico", reais(c.valor_tipico), "dos contratos"],
         ]} />
-        <p className="rounded-xl border border-orange-200 bg-orange-50 px-3 py-2 text-orange-900">Como a IA reconhece: <b>{COMO_RECONHECE[c.id] ?? "—"}</b>.{c.acao_mais_comum ? <> Follow-up mais sugerido: <b>{ACOES[c.acao_mais_comum] ?? rotulo(c.acao_mais_comum)}</b>.</> : null}</p>
+        <p className="rounded-xl border border-orange-200 bg-orange-50 px-3 py-2 text-orange-900">Como a IA reconhece: <b>{COMO_RECONHECE[c.id] ?? "-"}</b>.{c.acao_mais_comum ? <> Follow-up mais sugerido: <b>{ACOES[c.acao_mais_comum] ?? rotulo(c.acao_mais_comum)}</b>.</> : null}</p>
         <div className="grid gap-4 md:grid-cols-2">
           <section><h5 className="mb-2 text-[11px] font-bold uppercase tracking-wide text-slate-500">Traços em comum (nível alto)</h5><Barras linhas={(c.tracos_comuns ?? []).map(([t, n]) => [rotulo(t), n])} total={c.n} /></section>
           <section><h5 className="mb-2 text-[11px] font-bold uppercase tracking-wide text-slate-500">De onde vieram</h5><Barras linhas={c.origens ?? []} total={c.n} /></section>
@@ -33,7 +33,7 @@ export function janelaDaCategoria(c: Categoria, papel: Papel, media: number | nu
               <thead className="text-[11px] uppercase tracking-wide text-slate-400"><tr><th className="py-1">Pessoa</th><th>PostHog</th><th>Etapa agora</th><th>Temperatura</th><th>Chance</th><th /></tr></thead>
               <tbody>{(c.pessoas ?? []).map((p) => (
                 <tr key={p.id} className="border-t border-slate-100">
-                  <td className="py-1.5 font-semibold text-slate-900">{p.nome ?? `Conta ${p.id}`}</td><td><EtiquetaPH id={p.id} leve /></td><td className="text-slate-600">{p.etapa ?? "—"}</td>
+                  <td className="py-1.5 font-semibold text-slate-900">{p.nome ?? `Conta ${p.id}`}</td><td><EtiquetaPH id={p.id} leve /></td><td className="text-slate-600">{p.etapa ?? "-"}</td>
                   <td><SeloTemp t={p.temperatura} /></td><td>{pct(p.chance)}</td>
                   <td className="text-right"><button type="button" onClick={() => investigar(p.id)} className="rounded-full bg-slate-900 px-2.5 py-1 text-[11px] font-bold text-white">investigar</button></td>
                 </tr>
@@ -70,7 +70,7 @@ export function AbaPerfis({ abrir, investigar }: { abrir: (c: ConteudoJanela) =>
                 <p className="mt-1 text-xs text-slate-500">{COMO_RECONHECE[c.id] ?? ""}</p>
                 <div className="my-2 flex gap-4">
                   <div className="text-[11px] text-slate-500"><b className="block text-lg text-slate-950">{c.n}</b>pessoas</div>
-                  <div className="text-[11px] text-slate-500"><b className="block text-lg text-slate-950">{fecha == null ? "—" : `${Math.round(fecha)}%`}</b>{c.fecham_pct == null ? "chance média" : "fecharam"}</div>
+                  <div className="text-[11px] text-slate-500"><b className="block text-lg text-slate-950">{fecha == null ? "-" : `${Math.round(fecha)}%`}</b>{c.fecham_pct == null ? "chance média" : "fecharam"}</div>
                   <div className="text-[11px] text-slate-500"><b className="block text-lg text-slate-950">{reais(c.valor_tipico)}</b>valor típico</div>
                 </div>
                 <div className="h-1.5 overflow-hidden rounded-full bg-slate-100"><i className="block h-full rounded-full bg-orange-400" style={{ width: `${fecha ?? 0}%` }} /></div>

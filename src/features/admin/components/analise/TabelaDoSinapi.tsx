@@ -42,7 +42,7 @@ const STATUS: Record<string, [string, string]> = {
   arquivada: ["Guardada", "bg-slate-100 text-slate-500"],
 };
 const mes = (m: string | null) => (m ? `${m.slice(5, 7)}/${m.slice(0, 4)}` : "sem mês");
-const brl = (v: number | null | undefined) => (v == null ? "—" : v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }));
+const brl = (v: number | null | undefined) => (v == null ? "-" : v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }));
 const desonera = (d: string | null) => (d === "sem" ? "sem desoneração" : d === "com" ? "com desoneração" : "desoneração não informada");
 
 /** Pode ativar esta versão? Só depois da checagem passar, e nunca a que já está em uso. Exportada para teste. */
@@ -62,7 +62,7 @@ function ResultadoDaChecagem({ c }: { c: Checagem }) {
       {c.problemas.length ? <ul className="list-disc pl-5 text-sm text-red-700">{c.problemas.map((p) => <li key={p}>{p}</li>)}</ul> : null}
       {c.avisos.length ? <ul className="list-disc pl-5 text-xs text-amber-700">{c.avisos.map((p) => <li key={p}>{p}</li>)}</ul> : null}
       <p className="text-xs text-slate-600">
-        {c.numeros.composicoes.toLocaleString("pt-BR")} composições · {c.numeros.estados} estados ({c.numeros.ufs.join(", ") || "nenhum"}) · {c.numeros.com_horas.toLocaleString("pt-BR")} com horas de mão de obra · {c.numeros.linhas_que_falharam} linhas que falharam · planilha {c.planilha ?? "—"} · {desonera(c.desoneracao)} · mês {mes(c.mes_referencia)}
+        {c.numeros.composicoes.toLocaleString("pt-BR")} composições · {c.numeros.estados} estados ({c.numeros.ufs.join(", ") || "nenhum"}) · {c.numeros.com_horas.toLocaleString("pt-BR")} com horas de mão de obra · {c.numeros.linhas_que_falharam} linhas que falharam · planilha {c.planilha ?? "-"} · {desonera(c.desoneracao)} · mês {mes(c.mes_referencia)}
       </p>
       {c.colunas ? <details className="text-xs text-slate-500"><summary className="cursor-pointer font-semibold">Colunas que o leitor achou</summary><pre className="mt-1 whitespace-pre-wrap break-all">{JSON.stringify(c.colunas, null, 1)}</pre></details> : null}
       {c.falhas.length ? (

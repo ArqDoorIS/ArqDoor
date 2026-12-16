@@ -49,10 +49,10 @@ function Contextos({ ultimos }: { ultimos: Contexto[] }) {
       </div>
       <dl className="grid gap-x-4 gap-y-1 text-sm md:grid-cols-2">
         <div><dt className="text-xs text-slate-500">Quando</dt><dd>{quando(c.em)}</dd></div>
-        <div><dt className="text-xs text-slate-500">Tela</dt><dd className="font-mono text-xs">{c.rota || "—"}</dd></div>
+        <div><dt className="text-xs text-slate-500">Tela</dt><dd className="font-mono text-xs">{c.rota || "-"}</dd></div>
         <div><dt className="text-xs text-slate-500">Conta</dt><dd>{c.usuario ? `${c.usuario.nome ?? `Usuário ${c.usuario.id}`}${c.usuario.email ? ` · ${c.usuario.email}` : ""} (${c.usuario.tipo ?? "?"})` : "Sem conta"}</dd></div>
-        <div><dt className="text-xs text-slate-500">Versão</dt><dd>{[v.app, v.atualizacao ? `atualização ${String(v.atualizacao).slice(0, 8)}` : null, v.variante, v.demo ? "demonstração" : null].filter(Boolean).join(" · ") || "—"}</dd></div>
-        <div className="md:col-span-2"><dt className="text-xs text-slate-500">Aparelho</dt><dd>{[a.fabricante, a.modelo, a.plataforma, a.versao_do_sistema ? `sistema ${a.versao_do_sistema}` : null, a.emulador ? "emulador" : null].filter(Boolean).join(" · ") || "—"}</dd></div>
+        <div><dt className="text-xs text-slate-500">Versão</dt><dd>{[v.app, v.atualizacao ? `atualização ${String(v.atualizacao).slice(0, 8)}` : null, v.variante, v.demo ? "demonstração" : null].filter(Boolean).join(" · ") || "-"}</dd></div>
+        <div className="md:col-span-2"><dt className="text-xs text-slate-500">Aparelho</dt><dd>{[a.fabricante, a.modelo, a.plataforma, a.versao_do_sistema ? `sistema ${a.versao_do_sistema}` : null, a.emulador ? "emulador" : null].filter(Boolean).join(" · ") || "-"}</dd></div>
       </dl>
       {c.extra ? (
         <div>

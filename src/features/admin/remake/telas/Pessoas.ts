@@ -166,7 +166,7 @@ export default class Component extends DCLogic {
       ['Cliente exemplo', 'Osasco', 'SP', 980, 20580], ['Rita Gomes', 'São Paulo', 'SP', 610, 12810], ['Marina Lopes', 'Niterói', 'RJ', 455, 9555],
       ['Otávio Reis', 'Belo Horizonte', 'MG', 290, 6090], ['Ivone Rocha', 'Cotia', 'SP', 175, 3675], ['Sérgio Paiva', 'Curitiba', 'PR', 125, 2625], ['Camila Duarte', 'São Paulo', 'SP', 50, 1050],
     ];
-    const RANK = !EX ? (VU ? VU.ranking : []).map((x) => [x.nome, x.profissao || (ehCli ? 'Cliente' : 'Profissional'), x.uf || '—', x.taxa, x.total, x.id]) : (ehCli ? RANK_CLI : RANK_ALL).filter((x) => st.uf === 'BR' || x[2] === st.uf).slice(0, 6);
+    const RANK = !EX ? (VU ? VU.ranking : []).map((x) => [x.nome, x.profissao || (ehCli ? 'Cliente' : 'Profissional'), x.uf || '-', x.taxa, x.total, x.id]) : (ehCli ? RANK_CLI : RANK_ALL).filter((x) => st.uf === 'BR' || x[2] === st.uf).slice(0, 6);
     const maxTaxa = Math.max(0, ...RANK.map((x) => Number(x[3]) || 0)) || 1;
     const irPara = (id) => () => this.ir((ehCli ? 'Cliente' : 'Perfil') + '.dc.html?id=' + id);
     const ranking = RANK.map(([nome, esp, uf, taxa, total, idR], i) => ({ abrir: idR ? irPara(idR) : abrirPerfil(nome), pos: String(i + 1), nome, sub: esp + ' · ' + uf, taxa: brl(taxa), total: brl(total),
@@ -198,7 +198,7 @@ export default class Component extends DCLogic {
       'Camila Duarte': ['PH #78', 'Cliente', 'São Paulo · SP', 'atencao', 1, [3], '03/12/2026'],
     };
     const GAP_CLI = Object.keys(DADOS_CLI).map((n) => [n, DADOS_CLI[n][2].slice(-2), DADOS_CLI[n][5], DADOS_CLI[n][6]]);
-    const GAP = !EX ? (VU ? VU.gaps : []).map((x) => [x.nome, x.uf || '—', x.dias, null, x.id]) : ehCli ? GAP_CLI.filter((x) => st.uf === 'BR' || x[1] === st.uf) : [
+    const GAP = !EX ? (VU ? VU.gaps : []).map((x) => [x.nome, x.uf || '-', x.dias, null, x.id]) : ehCli ? GAP_CLI.filter((x) => st.uf === 'BR' || x[1] === st.uf) : [
       ['Diego Ramos', 'SP', [21, 19, 22, 20, 18]], ['Bruno Teixeira', 'SP', [9, 12, 11, 13, 12, 10]], ['Renato Alves', 'RJ', [30, 27, 29]],
       ['Marcos Lima', 'SP', [26, 24]], ['Fábio Nunes', 'SP', [15, 18, 34, 62]], ['Luana Prado', 'MG', [40, 22]],
     ].filter((x) => st.uf === 'BR' || x[1] === st.uf);
@@ -325,7 +325,7 @@ export default class Component extends DCLogic {
     const corTipo = st.tipo === 'Profissional' ? '#F07A3A' : '#7AA7FF';
     const fz = FUNIL[st.tipo].map(([n, v]) => [n, esc(v)]);
     const funil = fz.map(([nome, v], i) => ({ nome, valor: String(v),
-      taxa: i ? (pctDaAnterior(v, fz[i - 1][1]) == null ? '—' : pctDaAnterior(v, fz[i - 1][1]) + '% da etapa anterior') : 'entrada',
+      taxa: i ? (pctDaAnterior(v, fz[i - 1][1]) == null ? '-' : pctDaAnterior(v, fz[i - 1][1]) + '% da etapa anterior') : 'entrada',
       barra: 'display: block; height: 100%; border-radius: 6px; width: ' + Math.max(v ? 1.5 : 0, larguraDaBase(v, fz[0][1])) + '%; background: ' + rgba(corTipo, 0.35 + 0.6 * (1 - i / 6)),
       numEstilo: 'width: 48px; flex: none; text-align: right; font-size: 15px; font-weight: 800; color: ' + (v ? '#F4F2EE' : '#F87171') }));
     const arraste = {
@@ -417,13 +417,13 @@ export default class Component extends DCLogic {
       const ST = (j) => HA.ag ? ['Vai receber', '#F5B84B'] : j < kA ? ['Abriu', '#7EE0B0'] : j < kR ? ['Recebeu', '#CFCAC2'] : [HA.c === 'email' ? 'Não entregue' : 'Push desligado', '#F87171'];
       nH = { titulo: HA.t, linha: (HA.o === 'auto' ? 'Automático' : 'Customizado') + ' · ' + CN[HA.c][0] + ' · ' + HA.pub + ' · ' + (HA.ag ? 'agendada para ' : '') + HA.q,
         cor: CN[HA.c][1], d: CN[HA.c][2], chip: chip(CN[HA.c][1], 38),
-        numeros: HA.ag ? [{ v: String(HA.n), l: 'no público' }, { v: '—', l: 'receberam' }, { v: '—', l: 'abriram' }] : [{ v: String(HA.n), l: 'no público' }, { v: String(HA.r), l: 'receberam' }, { v: String(HA.a), l: 'abriram' }],
+        numeros: HA.ag ? [{ v: String(HA.n), l: 'no público' }, { v: '-', l: 'receberam' }, { v: '-', l: 'abriram' }] : [{ v: String(HA.n), l: 'no público' }, { v: String(HA.r), l: 'receberam' }, { v: String(HA.a), l: 'abriram' }],
         pessoas: L.map((p, j) => { const [stx, cor] = ST(j); return { nome: p.nome, sigla: p.nome.split(' ').map((x) => x[0]).join('').slice(0, 2), avatar: av(30), linha: [p.ph, p.papel, p.cidade].filter(Boolean).join(' · '),
           st: stx, stEstilo: 'flex: none; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; color: ' + cor + '; background: ' + rgba(cor, 0.12), abrir: () => this.setState({ nHist: null, perfil: p.nome }) }; }),
         rodape: L.length < HA.n ? 'Mostrando ' + L.length + ' de ' + HA.n + ' contas: o protótipo só tem as pessoas do quadro. No app, a lista traz todas.' : 'Toque numa pessoa para abrir o perfil.' };
     }
     const ENV = HIST.filter((h) => !h.ag);
-    const U = ENV[0] || { o: 'custom', t: '—', r: 0, n: 0, c: 'push', q: '', a: 0 };
+    const U = ENV[0] || { o: 'custom', t: '-', r: 0, n: 0, c: 'push', q: '', a: 0 };
     const nUlt = { titulo: U.t, recebeu: String(U.r), publico: String(U.n), origem: U.o === 'auto' ? 'Automática' : 'Customizada',
       tagEstilo: 'flex: none; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; ' + (U.o === 'auto' ? 'color: #F5B84B; background: rgba(245,184,75,0.12)' : 'color: #F59B6A; background: rgba(245,155,106,0.12)'),
       stats: [{ v: (U.n ? Math.round(U.r / U.n * 100) : 0) + '%', l: 'receberam' }, { v: String(U.a || 0), l: (U.a === 1 ? 'abriu' : 'abriram') }, { v: CN[U.c][0], l: U.q }] };
@@ -505,7 +505,7 @@ export default class Component extends DCLogic {
       const itens = AUTO.filter((e) => e[0] === g);
       return { titulo: g, resumo: itens.filter((e) => modo(e) !== 'off').length + ' de ' + itens.length + ' ligados', itens: itens.map((e) => {
         const m = modo(e), trava = !!e[6];
-        return { nome: e[2], desc: e[3], enviados: m === 'off' ? '—' : e[5] + ' em 7 dias',
+        return { nome: e[2], desc: e[3], enviados: m === 'off' ? '-' : e[5] + ' em 7 dias',
           nomeEstilo: 'font-size: 13px; font-weight: 600; color: ' + (m === 'off' ? '#8F8B85' : '#F4F2EE'),
           segEstilo: trava ? 'display: none' : 'flex: none; display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: rgba(255,255,255,0.04)',
           travaEstilo: trava ? 'flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; font-size: 12px; font-weight: 600; color: #8F8B85' : 'display: none',
@@ -564,7 +564,7 @@ export default class Component extends DCLogic {
       const regras = todas.map(([id, g, t, c, pub, n]) => {
         const pa = !!paus[id], stx = !geral ? 'Desligada' : pa ? 'Pausada' : 'Ativa', cor = !geral ? '#8F8B85' : pa ? '#F5B84B' : '#7EE0B0';
         return { gatilho: g, desc: '"' + t + '" · ' + c + ' · ' + pub + ' · ' + n + ' enviados', st: stx, stCor: cor, histAberto: hist === id,
-          hist: n ? [{ q: '06/12 09:00', n: Math.max(1, Math.round(n / 3)) + ' pessoas', a: 'abriram ' + Math.max(1, Math.round(n / 7)) }, { q: '03/12 09:00', n: Math.max(1, Math.round(n / 4)) + ' pessoas', a: 'abriram ' + Math.max(1, Math.round(n / 9)) }, { q: '30/11 09:00', n: Math.max(1, Math.round(n / 5)) + ' pessoas', a: 'abriram ' + Math.max(1, Math.round(n / 10)) }] : [{ q: '—', n: 'Ainda não disparou', a: '' }],
+          hist: n ? [{ q: '06/12 09:00', n: Math.max(1, Math.round(n / 3)) + ' pessoas', a: 'abriram ' + Math.max(1, Math.round(n / 7)) }, { q: '03/12 09:00', n: Math.max(1, Math.round(n / 4)) + ' pessoas', a: 'abriram ' + Math.max(1, Math.round(n / 9)) }, { q: '30/11 09:00', n: Math.max(1, Math.round(n / 5)) + ' pessoas', a: 'abriram ' + Math.max(1, Math.round(n / 10)) }] : [{ q: '-', n: 'Ainda não disparou', a: '' }],
           acoes: [
             { label: pa ? 'Retomar' : 'Pausar', estilo: btP(true, false), fazer: () => this.setState({ naPaus: { ...paus, [id]: !pa }, naPend: '', naMsg: '' }) },
             { label: 'Testar', estilo: btP(true, false), fazer: () => this.setState({ naMsg: 'Teste de "' + g + '" enviado só para você.', naPend: '' }) },

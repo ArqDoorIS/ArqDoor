@@ -52,7 +52,7 @@ export type Participant = {
   id: number;
   name: string;
   masked_email: string | null;
-  /** Email completo — disponível só pra admin. */
+  /** Email completo - disponível só pra admin. */
   email?: string | null;
   /** Telefone em dígitos (10/11). Formatar com formatPhoneBr antes de exibir. */
   phone?: string | null;
@@ -77,7 +77,7 @@ export type AdminUserRow = {
   id: number;
   name: string;
   masked_email: string | null;
-  /** Email completo — só exposto pra admin (LGPD interno). */
+  /** Email completo - só exposto pra admin (LGPD interno). */
   email?: string | null;
   /** Telefone em dígitos (10 ou 11). Formatação BR aplicada na UI. */
   phone?: string | null;

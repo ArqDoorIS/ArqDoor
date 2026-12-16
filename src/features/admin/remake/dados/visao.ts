@@ -161,7 +161,7 @@ export function etapasDoFunil(passos: any): any[] {
 
 /**
  * Regra única dos percentuais de funil do painel: quanto a etapa é da etapa ANTERIOR, inteiro
- * de 0 a 100. Sem etapa anterior com gente (0 ou sem número), devolve null e a tela mostra "—".
+ * de 0 a 100. Sem etapa anterior com gente (0 ou sem número), devolve null e a tela mostra "-".
  * Nunca passa de 100: etapas de grupos ou fontes diferentes (PostHog e banco) podem ter mais
  * gente que a de cima, e aí a passagem conta como 100%.
  */

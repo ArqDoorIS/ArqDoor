@@ -86,8 +86,8 @@ export function AdminPaymentsSection({ dashboard }: AdminPaymentsSectionProps) {
                 </div>
 
                 <div className="grid gap-3 sm:grid-cols-3">
-                  <InfoBox label="Método" value={payment.method || "—"} />
-                  {/* PIX é instantâneo, não tem vencimento — mostra só pra boleto/outros */}
+                  <InfoBox label="Método" value={payment.method || "-"} />
+                  {/* PIX é instantâneo, não tem vencimento - mostra só pra boleto/outros */}
                   {String(payment.method || "").toUpperCase() === "PIX" ? (
                     <InfoBox label="Tipo" value="Instantâneo" />
                   ) : (

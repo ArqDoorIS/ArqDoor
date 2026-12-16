@@ -2,7 +2,7 @@ const SUPPORT_EMAIL = "arqdoor@arqdoor.com";
 
 /**
  * Página pública de exclusão de conta e dados (exigida pela política de
- * "Exclusão de conta" do Google Play). Deve ser acessível SEM login — por isso
+ * "Exclusão de conta" do Google Play). Deve ser acessível SEM login - por isso
  * "/excluir-conta" está em LANDING_ROUTES (App.tsx), evitando o redirect p/ /auth.
  */
 export default function DeleteAccount() {
@@ -77,7 +77,7 @@ export default function DeleteAccount() {
             Dados que podem ser retidos
           </h2>
           <p className="leading-relaxed text-ink">
-            Alguns registros — como comprovantes de transações e pagamentos —
+            Alguns registros (como comprovantes de transações e pagamentos)
             podem ser mantidos pelo período mínimo exigido pela legislação
             aplicável (por exemplo, obrigações fiscais e financeiras). Esses
             dados são conservados apenas pelo prazo legal e, ao término, são

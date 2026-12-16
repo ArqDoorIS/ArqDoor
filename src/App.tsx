@@ -61,7 +61,7 @@ function RouteLoading() {
 }
 
 // Wrapper que isola cada rota num ErrorBoundary próprio. Se um componente lazy
-// falhar, o erro é contido nessa rota — restante da app (navbar, outras rotas)
+// falhar, o erro é contido nessa rota - restante da app (navbar, outras rotas)
 // continua funcional. Sem isso, qualquer erro em Messages.tsx (~2400 linhas)
 // derruba a UI inteira pro fallback global.
 function RouteBoundary({ children }: { children: ReactNode }) {

@@ -42,7 +42,7 @@ export const NIVEIS: { nivel: Nivel; nome: string; descricao: string; soProfissi
 ];
 const DO_NIVEL = Object.fromEntries(NIVEIS.map((n) => [n.nivel, n])) as Record<Nivel, (typeof NIVEIS)[number]>;
 
-const diaBr = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "—");
+const diaBr = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "-");
 const hoje = () => new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
 const papelDoTipo = (t?: string | null): PapelDaPessoa | null => (t === "prestador" ? "profissional" : t === "contratante" ? "cliente" : null);
 const venceu = (iso?: string | null) => !!iso && new Date(iso).getTime() < Date.now();
@@ -99,7 +99,7 @@ function EmVigor({ vez, aoMudar, abrir }: { vez: number; aoMudar: () => void; ab
                   <span className="mt-0.5 block text-slate-700">{p.motivo}</span>
                   {p.nota_interna ? <span className="block text-xs text-slate-500">Nota interna: {p.nota_interna}</span> : null}
                   <span className="block text-xs text-slate-400">
-                    {quando(p.created_at)} · {p.criado_por ?? "—"} · {p.valido_ate ? `até ${diaBr(p.valido_ate)}` : "sem prazo"}
+                    {quando(p.created_at)} · {p.criado_por ?? "-"} · {p.valido_ate ? `até ${diaBr(p.valido_ate)}` : "sem prazo"}
                     {p.nivel === "aviso" ? (p.visto_em ? ` · viu em ${quando(p.visto_em)}` : " · ainda não viu") : ""}
                   </span>
                 </span>
@@ -176,8 +176,8 @@ function HistoricoDaPessoa({ pessoa, vez, aoMudar }: { pessoa: PessoaEscolhida; 
                   <span className="flex flex-wrap items-center gap-2"><SeloDoNivel nivel={p.nivel} /><span className="text-slate-700">{p.motivo}</span></span>
                   {p.nota_interna ? <span className="block text-xs text-slate-500">Nota interna: {p.nota_interna}</span> : null}
                   <span className="block text-xs text-slate-400">
-                    {quando(p.created_at)} · {p.criado_por ?? "—"} · {p.valido_ate ? `até ${diaBr(p.valido_ate)}` : "sem prazo"}
-                    {p.revogada_em ? ` · revogada em ${quando(p.revogada_em)} por ${p.revogada_por ?? "—"}` : venceu(p.valido_ate) ? " · venceu" : " · em vigor"}
+                    {quando(p.created_at)} · {p.criado_por ?? "-"} · {p.valido_ate ? `até ${diaBr(p.valido_ate)}` : "sem prazo"}
+                    {p.revogada_em ? ` · revogada em ${quando(p.revogada_em)} por ${p.revogada_por ?? "-"}` : venceu(p.valido_ate) ? " · venceu" : " · em vigor"}
                   </span>
                 </span>
                 {!fora ? (

@@ -250,7 +250,7 @@ export default function ClientHomeDashboard() {
             </Card>
           ) : (
             <>
-              {/* Banner pra cliente não-verificado — orienta a buscar profissionais */}
+              {/* Banner pra cliente não-verificado - orienta a buscar profissionais */}
               {!isVerified && (
                 <div className="rounded-2xl border border-brand-disabled bg-brand-tint p-4 md:p-5 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                   <div className="space-y-1">

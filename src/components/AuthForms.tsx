@@ -338,7 +338,7 @@ export const AuthForms: React.FC<{
         });
         return;
       }
-      // Validação simples de formato — não substitui validação do backend
+      // Validação simples de formato - não substitui validação do backend
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         toast({
           title: "Email inválido",
@@ -548,7 +548,7 @@ export const AuthForms: React.FC<{
               <DialogTitle>Esqueci minha senha</DialogTitle>
               <DialogDescription>
                 {forgotSent
-                  ? "Verifique seu e-mail — enviamos o link de redefinição."
+                  ? "Verifique seu e-mail: enviamos o link de redefinição."
                   : "Informe seu e-mail e enviaremos um link para redefinir a senha."}
               </DialogDescription>
             </DialogHeader>

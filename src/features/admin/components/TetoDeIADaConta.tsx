@@ -30,7 +30,7 @@ const ler = async (res: Response) => {
   if (!res.ok) throw new Error(body?.message || "Não foi possível falar com o servidor.");
   return body;
 };
-export const dolar = (v: number | null | undefined) => (v == null ? "—" : `US$ ${v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: v > 0 && v < 1 ? 4 : 2 })}`);
+export const dolar = (v: number | null | undefined) => (v == null ? "-" : `US$ ${v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: v > 0 && v < 1 ? 4 : 2 })}`);
 const mostrar = (v: number | null | undefined) => (v == null ? "" : String(v).replace(".", ","));
 /** Campo em dólar: vazio = null (padrão); inválido = undefined. Exportada para teste. */
 export function lerDolar(t: string): number | null | undefined {

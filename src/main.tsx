@@ -19,7 +19,7 @@ if (!googleClientId) {
 // O GoogleOAuthProvider precisa SEMPRE envolver a app, mesmo sem clientId.
 // O hook useGoogleLogin lança "GoogleOAuthProvider is not in the React tree"
 // se chamado fora do provider, derrubando o /auth no ErrorBoundary. Usamos
-// um placeholder quando o clientId não está disponível — o botão de login
+// um placeholder quando o clientId não está disponível - o botão de login
 // social já checa `googleEnabled` antes de disparar, então fica safe.
 const effectiveClientId = googleClientId || "placeholder.apps.googleusercontent.com";
 

@@ -217,7 +217,7 @@ export function pedidoDetalhe(quem, demandId) {
       nome: s.profissional?.nome || "Profissional", uid, escolhido: !!s.chamado_em,
       sub: [s.profissional?.profissao, s.mostrado != null ? "cliente vê " + Math.round(Number(s.mostrado)) + "%" : "", s.chamado_em ? "chamado " + fmt.dataHora(s.chamado_em) : "não chamado"].filter(Boolean).join(" · "),
       oferta: of && of.mensagem ? [of.mensagem, fmt.dataHora(of.enviada_em)] : undefined,
-      propId: s.fechou ? "fechou" : null, enviada: true, valor: s.fechou ? "Fechou" : s.respondeu ? "Respondeu" : "—", st: s.fechou ? "Fechou contrato" : "", cor: "#7EE0B0",
+      propId: s.fechou ? "fechou" : null, enviada: true, valor: s.fechou ? "Fechou" : s.respondeu ? "Respondeu" : "-", st: s.fechou ? "Fechou contrato" : "", cor: "#7EE0B0",
     };
   });
   const profs = Array.isArray(d?.pedido?.profissoes) ? d.pedido.profissoes.map((p) => (typeof p === "string" ? p : p?.rotulo || p?.nome || p?.id)).filter(Boolean) : [];

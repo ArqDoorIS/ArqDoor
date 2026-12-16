@@ -21,7 +21,7 @@ export function TabelaDePessoas({ dados, ids, total, investigar }: { dados: TCam
               <tr key={id} className="border-t border-slate-100">
                 <td className="py-1.5 font-semibold text-slate-900">{p?.nome ?? `Conta ${id}`}</td>
                 <td><EtiquetaPH id={id} leve /></td>
-                <td className="text-slate-600">{p?.situacao ?? "—"}</td>
+                <td className="text-slate-600">{p?.situacao ?? "-"}</td>
                 <td><SeloTemp t={p?.temperatura} /></td>
                 <td>{pct(p?.chance)}</td>
                 <td className="text-right"><button type="button" onClick={() => investigar(id)} className="rounded-full bg-slate-900 px-2.5 py-1 text-[11px] font-bold text-white">investigar</button></td>

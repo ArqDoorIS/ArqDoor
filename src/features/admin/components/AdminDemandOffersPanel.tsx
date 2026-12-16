@@ -36,7 +36,7 @@ type Oferta = {
   profissional: Profissional;
 };
 
-// mesmas faixas do app (provisórias): ≥75 verde, 50–74 amarelo, <50 vermelho
+// mesmas faixas do app (provisórias): ≥75 verde, 50-74 amarelo, <50 vermelho
 const tomDoPercentual = (v: number | null) =>
   v == null ? ("slate" as const) : v >= 75 ? ("emerald" as const) : v >= 50 ? ("amber" as const) : ("rose" as const);
 

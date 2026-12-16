@@ -132,14 +132,14 @@ export function ConversasDaPessoa({ id, nome, f, abrir, investigar }: Props) {
                 return (
                   <tr key={c.conversation_id} className="border-t border-slate-100 align-top">
                     <td className="py-1.5">
-                      <b className="block text-slate-900">{p?.name ?? "—"}</b>
+                      <b className="block text-slate-900">{p?.name ?? "-"}</b>
                       {p ? <button type="button" onClick={() => investigar(p.id)} className="text-left"><EtiquetaPH id={p.id} leve /> <small className="text-xs text-slate-400">{p.type === "prestador" ? "profissional" : "cliente"}</small></button> : null}
                     </td>
                     <td className="py-1.5">{c.message_count}</td>
-                    <td className="max-w-[320px] py-1.5"><small className="block text-[11px] text-slate-400">{quando(c.last_message_at)}</small><span className="line-clamp-2 text-xs text-slate-600">{c.last_message_preview ?? "—"}</span></td>
-                    <td className="py-1.5">{c.contracts.length || "—"}</td>
+                    <td className="max-w-[320px] py-1.5"><small className="block text-[11px] text-slate-400">{quando(c.last_message_at)}</small><span className="line-clamp-2 text-xs text-slate-600">{c.last_message_preview ?? "-"}</span></td>
+                    <td className="py-1.5">{c.contracts.length || "-"}</td>
                     <td className="whitespace-nowrap py-1.5 text-right">
-                      <button type="button" className="mr-1 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold" onClick={() => abrir({ titulo: `Chat com ${p?.name ?? "—"}`, sub: `${nome} · ${c.message_count} mensagens`, corpo: <ChatCompleto id={c.conversation_id} dono={id} /> })}>ver</button>
+                      <button type="button" className="mr-1 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold" onClick={() => abrir({ titulo: `Chat com ${p?.name ?? "-"}`, sub: `${nome} · ${c.message_count} mensagens`, corpo: <ChatCompleto id={c.conversation_id} dono={id} /> })}>ver</button>
                       <BotaoBaixarChat id={c.conversation_id} />
                     </td>
                   </tr>
@@ -156,7 +156,7 @@ export function ConversasDaPessoa({ id, nome, f, abrir, investigar }: Props) {
             <thead className="text-[11px] uppercase tracking-wide text-slate-400"><tr><th className="py-1">Conversa</th><th>Quando</th><th>Mensagens</th><th>Custo</th><th>Sinais</th><th /></tr></thead>
             <tbody>{f.conversas_ia.map((c) => (
               <tr key={c.id} className="border-t border-slate-100">
-                <td className="py-1.5 font-semibold">{rotulo(c.tipo)}</td><td>{quando(c.quando)}</td><td>{c.mensagens}</td><td>{c.custo_usd == null ? "—" : usd(c.custo_usd)}</td><td>{c.sinais}</td>
+                <td className="py-1.5 font-semibold">{rotulo(c.tipo)}</td><td>{quando(c.quando)}</td><td>{c.mensagens}</td><td>{c.custo_usd == null ? "-" : usd(c.custo_usd)}</td><td>{c.sinais}</td>
                 <td className="whitespace-nowrap text-right">
                   <button type="button" className="mr-1 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold" onClick={() => abrir({ titulo: `Conversa: ${rotulo(c.tipo)}`, sub: `${nome} · ${quando(c.quando)}`, corpo: <ConversaCompleta id={c.id} nome={nome} /> })}>ver</button>
                   <BotaoBaixarConversa id={c.id} />
@@ -179,7 +179,7 @@ export function ContaDaPessoa({ id, nome, f, abrir }: Props) {
     <div className="space-y-4">
       {o ? (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {([["Contratos", o.summary.contracts_count], ["Contratos ativos", o.summary.active_contracts_count], ["Pronto para repassar", reais(o.summary.ready_payout_total)], ["Rascunhos", g ? g.rascunhos.length : "—"]] as [string, string | number][]).map(([k, v]) => (
+          {([["Contratos", o.summary.contracts_count], ["Contratos ativos", o.summary.active_contracts_count], ["Pronto para repassar", reais(o.summary.ready_payout_total)], ["Rascunhos", g ? g.rascunhos.length : "-"]] as [string, string | number][]).map(([k, v]) => (
             <div key={k} className="rounded-xl border border-slate-200 bg-white px-3 py-2"><p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">{k}</p><p className="text-lg font-bold text-slate-950">{v}</p></div>
           ))}
         </div>
@@ -194,10 +194,10 @@ export function ContaDaPessoa({ id, nome, f, abrir }: Props) {
               const recusadas = fases.filter((s) => s.status === "Recusado").length;
               const comQuem = id === t.contractor?.id ? t.provider?.name : t.contractor?.name;
               return (
-                <button key={t.id} type="button" onClick={() => abrir({ titulo: `Contrato ${t.id} · ${reais(t.total_price)}`, sub: `${nome} com ${comQuem ?? "—"}`, corpo: <DetalheDoContrato t={t} donoId={id} aoMudar={ops.deNovo} /> })}
+                <button key={t.id} type="button" onClick={() => abrir({ titulo: `Contrato ${t.id} · ${reais(t.total_price)}`, sub: `${nome} com ${comQuem ?? "-"}`, corpo: <DetalheDoContrato t={t} donoId={id} aoMudar={ops.deNovo} /> })}
                   className="flex w-full items-center justify-between gap-3 rounded-lg border border-slate-200 px-2.5 py-2 text-left hover:border-orange-300">
                   <span>
-                    <b className="block text-[13px] text-slate-900">{reais(t.total_price)} · contrato {t.id} · com {comQuem ?? "—"}</b>
+                    <b className="block text-[13px] text-slate-900">{reais(t.total_price)} · contrato {t.id} · com {comQuem ?? "-"}</b>
                     <small className="text-xs text-slate-500">{STATUS_CONTRATO[t.status] ?? t.status} · {feitas} de {fases.length} fases concluídas{recusadas ? ` · ${recusadas} recusada(s)` : ""} · {t.payment_status ? STATUS_PAGAMENTO[t.payment_status] ?? t.payment_status : "sem pagamento"}</small>
                   </span>
                   <span className="text-slate-400">›</span>

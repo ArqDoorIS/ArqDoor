@@ -15,7 +15,7 @@ import type { ConteudoJanela } from "./comum";
  * que mede a IA analista. Aqui a pergunta é uma só: o % do cartão acerta quem fecha?
  */
 
-const auc = (v: number | null | undefined) => (v == null ? "—" : v.toFixed(2).replace(".", ","));
+const auc = (v: number | null | undefined) => (v == null ? "-" : v.toFixed(2).replace(".", ","));
 /** Leitura em palavras do acerto (0,5 = chute). */
 const leitura = (v: number | null | undefined) => (v == null ? "sem dado" : v >= 0.8 ? "muito bom" : v >= 0.7 ? "bom" : v >= 0.6 ? "fraco" : "quase chute");
 
@@ -94,7 +94,7 @@ export function AbaKirios({ abrir, investigar }: { abrir?: (c: ConteudoJanela) =
             <thead className="text-[11px] uppercase tracking-wide text-slate-400"><tr><th className="py-1">Faixa do %</th><th>Cartões</th><th>Disse</th><th>Fechou</th><th className="w-2/5" /></tr></thead>
             <tbody>{(k.calibracao ?? []).map((f) => (
               <tr key={f.faixa} className="border-t border-slate-100">
-                <td className="py-1.5 font-semibold">{f.faixa}</td><td>{f.cartoes}</td><td>{f.disse_media == null ? "—" : `${Math.round(f.disse_media)}%`}</td><td className="font-bold">{f.fechou_pct == null ? "—" : `${Math.round(f.fechou_pct)}%`}</td>
+                <td className="py-1.5 font-semibold">{f.faixa}</td><td>{f.cartoes}</td><td>{f.disse_media == null ? "-" : `${Math.round(f.disse_media)}%`}</td><td className="font-bold">{f.fechou_pct == null ? "-" : `${Math.round(f.fechou_pct)}%`}</td>
                 <td>{f.fechou_pct != null && f.disse_media != null ? <div className="relative h-2 rounded-full bg-slate-100"><i className="absolute inset-y-0 left-0 rounded-full bg-orange-300" style={{ width: `${Math.min(100, f.fechou_pct)}%` }} /><b className="absolute -top-1 h-4 w-0.5 bg-slate-900" style={{ left: `${Math.min(100, f.disse_media)}%` }} /></div> : null}</td>
               </tr>
             ))}</tbody>
@@ -119,7 +119,7 @@ export function AbaKirios({ abrir, investigar }: { abrir?: (c: ConteudoJanela) =
           <table className="w-full min-w-[640px] text-left text-sm">
             <thead className="text-[11px] uppercase tracking-wide text-slate-400"><tr><th className="py-1">Faixa</th><th>Mostrados</th><th>Abriu o perfil</th><th>Conversou</th><th>Proposta</th><th>Contrato</th></tr></thead>
             <tbody>{(k.funil_por_faixa ?? []).map((f) => {
-              const c = (n: number | null) => n == null ? <span className="text-slate-300">—</span> : <span><b>{n}</b> <span className="text-xs text-slate-400">{f.mostrados ? Math.round((n / f.mostrados) * 100) : 0}%</span></span>;
+              const c = (n: number | null) => n == null ? <span className="text-slate-300">-</span> : <span><b>{n}</b> <span className="text-xs text-slate-400">{f.mostrados ? Math.round((n / f.mostrados) * 100) : 0}%</span></span>;
               return <tr key={f.faixa} className="border-t border-slate-100"><td className="py-1.5 font-semibold">{f.faixa}</td><td><b>{f.mostrados}</b></td><td>{c(f.perfil_aberto)}</td><td>{c(f.conversa)}</td><td>{c(f.proposta)}</td><td className="text-orange-700">{c(f.contrato)}</td></tr>;
             })}</tbody>
           </table>
@@ -129,12 +129,12 @@ export function AbaKirios({ abrir, investigar }: { abrir?: (c: ConteudoJanela) =
       <div className="grid gap-4 lg:grid-cols-2">
         <SectionCard title="Saúde do mercado" subtitle="O match não pode ganhar contrato às custas dos profissionais">
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            <Numero rotulo="Liquidez 48 h" valor={m.liquidez_48h_pct == null ? "—" : `${Math.round(m.liquidez_48h_pct)}%`} ajuda="pedidos com oferta em 48 h" />
-            <Numero rotulo="Ofertas por pedido" valor={m.ofertas_por_pedido == null ? "—" : m.ofertas_por_pedido.toFixed(1).replace(".", ",")} ajuda={`${m.pedidos} pedidos`} />
+            <Numero rotulo="Liquidez 48 h" valor={m.liquidez_48h_pct == null ? "-" : `${Math.round(m.liquidez_48h_pct)}%`} ajuda="pedidos com oferta em 48 h" />
+            <Numero rotulo="Ofertas por pedido" valor={m.ofertas_por_pedido == null ? "-" : m.ofertas_por_pedido.toFixed(1).replace(".", ",")} ajuda={`${m.pedidos} pedidos`} />
             <Numero rotulo="Pedidos sem oferta" valor={m.pedidos_sem_oferta} />
-            <Numero rotulo="Retomadas" valor={m.retomadas ?? "—"} ajuda="2ª leva de cartões" />
-            <Numero rotulo="Profissionais sem oferta" valor={m.profissionais_sem_oferta_pct == null ? "—" : `${Math.round(m.profissionais_sem_oferta_pct)}%`} ajuda={`de ${m.profissionais_ativos} ativos`} />
-            <Numero rotulo="Concentração" valor={m.concentracao_top10_pct == null ? "—" : `${Math.round(m.concentracao_top10_pct)}%`} ajuda="das ofertas nos 10 profissionais que mais recebem" />
+            <Numero rotulo="Retomadas" valor={m.retomadas ?? "-"} ajuda="2ª leva de cartões" />
+            <Numero rotulo="Profissionais sem oferta" valor={m.profissionais_sem_oferta_pct == null ? "-" : `${Math.round(m.profissionais_sem_oferta_pct)}%`} ajuda={`de ${m.profissionais_ativos} ativos`} />
+            <Numero rotulo="Concentração" valor={m.concentracao_top10_pct == null ? "-" : `${Math.round(m.concentracao_top10_pct)}%`} ajuda="das ofertas nos 10 profissionais que mais recebem" />
           </div>
           {m.sairam != null ? <p className="mt-2 text-xs text-slate-500"><Store className="mr-1 inline h-3.5 w-3.5" />{m.sairam} profissional(is) sumiram no período.</p> : null}
         </SectionCard>

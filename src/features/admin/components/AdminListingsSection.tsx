@@ -417,8 +417,8 @@ export function AdminListingsSection() {
                       {row.type === "demand" && (row.faixa_preco?.ideal_ate || row.faixa_preco?.negociavel_ate) ? (
                         <p className="mt-2 text-xs text-slate-600">
                           <span className="font-semibold text-slate-800">Faixa de preço (privada):</span>{" "}
-                          ideal até {row.faixa_preco?.ideal_ate ? formatCurrency(row.faixa_preco.ideal_ate) : "—"} · negocia até{" "}
-                          {row.faixa_preco?.negociavel_ate ? formatCurrency(row.faixa_preco.negociavel_ate) : "—"}
+                          ideal até {row.faixa_preco?.ideal_ate ? formatCurrency(row.faixa_preco.ideal_ate) : "-"} · negocia até{" "}
+                          {row.faixa_preco?.negociavel_ate ? formatCurrency(row.faixa_preco.negociavel_ate) : "-"}
                         </p>
                       ) : null}
                       {row.type === "demand" && row.sinais_ia?.sinais ? <SinaisConsolidados sinais={row.sinais_ia.sinais} /> : null}
@@ -462,7 +462,7 @@ export function AdminListingsSection() {
                       {row.admin_hidden ? (
                         <p className="mt-2 text-xs text-amber-800">
                           Oculta {formatDateTime(row.admin_hidden_at)}
-                          {row.admin_hidden_reason ? ` — ${row.admin_hidden_reason}` : ""}
+                          {row.admin_hidden_reason ? `: ${row.admin_hidden_reason}` : ""}
                         </p>
                       ) : null}
                     </div>

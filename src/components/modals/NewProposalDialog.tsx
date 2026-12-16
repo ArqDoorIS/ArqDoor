@@ -214,7 +214,7 @@ export function NewProposalDialog({
 }: NewProposalDialogProps) {
   const [priceDigits, setPriceDigits] = React.useState<Record<string, string>>({});
   // Drafts dos inputs de data (BR dd/mm/aaaa). Só commitamos no state global
-  // quando o draft está completo (10 chars) e válido — antes disso o input
+  // quando o draft está completo (10 chars) e válido - antes disso o input
   // exibe o draft local pra o user poder digitar livremente.
   const [dateDrafts, setDateDrafts] = React.useState<Record<string, string>>({});
   const [internalPaymentGroups, setInternalPaymentGroups] = React.useState<PaymentGroup[]>([
@@ -235,7 +235,7 @@ export function NewProposalDialog({
   );
 
   // Taxa de plataforma: 5% sobre o total, com teto de R$ 1.500. Calcula no
-  // cliente apenas pra exibição — o cálculo definitivo é feito no backend
+  // cliente apenas pra exibição - o cálculo definitivo é feito no backend
   // no endpoint /ticket/:id/finalize-fee após criar as etapas.
   const PLATFORM_FEE_RATE = 0.05;
   const PLATFORM_FEE_CAP = 1500;
@@ -341,7 +341,7 @@ export function NewProposalDialog({
   }, [proposalSteps, onUpdateStep]);
 
   // Garante que todo paymentGroupId referenciado por uma step existe na lista
-  // de grupos. NÃO remove grupos sem etapas — grupos vazios são intencionais
+  // de grupos. NÃO remove grupos sem etapas - grupos vazios são intencionais
   // (criados pelo usuário antes de mover etapas pra dentro).
   React.useEffect(() => {
     if (!open) return;
@@ -442,7 +442,7 @@ export function NewProposalDialog({
   }, []);
 
   // A etapa de assinatura é instantânea (ocupa só o dia de hoje). A primeira
-  // etapa real pode começar a partir de HOJE — só não pode ser anterior.
+  // etapa real pode começar a partir de HOJE - só não pode ser anterior.
   // Etapas seguintes começam pelo menos no dia seguinte ao fim da anterior.
   const getStepMinStart = (idx: number): string => {
     if (idx === 0) return todayIso;
@@ -544,7 +544,7 @@ export function NewProposalDialog({
       return false;
     }
 
-    // Datas são opcionais individualmente — o hook createProposal preenche
+    // Datas são opcionais individualmente - o hook createProposal preenche
     // automaticamente o que faltar. Só bloqueamos quando ambas existem e a
     // final é anterior à inicial, ou quando uma etapa começa antes do mínimo
     // permitido (depois da assinatura / depois da etapa anterior).

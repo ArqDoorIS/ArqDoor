@@ -67,7 +67,7 @@ export function ProviderRatingsSection({
       <CardContent>
         <div className="flex flex-wrap items-center gap-4 justify-between">
           <div>
-            <p className="text-3xl font-bold">{ratings.count > 0 ? ratings.average.toFixed(1) : "—"}</p>
+            <p className="text-3xl font-bold">{ratings.count > 0 ? ratings.average.toFixed(1) : "-"}</p>
             <p className="text-sm text-muted-foreground">
               {ratings.count} avaliação{ratings.count !== 1 ? "es" : ""}
             </p>
