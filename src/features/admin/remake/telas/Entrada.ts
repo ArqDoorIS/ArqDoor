@@ -52,7 +52,7 @@ export default class Component extends DCLogic {
         return { label, on: String(on), pick: () => (id === st.amb ? this.setState({ prodConf: false }) : id === 'producao' ? (st.prodConf ? painel.trocarAmbiente && painel.trocarAmbiente('producao') : this.setState({ prodConf: true })) : painel.trocarAmbiente && painel.trocarAmbiente('staging')),
         estilo: 'flex: 1; border: 0; cursor: pointer; padding: 8px 12px; border-radius: 8px; font-family: inherit; font-size: 13px; font-weight: 700; ' + (on ? (id === 'staging' ? 'background: rgba(245,184,75,0.18); color: #F5B84B' : 'background: rgba(255,255,255,0.12); color: #F4F2EE') : 'background: transparent; color: #8F8B85') }; }),
       ambNome: stg ? 'staging' : 'produção',
-      passoSenha: st.passo === 'senha', passoCodigo: st.passo === 'codigo', passoDentro: st.passo === 'dentro',
+      passoSenha: st.passo === 'senha', passoCodigo: st.passo === 'codigo',
       email: st.email, senha: st.senha, codigo: st.codigo, aviso: st.aviso,
       avisoEstilo: st.aviso ? 'font-size: 12.5px; color: #FF9B8A' : 'display: none',
       digitaEmail: (e) => this.setState({ email: e.target.value, aviso: '' }), digitaSenha: (e) => this.setState({ senha: e.target.value, aviso: '' }),

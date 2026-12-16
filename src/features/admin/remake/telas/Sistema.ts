@@ -427,7 +427,7 @@ export default class Component extends DCLogic {
       escolherEstilo: 'height: 36px; padding: 0 14px; border-radius: 10px; font-family: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; border: 1px dashed ' + (st.snArq ? 'rgba(126,224,176,0.5); background: rgba(126,224,176,0.06); color: #A9EBCB' : 'rgba(255,255,255,0.2); background: transparent; color: #D9D5CE'),
       enviarEstilo: btnS(RD || snPode, '#F3EFD9'),
       enviar: RD ? () => painel.abrirAntigo({ tipo: 'sinapi' }) : () => { if (!snPode) return; this.setState({ snV: [{ id: 's' + (snV.length + 1), mes: st.snMes.trim(), st: 'lida', quando: '07/12/2026', por: 'Rafael', itens: 4836 }].concat(snV), snMes: '', snArq: null, aviso: 'Arquivo recebido e lido. Agora rode a checagem antes de ativar.' }); },
-      dica: RD ? 'O envio do arquivo abre o quadro do SINAPI (o mesmo do painel antigo), que lê o .zip da Caixa. Checar, ativar e voltar funcionam aqui.' : !snMesOk ? 'Escreva o mês de referência no formato mm/aaaa e anexe o arquivo baixado da Caixa.' : !st.snArq ? 'Agora anexe o arquivo.' : 'Pronto para enviar. Depois de lido, rode a checagem e ative.',
+      dica: RD ? 'O envio do arquivo abre o quadro do SINAPI, que lê o .zip da Caixa. Checar, ativar e voltar funcionam aqui.' : !snMesOk ? 'Escreva o mês de referência no formato mm/aaaa e anexe o arquivo baixado da Caixa.' : !st.snArq ? 'Agora anexe o arquivo.' : 'Pronto para enviar. Depois de lido, rode a checagem e ative.',
       versoes: snV.map((x) => ({ mes: x.mes, st: SN_ST[x.st][0], stEstilo: 'font-size: 12.5px; font-weight: 700; color: ' + SN_ST[x.st][1], sub: x.itens.toLocaleString('pt-BR') + ' itens · enviada em ' + x.quando + ' por ' + x.por,
         checarEstilo: x.st === 'lida' ? btnS(!snOc) : 'display: none', checarTxt: snOc === 'c' + x.id ? 'Checando…' : 'Checar se a IA consegue ler',
         checar: RD ? () => snFazer('c' + x.id, () => S.checarSinapi(x.id), 'Checagem de ' + x.mes + ' feita. Se passou, já dá para ativar.') : () => snSet((l) => l.map((y) => y.id === x.id ? { ...y, st: 'checada' } : y)),
@@ -518,8 +518,9 @@ export default class Component extends DCLogic {
     const lEi = RD ? S.errosInvestigando(this) : null;
     const abertos = RD ? (lEr && lEr.ok && lEi && lEi.ok ? lEr.valor.novos + lEi.valor : null) : ERR.filter((e) => e[2] !== 'ok').length;
     // ---------- Dispositivos da equipe ----------
-    // Real: GET /admin/devices traz os aparelhos de quem está logado (o backend não lista os dos outros).
-    const lDv = RD ? S.dispositivos(this) : null;
+    // Real: GET /admin/devices/equipe traz os aparelhos de toda a equipe (só o dono lê; o Sistema é só do
+    // dono). Revogar continua só o próprio aparelho (B13, Vitor, 15/12/2026).
+    const lDv = RD ? S.dispositivosDaEquipe(this) : null;
     const DV_EX = [
       ['v1', 'Rafael', 'Chrome no Mac', 'São Paulo, SP', 'agora', '12/10', true],
       ['v2', 'Rafael', 'Safari no iPhone', 'São Paulo, SP', 'hoje 07:10', '03/11', false],
@@ -527,13 +528,14 @@ export default class Component extends DCLogic {
       ['v4', 'Vitor', 'Firefox no Linux', 'Campinas, SP', '18/11', '18/11', false],
     ];
     const euNome = (painel.membro && (painel.membro.nome || painel.membro.email)) || 'Você';
-    const DV_BASE = RD ? (lDv && lDv.ok ? lDv.valor : []).map((x) => [x.id, euNome, x.label || 'Aparelho', 'IP ' + (x.ip || '?'), fmt.relativo(x.last_seen_at), dm(x.created_at), false]) : DV_EX;
+    const nomeDoMembro = (x) => (x.meu ? euNome : (x.membro && (x.membro.nome || x.membro.email)) || 'Membro #' + (x.membro && x.membro.id)) + (x.membro && x.membro.papel === 'reviewer' ? ' (revisor)' : '');
+    const DV_BASE = RD ? (lDv && lDv.ok ? lDv.valor : []).map((x) => [x.id, nomeDoMembro(x), x.label || 'Aparelho', 'IP ' + (x.ip || '?'), fmt.relativo(x.last_seen_at), dm(x.created_at), false, !!x.meu]) : DV_EX;
     const dvRev = RD ? {} : st.dvRev || {}, dvAc = st.dvAc || null, dvMot = st.dvMot || '';
     const dv = {
-      lista: DV_BASE.map(([id, quem, aparelho, onde, uso, desde, este]) => { const rev = dvRev[id]; const ab = dvAc && dvAc.id === id; const pode = dvMot.trim().length >= 5;
+      lista: DV_BASE.map(([id, quem, aparelho, onde, uso, desde, este, meu = true]) => { const rev = dvRev[id]; const ab = dvAc && dvAc.id === id; const pode = dvMot.trim().length >= 5;
         return { quem, sigla: quem.slice(0, 2).toUpperCase(), aparelho, sub: onde + ' · último uso ' + uso + ' · confiável desde ' + desde, este: este ? 'Este aparelho' : '', esteEstilo: este ? 'font-size: 11.5px; font-weight: 800; color: #7EE0B0' : 'display: none',
           stTxt: rev ? 'Revogado ' + rev : 'Confiável', stEstilo: 'font-size: 12px; font-weight: 700; color: ' + (rev ? '#F87171' : '#7EE0B0'),
-          podeRevogar: !rev && !este, revogar: () => this.setState({ dvAc: ab ? null : { id, conf: false }, dvMot: '' }), aberto: !!ab,
+          podeRevogar: !rev && !este && meu, revogar: () => this.setState({ dvAc: ab ? null : { id, conf: false }, dvMot: '' }), aberto: !!ab,
           mot: ab ? dvMot : '', digita: (e) => this.setState({ dvMot: e && e.target ? e.target.value : '', dvAc: { id, conf: false } }),
           confTxt: ab && dvAc.conf ? 'Tem certeza? Sim, revogar' : 'Revogar aparelho',
           confEstilo: 'height: 34px; padding: 0 14px; border: 0; border-radius: 10px; font-family: inherit; font-size: 12.5px; font-weight: 800; ' + (pode ? 'cursor: pointer; color: #141413; background: ' + (ab && dvAc.conf ? '#F87171' : '#F3EFD9') : 'cursor: not-allowed; color: #6F6C67; background: rgba(255,255,255,0.06)'),
@@ -612,9 +614,10 @@ export default class Component extends DCLogic {
     // PostHog de leitura: routerAdmin.js:218-219
     const phT = travado('ph', [['projeto', 'Projeto', '48213', (v) => v, (v) => /^\d+$/.test(String(v).trim()), 'Número do projeto'], ['host', 'Endereço', 'https://us.posthog.com', (v) => v, (v) => /^https:\/\//.test(String(v).trim()), 'https://…'], ['chave', 'Chave pessoal', 'phx_••••••••ab12', (v) => String(v).startsWith('phx_') && String(v).length > 12 ? 'phx_••••••••' + String(v).slice(-4) : v, (v) => String(v).startsWith('phx_'), 'phx_… (fica cifrada)']], 'Leitura do PostHog atualizada.');
     const lPh = RD ? S.posthog(this) : null; const phR = lPh && lPh.ok ? lPh.valor : null;
-    const ph = RD ? { ...phT, editando: false, lendo: true, campos: [{ l: 'Projeto', v: phR ? phR.projeto || '-' : '…', ed: '', dica: '' }, { l: 'Endereço', v: phR ? phR.host || '-' : '…', ed: '', dica: '' }, { l: 'Chave pessoal', v: phR ? (phR.ligado ? 'Configurada (fica fora do painel novo)' : 'Não configurada') : '…', ed: '', dica: '' }],
-        liberar: () => this.setState({ aviso: 'A leitura do PostHog usa uma chave pessoal, e chaves ficam fora do painel novo. Para trocar, use o painel antigo.' }),
-        status: !phR ? 'Lendo…' : phR.ligado ? 'Chave configurada' : 'Sem chave', statusEstilo: selo(phR && phR.ligado ? '#7EE0B0' : '#F5B84B'), falta: '', testar: () => this.setState({ aviso: 'O teste de conexão usa a chave do PostHog e fica no painel antigo.' }) }
+    const ph = RD ? { ...phT, editando: false, lendo: true, campos: [{ l: 'Projeto', v: phR ? phR.projeto || '-' : '…', ed: '', dica: '' }, { l: 'Endereço', v: phR ? phR.host || '-' : '…', ed: '', dica: '' }, { l: 'Chave pessoal', v: phR ? (phR.ligado ? 'Configurada (guardada cifrada no servidor)' : 'Não configurada') : '…', ed: '', dica: '' }],
+        // lote 4: a chave pessoal se troca e se confere na Análise ("Ligar o PostHog"), que abre por cima desta tela
+        liberar: () => { this.setState({ aviso: 'A chave do PostHog se troca na Análise, no botão "Ligar o PostHog".' }); painel.abrirAntigo({ tipo: 'analise' }); },
+        status: !phR ? 'Lendo…' : phR.ligado ? 'Chave configurada' : 'Sem chave', statusEstilo: selo(phR && phR.ligado ? '#7EE0B0' : '#F5B84B'), falta: '', testar: () => { this.setState({ aviso: 'Com a chave certa, a Análise mostra os passos antes do login: é ali que a conexão se confere.' }); painel.abrirAntigo({ tipo: 'analise' }); } }
       : { ...phT, status: st.phTeste === 'falhou' ? 'Sem resposta' : 'Conectado', statusEstilo: selo(st.phTeste === 'falhou' ? '#F87171' : '#7EE0B0'),
       falta: phT.falta || (st.phTeste ? 'Conexão ok: o projeto ' + phT.vals.projeto + ' respondeu agora.' : ''), testar: () => this.setState({ phTeste: 'ok' }) };
     // Gateway e margem: PlatformSettings.js:32-53, PUT /platform-settings
@@ -633,8 +636,8 @@ export default class Component extends DCLogic {
       taxa: ['Taxa da plataforma', cont('taxa', numS(txAt.pct) + '% · ' + brl2(txAt.piso).replace(',00', '') + ' a ' + (txAt.teto == null ? 'sem teto' : brl2(txAt.teto).replace(',00', ''))), 'Quanto a ArqDoor fica de cada fase paga: percentual com piso e teto. Mudança vale só para propostas novas; contrato aceito mantém a taxa da época.'],
       algoritmo: ['Algoritmo do match', cont('algoritmo', alVers[0].v), 'Regras e pesos que montam a lista de profissionais de cada pedido. Quem entra no match fica em Pessoas, Match, Configurações.'],
       documentos: ['Documentos do sistema', cont('documentos', snAtiva ? snAtiva.mes : ''), 'Arquivos que o sistema usa por trás. Por enquanto, a tabela do SINAPI.'],
-      // Real: GET /admin/devices traz só os aparelhos de quem está logado; o título não promete os da equipe (B13).
-      dispositivos: [RD ? 'Seus dispositivos' : 'Dispositivos da equipe', cont('dispositivos', String(DV_BASE.filter(([id]) => !dvRev[id]).length)), RD ? 'Os aparelhos em que você entra no painel. Cada membro vê e revoga só os dele. Revogue um aparelho perdido ou estranho.' : 'Aparelhos que a equipe usa para entrar no painel. Revogue um aparelho perdido ou estranho.'],
+      // Real: GET /admin/devices/equipe traz os aparelhos de toda a equipe; revogar, só os seus (B13).
+      dispositivos: ['Dispositivos da equipe', cont('dispositivos', String(DV_BASE.filter(([id]) => !dvRev[id]).length)), RD ? 'Os aparelhos em que cada membro entra no painel. Você revoga só os seus; para tirar o acesso de outra pessoa, desative o membro na Equipe (os aparelhos dela saem juntos).' : 'Aparelhos que a equipe usa para entrar no painel. Revogue um aparelho perdido ou estranho.'],
       telemetria: ['Telemetria', cont('telemetria', tmOn ? 'ligada' : 'desligada'), 'Liga e desliga o envio do uso do app para o PostHog, e apaga a localização de uma visita.'],
       lembrete: ['Lembrete em massa', lb.n, 'Lembra de uma vez os perfis que ainda não cadastraram telefone.'],
       impulso: ['Impulsionamento', cont('impulso', impVers[0].v), 'Regras padrão de pontos. Valem para todo perfil que segue o padrão; quem tem faixas próprias não muda.'],

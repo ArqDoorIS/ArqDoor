@@ -4,6 +4,7 @@ import { DCLogic } from '../dc/runtime';
 import { funil as funilDaAnalise, etapasDoFunil, larguraDaBase, pctDaAnterior } from '../dados/visao';
 import { linhasDePessoas, colunasDosProfissionais, filaDeAtencao, todosOsDocumentos, problemasReais, decidirDenuncia } from '../dados/pessoas';
 import { painel, api, esquecer, fmt, comExemplo, ler } from '../ponte';
+import { visualizadorDoDocumento, soltarArquivos } from '../dados/arquivosDoDocumento';
 import { API_BASE_URL } from '@/lib/queryClient';
 import { ambienteDoServidor } from '@/lib/ambienteDoPainel';
 export const definicaoDasProps = {"$preview":{"width":1440,"height":1000}};
@@ -343,7 +344,7 @@ export default class Component extends DCLogic {
     const DR = todosOsDocumentos(this);
     const SIT = { em_analise: 'pendente', aprovado: 'aprovado', recusado: 'recusado' };
     const DOCS = (DR.ok ? DR.valor : []).filter((d) => SIT[d.status]).map((d) => ({ id: d.id, nome: (d.user && d.user.name) || 'Sem nome', ph: fmt.ph(d.user && d.user.id), cidade: d.user && d.user.type === 'prestador' ? 'Profissional' : 'Cliente',
-      tipoId: d.type, tipo: d.label || DTN[d.type] || d.type, arquivo: 'arquivo enviado', quando: fmt.relativo(d.created_at), ts: Date.parse(d.created_at) || 0, sit: SIT[d.status], motivo: d.rejection_reason || '', url: d.file_url, userId: d.user && d.user.id }));
+      tipoId: d.type, tipo: d.label || DTN[d.type] || d.type, arquivo: 'arquivo enviado', quando: fmt.relativo(d.created_at), ts: Date.parse(d.created_at) || 0, sit: SIT[d.status], motivo: d.rejection_reason || '', url: d.file_url, userId: d.user && d.user.id, bruto: d }));
     const DS = { pendente: ['Pendentes', 'Aguardando verificação', '#F5B84B'], aprovado: ['Aprovados', 'Aprovado', '#7EE0B0'], recusado: ['Recusados', 'Recusado', '#F87171'] };
     const docSt = DS[st.docSt] ? st.docSt : 'pendente';
     const docTipoId = DTN[st.docTipo] ? st.docTipo : 'todos';
@@ -360,14 +361,13 @@ export default class Component extends DCLogic {
     const decide = (id, sit, motivo) => async () => {
       try { await api('POST', '/admin/documents/' + id + '/review', { aprovar: sit === 'aprovado', motivo: motivo || undefined }); }
       catch (e) { this.setState({ docErro: 'Não salvou: ' + ((e && e.message) || e) }); return; }
-      this.setState({ doc: null, docRecusa: false, docMotivo: '', docAbriu: false, docErro: '' }); esquecer('/admin/documents'); };
-    const slug = (x) => String(x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      soltarArquivos(); this.setState({ doc: null, docRecusa: false, docMotivo: '', docErro: '', docZoom: null }); esquecer('/admin/documents'); };
     const motivoOk = (st.docMotivo || '').trim().length >= 5;
     const doc = DA ? { ...DA, status: DS[DA.sit][1], statusEstilo: 'padding: 3px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; color: ' + DS[DA.sit][2] + '; background: ' + rgba(DS[DA.sit][2], 0.12),
       motivoEstilo: DA.motivo || st.docErro ? 'font-size: 12.5px; color: #F87171' : 'display: none', motivo: st.docErro ? st.docErro : DA.motivo ? 'Motivo da recusa: ' + DA.motivo : '',
       aprovar: decide(DA.id, 'aprovado', ''), recusar: () => this.setState({ docRecusa: true }),
-      arquivoNome: slug(DA.tipo) + '-' + slug(DA.nome) + '.pdf', abrirPdf: () => { try { window.open(API_BASE_URL + DA.url, '_blank', 'noopener'); } catch (e) { /* bloqueado pelo navegador */ } this.setState({ docAbriu: true }); },
-      abriuEstilo: st.docAbriu ? 'font-size: 12px; color: #8F8B85' : 'display: none',
+      // o arquivo dentro do modal: frente e verso lado a lado, ou o PDF (16/12/2026, documento-frente-e-verso)
+      ...visualizadorDoDocumento(this, DA.bruto, { lado: st.docZoom || null, maior: !!st.docZoomMaior, mudar: (z) => this.setState({ docZoom: z.lado, docZoomMaior: z.maior }) }),
       botoesEstilo: st.docRecusa ? 'display: none' : 'display: flex; justify-content: flex-end; gap: 8px',
       recusaEstilo: st.docRecusa ? 'display: flex; flex-direction: column; gap: 12px; padding: 14px; border-radius: 14px; background: rgba(248,113,113,0.05); box-shadow: inset 0 0 0 1px rgba(248,113,113,0.25)' : 'display: none' } : {};
 
@@ -684,6 +684,8 @@ export default class Component extends DCLogic {
       const notaOk = simples || (st.probNota || '').trim().length >= 5;
       const pronto = !!acao && notaOk && valorOk;
       const pessoa = (n) => pessoas.find((x) => x.nome === n);
+      const recFora = !!(PA.real && PA.real.tipo === 'reclamacao');
+      const podeAbrirContrato = recFora && !painel.revisor && !!PA.real.contratoId && !!PA.real.donoId;
       pb = { titulo: PA.titulo, tipo: PT[PA.tipo][0], cor: PT[PA.tipo][1], d: PT[PA.tipo][2], chip: chip(PT[PA.tipo][1], 42), grav: GRAV[PA.grav][0], gravEstilo: gravEst(PA.grav),
         status: PA.res ? 'Resolvido' : stx, statusEstilo: 'font-size: 11.5px; font-weight: 700; color: ' + (PA.res ? '#7EE0B0' : sc), resumo: PA.resumo,
         infos: [{ l: 'Origem', v: PA.origem, estilo: 'font-size: 13px; font-weight: 600; color: #EDEBE7' }, { l: 'Aberto', v: PA.aberto, estilo: 'font-size: 13px; font-weight: 600; color: #EDEBE7' },
@@ -692,10 +694,13 @@ export default class Component extends DCLogic {
         eventos: PA.eventos.concat(PA.res ? [[PA.res[2], PA.res[0] === 'Marcar como resolvido' ? 'caso.resolvido' : PA.res[0] === 'Marcar como falso alarme' ? 'caso.falso_alarme' : 'caso.decidido · acao=' + PA.res[0]]] : []).map(([quando, texto], i, arr) => ({ quando, texto, ponto: 'width: 9px; height: 9px; flex: none; margin-top: 4px; border-radius: 99px; background: ' + (i === arr.length - 1 ? PT[PA.tipo][1] : 'rgba(255,255,255,0.2)') })),
         contratoEstilo: PA.contrato ? 'display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,0.025); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.07)' : 'display: none',
         contratoNome: PA.contrato || '', contratoPartes: PA.env.map((e) => e[0]).join(' e ') + (PA.valor && !PA.res ? ' · ' + brl(PA.valor) + ' retido' : ''), contratoChip: chip('#E8611A', 34) + '; color: #E8611A',
-        contratoAviso: st.probContratoAviso === PA.id ? 'Abre a tela do contrato. Os botões de decisão de lá ainda vão ser detalhados.' : '',
-        abrirContrato: () => this.setState({ probContratoAviso: PA.id }),
+        // lote 4: a reclamação de fase se decide nas ações do contrato (envolve reembolso); o botão abre o quadro delas
+        contratoAviso: st.probContratoAviso === PA.id && !podeAbrirContrato
+          ? (!recFora ? 'Caso de exemplo: não há contrato para abrir.' : painel.revisor ? 'O revisor só consulta: as ações do contrato são do dono.' : 'Este contrato não veio com o dono; abra pelo perfil do cliente.')
+          : recFora ? 'A decisão desta reclamação fica nas ações do contrato: envolve reembolso.' : '',
+        abrirContrato: () => (podeAbrirContrato ? painel.abrirAntigo({ tipo: 'contrato', donoId: Number(PA.real.donoId), contratoId: Number(PA.real.contratoId) }) : this.setState({ probContratoAviso: PA.id })),
         decisaoTituloEstilo: simples ? 'display: none' : 'font-size: 13px; font-weight: 700; color: #F4F2EE',
-        decisaoEstilo: PA.res ? 'display: none' : 'display: flex; flex-direction: column; gap: 12px; padding: 14px; border-radius: 14px; background: rgba(255,255,255,0.025); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.07)',
+        decisaoEstilo: PA.res || recFora ? 'display: none' : 'display: flex; flex-direction: column; gap: 12px; padding: 14px; border-radius: 14px; background: rgba(255,255,255,0.025); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.07)',
         acoes: ACOES[PA.tipo].map(([id, label, efeito]) => { const on = st.probAcao === id; return { label, efeito, pick: () => this.setState({ probAcao: id }),
           estilo: 'display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px; border: 0; border-radius: 12px; cursor: pointer; font-family: inherit; text-align: left; color: #EDEBE7; ' + (on ? 'background: rgba(232,97,26,0.12); box-shadow: inset 0 0 0 1.5px #E8611A' : 'background: rgba(255,255,255,0.04)') }; }),
         confEstilo: acao ? 'display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.06)' : 'display: none',
@@ -711,7 +716,7 @@ export default class Component extends DCLogic {
     }
     const probConfirmar = () => { if (!PA || !pb._pronto || st.probSalvando) return;
       if (painel.revisor) { this.setState({ probErro: 'O revisor só consulta.' }); return; }
-      if (!PA.real || PA.real.tipo !== 'denuncia') { this.setState({ probErro: 'Reclamação de fase envolve reembolso: decida no painel antigo, em Reclamações.' }); return; }
+      if (!PA.real || PA.real.tipo !== 'denuncia') { this.setState({ probErro: 'Reclamação de fase se decide nas ações do contrato: use o Abrir contrato.' }); return; }
       const situacao = pb._acao[0] === 'falso' ? 'descartada' : 'resolvida';
       this.setState({ probSalvando: true, probErro: '' });
       decidirDenuncia(PA.real.id, situacao, (st.probNota || '').trim()).then(() => this.setState({ probSalvando: false, probAcao: null, probNota: '', probValor: '' }),
@@ -781,7 +786,8 @@ export default class Component extends DCLogic {
       const tem = !!(this.state.alertas || {})[chave];
       const alerta = tem ? ['Tirar o alerta', 'some da lista de alertas', D_ALERTA, () => { const a = { ...(this.state.alertas || {}) }; delete a[chave]; this.setState({ alertas: a, cmAviso: 'Alerta tirado: ' + titulo + '.' }); }, false]
         : ['Marcar como alerta', 'vai para as notificações da equipe', D_ALERTA, () => this.setState({ alertas: { ...(this.state.alertas || {}), [chave]: true }, cmAviso: 'Marcado como alerta (' + tipo + '): ' + titulo + '. Na versão final, isso entra nas notificações da equipe.' }), true];
-      this.setState({ cm: { ...ondeNoQuadro(e), titulo, acoes: semAlerta ? acoes : acoes.concat([null, alerta]) } }); };
+      // "Marcar como alerta" só mexia nesta tela ("na versão final, isso entra nas notificações"): fica só no exemplo (lote 4)
+      this.setState({ cm: { ...ondeNoQuadro(e), titulo, acoes: semAlerta || !EX ? acoes : acoes.concat([null, alerta]) } }); };
     const D_TESTE = 'M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3M7.5 15h9';
     const marcaTeste = ambienteDoServidor(API_BASE_URL) === 'staging';
     pessoas.forEach((p) => { if (p.ph === 'sem conta') { p.menu = () => {}; return; }
@@ -883,7 +889,7 @@ export default class Component extends DCLogic {
       probAbertos: String(ab.length), probAbertosSub: ab.length === 1 ? 'problema aberto' : 'problemas abertos', probGravBarra, probNumeros, probPrazos, semPrazo: probPrazos.length ? 'display: none' : 'font-size: 12.5px; color: #8F8B85',
       probFonte: PR.carregando ? 'Carregando…' : PR.erro ? 'Erro ao carregar: ' + PR.erro + '.' : '', probAberto: !!PA, pb, probFechar: () => this.setState({ prob: null, probAcao: null, probContratoAviso: null, probErro: '' }), probVoltar: () => this.setState({ probAcao: null }), probConfirmar,
       probNota: st.probNota || '', probValor: st.probValor || '', probDigita: { nota: (e) => { if (e && e.target) this.setState({ probNota: e.target.value }); }, valor: (e) => { if (e && e.target) this.setState({ probValor: e.target.value }); } },
-      verVerificacao: st.aba === 'verificacao', docTipos, docStatus, docs, doc, docAberto: !!DA, fecharDoc: () => this.setState({ doc: null, docRecusa: false, docMotivo: '', docAbriu: false }),
+      verVerificacao: st.aba === 'verificacao', docTipos, docStatus, docs, doc, docAberto: !!DA, fecharDoc: () => { soltarArquivos(); this.setState({ doc: null, docRecusa: false, docMotivo: '', docZoom: null }); },
       docMotivo: st.docMotivo || '', docDigita: (e) => { if (e && e.target) this.setState({ docMotivo: e.target.value }); },
       docMotivos: ['Foto ilegível', 'Documento vencido', 'Dados não conferem com o cadastro', 'Falta frente ou verso', 'Arquivo cortado'].map((label) => ({ label, pick: () => this.setState({ docMotivo: st.docMotivo && st.docMotivo.trim() ? st.docMotivo.trim() + ' ' + label + '.' : label + '.' }) })),
       docFalta: motivoOk ? '' : 'Escreva o motivo para liberar a recusa', docVoltar: () => this.setState({ docRecusa: false }),
@@ -934,7 +940,9 @@ export default class Component extends DCLogic {
       teclaListaBusca: (e) => { if (e && e.stopPropagation) e.stopPropagation(); if (e && e.key === 'Enter') this.setState({ buscaFeita: String(this.state.listaBusca || '').trim(), aba: 'lista' }); },
       buscaFeita: this.state.buscaFeita || '', limparBusca: () => this.setState({ buscaFeita: '', listaBusca: '' }),
       buscaChipEstilo: this.state.buscaFeita ? 'display: inline-flex; align-items: center; gap: 8px; height: 28px; padding: 0 10px; border-radius: 999px; background: rgba(232,97,26,0.12); color: #F4F2EE; font-size: 12px; font-weight: 600' : 'display: none',
-      arraste, perfil, perfilAberto: !!PD, fecharPerfil: () => this.setState({ perfil: null, pfAba: null, pfDe: null, pfRasc: '' }), regioes, rosca, ranking, somaTaxa: brl(somaTaxa), somaTotal: brl(somaTotal), winrate, gaps, gapPrimeiro: gapPrimeiro + ' dias', gapEntre: gapEntre + ' dias', semRanking: ranking.length ? 'display: none' : 'font-size: 12.5px; color: #8F8B85', semGap: gaps.length ? 'display: none' : 'font-size: 12.5px; color: #8F8B85', regiaoEstilo: st.aba === 'funil' ? 'display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: rgba(255,255,255,0.04)' : 'display: none', abasEstilo: ['funil', 'conversas', 'verificacao', 'match', 'notificacoes', 'problemas'].includes(st.aba) ? 'display: none !important' : '', resumoTipo: (RP.totais[st.tipo] || 0) + (st.tipo === 'Profissional' ? ' profissionais' : ' clientes') + ' · ' + doTipo.filter((p) => p.est === 'atencao').length + ' precisam de atenção · ' + doTipo.filter((p) => p.est === 'novo').length + ' sem começar a habilitação', abas, tipos, atalhos, funil, verFunil: st.aba === 'funil', tituloFunil: (st.uf === 'BR' || !UF[st.uf] ? '' : UF[st.uf][0] + ' · ') + 'Funil de ' + (st.tipo === 'Profissional' ? 'profissionais' : 'clientes'), colunas, todos, fila, rodapeLista: todos.length + ' nesta página',
+      arraste, perfil, perfilAberto: !!PD, fecharPerfil: () => this.setState({ perfil: null, pfAba: null, pfDe: null, pfRasc: '' }), regioes, rosca, ranking, somaTaxa: brl(somaTaxa), somaTotal: brl(somaTotal), winrate, gaps, gapPrimeiro: gapPrimeiro + ' dias', gapEntre: gapEntre + ' dias', semRanking: ranking.length ? 'display: none' : 'font-size: 12.5px; color: #8F8B85', semGap: gaps.length ? 'display: none' : 'font-size: 12.5px; color: #8F8B85', regiaoEstilo: st.aba === 'funil' ? 'display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: rgba(255,255,255,0.04)' : 'display: none', // lote 4: o estilo vai no fim do template (antes, o "display: flex" de depois vencia e as abas apareciam sempre)
+      abasEstilo: ['funil', 'conversas', 'verificacao', 'match', 'notificacoes', 'problemas'].includes(st.aba) ? 'display: none' : '',
+      subtitulo: painel.revisor ? 'Documentos enviados para verificação. Abra um para ver e decidir.' : 'Profissionais e clientes. Abra um perfil para ver e alterar tudo da pessoa.', resumoTipo: (RP.totais[st.tipo] || 0) + (st.tipo === 'Profissional' ? ' profissionais' : ' clientes') + ' · ' + doTipo.filter((p) => p.est === 'atencao').length + ' precisam de atenção · ' + doTipo.filter((p) => p.est === 'novo').length + ' sem começar a habilitação', abas, tipos, atalhos, funil, verFunil: st.aba === 'funil', tituloFunil: (st.uf === 'BR' || !UF[st.uf] ? '' : UF[st.uf][0] + ' · ') + 'Funil de ' + (st.tipo === 'Profissional' ? 'profissionais' : 'clientes'), colunas, todos, fila, rodapeLista: todos.length + ' nesta página',
       verQuadro: st.aba === 'quadro', verLista: st.aba === 'lista', verFila: st.aba === 'fila' };
   }
 }

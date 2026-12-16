@@ -4,6 +4,7 @@ import { mensagensDaConversa, contratoParaModal, situacaoDoExtra, mudarFase, tex
 import { DCLogic } from '../dc/runtime';
 import { notasDaEquipe, salvarNota, acoesDoImpulso, contratosReais, impulsoReal, perfilReal, acoesDaConta, corpoDoCadastro, conversasReais, matchsDaPessoa, recebimentoReal } from '../dados/perfil';
 import { painel, fmt, comExemplo, ler, api, esquecer } from '../ponte';
+import { formatoDoDocumento, visualizadorDoDocumento, soltarArquivos } from '../dados/arquivosDoDocumento';
 import { reaisComCentavos } from '../../utils';
 export const definicaoDasProps = {"$preview":{"width":1440,"height":1100}};
 export default class Component extends DCLogic {
@@ -37,18 +38,20 @@ export default class Component extends DCLogic {
     const sitDe = (d) => (!d ? 'nao_enviado' : d.status === 'em_analise' ? 'em_analise' : d.status === 'aprovado' ? 'aprovado' : 'recusado');
     const DOCR = { identidade: ultimoDe(['rg', 'cnh']), contrato_social: ultimoDe(['contrato_social']), situacao_cadastral: ultimoDe(['situacao_cadastral']), carteira_profissional: ultimoDe(['carteira_profissional']) };
     const DOC0 = {
-      identidade: ['Documento de identificação (RG ou CNH)', 'fixo', sitDe(DOCR.identidade), DOCR.identidade ? fmt.dataHora(DOCR.identidade.created_at) : '', DOCR.identidade ? DOCR.identidade.label : ''],
+      identidade: ['Documento de identificação (RG / CIN ou CNH)', 'fixo', sitDe(DOCR.identidade), DOCR.identidade ? fmt.dataHora(DOCR.identidade.created_at) : '', DOCR.identidade ? DOCR.identidade.label : ''],
       contrato_social: ['Contrato social', 'cnpj', sitDe(DOCR.contrato_social), DOCR.contrato_social ? fmt.dataHora(DOCR.contrato_social.created_at) : '', 'Contrato social'],
       situacao_cadastral: ['Situação cadastral (CNPJ)', 'livre', sitDe(DOCR.situacao_cadastral), DOCR.situacao_cadastral ? fmt.dataHora(DOCR.situacao_cadastral.created_at) : '', 'Situação cadastral'],
       carteira_profissional: ['Carteira profissional (CAU/CREA)', 'livre', sitDe(DOCR.carteira_profissional), DOCR.carteira_profissional ? fmt.dataHora(DOCR.carteira_profissional.created_at) : '', 'Carteira profissional'],
     };
     const sitDoc = (id) => DOC0[id][2];
+    // frente e verso (16/12/2026): o envio antigo do RG/CIN ou da CNH em foto tem só a frente
+    const soFrenteDe = (id) => !!(DOCR[id] && formatoDoDocumento(DOCR[id]).soFrente);
     const obrig = (id) => { const r = DOC0[id][1]; if (r === 'fixo') return true; if (r === 'cnpj' && CNPJ) return true; return !!(st.obrig || {})[id]; };
     const DSIT = { em_analise: ['Enviado em ' + DOC0.identidade[3] + ' · aguardando análise', '#F5B84B'], aprovado: ['Enviado · aprovado', '#7EE0B0'], recusado: ['Recusado · aguardando novo envio', '#F87171'], outro: ['Pedimos outro · espaço livre para novo envio', '#9CC7F0'], nao_enviado: ['Não enviado', '#8F8B85'] };
     // leitura dos documentos que falhou não vira "Não enviado" (lote 2, E1)
     const docsErro = R.docsErro ? 'Não deu para ler: ' + R.docsErro : '';
     // recusado mostra o motivo que a pessoa lê no app (GET /admin/documents, rejection_reason; lote 3, B2)
-    const sitTxt = (id) => { const d = DOCR[id]; return sitDoc(id) === 'recusado' && d && d.rejection_reason ? 'Recusado: "' + d.rejection_reason + '" · aguardando novo envio' : DSIT[sitDoc(id)][0]; };
+    const sitTxt = (id) => { const d = DOCR[id]; return sitDoc(id) === 'recusado' && d && d.rejection_reason ? 'Recusado: "' + d.rejection_reason + '" · aguardando novo envio' : DSIT[sitDoc(id)][0] + (sitDoc(id) !== 'recusado' && soFrenteDe(id) ? ' · Só frente' : ''); };
     const docs = Object.keys(DOC0).map((id) => {
       const [nome, regra] = DOC0[id];
       const sit = sitDoc(id), on = obrig(id);
@@ -56,11 +59,13 @@ export default class Component extends DCLogic {
       return {
         nome, status: (on ? 'Obrigatório · ' : 'Opcional · ') + (docsErro || sitTxt(id)), statusEstilo: 'font-size: 12px; color: ' + (docsErro ? '#F87171' : DSIT[sit][1]),
         chip: 'width: 36px; height: 36px; flex: none; border-radius: 11px; display: flex; align-items: center; justify-content: center; background: ' + rgb(DSIT[sit][1], 0.12),
-        cor: DSIT[sit][1], trava: true, travaTexto: trava ? (regra === 'cnpj' ? 'Obrigatório · informou CNPJ' : 'Obrigatório') : 'Opcional · escolher por pessoa: falta backend', livre: false,
+        cor: DSIT[sit][1], trava: true, travaTexto: trava ? (regra === 'cnpj' ? 'Obrigatório · informou CNPJ' : 'Obrigatório') : 'Opcional', livre: false,
         on: String(on), alternar: () => this.setState({ obrig: { ...(st.obrig || {}), [id]: !on } }),
         trilho: 'width: 34px; height: 20px; border-radius: 10px; position: relative; display: inline-block; background: ' + (on ? '#E8611A' : 'rgba(255,255,255,0.12)'),
         bola: 'position: absolute; top: 2px; left: ' + (on ? '16px' : '2px') + '; width: 16px; height: 16px; border-radius: 8px; background: #FFFFFF',
-        ver: sit === 'em_analise' && !RO && !docsErro, abrir: () => this.setState({ docAberto: id, docModo: 'ver', docMotivo: '' }),
+        // em análise: aprovar, recusar ou pedir outro. Antigo "Só frente" já aprovado: abre para pedir o verso (16/12/2026).
+        ver: (sit === 'em_analise' || (sit === 'aprovado' && soFrenteDe(id))) && !RO && !docsErro,
+        abrir: () => this.setState({ docAberto: id, docModo: 'ver', docMotivo: '', docZoom: null, docZoomMaior: false }),
       };
     });
     // Itens que validam o perfil: nivelDeConfiancaService.js (perfil de demanda não entra: ele só alimenta o match).
@@ -95,13 +100,23 @@ export default class Component extends DCLogic {
     const fecha = (sit, aviso) => async () => { const d = DOCR[DA]; if (!d || RO) return;
       const mot = sit === 'outro' ? 'Pedimos outro documento: ' + (st.docMotivo || '').trim() : (st.docMotivo || '').trim();
       try { await AC.decidirDocumento(d.id, sit === 'aprovado', sit === 'aprovado' ? '' : mot); } catch (e) { this.setState({ habAviso: 'Não salvou: ' + ((e && e.message) || e) }); return; }
-      this.setState({ docAberto: null, docModo: 'ver', docMotivo: '', habAviso: aviso }); };
+      soltarArquivos();
+      this.setState({ docAberto: null, docModo: 'ver', docMotivo: '', docZoom: null, habAviso: aviso }); };
+    // O arquivo dentro do modal: frente e verso lado a lado, ou o PDF (16/12/2026, documento-frente-e-verso).
+    const VZ = DA && DOCR[DA] ? visualizadorDoDocumento(this, DOCR[DA], { lado: st.docZoom || null, maior: !!st.docZoomMaior, mudar: (z) => this.setState({ docZoom: z.lado, docZoomMaior: z.maior }) }) : null;
+    const emAnalise = DA ? sitDoc(DA) === 'em_analise' : false;
     const dm = DA ? {
       aberto: true, tipo: DOC0[DA][0], quando: DOC0[DA][3] || '', arquivo: DOC0[DA][4] || '',
-      fechar: () => this.setState({ docAberto: null, docModo: 'ver', docMotivo: '' }),
+      fechar: () => { soltarArquivos(); this.setState({ docAberto: null, docModo: 'ver', docMotivo: '', docZoom: null }); },
+      situacao: emAnalise ? 'Em análise' : 'Aprovado',
+      situacaoEstilo: 'padding: 3px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; ' + (emAnalise ? 'color: #F5B84B; background: rgba(245,184,75,0.12)' : 'color: #7EE0B0; background: rgba(126,224,176,0.12)'),
+      ...(VZ || { como: '', soFrente: false, soFrenteTxt: '', semArquivo: true, lados: [], grade: '', zoomAberto: false }),
       botoes: modo === 'ver', modoMotivo: modo !== 'ver',
+      // aprovado (antigo só com a frente): só dá para pedir outro
+      decideTudo: emAnalise,
       aprovar: fecha('aprovado', 'Documento aprovado.'),
-      recusar: () => this.setState({ docModo: 'recusa' }), pedirOutro: () => this.setState({ docModo: 'outro' }),
+      recusar: () => this.setState({ docModo: 'recusa' }),
+      pedirOutro: () => this.setState({ docModo: 'outro', docMotivo: st.docMotivo || (VZ && VZ.soFrente ? 'envie a frente e o verso do documento.' : '') }),
       titulo: modo === 'recusa' ? 'Recusar o documento?' : 'Pedir outro documento?',
       explica: modo === 'recusa' ? 'Ele recebe o motivo e precisa enviar de novo.' : 'O espaço fica livre para ele enviar outro. O atual fica guardado no histórico.',
       caixa: 'display: flex; flex-direction: column; gap: 12px; padding: 14px; border-radius: 14px; ' + (modo === 'recusa' ? 'background: rgba(248,113,113,0.05); box-shadow: inset 0 0 0 1px rgba(248,113,113,0.25)' : 'background: rgba(156,199,240,0.05); box-shadow: inset 0 0 0 1px rgba(156,199,240,0.25)'),
@@ -284,7 +299,7 @@ export default class Component extends DCLogic {
       const ocOk = (st.pmOcMot || '').trim().length >= 5;
       return {
         antPode: /^c\d+$/.test(String(P.id)) && !painel.revisor, antAbrir: () => painel.abrirAntigo({ tipo: 'contrato', donoId: Number(this.props.id), contratoId: Number(String(P.id).slice(1)) }),
-        antTexto: !/^c\d+$/.test(String(P.id)) ? 'Esta proposta ainda não virou contrato gravado: não há ação a fazer.' : painel.revisor ? 'Só o dono mexe no contrato; o revisor só lê.' : 'Abre o mesmo quadro do painel antigo: mudar a fase, decidir reclamação, registrar reembolso feito, registrar repasse e encerrar contrato, com as mesmas rotas e confirmações. O repasse em si é feito no painel da Pagar.me; aqui fica só o registro.',
+        antTexto: !/^c\d+$/.test(String(P.id)) ? 'Esta proposta ainda não virou contrato gravado: não há ação a fazer.' : painel.revisor ? 'Só o dono mexe no contrato; o revisor só lê.' : 'Abre as ações do contrato: mudar a fase, decidir reclamação, registrar reembolso feito, registrar repasse e encerrar contrato, com as mesmas confirmações de sempre. O repasse em si é feito no painel da Pagar.me; aqui fica só o registro.',
         aberto: true, fechar: ctx.fechar, titulo: P.titulo, sub: P.pro + ' → ' + P.cli + ' · ' + (P.via === 'Não enviada' ? 'não enviada' : 'via ' + P.via) + ' · ' + P.quando,
         ocultaEstilo: oculta ? seloP('#F87171') : 'display: none', aviso: st.pmAviso || '',
         abas: ABAS.map(([id, label, d, n]) => { const on = id === aba; return { label, d, on: String(on), pick: () => set({ pmAba: id }), conta: n ? String(n) : '', tinta: on ? '#E8611A' : '#8F8B85',
@@ -553,7 +568,7 @@ export default class Component extends DCLogic {
     const drOk = drPts >= 1 && drPts <= 50 && (st.imDrMot || '').trim().length >= 5;
     const punAuto = reclam * IMP.porReclamacao + reemb * IMP.porReembolso;
     const pontos = IMPC ? Number(IMPC.valor) || 0 : Math.max(0, Math.min(IMP.teto, IMP.base + fasesPts + bonusLanc + somaAj + somaDir - punAuto));
-    const sinal = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + num(Math.abs(n));
+    const sinal = (n) => (n > 0 ? '+' : n < 0 ? '-' : '') + num(Math.abs(n));
     const corSinal = (n) => 'flex: none; font-size: 14px; font-weight: 700; color: ' + (n > 0 ? '#7EE0B0' : n < 0 ? '#F87171' : '#D9D5CE');
     const proj = PROPS[0] ? PROPS[0].fases.reduce((t, f) => t + ptsDe(fxAtual, f[1]), 0) : 0;
     const ajPts = parseInt(st.imAjPts || '', 10);
@@ -573,15 +588,17 @@ export default class Component extends DCLogic {
         ['Base inicial', 'Todo profissional começa com ' + IMP.base, IMP.base, null],
         ['Fases aprovadas', 'Pela tabela ao lado', fasesPts, null],
         ['Bônus de lançamento', clientes + ' clientes fechados · +' + IMP.lanc.porCliente + ' por cliente, até +' + IMP.lanc.max + ', até ' + IMP.lanc.ate, bonusLanc, [IMP.lanc.max ? bonusLanc / IMP.lanc.max * 100 : 0, '#E8611A']],
-        ['Reclamações', reclam + ' · −' + IMP.porReclamacao + ' por reclamação', -reclam * IMP.porReclamacao, null],
-        ['Reembolsos', reemb + ' · −' + IMP.porReembolso + ' por reembolso', -reemb * IMP.porReembolso, null],
-        ['Extra por contrato', ajustes.filter((a) => !a.revogado).length + ' ativos · ' + sinal(porContrato) + ' por contrato · ' + clientes + ' contratos fechados', somaAj, null],
+        ['Reclamações', reclam + ' · -' + IMP.porReclamacao + ' por reclamação', -reclam * IMP.porReclamacao, null],
+        ['Reembolsos', reemb + ' · -' + IMP.porReembolso + ' por reembolso', -reemb * IMP.porReembolso, null],
         ['Pontos diretos', diretos.filter((a) => !a.revogado).length + ' ativos · lançados pela equipe', somaDir, null],
       ].map(([nome, regra, v, b], i) => ({ nome, regra, valor: i ? sinal(v) : String(v), valorEstilo: i ? corSinal(v) : 'flex: none; font-size: 14px; font-weight: 700; color: #F4F2EE', barraTrilho: trilhoO(!!b), barra: b ? barraO(b[0], b[1]) : '' })),
+      // lote 4: "faixas próprias" e "extra por contrato" não têm rota (o interruptor e o botão só diziam
+      // "falta backend"); ficam escondidos até existir a rota, e a linha do extra sai da conta.
+      faixasProprias: false, semFaixasProprias: true, extraPorContrato: false,
       padraoOn: String(!proprio),
       swTrilho: 'width: 40px; height: 24px; border-radius: 12px; position: relative; display: inline-block; background: ' + (!proprio ? '#E8611A' : 'rgba(255,255,255,0.12)'),
       swBola: 'position: absolute; top: 3px; left: ' + (!proprio ? '19px' : '3px') + '; width: 18px; height: 18px; border-radius: 9px; background: #FFFFFF',
-      alternarPadrao: () => this.setState({ imAviso: 'Faixas próprias por profissional: falta backend. Hoje ele segue as faixas de Sistema › Impulsionamento.' }),
+      alternarPadrao: () => {},
       editando: proprio, colAcao: proprio ? 'width: 30px; flex: none; display: flex; justify-content: flex-end' : 'display: none',
       faixas: (proprio ? ed : fxAtual).map((r, i, arr) => { const ult = i === arr.length - 1;
         if (!proprio) return { prefixo: '', editaLimite: false, texto: rotFx(fxAtual, i), textoEstilo: 'color: #D9D5CE', editaPts: false, lePts: true, pts: num(r[1]), tirarEstilo: 'display: none' };
@@ -599,19 +616,19 @@ export default class Component extends DCLogic {
         this.setState({ imFx: edFx, imFxEd: null, imFxMot: '', imFxConf: false, imAviso: 'Faixas dele salvas.', imLog: log(agora(), 'Faixas próprias: ' + st.imFxMot.trim(), 0) }); },
       projecao: PROPS[0] ? 'Se a "' + PROPS[0].titulo + '" fechar e as ' + PROPS[0].fases.length + ' fases forem aprovadas: ' + PROPS[0].fases.map((f) => brl(f[1]) + ' = ' + sinal(ptsDe(fxAtual, f[1]))).join(' · ') + ' → ' + sinal(proj) + ' pontos.' : 'Nenhuma proposta para projetar.',
       ajFechado: !st.imAjAberto, ajAberto: !!st.imAjAberto,
-      ajAbrir: () => this.setState({ imAviso: 'Extra por contrato: falta backend. Use os pontos diretos ao lado.' }),
+      ajAbrir: () => {},
       ajCancelar: () => this.setState({ imAjAberto: false, imAjConf: false }),
       ajTipos: [['bonus', 'Bônus'], ['punicao', 'Punição']].map(([id, label]) => ({ label, pick: () => this.setState({ imAjTipo: id, imAjConf: false }), estilo: seg(id === ajTipo) })),
       ajVals: VALS.map(([id, label]) => ({ label, pick: () => this.setState({ imAjVal: id, imAjConf: false }), estilo: seg(id === ajVal) })),
       ajPts: st.imAjPts || '', ajMot: st.imAjMot || '',
       ajPtsDigita: (e) => this.setState({ imAjPts: e.target.value, imAjConf: false }), ajMotDigita: (e) => this.setState({ imAjMot: e.target.value, imAjConf: false }),
-      ajFalta: ajOk ? (st.imAjConf ? (ajTipo === 'bonus' ? '+' : '−') + ajPts + ' pontos a cada contrato fechado, ' + (ajVal ? 'por ' + ajVal + ' dias' : 'até revogar') : '') : 'Pontos por contrato de 1 a 50 e o motivo',
+      ajFalta: ajOk ? (st.imAjConf ? (ajTipo === 'bonus' ? '+' : '-') + ajPts + ' pontos a cada contrato fechado, ' + (ajVal ? 'por ' + ajVal + ' dias' : 'até revogar') : '') : 'Pontos por contrato de 1 a 50 e o motivo',
       ajTrava: String(!ajOk), ajSalvarEstilo: botaoOk(ajOk, ajTipo === 'punicao' && st.imAjConf), ajSalvarTxt: st.imAjConf ? 'Tem certeza? Sim, aplicar' : 'Aplicar',
       ajSalvar: () => { if (!ajOk) return; if (!st.imAjConf) return this.setState({ imAjConf: true }); const q = agora();
-        this.setState({ imAjAberto: false, imAjConf: false, imAviso: 'Extra por contrato de ' + (ajTipo === 'bonus' ? '+' : '−') + ajPts + ' ativado.',
+        this.setState({ imAjAberto: false, imAjConf: false, imAviso: 'Extra por contrato de ' + (ajTipo === 'bonus' ? '+' : '-') + ajPts + ' ativado.',
           imAjustes: [{ tipo: ajTipo, pontos: ajPts, motivo: st.imAjMot.trim(), val: ajVal, quando: q }].concat(ajustes),
-          imLog: log(q, 'Extra por contrato ' + (ajTipo === 'bonus' ? '+' : '−') + ajPts + ': ' + st.imAjMot.trim(), 0) }); },
-      ajustes: ajustes.map((a, i) => ({ pts: (a.tipo === 'bonus' ? '+' : '−') + a.pontos, motivo: a.motivo, ativo: !a.revogado,
+          imLog: log(q, 'Extra por contrato ' + (ajTipo === 'bonus' ? '+' : '-') + ajPts + ': ' + st.imAjMot.trim(), 0) }); },
+      ajustes: ajustes.map((a, i) => ({ pts: (a.tipo === 'bonus' ? '+' : '-') + a.pontos, motivo: a.motivo, ativo: !a.revogado,
         sub: 'por contrato · ' + a.quando + ' · ' + (a.val ? 'vale ' + a.val + ' dias' : 'até revogar') + (a.revogado ? ' · revogado ' + a.revogado : ''),
         ptsEstilo: 'width: 44px; flex: none; text-align: center; padding: 4px 0; border-radius: 8px; font-size: 13px; font-weight: 800; ' + (a.revogado ? 'color: #6F6C67; background: rgba(255,255,255,0.04); text-decoration: line-through' : a.tipo === 'bonus' ? 'color: #7EE0B0; background: rgba(126,224,176,0.12)' : 'color: #F87171; background: rgba(248,113,113,0.12)'),
         revogar: () => { const q = agora(); this.setState({ imAjustes: ajustes.map((x, j) => (j === i ? { ...x, revogado: q } : x)), imAviso: 'Extra por contrato revogado.', imLog: log(q, 'Revogou extra por contrato: ' + a.motivo, 0) }); } })),
@@ -621,13 +638,13 @@ export default class Component extends DCLogic {
       drTipos: [['bonus', 'Bônus'], ['punicao', 'Punição']].map(([id, label]) => ({ label, pick: () => this.setState({ imDrTipo: id, imDrConf: false }), estilo: seg(id === drTipo) })),
       drPts: st.imDrPts || '', drMot: st.imDrMot || '',
       drPtsDigita: (e) => this.setState({ imDrPts: e.target.value, imDrConf: false }), drMotDigita: (e) => this.setState({ imDrMot: e.target.value, imDrConf: false }),
-      drFalta: drOk ? (st.imDrConf ? (drTipo === 'bonus' ? '+' : '−') + drPts + ' pontos agora: vai de ' + num(pontos) + ' para ' + num(Math.max(0, Math.min(IMP.teto, pontos + (drTipo === 'bonus' ? 1 : -1) * drPts))) : '') : 'Pontos de 1 a 50 e o motivo',
+      drFalta: drOk ? (st.imDrConf ? (drTipo === 'bonus' ? '+' : '-') + drPts + ' pontos agora: vai de ' + num(pontos) + ' para ' + num(Math.max(0, Math.min(IMP.teto, pontos + (drTipo === 'bonus' ? 1 : -1) * drPts))) : '') : 'Pontos de 1 a 50 e o motivo',
       drTrava: String(!drOk), drSalvarEstilo: botaoOk(drOk, drTipo === 'punicao' && st.imDrConf), drSalvarTxt: st.imDrConf ? 'Tem certeza? Sim, aplicar' : 'Aplicar',
       drSalvar: () => { if (!drOk) return; if (!st.imDrConf) return this.setState({ imDrConf: true });
         IMA.lancar(drTipo, drPts, st.imDrMot.trim(), null)
           .then(() => this.setState({ imDrAberto: false, imDrConf: false, imAviso: drTipo === 'bonus' ? 'Bônus de ' + drPts + ' pontos aplicado.' : 'Punição de ' + drPts + ' pontos aplicada.' }))
           .catch((e) => this.setState({ imDrConf: false, imAviso: 'Não deu certo: ' + e.message })); },
-      diretos: diretos.map((a, i) => { const conf = st.imDrRev === i; return { pts: (a.tipo === 'bonus' ? '+' : '−') + a.pontos, motivo: a.motivo, ativo: !a.revogado,
+      diretos: diretos.map((a, i) => { const conf = st.imDrRev === i; return { pts: (a.tipo === 'bonus' ? '+' : '-') + a.pontos, motivo: a.motivo, ativo: !a.revogado,
         sub: a.quando + (a.revogado ? ' · revogado ' + a.revogado : ''),
         ptsEstilo: 'width: 44px; flex: none; text-align: center; padding: 4px 0; border-radius: 8px; font-size: 13px; font-weight: 800; ' + (a.revogado ? 'color: #6F6C67; background: rgba(255,255,255,0.04); text-decoration: line-through' : a.tipo === 'bonus' ? 'color: #7EE0B0; background: rgba(126,224,176,0.12)' : 'color: #F87171; background: rgba(248,113,113,0.12)'),
         revTxt: conf ? 'Tem certeza? Sim, revogar' : 'Revogar',
@@ -708,7 +725,9 @@ export default class Component extends DCLogic {
     const OBRAS = PROPS.filter((k) => k.st === 'finalizada');
     const modoMapa = st.mapaModo || 'area';
     const pxKm = 10, d = Math.min(300, ((AREA && AREA.km) || 0) * pxKm * 2);
+    // lote 4: sem API de mapa (Rafael, 07/12) a caixa só dizia "sem API"; no uso real fica só o texto
     const mapa = {
+      verMapa: comExemplo(),
       modos: [['area', 'Área de atendimento', ''], ['obras', 'Obras feitas', erroKR ? '?' : String(OBRAS.length)]].map(([id, label, n]) => ({ label, conta: n, pick: () => this.setState({ mapaModo: id }), estilo: seg(id === modoMapa), contaEstilo: n ? 'font-size: 11px; font-weight: 600; color: ' + (id === modoMapa ? '#B5B1AA' : '#6F6C67') : 'display: none' })),
       infos: modoMapa === 'area'
         ? (AREA ? [{ l: 'Como definiu', v: AREA.tipo === 'raio' ? 'Raio a partir de um ponto' : AREA.tipo === 'cidades' ? 'Por cidade' : 'Raio e cidades' }, { l: 'Ponto e raio', v: AREA.km ? AREA.centro + ' · ' + AREA.km + ' km' : '-' }, { l: 'Cidades', v: AREA.cidades }, { l: 'Serviços', v: AREA.servicos }, { l: 'Fonte', v: AREA.fonte }]
@@ -916,7 +935,9 @@ export default class Component extends DCLogic {
       try { await fn(); this.setState({ cabPend: null, habAviso: ok }); } catch (e) { this.setState({ cabPend: null, habAviso: 'Não salvou: ' + ((e && e.message) || e) }); } };
     const carga = R.semId ? '' : R.carregando ? 'Carregando o cadastro…' : fichaCarregando ? 'Carregando o uso do app, a temperatura e a leitura da IA. Pode levar alguns segundos; os números aparecem sozinhos.' : R.fichaErro ? 'Não carregou o uso do app e a leitura da IA: ' + R.fichaErro : '';
     const cabAcoes = { ...cab, aviso: cab.erro ? 'Não carregou: ' + cab.erro : (st.habAviso || carga), temAviso: !!(cab.erro || st.habAviso || carga),
-      mensagem: () => this.setState({ habAviso: 'Mandar mensagem ainda não está ligado no painel novo. Use o chat com a equipe no painel antigo.' }), mensagemDica: 'Ainda não ligado no painel novo',
+      // lote 4: abre o Atendimento (a conversa da ArqDoor com a pessoa: histórico e enviar), que já existia na barra
+      mensagem: () => (/^\d+$/.test(String(this.props.id)) ? painel.abrirAntigo({ tipo: 'atendimento', userId: Number(this.props.id) }) : this.setState({ habAviso: 'Pessoa de exemplo: não há conversa.' })),
+      mensagemDica: 'Abre a conversa da ArqDoor com a pessoa',
       foraTxt: cabPend === 'fora' ? 'Tem certeza? Sim, tirar' : 'Tirar dos dados', fora: cabFaz('fora', () => AC.foraDosDados(true), 'Conta tirada dos dados do painel. Nada foi apagado.'),
       verificarTxt: R.a && R.a.is_verified ? 'Verificado' : cabPend === 'verif' ? 'Tem certeza? Sim, verificar' : 'Verificar perfil',
       verificar: R.a && R.a.is_verified ? () => {} : cabFaz('verif', () => AC.verificar(), 'Perfil verificado.') };
