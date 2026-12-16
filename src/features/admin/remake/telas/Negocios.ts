@@ -198,7 +198,8 @@ export default class Component extends DCLogic {
         reembolso_total: ['Os ' + brlC(d.valor) + ' da fase voltam ao cliente: faça o estorno na Pagar.me e depois marque o reembolso feito.', 'A fase sai do repasse para sempre.'],
         reembolso_parcial: ['Parte volta ao cliente e o resto vai ao profissional. Os dois movimentos são feitos na Pagar.me e marcados aqui.', 'Máximo: ' + brlC(d.valor) + '.'],
         sem_reembolso: ['A fase fica concluída e o valor inteiro fica pronto para repassar ao profissional.', 'O cliente responde no app se quer continuar o contrato.'],
-        complete: ['A visita conta como feita e os ' + brlC(d.valor) + ' seguem para o profissional.', 'O cliente recebe o aviso da decisão no app.'],
+        // o repasse da visita é o original_price (sem a taxa), não o total que o cliente pagou (lote 3, B1)
+        complete: ['A visita conta como feita e o profissional recebe ' + brlC(d.teto || d.valor) + ' (o valor da visita sem a taxa).', 'O cliente recebe o aviso da decisão no app.'],
         cancel_and_refund: ['A visita é cancelada e o estorno de ' + brlC(d.valor) + ' fica pendente. O sistema não estorna sozinho.', 'Faça o estorno no painel da Pagar.me e registre no modal da visita. O aviso fica no sino até o registro.'],
         partial_refund: ['A visita conta como feita e parte do valor volta ao cliente: o estorno parcial fica pendente. O sistema não estorna sozinho.', 'Faça o estorno parcial na Pagar.me e registre no modal da visita; depois registre o repasse do resto ao profissional.', 'Máximo: ' + brlC((d.teto || d.valor) - 0.01) + ' (o valor da visita sem a taxa).'],
       };

@@ -1,0 +1,66 @@
+/**
+ * Validação do admin, lote 3, frente B (15/12/2026, spec 2026-12-validacao-do-admin):
+ *   B1  Disputas: "Confirmar visita feita" diz o valor que o profissional recebe (original_price, sem a taxa).
+ * Só interceptação, nomes de teste; nada vai à Pagar.me.
+ */
+import { render, fireEvent, cleanup, act, screen } from "@testing-library/react";
+import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
+import { AcoesDoPainelAntigo } from "@/features/admin/remake/AcoesDoPainelAntigo";
+import { AdminTransfersSection } from "@/features/admin/components/AdminTransfersSection";
+import { acoesDaConta } from "@/features/admin/remake/dados/perfil";
+import { esquecerTudo } from "@/features/admin/remake/ponte";
+import { TelaDC } from "@/features/admin/remake/dc/runtime";
+import { carregarTela, registro } from "@/features/admin/remake/registro";
+
+const { apiRequestMock } = vi.hoisted(() => ({ apiRequestMock: vi.fn() }));
+vi.mock("@/lib/queryClient", () => ({ apiRequest: apiRequestMock, API_BASE_URL: "https://api.arqdoor.com" }));
+const ok = (b: unknown, status = 200) => ({ ok: status < 400, status, json: async () => b });
+
+beforeEach(() => { esquecerTudo(); window.history.pushState(null, "", "/admin"); apiRequestMock.mockReset(); });
+afterEach(() => { cleanup(); window.location.hash = ""; vi.useRealTimers(); });
+const espera = (ms = 30) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
+const limpo = (t: string | null | undefined) => (t || "").replace(/ /g, " ");
+const texto = (r: { container: HTMLElement }) => limpo(r.container.textContent);
+const abrirTela = async (nome: string, props: Record<string, unknown> = {}) => {
+  await carregarTela(nome);
+  const r = render(<TelaDC nome={nome} registro={registro} props={props} />);
+  await espera(); await espera();
+  return r;
+};
+const clicar = async (el: Element | null | undefined) => { fireEvent.click(el as HTMLElement); await espera(); };
+const botaoCom = (r: { container: HTMLElement }, t: string) => Array.from(r.container.querySelectorAll("button")).filter((b) => limpo(b.textContent).replace(/\s+/g, " ").includes(t)).slice(-1)[0];
+const aba = (r: { container: HTMLElement }, nome: string) => clicar(botaoCom(r, nome));
+
+/** Rotas da pessoa 5 (profissional) ou 6 (cliente). */
+const rotasDaPessoa = (o: { id?: number; conta?: Record<string, unknown>; documentos?: unknown[]; contratos?: unknown[] } = {}) => {
+  const id = o.id ?? 5;
+  apiRequestMock.mockImplementation(async (_m: string, c: string) => {
+    if (c.startsWith(`/admin/users/${id}/profile`)) return ok({ data: { account: { id, name: id === 5 ? "Pro Teste" : "Cli Teste", type: id === 5 ? "prestador" : "contratante", suspended: false, ...(o.conta || {}) }, provider: {}, location: {} } });
+    if (c.startsWith(`/admin/users/${id}/punicoes`)) return ok({ punicoes: [] });
+    if (c.startsWith(`/admin/users/${id}/denuncias`)) return ok({ denuncias: [] });
+    if (c.startsWith(`/admin/users/${id}/operations`)) return ok({ data: { conversations: [{ conversation_id: 1, is_negotiation: false, contracts: o.contratos ?? [] }] } });
+    if (c.startsWith("/admin/documents")) return ok({ data: { documents: o.documentos ?? [] } });
+    return ok({});
+  });
+};
+
+/* ------------------------------------------------------------------ B1 */
+
+describe("B1: concluir visita diz o valor sem a taxa", () => {
+  // cliente pagou R$ 110,00 (R$ 100,00 da visita + R$ 10,00 de taxa); o repasse é o original_price
+  const visita = { id: 63, status: "disputed", payment_status: "paid", total_price: 110, original_price: 100, scheduled_start: "2026-12-04T13:00:00Z",
+    completion_disputed_at: "2026-12-05T10:00:00Z", completion_dispute_reason: "Ele não terminou a avaliação", cliente: { id: 6, name: "Cli Teste" }, profissional: { id: 5, name: "Pro Teste" } };
+
+  it("\"Confirmar visita feita\" diz que o profissional recebe R$ 100,00, não os R$ 110,00 que o cliente pagou", async () => {
+    apiRequestMock.mockImplementation(async (metodo: string, caminho: string) => {
+      if (metodo === "GET" && caminho.startsWith("/admin/visitas?status=contestadas")) return ok({ itens: [visita], total: 1 });
+      return ok({});
+    });
+    window.location.hash = "aba=disputas";
+    const r = await abrirTela("Negocios");
+    await clicar(botaoCom(r, "Confirmar visita feita"));
+    const t = texto(r);
+    expect(t).toContain("A visita conta como feita e o profissional recebe R$ 100,00 (o valor da visita sem a taxa).");
+    expect(t).not.toContain("R$ 110,00 seguem para o profissional");
+  });
+});
