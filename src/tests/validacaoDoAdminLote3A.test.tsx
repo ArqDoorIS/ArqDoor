@@ -192,6 +192,27 @@ const MAPA: Caminhos = {
   pessoas_no: {}, pessoas_liga: {}, pessoas: {},
 } as unknown as Caminhos;
 
+describe("B14: rótulos de Caminhos dizem o que o número conta", () => {
+  it("o total do profissional é de profissionais e o do depois de fechar é de clientes", async () => {
+    respostas["GET /admin/analise/caminhos?papel=cliente&dias=30"] = { ...MAPA, papel: "cliente", total: 9 };
+    respostas["GET /admin/analise/caminhos?papel=profissional&dias=30"] = MAPA;
+    respostas["GET /admin/analise/caminhos?papel=pos&dias=30"] = { ...MAPA, papel: "pos", total: 5 };
+    render(<AbaCaminhos dias={30} abrir={() => {}} investigar={() => {}} />);
+    await waitFor(() => expect(texto()).toContain("5 clientes com contrato pago"));
+    fireEvent.click(screen.getByRole("button", { name: /Profissional/ }));
+    await waitFor(() => expect(texto()).toContain("7 profissionais que receberam pedido"));
+    expect(texto()).not.toMatch(/pedidos que chegaram a eles|contratos pagos/);
+  });
+
+  it("o tempo é o de chegar ao bloco (desde a etapa anterior), não o tempo dentro dele", () => {
+    render(<>{janelaDoBloco(MAPA, "fechou", () => {}).corpo}{janelaDaFaixa(MAPA, 0, () => {}).corpo}</>);
+    expect(texto()).toContain("Tempo para chegar aqui");
+    expect(texto()).toContain("Tempo para chegar ao próximo");
+    expect(texto()).toContain("até Fechou");
+    expect(texto()).not.toMatch(/Tempo nesta etapa|Tempo no bloco seguinte/);
+  });
+});
+
 /* ------------------------------------------------------------------ B20 */
 
 describe("B20: conversas da IA no modo demonstração", () => {

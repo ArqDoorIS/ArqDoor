@@ -50,7 +50,8 @@ export function janelaDoBloco(dados: TCaminhos, id: string, investigar: (id: num
         <MiniKpis itens={[
           ["Pessoas", v, `${parte(v, dados.total)}% do total`],
           [`Chance de ${dados.rotulo_alvo}`, `${chance}%`, chance >= media ? `acima da média (${media}%)` : `abaixo da média (${media}%)`],
-          ["Tempo nesta etapa", d.tempo || "—", "mediana"],
+          // o tempo do servidor é o de chegar aqui, desde a etapa anterior (caminhos.js), não o tempo dentro da etapa (B14)
+          ["Tempo para chegar aqui", d.tempo || "-", "mediana"],
           [no.parou ? "Terminou aqui" : "Seguiram em frente", no.parou ? v : seguiram, no.parou ? "sem seguir" : `${parte(seguiram, v)}% deste bloco`],
         ]} />
         {d.obs ? <p className="rounded-xl border border-orange-200 bg-orange-50 px-3 py-2 text-orange-900">{d.obs}</p> : null}
@@ -80,7 +81,7 @@ export function janelaDaFaixa(dados: TCaminhos, i: number, investigar: (id: numb
         <MiniKpis itens={[
           ["Pessoas", v, `${parte(v, va)}% de ${dados.nos[a].nome}`],
           [`Chance de ${dados.rotulo_alvo} depois`, `${Math.round(chanceDe(dados, b) * 100)}%`, `a partir de ${dados.nos[b].nome}`],
-          ["Tempo no bloco seguinte", dados.detalhes?.[b]?.tempo || "—", "mediana"],
+          ["Tempo para chegar ao próximo", dados.detalhes?.[b]?.tempo || "-", `até ${dados.nos[b].nome}`],
           ["Seguiram por aqui", `${parte(v, va)}%`, "das saídas do bloco"],
         ]} />
         <section><h5 className="mb-2 text-[11px] font-bold uppercase tracking-wide text-slate-500">As saídas de {dados.nos[a].nome}</h5><Barras linhas={[[`${dados.nos[b].nome} (esta)`, v], ...outros.map(([, x, n]) => [dados.nos[x]?.nome ?? x, n] as [string, number])]} total={va} /></section>
@@ -95,10 +96,11 @@ export function AbaCaminhos({ dias, abrir, investigar }: { dias: number; abrir: 
   const principal = useApi<TCaminhos>(`/admin/analise/caminhos?papel=${papel}&dias=${dias}`);
   const pos = useApi<TCaminhos>(`/admin/analise/caminhos?papel=pos&dias=${dias}`);
   const titulo = papel === "cliente" ? "Caminhos dos clientes" : "Caminhos dos profissionais";
+  // o total conta pessoas: um caminho por profissional e, depois de fechar, um por cliente (caminhos.js); não pedidos nem contratos (B14)
   return (
     <div className="space-y-4">
       <SectionCard
-        title={principal.dado ? `${titulo} · ${principal.dado.total ?? 0} ${papel === "cliente" ? "pessoas que chegaram" : "pedidos que chegaram a eles"} em ${dias} dias` : titulo}
+        title={principal.dado ? `${titulo} · ${principal.dado.total ?? 0} ${papel === "cliente" ? "pessoas que chegaram" : "profissionais que receberam pedido"} em ${dias} dias` : titulo}
         subtitle="Clique num bloco ou numa faixa para ver os detalhes e as pessoas. ▸ abre as ramificações; ↺ é quem voltou a uma etapa."
         action={<Alternador valor={papel} mudar={setPapel} opcoes={[["cliente", "Cliente", User], ["profissional", "Profissional", Hammer]]} />}
       >
@@ -107,7 +109,7 @@ export function AbaCaminhos({ dias, abrir, investigar }: { dias: number; abrir: 
         )}
         <Legenda />
       </SectionCard>
-      <SectionCard title={pos.dado ? `Depois de fechar · ${pos.dado.total ?? 0} contratos pagos` : "Depois de fechar"} subtitle="Da 1ª fase paga à avaliação, à indicação e ao novo pedido">
+      <SectionCard title={pos.dado ? `Depois de fechar · ${pos.dado.total ?? 0} clientes com contrato pago` : "Depois de fechar"} subtitle="Da 1ª fase paga à avaliação, à indicação e ao novo pedido">
         {pos.erro ? <Erro msg={pos.erro} /> : !pos.dado ? <Carregando /> : (
           <Sankey dados={pos.dado} aoClicarNo={(id) => abrir(janelaDoBloco(pos.dado!, id, investigar))} aoClicarLiga={(i) => abrir(janelaDaFaixa(pos.dado!, i, investigar))} alturaMin={420} />
         )}
