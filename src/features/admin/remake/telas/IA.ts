@@ -254,9 +254,11 @@ export default class Component extends DCLogic {
     const TIPO_U = { cliente: ['Cliente', '#7AA7FF'], profissional: ['Profissional', '#E8611A'], visitante: ['Visitante', '#8F8B85'], admin: ['Admin', '#A57CF0'] };
     const dIcone = (g) => (g === 'painel' ? D_PAINEL : g === 'auto' ? D_AUTO : D_IA);
     const ligada = (id) => (RD ? RD.ligadas[id] !== false : !st.desligadas[id]);
+    // Pedido, proposta e ficha têm piso de Sonnet no servidor (ajustesDaIA.js): Haiku nelas vira Sonnet (B10).
+    const temPiso = (x) => (RD ? !!x.pisoSonnet : ['pedido', 'proposta'].includes(x[0]));
     const dirGrupo = st.dGrupo || 'todas';
     const dirVis = DIR.filter((x) => dirGrupo === 'todas' || x[2] === dirGrupo);
-    const dirCards = dirVis.map((x) => { const [id, nome, g, onde, modelo0, , , , usos, gasto, convRot] = x; const modelo = RD ? (modelo0 === 'padrao' ? 'Modelo padrão' : modelo0) : ((st.cfg || {})[id] || {}).modelo || modelo0; const [gl, gc] = GRUPO[g]; const on = ligada(id);
+    const dirCards = dirVis.map((x) => { const [id, nome, g, onde, modelo0, , , , usos, gasto, convRot] = x; const modelo1 = RD ? (modelo0 === 'padrao' ? 'Modelo padrão' : modelo0) : ((st.cfg || {})[id] || {}).modelo || modelo0; const modelo = temPiso(x) && modelo1 === 'Haiku 5.5' ? 'Sonnet 5.5 (Haiku não vale nesta IA)' : modelo1; const [gl, gc] = GRUPO[g]; const on = ligada(id);
       return { nome, onde, modelo, grupo: gl, grupoEstilo: 'font-size: 11px; font-weight: 700; color: ' + gc, cor: gc, d: dIcone(g), chip: chip(gc, 36),
         estado: 'width: 9px; height: 9px; flex: none; border-radius: 999px; background: ' + (on ? '#7EE0B0' : '#6F6C67'), estadoDica: on ? 'Ligada' : 'Desligada',
         usosRot: convRot ? 'Conversas 30 dias' : 'Usos 30 dias', usos: num(usos), gasto: usd(gasto), abrir: () => this.setState({ iaDir: id, iaAba: 'geral', cfgR: null, cfgOk: false }) }; });
@@ -401,16 +403,18 @@ export default class Component extends DCLogic {
       const tokMin = RD ? 2000 : 500, tokMax = RD ? 32000 : 64000;
       const tokRuim = isNaN(tokN) || tokN < tokMin || tokN > tokMax;
       const tetoN = cur.tetoOn ? ler(cur.teto) : 0, tetoRuim = cur.tetoOn && isNaN(tetoN);
-      const ruim = tokRuim || tetoRuim;
+      const piso = temPiso(DX), haikuNoPiso = piso && cur.modelo === 'Haiku 5.5';
+      const ruim = tokRuim || tetoRuim || haikuNoPiso;
       const mudou = cur.sit !== on || cur.chave !== base.chave || cur.modelo !== base.modelo || cur.esf !== base.esf || tokN !== base.maxT || (cur.tetoOn ? tetoN : 0) !== base.teto;
       const setR = (o) => this.setState({ cfgR: { ...(this.state.cfgR || {}), ...o }, cfgOk: false });
       const av = aviso(ruim, mudou, st.cfgOk, 'Confirmado. A IA já usa a nova configuração.');
       if (tokRuim) av.t = 'Tamanho inválido: use um número entre ' + num(tokMin) + ' e ' + num(tokMax) + ' tokens.';
+      if (haikuNoPiso) av.t = 'Esta IA não usa Haiku: o mínimo dela é Sonnet, e o servidor troca Haiku por Sonnet. Escolha Sonnet, Opus' + (RD ? ' ou o padrão.' : '.');
       if (RD && st.cfgErro) av.t = 'Não salvou: ' + st.cfgErro;
       if (RD && st.cfgSalvando) av.t = 'Salvando…';
       const opcao = (on2) => 'flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; align-items: flex-start; padding: 9px 11px; border: 0; border-radius: 10px; font-family: inherit; text-align: left; cursor: pointer; transition: background .2s; ' + (on2 ? 'background: rgba(232,97,26,0.12); box-shadow: inset 0 0 0 1px #E8611A' : 'background: rgba(255,255,255,0.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06)');
       const lab = (on2) => 'font-size: 13px; font-weight: 700; color: ' + (on2 ? '#F4F2EE' : '#B5B1AA');
-      const MOD = (RD ? [['padrao', 'Padrão', 'o que o código usa']] : []).concat([['Haiku 5.5', 'Haiku', 'rápido e barato'], ['Sonnet 5.5', 'Sonnet', 'equilíbrio'], ['Opus 5.5', 'Opus', 'mais capaz, mais caro']]);
+      const MOD = (RD ? [['padrao', 'Padrão', 'o que o código usa']] : []).concat([['Haiku 5.5', 'Haiku', piso ? 'não vale nesta IA: vira Sonnet' : 'rápido e barato'], ['Sonnet 5.5', 'Sonnet', 'equilíbrio'], ['Opus 5.5', 'Opus', 'mais capaz, mais caro']]);
       const ESFS = [['low', 'Baixo', 'responde rápido'], ['medium', 'Médio', 'pensa um pouco'], ['high', 'Alto', 'pensa mais']];
       const CHAVES = RD ? [] : APIS.map((a) => [a.id, a.nome]);
       dx.cf = {

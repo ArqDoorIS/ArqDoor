@@ -172,6 +172,8 @@ export function iaReal(quem, { nB, porHora, aberta, agora = new Date() }) {
     linha.diario = DIARIO;
     linha.ajuste = aj;
     linha.padroes = pd;
+    // piso de Sonnet no servidor: Haiku nesta IA vira Sonnet (B10)
+    linha.pisoSonnet = !!a.piso_sonnet;
     linha.historico = a.historico || [];
     return linha;
   });

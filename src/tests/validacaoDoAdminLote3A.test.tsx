@@ -119,6 +119,42 @@ describe("B9: teto de IA por conta aceita 0 (a IA da conta fica parada), como a 
   });
 });
 
+describe("B10: Haiku numa IA com piso de Sonnet não é trocado em silêncio", () => {
+  it("a ficha mostra o modelo que vale e a configuração recusa Haiku com o motivo", async () => {
+    servidorDaIA("claude-haiku-5-5");
+    window.location.hash = "aba=diretrizes";
+    const r = await abrir("IA");
+    await waitFor(() => expect(texto()).toContain("Proposta com IA"));
+    expect(texto()).toContain("Sonnet 5.5 (Haiku não vale nesta IA)");
+    fireEvent.click(botoesCom(r.container, "Proposta com IA")[0]);
+    await espera();
+    const ficha = screen.getByRole("dialog", { name: "Diretriz da IA" });
+    // modelo e esforço ficam na Visão geral da ficha, que abre primeiro
+    expect(texto()).toContain("Esta IA não usa Haiku: o mínimo dela é Sonnet");
+    expect(texto()).toContain("não vale nesta IA: vira Sonnet");
+    const opcao = (grupo: string, rotulo: string) => Array.from(ficha.querySelectorAll(`[role="group"][aria-label="${grupo}"] button`)).find((b) => b.textContent?.startsWith(rotulo)) as HTMLElement;
+    // muda outra coisa com Haiku ainda escolhido: não grava
+    fireEvent.click(opcao("Esforço", "Médio"));
+    await espera();
+    for (const b of botoesCom(ficha, "Confirmar alteração")) fireEvent.click(b);
+    await espera();
+    expect(chamadas("PUT", "/admin/ai-settings/ajustes/proposta")).toHaveLength(0);
+    // com Sonnet, grava
+    fireEvent.click(opcao("Modelo", "Sonnet"));
+    await espera();
+    expect(texto()).not.toContain("Esta IA não usa Haiku");
+    for (const b of botoesCom(ficha, "Confirmar alteração")) fireEvent.click(b);
+    await espera(); await espera();
+    expect(apiRequestMock).toHaveBeenCalledWith("PUT", "/admin/ai-settings/ajustes/proposta", expect.objectContaining({ modelo: "claude-sonnet-5-5" }));
+  });
+
+  it("no quadro antigo, Haiku numa IA com piso de Sonnet mostra o aviso", async () => {
+    respostas["GET /admin/ai-settings/ajustes"] = fichaDaProposta("claude-haiku-5-5");
+    render(<AdminAiAjustesSection />);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Esta IA não usa Haiku: o mínimo dela é Sonnet");
+  });
+});
+
 /* ------------------------------------------------------------------ Sistema (B12, B13) */
 
 /* ------------------------------------------------------------------ Análise (B14, B15, B16, B18, B19) */
