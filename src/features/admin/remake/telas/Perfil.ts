@@ -38,7 +38,7 @@ export default class Component extends DCLogic {
     const sitDe = (d) => (!d ? 'nao_enviado' : d.status === 'em_analise' ? 'em_analise' : d.status === 'aprovado' ? 'aprovado' : 'recusado');
     const DOCR = { identidade: ultimoDe(['rg', 'cnh']), contrato_social: ultimoDe(['contrato_social']), situacao_cadastral: ultimoDe(['situacao_cadastral']), carteira_profissional: ultimoDe(['carteira_profissional']) };
     const DOC0 = {
-      identidade: ['Documento de identificação (RG ou CNH)', 'fixo', sitDe(DOCR.identidade), DOCR.identidade ? fmt.dataHora(DOCR.identidade.created_at) : '', DOCR.identidade ? DOCR.identidade.label : ''],
+      identidade: ['Documento de identificação (RG / CIN ou CNH)', 'fixo', sitDe(DOCR.identidade), DOCR.identidade ? fmt.dataHora(DOCR.identidade.created_at) : '', DOCR.identidade ? DOCR.identidade.label : ''],
       contrato_social: ['Contrato social', 'cnpj', sitDe(DOCR.contrato_social), DOCR.contrato_social ? fmt.dataHora(DOCR.contrato_social.created_at) : '', 'Contrato social'],
       situacao_cadastral: ['Situação cadastral (CNPJ)', 'livre', sitDe(DOCR.situacao_cadastral), DOCR.situacao_cadastral ? fmt.dataHora(DOCR.situacao_cadastral.created_at) : '', 'Situação cadastral'],
       carteira_profissional: ['Carteira profissional (CAU/CREA)', 'livre', sitDe(DOCR.carteira_profissional), DOCR.carteira_profissional ? fmt.dataHora(DOCR.carteira_profissional.created_at) : '', 'Carteira profissional'],
