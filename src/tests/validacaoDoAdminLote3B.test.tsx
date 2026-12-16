@@ -2,6 +2,7 @@
  * Validação do admin, lote 3, frente B (15/12/2026, spec 2026-12-validacao-do-admin):
  *   B1  Disputas: "Confirmar visita feita" diz o valor que o profissional recebe (original_price, sem a taxa).
  *   B2  Perfil > Habilitação: documento recusado mostra o motivo da recusa.
+ *   B3  Cliente > Pagamentos: meio de pagamento normalizado ("PIX" e "pix" viram "Pix").
  * Só interceptação, nomes de teste; nada vai à Pagar.me.
  */
 import { render, fireEvent, cleanup, act, screen } from "@testing-library/react";
@@ -83,5 +84,28 @@ describe("B2: documento recusado mostra o motivo", () => {
     const r = await abrirTela("Perfil", { id: 5 });
     await aba(r, "Habilitação");
     expect(texto(r)).toContain("Recusado · aguardando novo envio");
+  });
+});
+
+/* ------------------------------------------------------------------ B3 */
+
+describe("B3: meio de pagamento normalizado", () => {
+  const passo = (id: number, pagamentoId: number, method: string) => ({
+    id, title: "Fase " + id, price: 500, is_financially_cleared: true, status: "Em andamento", is_signature_step: false,
+    latest_payment: { id: pagamentoId, paid_at: "2026-12-10T12:00:00Z", amount: 500, method },
+  });
+  const contrato = { id: 11, status: "em andamento", total_price: 1500, created_at: "2026-12-01T12:00:00Z", groups: [], reclamacoes: [],
+    provider: { id: 5, name: "Pro Teste" }, contractor: { id: 6, name: "Cli Teste" },
+    steps: [passo(2, 81, "PIX"), passo(3, 82, "pix"), passo(4, 83, "CREDIT_CARD")] };
+
+  it("\"PIX\" e \"pix\" aparecem os dois como Pix; \"CREDIT_CARD\" como Cartão de crédito", async () => {
+    rotasDaPessoa({ id: 6, contratos: [contrato] });
+    const r = await abrirTela("Cliente", { id: 6 });
+    await aba(r, "Pagamentos");
+    const t = texto(r);
+    expect(t.match(/valor cobrado · Pix/g)).toHaveLength(2);
+    expect(t).toContain("valor cobrado · Cartão de crédito");
+    expect(t).not.toContain("PIX");
+    expect(t).not.toContain("CREDIT_CARD");
   });
 });

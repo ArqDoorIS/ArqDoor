@@ -7,6 +7,7 @@ import { api, esquecer, fmt, ler } from "../ponte";
 import { ehFaseDeAssinatura, formatPhoneBr } from "../../utils";
 import { cadastro, denuncias, documentos, fichaDaPessoa, operacoes, punicoes } from "./pessoas";
 import { viaDaOrigem } from "./detalhes";
+import { formaDe } from "./financeiro";
 
 const fmtCpf = (c) => (c && c.length === 11 ? c.slice(0, 3) + "." + c.slice(3, 6) + "." + c.slice(6, 9) + "-" + c.slice(9) : c || "Não cadastrado");
 const fmtCnpj = (c) => (c && c.length === 14 ? c.slice(0, 2) + "." + c.slice(2, 5) + "." + c.slice(5, 8) + "/" + c.slice(8, 12) + "-" + c.slice(12) : c || "Não cadastrado");
@@ -233,6 +234,12 @@ export function pedidosDaFicha(ficha) {
   });
 }
 
+/**
+ * Meio do pagamento como a tela mostra. O banco grava "PIX" num lugar e "pix" em outro (e
+ * "credit_card" ou "CREDIT_CARD"): a leitura normaliza pela mesma regra do Financeiro (lote 3, B3).
+ */
+export const meioDoPagamento = (m) => ({ pix: "Pix", cartao: "Cartão de crédito" })[formaDe(m)] || (m ? String(m) : "");
+
 /** Pagamentos e dinheiro protegido da pessoa, fase a fase, a partir dos contratos (nosso banco). */
 export function pagamentosReais(quem, id) {
   if (!id) return { pagou: [], escrow: [], erro: "" };
@@ -251,7 +258,7 @@ export function pagamentosReais(quem, id) {
       const p = s.latest_payment;
       if (p && p.paid_at && !vistos.has(p.id)) {
         vistos.add(p.id);
-        pagou.push([fmt.dataHora(p.paid_at), nome, s.group_label ? "Grupo · " + s.group_label : s.title || "Fase", Number(p.amount) || 0, p.method === "pix" ? "Pix" : p.method === "credit_card" || p.method === "cartao" ? "Cartão de crédito" : p.method || "", "c" + k.id, p.paid_at]);
+        pagou.push([fmt.dataHora(p.paid_at), nome, s.group_label ? "Grupo · " + s.group_label : s.title || "Fase", Number(p.amount) || 0, meioDoPagamento(p.method), "c" + k.id, p.paid_at]);
       }
       if (ehFaseDeAssinatura(s) || !s.is_financially_cleared) return;
       const feito = s.payout_status === "pago" || s.payout_status === "manual" || String(s.status || "").toLowerCase() === "concluido";
