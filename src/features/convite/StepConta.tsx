@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useGoogleLogin } from "@react-oauth/google";
-import { Loader2, Eye, EyeOff, Mail, Lock, User, CalendarDays, BadgeCheck, Phone } from "lucide-react";
+import { Loader2, Mail, Lock, User, CalendarDays, BadgeCheck, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useAuth } from "@/hooks/use-auth";
@@ -51,7 +52,8 @@ function GoogleIcon() {
   );
 }
 
-function PasswordInput({
+/** Campo de senha do convite: o componente do site, com o olho. */
+function CampoDeSenha({
   id,
   value,
   onChange,
@@ -64,28 +66,14 @@ function PasswordInput({
   placeholder?: string;
   autoComplete?: string;
 }) {
-  const [visible, setVisible] = useState(false);
   return (
-    <div className="relative">
-      <Input
-        id={id}
-        type={visible ? "text" : "password"}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
-        autoComplete={autoComplete}
-        className="pr-10"
-      />
-      <button
-        type="button"
-        onClick={() => setVisible((v) => !v)}
-        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-muted-foreground p-1"
-        aria-label={visible ? "Ocultar senha" : "Mostrar senha"}
-        tabIndex={-1}
-      >
-        {visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-      </button>
-    </div>
+    <PasswordInput
+      id={id}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      placeholder={placeholder}
+      autoComplete={autoComplete}
+    />
   );
 }
 
@@ -131,7 +119,7 @@ function FormLogin({ onSuccess }: { onSuccess: () => void }) {
           <div className="pl-9">
             {/* O icone de olho fica dentro do PasswordInput via pr-10 */}
           </div>
-          <PasswordInput
+          <CampoDeSenha
             id="login-password"
             value={password}
             onChange={setPassword}
@@ -317,7 +305,7 @@ function FormCadastro({ onSuccess, tipo = "contratante" }: { onSuccess: (como?: 
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="cad-password">Senha</Label>
-        <PasswordInput
+        <CampoDeSenha
           id="cad-password"
           value={password}
           onChange={setPassword}
@@ -327,7 +315,7 @@ function FormCadastro({ onSuccess, tipo = "contratante" }: { onSuccess: (como?: 
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="cad-confirm">Confirmar senha</Label>
-        <PasswordInput
+        <CampoDeSenha
           id="cad-confirm"
           value={confirmPassword}
           onChange={setConfirmPassword}

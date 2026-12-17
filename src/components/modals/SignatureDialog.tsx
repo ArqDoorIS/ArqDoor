@@ -1,6 +1,6 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { PasswordInput } from '@/components/ui/password-input'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Shield, Loader2, AlertTriangle } from 'lucide-react'
 import { useLocation } from 'wouter'
@@ -190,8 +190,7 @@ export function SignatureDialog({
               </Button>
             ) : (
               <>
-                <Input
-                  type="password"
+                <PasswordInput
                   placeholder={passwordPlaceholder}
                   value={signaturePassword}
                   onChange={e => setSignaturePassword(e.target.value)}

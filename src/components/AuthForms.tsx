@@ -2,7 +2,7 @@
 // src/components/AuthForms.tsx
 import React, { useMemo, useState, useRef } from "react";
 import { useForm } from "react-hook-form";
-import { Loader2, Mail, Lock, UserRound, CalendarDays, Eye, EyeOff, BadgeCheck, Phone } from "lucide-react";
+import { Loader2, Mail, Lock, UserRound, CalendarDays, BadgeCheck, Phone } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Dialog,
@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import {
   Form,
   FormControl,
@@ -82,7 +83,8 @@ function FieldIcon({ icon: Icon }: { icon: React.ElementType }) {
   );
 }
 
-function PasswordInput({
+/** O campo de senha da entrada e do cadastro: o componente do site com o cadeado à esquerda. */
+function CampoDeSenha({
   value,
   onChange,
   placeholder,
@@ -93,27 +95,15 @@ function PasswordInput({
   placeholder?: string;
   id?: string;
 }) {
-  const [show, setShow] = useState(false);
   return (
-    <div className="relative">
-      <FieldIcon icon={Lock} />
-      <Input
-        id={id}
-        type={show ? "text" : "password"}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
-        className="pl-9 pr-10"
-      />
-      <button
-        type="button"
-        aria-label={show ? "Ocultar senha" : "Mostrar senha"}
-        onClick={() => setShow((s) => !s)}
-        className="absolute inset-y-0 right-2 inline-flex items-center rounded-md px-2 text-muted-foreground hover:text-foreground"
-      >
-        {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-      </button>
-    </div>
+    <PasswordInput
+      id={id}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      placeholder={placeholder}
+      className="pl-9"
+      prefixo={<FieldIcon icon={Lock} />}
+    />
   );
 }
 
@@ -493,7 +483,7 @@ export const AuthForms: React.FC<{
                 <FormItem>
                   <FormLabel>Senha</FormLabel>
                   <FormControl>
-                    <PasswordInput value={field.value} onChange={field.onChange} placeholder="••••••••" />
+                    <CampoDeSenha value={field.value} onChange={field.onChange} placeholder="••••••••" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -723,7 +713,7 @@ export const AuthForms: React.FC<{
                         <FormItem>
                           <FormLabel>Senha</FormLabel>
                           <FormControl>
-                            <PasswordInput value={field.value} onChange={field.onChange} placeholder="Mínimo 8 caracteres" />
+                            <CampoDeSenha value={field.value} onChange={field.onChange} placeholder="Mínimo 8 caracteres" />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -736,7 +726,7 @@ export const AuthForms: React.FC<{
                         <FormItem>
                           <FormLabel>Confirmar senha</FormLabel>
                           <FormControl>
-                            <PasswordInput value={field.value} onChange={field.onChange} placeholder="Repita a senha" />
+                            <CampoDeSenha value={field.value} onChange={field.onChange} placeholder="Repita a senha" />
                           </FormControl>
                           <FormMessage />
                         </FormItem>

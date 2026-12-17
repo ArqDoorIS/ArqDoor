@@ -5,7 +5,7 @@ import { painel, AMBIENTE } from '../ponte';
 import { apiRequest } from '@/lib/queryClient';
 export const definicaoDasProps = {"$preview":{"width":1440,"height":900}};
 export default class Component extends DCLogic {
-  constructor(p) { super(p); this.state = { amb: AMBIENTE, passo: 'senha', email: '', senha: '', codigo: '', aviso: '', enviando: false, desafio: null }; }
+  constructor(p) { super(p); this.state = { amb: AMBIENTE, passo: 'senha', email: '', senha: '', verSenha: false, codigo: '', aviso: '', enviando: false, desafio: null }; }
   // Login real: POST /admin/auth/login (aparelho novo recebe código por e-mail) e /admin/auth/verify-device.
   async entrar(reenvio) {
     if (this.state.enviando) return;
@@ -54,6 +54,10 @@ export default class Component extends DCLogic {
       ambNome: stg ? 'staging' : 'produção',
       passoSenha: st.passo === 'senha', passoCodigo: st.passo === 'codigo',
       email: st.email, senha: st.senha, codigo: st.codigo, aviso: st.aviso,
+      // O olho da senha (17/12/2026, spec 2026-12-olho-na-senha): começa fechado.
+      senhaTipo: st.verSenha ? 'text' : 'password', olhoVisivel: !!st.verSenha, olhoEscondido: !st.verSenha,
+      olhoRotulo: st.verSenha ? 'Ocultar senha' : 'Mostrar senha', olhoAberto: String(!!st.verSenha),
+      alternarOlho: () => this.setState({ verSenha: !this.state.verSenha }),
       avisoEstilo: st.aviso ? 'font-size: 12.5px; color: #FF9B8A' : 'display: none',
       digitaEmail: (e) => this.setState({ email: e.target.value, aviso: '' }), digitaSenha: (e) => this.setState({ senha: e.target.value, aviso: '' }),
       digitaCodigo: (e) => this.setState({ codigo: e.target.value.replace(/\D/g, '').slice(0, 6), aviso: '' }),
@@ -62,7 +66,7 @@ export default class Component extends DCLogic {
       confirmarCodigo: () => { if (!codOk) return this.setState({ aviso: 'O código tem 6 números.' }); this.confirmar(); },
       reenviar: () => this.entrar(true),
       voltar: () => this.setState({ passo: 'senha', aviso: '' }),
-      sair: () => { this.setState({ passo: 'senha', senha: '', codigo: '', aviso: '' }); painel.sair && painel.sair(); },
+      sair: () => { this.setState({ passo: 'senha', senha: '', verSenha: false, codigo: '', aviso: '' }); painel.sair && painel.sair(); },
       parar: (e) => e.stopPropagation(),
     };
   }
