@@ -12,6 +12,7 @@ import { AbaPrecisao } from "./analise/Precisao";
 import { AbaKirios } from "./analise/Kirios";
 import { montarXlsx, nomeDaPlanilha, TIPO_XLSX, type Planilhas } from "./analise/planilha";
 import { baixarArquivo } from "./baixarArquivo";
+import { InputSecreto } from "@/components/ui/password-input";
 
 /**
  * Painel > Análise (v2, 19/11/2026). Sete abas:
@@ -65,7 +66,7 @@ function AjustesDoPosthog({ fechar }: { fechar: () => void }) {
         <label className="text-xs font-semibold text-slate-600">Projeto<input value={projeto} onChange={(e) => setProjeto(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm font-normal" /></label>
         <label className="text-xs font-semibold text-slate-600">Endereço<input value={host} onChange={(e) => setHost(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm font-normal" /></label>
       </div>
-      <label className="block text-xs font-semibold text-slate-600">Chave pessoal (fica guardada cifrada; deixe vazio para manter a atual)<input type="password" autoComplete="off" value={chave} onChange={(e) => setChave(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm font-normal" /></label>
+      <label className="block text-xs font-semibold text-slate-600">Chave pessoal (fica guardada cifrada; deixe vazio para manter a atual)<InputSecreto oQue="chave" containerClassName="mt-1" autoComplete="off" value={chave} onChange={(e) => setChave(e.target.value)} className="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm font-normal" /></label>
       {msg ? <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-700">{msg}</p> : null}
       <div className="flex gap-2"><button type="button" disabled={salvando} onClick={() => void salvar()} className="inline-flex items-center gap-1 rounded-full bg-slate-900 px-4 py-1.5 text-xs font-bold text-white disabled:opacity-60">{salvando ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}Salvar</button><button type="button" onClick={fechar} className="rounded-full border border-slate-300 px-4 py-1.5 text-xs font-semibold">Fechar</button></div>
     </div>

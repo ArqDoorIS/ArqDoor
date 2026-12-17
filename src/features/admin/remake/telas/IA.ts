@@ -388,7 +388,11 @@ export default class Component extends DCLogic {
     const NA = st.novaApi;
     let na = { provs: [] };
     if (NA) { const ok = NA.nome.trim().length > 0 && NA.chave.trim().length >= 12; const set = (o) => this.setState({ novaApi: { ...this.state.novaApi, ...o } });
-      na = { nome: NA.nome, chave: NA.chave, digitaNome: (e) => { if (e && e.target) set({ nome: e.target.value }); }, digitaChave: (e) => { if (e && e.target) set({ chave: e.target.value }); },
+      // O olho da chave (17/12/2026, spec 2026-12-olho-na-senha): começa fechado.
+      const verChave = !!NA.verChave;
+      na = { nome: NA.nome, chave: NA.chave, chaveTipo: verChave ? 'text' : 'password', olhoVisivel: verChave, olhoEscondido: !verChave,
+        olhoRotulo: verChave ? 'Ocultar chave' : 'Mostrar chave', olhoAberto: String(verChave), alternarOlho: () => set({ verChave: !verChave }),
+        digitaNome: (e) => { if (e && e.target) set({ nome: e.target.value }); }, digitaChave: (e) => { if (e && e.target) set({ chave: e.target.value }); },
         provs: ['Anthropic', 'OpenAI', 'Outro'].map((pv) => ({ label: pv, on: NA.prov === pv ? 'true' : 'false', pick: () => set({ prov: pv }), estilo: 'flex: 1; height: 36px; border: 0; border-radius: 10px; font-family: inherit; font-size: 13px; cursor: pointer; ' + (NA.prov === pv ? 'background: rgba(232,97,26,0.12); box-shadow: inset 0 0 0 1px #E8611A; color: #F4F2EE; font-weight: 700' : 'background: rgba(255,255,255,0.04); color: #B5B1AA; font-weight: 500') })),
         aviso: ok ? '' : 'Preencha o nome e cole a chave.', avisoEstilo: 'flex: 1; font-size: 11.5px; color: #8F8B85', bloq: ok ? 'false' : 'true',
         botao: 'height: 36px; padding: 0 18px; border-radius: 10px; border: 0; font-family: inherit; font-size: 13px; font-weight: 700; ' + (ok ? 'background: #E8611A; color: #FFFFFF; cursor: pointer' : 'background: rgba(255,255,255,0.06); color: #6F6B66; cursor: default'),

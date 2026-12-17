@@ -16,6 +16,7 @@ import { useParams, useLocation } from "wouter";
 import {
   Check, ChevronRight, Clock, CreditCard, FileText, Hammer, Loader2, Lock, MessageCircle, PenLine, ShieldCheck, User as UserIcon, X,
 } from "lucide-react";
+import { InputSecreto } from "@/components/ui/password-input";
 
 import "@/features/convite/web/convite.css";
 import icone from "@/features/convite/web/icone.png";
@@ -678,11 +679,11 @@ function FolhaAprovar({ fase, nome, fechar, pronto }: { fase: FaseVista; nome: s
       {criar ? (
         <>
           <div className="apoio">Você entrou pelo Google, então a aprovação usa uma senha de assinatura. Crie a sua agora.</div>
-          <div className="campo"><label htmlFor="senha-aprovar">Senha de assinatura</label><input id="senha-aprovar" type="password" value={senha} onChange={(e) => setSenha(e.target.value)} autoComplete="new-password" /></div>
-          <div className="campo"><label htmlFor="senha-aprovar-2">Repita a senha</label><input id="senha-aprovar-2" type="password" value={senha2} onChange={(e) => setSenha2(e.target.value)} autoComplete="new-password" /></div>
+          <div className="campo"><label htmlFor="senha-aprovar">Senha de assinatura</label><InputSecreto id="senha-aprovar" value={senha} onChange={(e) => setSenha(e.target.value)} autoComplete="new-password" /></div>
+          <div className="campo"><label htmlFor="senha-aprovar-2">Repita a senha</label><InputSecreto id="senha-aprovar-2" value={senha2} onChange={(e) => setSenha2(e.target.value)} autoComplete="new-password" /></div>
         </>
       ) : (
-        <div className="campo"><label htmlFor="senha-aprovar">Confirme com a sua senha</label><input id="senha-aprovar" type="password" value={senha} onChange={(e) => setSenha(e.target.value)} autoComplete="current-password" /></div>
+        <div className="campo"><label htmlFor="senha-aprovar">Confirme com a sua senha</label><InputSecreto id="senha-aprovar" value={senha} onChange={(e) => setSenha(e.target.value)} autoComplete="current-password" /></div>
       )}
       {erro && <div className="erro">{erro}</div>}
       <button className="btn cheio largo" disabled={enviando} onClick={() => void aprovar()}>{enviando ? <Loader2 className="ico" /> : <Check className="ico" />}Aprovar e liberar</button>
