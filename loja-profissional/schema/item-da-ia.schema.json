@@ -2,14 +2,15 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "loja-profissional/item-da-ia.schema.json",
   "title": "Resposta da IA de Proposta ao montar a loja (um turno)",
-  "description": "Formato que a IA devolve a cada fala, no modo estrito (pedirEstruturado do back-end): todo objeto com additionalProperties false e todos os campos em required; o que não se sabe vai como null. Sem limites de texto ou número aqui (o modo estrito ignora): quem confere é js/validar.js (conferirRespostaDaIA e aplicarRespostaDaIA). Preço, pedido mínimo e visita só entram se o profissional disse; taxa e total nunca aparecem.",
+  "description": "Formato que a IA devolve a cada fala, no modo estrito (pedirEstruturado do back-end): todo objeto com additionalProperties false e todos os campos em required; o que não se sabe vai como null. Sem limites de texto ou número aqui (o modo estrito ignora): quem confere é js/validar.js (conferirRespostaDaIA e aplicarRespostaDaIA). Preço, pedido mínimo e visita só entram se o profissional disse; taxa e total nunca aparecem. A IA não sugere preço (nem do catálogo interno, nem do SINAPI, nem de conhecimento geral), não fala da taxa e chama a loja de \"loja\", nunca de \"catálogo\".",
   "type": "object",
   "additionalProperties": false,
   "required": [
     "fala",
     "pergunta",
     "item",
-    "dadosDaLoja"
+    "dadosDaLoja",
+    "orcamento"
   ],
   "properties": {
     "fala": {
@@ -348,6 +349,26 @@
                   "visita"
                 ]
               }
+            }
+          }
+        }
+      ]
+    },
+    "orcamento": {
+      "description": "Quando o profissional diz \"depende\" ou \"tem que ver\": o serviço vai para o card \"Pedir orçamento\", sem preço. Senão, null.",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "servico"
+          ],
+          "properties": {
+            "servico": {
+              "type": "string"
             }
           }
         }

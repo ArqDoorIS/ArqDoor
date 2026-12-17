@@ -36,7 +36,11 @@ export function totais(loja, carrinho, taxa) {
   }
   const subtotal = servicos + produtos;
   const visita = quantidade ? cent(loja.regras?.visita) : 0;
+  // Quem paga a taxa é escolha do profissional (regras.taxaPagaPor, padrão "cliente"), como
+  // no taxa_paga_por da proposta: com "profissional", o cliente não vê a linha e a taxa sai
+  // do que ele recebe. O valor da taxa vem de fora (código da plataforma), nunca dos dados.
   const taxaC = quantidade ? cent(taxa) : 0;
+  const clientePaga = (loja.regras?.taxaPagaPor || 'cliente') === 'cliente';
   const faltaMinimo = Math.max(0, cent(loja.regras?.pedidoMinimo) - subtotal);
   return {
     quantidade,
@@ -45,7 +49,9 @@ export function totais(loja, carrinho, taxa) {
     subtotal: reais(subtotal),
     visita: reais(visita),
     taxa: reais(taxaC),
-    total: reais(subtotal + visita + taxaC),
+    taxaNoTotalDoCliente: clientePaga,
+    total: reais(subtotal + visita + (clientePaga ? taxaC : 0)),
+    profissionalRecebe: reais(subtotal + visita - (clientePaga ? 0 : taxaC)),
     faltaMinimo: reais(faltaMinimo),
   };
 }

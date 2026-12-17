@@ -4,8 +4,8 @@
  * aprovado em 17/12/2026 (prints v3). Visual e textos iguais ao protótipo; o que era fixo
  * do Adilson agora vem dos dados. Nenhum pagamento é feito.
  */
-import { brl, textoServicoEmCasa, textoEntrega, textoUnidade, primeiroNome } from './formato.js';
-import { validarLoja } from './validar.js';
+import { brl, textoServicoEmCasa, textoEntrega, textoUnidade, primeiroNome, listaEmTexto } from './formato.js';
+import { validarLoja, versaoPublica } from './validar.js';
 import { valorDaLinha, totais } from './contas.js';
 import { TAXA_DO_PEDIDO_ILUSTRATIVA, MODO_DEMONSTRACAO } from './plataforma.js';
 import { CHAVE_DA_PREVIA } from './chave-da-previa.js';
@@ -155,7 +155,8 @@ function renderFixo() {
   document.querySelector('.switch').hidden = !(temServ && temProd);
   $('sub-servicos').textContent = `Escolha, pague na hora e marque o dia. ${O} ${NOME} só recebe depois que você confirmar o serviço feito.`;
   $('sub-produtos').textContent = `Material que ${O.toLowerCase()} ${NOME} leva no dia. Você não precisa ir à loja.`;
-  const ex = (L.servicoMaior?.exemplos || '').trim();
+  const sv = Array.isArray(L.servicoMaior?.servicos) ? L.servicoMaior.servicos : [];
+  const ex = (L.servicoMaior?.exemplos || (sv.length ? listaEmTexto(sv) + '.' : '')).trim();
   $('servico-maior').textContent = `${ex ? ex + ' ' : ''}${O} ${NOME} avalia no local e manda uma proposta com fases, e você paga cada fase com proteção.`;
   $('regras').textContent = `Pedido mínimo ${brl(L.regras.pedidoMinimo)}. Visita e deslocamento (${brl(L.regras.visita)}) entram no total.`;
   $('proto').textContent = MODO_DEMONSTRACAO ? 'Demonstração · valores ilustrativos · nenhum pagamento é feito' : '';
@@ -199,7 +200,7 @@ function renderSheet() {
         ${t.servicos ? `<div><span>Serviços</span><span>${brl(t.servicos)}</span></div>` : ''}
         ${t.produtos ? `<div><span>Produtos</span><span>${brl(t.produtos)}</span></div>` : ''}
         <div><span>Visita e deslocamento</span><span>${brl(t.visita)}</span></div>
-        <div><span>Taxa do pedido <span style="color:var(--ink3)">(ArqDoor)</span></span><span>${brl(t.taxa)}</span></div>
+        ${t.taxaNoTotalDoCliente ? `<div><span>Taxa do pedido <span style="color:var(--ink3)">(ArqDoor)</span></span><span>${brl(t.taxa)}</span></div>` : ''}
         <div class="tot"><span>Total</span><span>${brl(t.total)}</span></div></div>
       <div style="display:flex;flex-direction:column;gap:10px"><h3 class="h3">Pagamento</h3>
         <label class="pay ${st.pag === 'pix' ? 'on' : ''}"><input type="radio" name="pag" value="pix" ${st.pag === 'pix' ? 'checked' : ''}><span><b>Pix</b><span>Aprovado na hora</span></span></label>
@@ -275,6 +276,20 @@ async function carregar() {
   return { loja: await r.json(), previa: false };
 }
 
+/** Loja pausada: o cliente vê o perfil e o aviso; sem itens nem carrinho. Orçamento continua. */
+function mostrarPausada() {
+  ligarEventos();
+  for (const id of ['servicos', 'produtos', 'divider', 'regras']) { const el = $(id); if (el) el.hidden = true; }
+  document.querySelector('.switch').hidden = true;
+  const aviso = document.createElement('div');
+  aviso.className = 'aviso-previa';
+  aviso.innerHTML = `<b>Loja pausada.</b> ${O} ${esc(NOME)} não está recebendo pedidos pela loja agora. Você ainda pode pedir um orçamento.`;
+  const quote = document.querySelector('.quote');
+  $('zonas').after(aviso);
+  aviso.after(quote);
+  quote.style.margin = '16px';
+}
+
 function mostrarErro(titulo, itensDaLista = []) {
   $('app').innerHTML = `<div class="erro-dados"><h2>${esc(titulo)}</h2>${itensDaLista.length ? `<ul>${itensDaLista.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div>`;
 }
@@ -283,12 +298,20 @@ async function iniciar() {
   let dados;
   try { dados = await carregar(); } catch (e) { mostrarErro(e.message); return; }
   const res = validarLoja(dados.loja);
-  if (!res.ok) { mostrarErro('Os dados desta loja têm erros', res.pendencias.filter((x) => x.tipo === 'invalido').map((x) => `${x.caminho}: ${x.mensagem}`)); return; }
-  if (!res.podePublicar && !dados.previa) { mostrarErro('Esta loja ainda não foi publicada', res.pendencias.map((x) => x.mensagem)); return; }
-  L = dados.loja;
-  if (dados.previa && res.pendencias.length) {
-    $('aviso-previa').innerHTML = `<div class="aviso-previa"><b>Prévia do rascunho.</b> ${res.pendencias.length} ${res.pendencias.length === 1 ? 'ponto' : 'pontos'} para o profissional resolver antes de publicar. O cliente não vê esta faixa.</div>`;
+  const invalidosDaLoja = res.pendenciasDaLoja.filter((x) => x.tipo === 'invalido');
+  if (invalidosDaLoja.length) { mostrarErro('Os dados desta loja têm erros', invalidosDaLoja.map((x) => `${x.caminho}: ${x.mensagem}`)); return; }
+  if (!dados.previa) {
+    // O cliente só vê a loja publicada, e dela só os itens aprovados.
+    if (dados.loja.estado === 'rascunho' || !res.podePublicar) { mostrarErro('Esta loja ainda não foi publicada'); return; }
+    L = versaoPublica(dados.loja, res);
+  } else {
+    L = dados.loja;
+    if (res.pendencias.length) {
+      const r = res.itensEmRascunho.length;
+      $('aviso-previa').innerHTML = `<div class="aviso-previa"><b>Prévia do rascunho.</b> ${res.pendencias.length} ${res.pendencias.length === 1 ? 'ponto' : 'pontos'} para resolver${r ? `; ${r} ${r === 1 ? 'item fica' : 'itens ficam'} fora do link até a aprovação` : ''}. O cliente não vê esta faixa.</div>`;
+    }
   }
+  if (L.estado === 'pausada') { renderFixo(); mostrarPausada(); return; }
   renderFixo();
   ligarEventos();
   render();

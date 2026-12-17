@@ -3,9 +3,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { validarItem, validarLoja, conferirRespostaDaIA, aplicarItemDaIA, aplicarRespostaDaIA, marcarConferido, pendenciasPorItem } from '../js/validar.js';
+import { validarItem, validarLoja, conferirRespostaDaIA, aplicarItemDaIA, aplicarRespostaDaIA, marcarConferido, pendenciasPorItem, versaoPublica, mudarEstado, editarItem } from '../js/validar.js';
 import { valorDaLinha, totais } from '../js/contas.js';
-import { brl, textoServicoEmCasa, textoEntrega, listaEmTexto } from '../js/formato.js';
+import { brl, textoServicoEmCasa, textoEntrega, listaEmTexto, contaDeExemplo } from '../js/formato.js';
 import { TAXA_DO_PEDIDO_ILUSTRATIVA } from '../js/plataforma.js';
 import { DEMONSTRACAO, lojaVazia } from '../js/roteiro-da-demo.js';
 
@@ -99,7 +99,7 @@ test('loja: perfil, zonas e regras que faltam', () => {
   const r = validarLoja(l);
   assert.equal(r.podePublicar, false);
   assert.ok(msgs(r).includes('Falta: profissão'));
-  assert.ok(msgs(r).includes('Falta: área e prazo de entrega dos produtos'));
+  assert.ok(msgs(r).includes('Falta: zona "Entrega de produtos" (área e prazo) para este produto'));
   assert.ok(msgs(r).includes('Falta: visita e deslocamento (pode ser 0)'));
 });
 
@@ -112,7 +112,7 @@ test('loja sem produtos não exige zona de entrega; pedido mínimo zero vale', (
 });
 
 test('loja sem itens, id repetido e versão errada', () => {
-  assert.ok(msgs(validarLoja({ ...exemplo(), itens: [] })).includes('Falta: pelo menos um serviço ou produto'));
+  assert.ok(msgs(validarLoja({ ...exemplo(), itens: [] })).includes('Falta: pelo menos um item aprovado'));
   const l = exemplo();
   l.itens[1].id = l.itens[0].id;
   assert.equal(validarLoja(l).ok, false);
@@ -247,4 +247,140 @@ test('item-da-ia.schema.json serve para o modo estrito e cada fala do roteiro se
   assert.deepEqual(problemasDoEstrito(s), []);
   for (const passo of DEMONSTRACAO.passos) assert.deepEqual(conferir(s, passo.ia), [], passo.ia.fala);
   assert.ok(conferir(s, { ...DEMONSTRACAO.passos[0].ia, taxa: 3 }).length > 0, 'taxa é campo a mais');
+});
+
+// ---- segunda rodada: disponibilizar, parecer do CPO, pagamento ----
+
+test('publicar libera só os itens aprovados; o resto fica em rascunho e fora do link', () => {
+  const l = exemplo();
+  l.itens[0].preco = null;
+  l.itens[1].conferencia = { origem: 'ia', conferido: false, camposSugeridos: ['descricaoCurta'] };
+  const r = validarLoja(l);
+  assert.equal(r.podePublicar, true);
+  assert.deepEqual(r.itensEmRascunho, [l.itens[0].id, l.itens[1].id]);
+  const pub = versaoPublica(l, r);
+  assert.equal(pub.itens.length, l.itens.length - 2);
+  assert.ok(pub.itens.every((i) => !('conferencia' in i)), 'o cliente não recebe as marcas de conferência');
+});
+
+test('sem nenhum item aprovado não publica', () => {
+  const l = exemplo();
+  l.itens = l.itens.map((i) => ({ ...i, conferencia: { ...i.conferencia, conferido: false } }));
+  const r = validarLoja(l);
+  assert.equal(r.podePublicar, false);
+  assert.ok(r.pendenciasDaLoja.some((x) => x.mensagem === 'Falta: pelo menos um item aprovado'));
+});
+
+test('item do próprio profissional também precisa ser aprovado', () => {
+  const it = { ...exemplo().itens[0], conferencia: { origem: 'profissional', conferido: false, camposSugeridos: [] } };
+  assert.deepEqual(msgs(validarItem(it)), ['A confirmar: aprove o item como o cliente vai ver']);
+});
+
+test('produto sem zona de entrega fica em rascunho; serviço sem "Serviço em casa" também', () => {
+  const l = exemplo();
+  delete l.atendimento.entregaDeProdutos;
+  const r = validarLoja(l);
+  assert.equal(r.podePublicar, true, 'os serviços publicam');
+  const produtos = l.itens.filter((i) => i.tipo === 'produto').map((i) => i.id);
+  assert.deepEqual(r.itensEmRascunho, produtos);
+  const l2 = exemplo();
+  delete l2.atendimento.servicoEmCasa;
+  const r2 = validarLoja(l2);
+  assert.deepEqual(r2.itensAprovados, produtos);
+  assert.ok(msgs(r2).includes('Falta: zona "Serviço em casa" (bairros, raio e horário) para este serviço'));
+});
+
+test('editar o preço de item publicado devolve o item para conferência e o tira do link', () => {
+  let l = exemplo();
+  l = editarItem(l, 'tomada', { preco: 35 });
+  assert.equal(l.itens[0].preco, 35);
+  assert.equal(l.itens[0].conferencia.conferido, false);
+  assert.ok(!versaoPublica(l).itens.some((i) => i.id === 'tomada'));
+  l = marcarConferido(l, 'tomada');
+  assert.ok(versaoPublica(l).itens.some((i) => i.id === 'tomada'));
+});
+
+test('editar opcional ou unidade também volta para conferência; editar texto não', () => {
+  const base = exemplo();
+  assert.equal(editarItem(base, 'tomada', { unidade: 'ponto' }).itens[0].conferencia.conferido, false);
+  const op = structuredClone(base.itens[0].opcionais); op[0].preco = 12;
+  assert.equal(editarItem(base, 'tomada', { opcionais: op }).itens[0].conferencia.conferido, false);
+  const l = { ...base, itens: [{ ...base.itens[0], conferencia: { origem: 'ia', conferido: true, camposSugeridos: ['descricaoCurta'] } }] };
+  const e = editarItem(l, 'tomada', { descricaoCurta: 'Do jeito que eu falo' });
+  assert.equal(e.itens[0].conferencia.conferido, true);
+  assert.deepEqual(e.itens[0].conferencia.camposSugeridos, [], 'o que ele escreveu deixa de ser sugestão');
+  assert.equal(editarItem(base, 'tomada', { preco: 30 }).itens[0].conferencia.conferido, true, 'mesmo preço não conta como mudança');
+});
+
+test('estados: rascunho → publicada ↔ pausada; publicar exige podePublicar', () => {
+  const agora = '2026-12-17T15:00:00.000Z';
+  const rasc = { ...exemplo(), estado: 'rascunho', publicadaEm: null };
+  let r = mudarEstado(rasc, 'publicada', agora);
+  assert.equal(r.erro, null);
+  assert.equal(r.loja.estado, 'publicada');
+  assert.equal(r.loja.publicadaEm, agora);
+  r = mudarEstado(r.loja, 'pausada', '2026-12-18T10:00:00.000Z');
+  assert.equal(r.loja.estado, 'pausada');
+  r = mudarEstado(r.loja, 'publicada', '2026-12-19T10:00:00.000Z');
+  assert.equal(r.loja.estado, 'publicada');
+  assert.equal(r.loja.publicadaEm, agora, 'a primeira publicação fica');
+  assert.match(mudarEstado(rasc, 'pausada').erro, /Não dá para ir/);
+  const semItem = { ...rasc, itens: [] };
+  assert.match(mudarEstado(semItem, 'publicada').erro, /pelo menos um item aprovado/);
+  const pausadaQuebrada = { ...exemplo(), estado: 'pausada', apelido: null };
+  assert.ok(mudarEstado(pausadaQuebrada, 'publicada').erro, 'voltar de pausada confere de novo');
+});
+
+test('estado e link: obrigatórios e no formato', () => {
+  assert.ok(msgs(validarLoja({ ...exemplo(), estado: undefined })).some((m) => m.startsWith('Falta: estado')));
+  assert.equal(validarLoja({ ...exemplo(), estado: 'apagada' }).ok, false);
+  assert.ok(msgs(validarLoja({ ...exemplo(), apelido: '' })).some((m) => m.startsWith('Falta: endereço da loja')));
+  assert.equal(validarLoja({ ...exemplo(), apelido: 'Com Espaço' }).ok, false);
+});
+
+test('"depende": o serviço vai para Pedir orçamento, sem preço', () => {
+  const r = { fala: 'Fica em Pedir orçamento.', pergunta: null, item: null, dadosDaLoja: null, orcamento: { servico: 'Troca de encanamento' } };
+  assert.equal(conferirRespostaDaIA(r), null);
+  let { loja } = aplicarRespostaDaIA(lojaVazia(), r);
+  ({ loja } = aplicarRespostaDaIA(loja, { ...r, orcamento: { servico: 'troca de encanamento' } }));
+  assert.deepEqual(loja.servicoMaior.servicos, ['Troca de encanamento'], 'sem repetir');
+  assert.equal(loja.itens.length, 0);
+  const comPreco = { ...r, item: { nome: 'Troca de encanamento', preco: 500, opcionais: [], ditoPeloProfissional: ['preco'] } };
+  assert.match(conferirRespostaDaIA(comPreco), /Pedir orçamento/);
+});
+
+test('a IA não fala da taxa nem chama a loja de catálogo', () => {
+  const base = { pergunta: null, item: null, dadosDaLoja: null, orcamento: null };
+  assert.match(conferirRespostaDaIA({ ...base, fala: 'A taxa da ArqDoor é pequena.' }), /taxa/);
+  assert.match(conferirRespostaDaIA({ ...base, fala: 'Vou pôr no seu catálogo.' }), /loja/);
+  assert.equal(conferirRespostaDaIA({ ...base, fala: 'Vou pôr na sua loja.' }), null);
+});
+
+test('quem paga a taxa: profissional tira a linha do cliente e desconta do que ele recebe', () => {
+  const l = exemplo();
+  const c = { tomada: { qtd: 3, opcionais: [] } };
+  const cli = totais(l, c, 3);
+  assert.equal(cli.total, 113);
+  assert.equal(cli.profissionalRecebe, 110);
+  l.regras.taxaPagaPor = 'profissional';
+  const pro = totais(l, c, 3);
+  assert.equal(pro.taxaNoTotalDoCliente, false);
+  assert.equal(pro.total, 110);
+  assert.equal(pro.profissionalRecebe, 107);
+  l.regras.taxaPagaPor = 'ninguem';
+  assert.equal(validarLoja(l).ok, false);
+});
+
+test('conta de exemplo escrita para o profissional aprovar', () => {
+  const l = exemplo();
+  assert.equal(contaDeExemplo(l.itens[0]), '2 unidades = R$ 60; com Tomada de 20A, R$ 80');
+  assert.equal(contaDeExemplo(l.itens.find((i) => i.id === 'fio-2-5')), '2 metros = R$ 8');
+  assert.equal(contaDeExemplo({ ...l.itens[0], preco: null }), '');
+});
+
+test('o roteiro tem um serviço que depende e termina com Pedir orçamento', () => {
+  let loja = lojaVazia();
+  for (const passo of DEMONSTRACAO.passos) ({ loja } = aplicarRespostaDaIA(loja, passo.ia));
+  assert.deepEqual(loja.servicoMaior.servicos, ['Troca de encanamento']);
+  assert.equal(loja.estado, 'rascunho');
 });

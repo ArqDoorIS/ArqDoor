@@ -45,3 +45,18 @@ export const textoUnidade = (u) => UNIDADES[u] || '';
 
 /** "Adilson" de "Adilson S." quando o primeiro nome não vier. */
 export const primeiroNome = (perfil) => String(perfil?.primeiroNome || String(perfil?.nome || '').split(/\s+/)[0] || '').trim();
+
+/**
+ * A conta de exemplo escrita que o profissional vê ao aprovar o item (parecer do CPO):
+ * "2 unidades = R$ 60; com Tomada de 20A, R$ 80". Usa o primeiro opcional, se houver.
+ */
+export function contaDeExemplo(item, qtd = 2) {
+  if (!(typeof item?.preco === 'number' && item.preco > 0)) return '';
+  const q = item.unidade === 'servico' || item.unidade === 'diaria' ? 1 : qtd;
+  const nomeQ = { unidade: ['unidade', 'unidades'], ponto: ['ponto', 'pontos'], metro: ['metro', 'metros'], metro_quadrado: ['m²', 'm²'], servico: ['serviço', 'serviços'], hora: ['hora', 'horas'], diaria: ['diária', 'diárias'] }[item.unidade] || ['unidade', 'unidades'];
+  const base = Math.round(item.preco * 100) * q;
+  let txt = `${q} ${nomeQ[q === 1 ? 0 : 1]} = ${brl(base / 100)}`;
+  const o = (item.opcionais || []).find((x) => typeof x.preco === 'number' && x.preco > 0);
+  if (o) txt += `; com ${o.nome}, ${brl((base + Math.round(o.preco * 100) * (o.cobranca === 'por_unidade' ? q : 1)) / 100)}`;
+  return txt;
+}

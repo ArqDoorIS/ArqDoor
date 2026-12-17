@@ -1,6 +1,9 @@
 {
   "$schema": "../schema/loja.schema.json",
   "versao": 1,
+  "estado": "publicada",
+  "apelido": "adilson-eletricista",
+  "publicadaEm": "2026-12-17T12:00:00.000Z",
   "perfil": {
     "nome": "Adilson S.",
     "primeiroNome": "Adilson",
@@ -14,7 +17,7 @@
     "servicoEmCasa": { "bairros": ["Centro", "Jardim América", "Vila Nova"], "raioKm": 8, "horario": "Seg a sáb, 8h às 18h" },
     "entregaDeProdutos": { "area": "Toda a cidade", "raioKm": 20, "prazo": "Junto com o serviço ou em até 1 dia útil" }
   },
-  "regras": { "pedidoMinimo": 50, "visita": 20 },
+  "regras": { "pedidoMinimo": 50, "visita": 20, "taxaPagaPor": "cliente" },
   "servicoMaior": { "exemplos": "Quadro novo, fiação da casa, reforma elétrica." },
   "itens": [
     { "id": "tomada", "tipo": "servico", "categoria": "Tomadas", "nome": "Instalar ou trocar tomada", "descricaoCurta": "Tomada comum, com a fiação já no lugar", "preco": 30, "unidade": "unidade", "icone": "tomada",

@@ -64,6 +64,8 @@ import { CHAVES_DA_PLATAFORMA } from './plataforma.js';
 export const TIPOS = Object.freeze(['servico', 'produto']);
 export const COBRANCAS = Object.freeze(['por_unidade', 'por_pedido']);
 export const ORIGENS = Object.freeze(['profissional', 'ia']);
+export const ESTADOS = Object.freeze(['rascunho', 'publicada', 'pausada']);
+export const QUEM_PAGA_A_TAXA = Object.freeze(['cliente', 'profissional']);
 export const ICONES = Object.freeze(['tomada', 'luz', 'lustre', 'quadro', 'chuveiro', 'caixa', 'fio', 'ferramenta']);
 /** Campos do item que a IA pode sugerir (e que então pedem conferência). Preço não entra. */
 export const CAMPOS_SUGERIVEIS = Object.freeze(['categoria', 'nome', 'descricaoCurta', 'descricaoLonga', 'unidade', 'icone', 'opcionais']);
@@ -85,6 +87,7 @@ const ehTexto = (v) => typeof v === 'string';
 const valorPositivo = (v) => typeof v === 'number' && Number.isFinite(v) && v > 0;
 const duasCasas = (v) => Math.abs(Math.round(v * 100) - v * 100) < 1e-6;
 const ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
+const APELIDO = /^[a-z0-9][a-z0-9-]{2,39}$/;
 const CAMINHO_DE_IMAGEM = /^(https:\/\/[^\s"'<>]+|(?!\/\/)[A-Za-z0-9._\-/]+\.(png|jpe?g|webp|svg))$/;
 
 function chavesProibidas(obj, caminho, saida) {
@@ -184,9 +187,12 @@ export function validarItem(item, base = '') {
     if (sug.includes('preco')) p.push({ caminho: c('preco'), tipo: 'invalido', mensagem: 'Inválido: preço não pode ser sugestão da IA. Só o profissional informa o preço.' });
     const outros = sug.filter((s) => s !== 'preco' && !CAMPOS_SUGERIVEIS.includes(s));
     if (outros.length) p.push({ caminho: c('conferencia.camposSugeridos'), tipo: 'invalido', mensagem: `Inválido: campo sugerido desconhecido (${outros.join(', ')})` });
-    if (conf.origem === 'ia' && conf.conferido !== true) {
+    if (conf.conferido !== true) {
       const quais = sug.filter((s) => CAMPOS_SUGERIVEIS.includes(s)).map(nomeDoCampo);
-      p.push({ caminho: c('conferencia'), tipo: 'a_confirmar', mensagem: quais.length ? `A confirmar: ${quais.join(', ')} sugerido pela IA` : 'A confirmar: item montado com a IA' });
+      const msg = conf.origem === 'ia'
+        ? (quais.length ? `A confirmar: ${quais.join(', ')} sugerido pela IA` : 'A confirmar: item montado com a IA')
+        : 'A confirmar: aprove o item como o cliente vai ver';
+      p.push({ caminho: c('conferencia'), tipo: 'a_confirmar', mensagem: msg });
     }
   }
   return resultado(p);
@@ -206,14 +212,14 @@ function perfil(p, pf) {
   }
 }
 
-function atendimento(p, at, temServico, temProduto) {
+function atendimento(p, at) {
   const a = at && typeof at === 'object' ? at : {};
   const casa = a.servicoEmCasa, ent = a.entregaDeProdutos;
   const raio = (v, caminho) => {
     if (v !== undefined && v !== null && !(typeof v === 'number' && v > 0 && v <= 500)) p.push({ caminho, tipo: 'invalido', mensagem: 'Inválido: raio em km entre 0 e 500' });
   };
-  if (temServico || casa) {
-    if (!casa || typeof casa !== 'object') p.push({ caminho: 'atendimento.servicoEmCasa', tipo: 'falta', mensagem: 'Falta: onde atende o serviço em casa (bairros e raio)' });
+  if (casa !== undefined && casa !== null) {
+    if (typeof casa !== 'object') p.push({ caminho: 'atendimento.servicoEmCasa', tipo: 'invalido', mensagem: 'Inválido: serviço em casa precisa ser um objeto' });
     else {
       const temBairros = Array.isArray(casa.bairros) && casa.bairros.some((b) => ehTexto(b) && b.trim());
       if (!temBairros && vazio(casa.area)) p.push({ caminho: 'atendimento.servicoEmCasa.bairros', tipo: 'falta', mensagem: 'Falta: bairros ou área do serviço em casa' });
@@ -221,8 +227,8 @@ function atendimento(p, at, temServico, temProduto) {
       texto(p, 'atendimento.servicoEmCasa.horario', 'horário', casa.horario, 60);
     }
   }
-  if (temProduto || ent) {
-    if (!ent || typeof ent !== 'object') p.push({ caminho: 'atendimento.entregaDeProdutos', tipo: 'falta', mensagem: 'Falta: área e prazo de entrega dos produtos' });
+  if (ent !== undefined && ent !== null) {
+    if (typeof ent !== 'object') p.push({ caminho: 'atendimento.entregaDeProdutos', tipo: 'invalido', mensagem: 'Inválido: entrega de produtos precisa ser um objeto' });
     else {
       texto(p, 'atendimento.entregaDeProdutos.area', 'área de entrega', ent.area, 60);
       raio(ent.raioKm, 'atendimento.entregaDeProdutos.raioKm');
@@ -237,41 +243,129 @@ function regras(p, r) {
     const v = g[k];
     if (v === undefined || v === null || v === '') p.push({ caminho: `regras.${k}`, tipo: 'falta', mensagem: `Falta: ${rot}` });
     else if (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || !duasCasas(v) || v > LIMITES.preco) p.push({ caminho: `regras.${k}`, tipo: 'invalido', mensagem: `Inválido: ${rot.replace(/ \(pode ser 0\)/, '')} precisa ser um valor em reais, zero ou mais` });
-  }
+  }  if (g.taxaPagaPor !== undefined && !QUEM_PAGA_A_TAXA.includes(g.taxaPagaPor)) p.push({ caminho: 'regras.taxaPagaPor', tipo: 'invalido', mensagem: 'Inválido: quem paga a taxa precisa ser "cliente" ou "profissional"' });
 }
 
 /**
- * Confere a loja inteira: perfil, atendimento, regras e cada item.
- * `podePublicar` só é true sem pendência nenhuma (nada faltando, nada a conferir).
- * @returns {Resultado}
+ * Confere a loja inteira: estado, link, perfil, atendimento, regras e cada item.
+ *
+ * Publicar libera só os itens aprovados (sem pendência e com "Conferi" do profissional); os
+ * outros ficam em rascunho e não aparecem para o cliente. Produto só é aprovado com a zona
+ * "Entrega de produtos"; serviço, com "Serviço em casa" (parecer do CPO, 17/12/2026).
+ *
+ * `podePublicar`: a parte da loja sem pendência e ao menos 1 item aprovado.
+ * `ok`: nada inválido em lugar nenhum.
+ * @returns {Resultado & { pendenciasDaLoja: Pendencia[], itensAprovados: string[], itensEmRascunho: string[] }}
  */
 export function validarLoja(loja) {
   const p = [];
-  if (!loja || typeof loja !== 'object' || Array.isArray(loja)) return resultado([{ caminho: '', tipo: 'invalido', mensagem: 'Inválido: a loja precisa ser um objeto' }]);
+  if (!loja || typeof loja !== 'object' || Array.isArray(loja)) {
+    const r = resultado([{ caminho: '', tipo: 'invalido', mensagem: 'Inválido: a loja precisa ser um objeto' }]);
+    return { ...r, pendenciasDaLoja: r.pendencias, itensAprovados: [], itensEmRascunho: [] };
+  }
   if (loja.versao !== 1) p.push({ caminho: 'versao', tipo: 'invalido', mensagem: 'Inválido: versão do formato precisa ser 1' });
   // taxa e total nunca nos dados: confere tudo fora dos itens (os itens conferem a si mesmos)
   const { itens: _itens, ...semItens } = loja;
   chavesProibidas(semItens, '', p);
 
+  if (vazio(loja.estado)) p.push({ caminho: 'estado', tipo: 'falta', mensagem: 'Falta: estado da loja (rascunho, publicada ou pausada)' });
+  else if (!ESTADOS.includes(loja.estado)) p.push({ caminho: 'estado', tipo: 'invalido', mensagem: 'Inválido: estado precisa ser rascunho, publicada ou pausada' });
+  if (vazio(loja.apelido)) p.push({ caminho: 'apelido', tipo: 'falta', mensagem: 'Falta: endereço da loja (o link para mandar aos clientes)' });
+  else if (!ehTexto(loja.apelido) || !APELIDO.test(loja.apelido)) p.push({ caminho: 'apelido', tipo: 'invalido', mensagem: 'Inválido: endereço da loja só com letras minúsculas, números e hífen (3 a 40)' });
+
   perfil(p, loja.perfil);
   const itens = Array.isArray(loja.itens) ? loja.itens : [];
-  if (!Array.isArray(loja.itens) || !itens.length) p.push({ caminho: 'itens', tipo: 'falta', mensagem: 'Falta: pelo menos um serviço ou produto' });
   if (itens.length > LIMITES.itens) p.push({ caminho: 'itens', tipo: 'invalido', mensagem: `Inválido: mais de ${LIMITES.itens} itens` });
-  atendimento(p, loja.atendimento, itens.some((i) => i?.tipo === 'servico'), itens.some((i) => i?.tipo === 'produto'));
+  atendimento(p, loja.atendimento);
   regras(p, loja.regras);
   if (loja.servicoMaior !== undefined && loja.servicoMaior !== null) {
     texto(p, 'servicoMaior.exemplos', 'exemplos do serviço maior', loja.servicoMaior?.exemplos, 160, false);
+    const sv = loja.servicoMaior?.servicos;
+    if (sv !== undefined && (!Array.isArray(sv) || sv.some((x) => !ehTexto(x) || !x.trim() || x.length > LIMITES.nome))) p.push({ caminho: 'servicoMaior.servicos', tipo: 'invalido', mensagem: 'Inválido: serviços para orçamento precisam ser uma lista de nomes' });
   }
+  const pendenciasDaLoja = [...p];
 
+  const casa = loja.atendimento?.servicoEmCasa, ent = loja.atendimento?.entregaDeProdutos;
   const ids = new Set();
+  const aprovados = [], rascunho = [];
   itens.forEach((it, i) => {
-    p.push(...validarItem(it, `itens[${i}]`).pendencias);
+    const base = `itens[${i}]`;
+    const doItem = [...validarItem(it, base).pendencias];
+    if (it?.tipo === 'servico' && !casa) doItem.push({ caminho: base, tipo: 'falta', mensagem: 'Falta: zona "Serviço em casa" (bairros, raio e horário) para este serviço' });
+    if (it?.tipo === 'produto' && !ent) doItem.push({ caminho: base, tipo: 'falta', mensagem: 'Falta: zona "Entrega de produtos" (área e prazo) para este produto' });
     if (it && ehTexto(it.id) && it.id) {
-      if (ids.has(it.id)) p.push({ caminho: `itens[${i}].id`, tipo: 'invalido', mensagem: `Inválido: item "${it.id}" repetido` });
+      if (ids.has(it.id)) doItem.push({ caminho: `${base}.id`, tipo: 'invalido', mensagem: `Inválido: item "${it.id}" repetido` });
       ids.add(it.id);
     }
+    p.push(...doItem);
+    const id = it?.id || `#${i}`;
+    (doItem.length ? rascunho : aprovados).push(id);
   });
-  return resultado(p);
+  if (!aprovados.length) {
+    const f = { caminho: 'itens', tipo: 'falta', mensagem: 'Falta: pelo menos um item aprovado' };
+    p.push(f); pendenciasDaLoja.push(f);
+  }
+  return {
+    ok: !p.some((x) => x.tipo === 'invalido'),
+    podePublicar: pendenciasDaLoja.length === 0,
+    pendencias: p,
+    pendenciasDaLoja,
+    itensAprovados: aprovados,
+    itensEmRascunho: rascunho,
+  };
+}
+
+/**
+ * O que o cliente vê: só os itens aprovados, sem as marcas de conferência.
+ * No servidor, é a cópia gravada em "publicada" (ver docs, etapa Disponibilizar).
+ */
+export function versaoPublica(loja, res = validarLoja(loja)) {
+  const ok = new Set(res.itensAprovados);
+  return {
+    ...loja,
+    itens: (loja.itens || []).filter((it) => ok.has(it.id)).map(({ conferencia: _c, ...resto }) => resto),
+  };
+}
+
+/* ---------------------------- Disponibilizar: estados da loja ---------------------------- */
+
+/** Quem pode ir para onde. Só o dono da loja muda o estado (o servidor confere). */
+export const TRANSICOES = Object.freeze({ rascunho: ['publicada'], publicada: ['pausada'], pausada: ['publicada'] });
+
+/**
+ * Muda o estado. Publicar (ou voltar de pausada) exige `podePublicar`.
+ * @returns {{ loja: object, erro: string|null }}
+ */
+export function mudarEstado(loja, para, agora = new Date().toISOString()) {
+  const de = loja?.estado;
+  if (!TRANSICOES[de]?.includes(para)) return { loja, erro: `Não dá para ir de "${de}" para "${para}".` };
+  if (para === 'publicada') {
+    const res = validarLoja(loja);
+    if (!res.podePublicar) return { loja, erro: `Antes de publicar: ${res.pendenciasDaLoja.map((x) => x.mensagem).join(' · ')}` };
+    return { loja: { ...loja, estado: 'publicada', publicadaEm: loja.publicadaEm || agora, atualizadaEm: agora }, erro: null };
+  }
+  return { loja: { ...loja, estado: para, atualizadaEm: agora }, erro: null };
+}
+
+/** Campos que mexem no valor cobrado: mudar qualquer um devolve o item para conferência. */
+export const CAMPOS_DE_VALOR = Object.freeze(['preco', 'unidade', 'opcionais', 'tipo']);
+
+/**
+ * O profissional edita um item (antes ou depois de publicar). O que ele escreveu deixa de ser
+ * sugestão da IA. Mudou preço, unidade, tipo ou opcionais: o item volta para "A confirmar" e
+ * sai da versão pública até ele aprovar de novo.
+ */
+export function editarItem(loja, id, mudancas) {
+  return {
+    ...loja,
+    itens: (loja.itens || []).map((x) => {
+      if (x.id !== id) return x;
+      const mudouValor = CAMPOS_DE_VALOR.some((k) => k in mudancas && JSON.stringify(mudancas[k]) !== JSON.stringify(x[k]));
+      const sug = (x.conferencia?.camposSugeridos || []).filter((k) => !(k in mudancas));
+      const conferencia = { ...x.conferencia, camposSugeridos: sug, conferido: mudouValor ? false : x.conferencia?.conferido === true };
+      return { ...x, ...mudancas, id: x.id, conferencia };
+    }),
+  };
 }
 
 /** Pendências agrupadas por item, para a tela de conferência: { [id]: Pendencia[] }. */
@@ -290,7 +384,7 @@ export function pendenciasPorItem(loja, res = validarLoja(loja)) {
  * Ponte com a IA de Proposta (sem chamar IA nenhuma aqui).
  *
  * A IA responde no formato de schema/item-da-ia.schema.json (compatível com o modo estrito):
- *   { fala, item: { ...campos ou null, ditoPeloProfissional: [campos] } | null, pergunta }
+ *   { fala, pergunta, item | null, dadosDaLoja | null, orcamento: { servico } | null }
  * O código, e não a IA, decide o que vira "sugerido" e o que vira "Falta".
  * ---------------------------------------------------------------------------------------- */
 
@@ -324,6 +418,13 @@ export function conferirRespostaDaIA(resposta) {
     if (it.unidade && !Object.hasOwn(UNIDADES, it.unidade)) erros.push(`unidade precisa ser uma de: ${Object.keys(UNIDADES).join(', ')}.`);
     if (it.icone && !ICONES.includes(it.icone)) erros.push(`icone precisa ser um de: ${ICONES.join(', ')}.`);
     if (typeof it.preco === 'number' && (it.preco <= 0 || !duasCasas(it.preco))) erros.push('preco precisa ser maior que zero, em reais, com até 2 casas.');
+  }
+  const fala = typeof resposta.fala === 'string' ? resposta.fala : '';
+  if (/\btaxa/i.test(fala)) erros.push('Não fale da taxa: ela é mostrada pelo app, calculada pelo código.');
+  if (/cat[aá]logo/i.test(fala)) erros.push('Chame de "loja" ou "serviços da loja", nunca de "catálogo".');
+  if (resposta.orcamento) {
+    if (!resposta.orcamento.servico || !String(resposta.orcamento.servico).trim()) erros.push('orcamento.servico precisa do nome do serviço que vai para "Pedir orçamento".');
+    if (it && it.preco !== null && it.preco !== undefined) erros.push('Serviço que "depende" vai para "Pedir orçamento" sem preço: não monte item com preço junto.');
   }
   const d = resposta.dadosDaLoja;
   if (d) {
@@ -399,7 +500,19 @@ export function aplicarDadosDaLojaDaIA(loja, resposta) {
 
 /** A resposta inteira da IA aplicada: dados da loja e depois o item. */
 export function aplicarRespostaDaIA(loja, resposta) {
-  return aplicarItemDaIA(aplicarDadosDaLojaDaIA(loja, resposta), resposta);
+  return aplicarItemDaIA(aplicarOrcamentoDaIA(aplicarDadosDaLojaDaIA(loja, resposta), resposta), resposta);
+}
+
+/**
+ * Quando o profissional diz "depende" ou "tem que ver", a IA não insiste num preço: o serviço
+ * entra na lista do card "Pedir orçamento" (fluxo de proposta por link que já existe).
+ */
+export function aplicarOrcamentoDaIA(loja, resposta) {
+  const nome = String(resposta?.orcamento?.servico || '').trim().slice(0, LIMITES.nome);
+  if (!nome) return loja;
+  const atuais = Array.isArray(loja.servicoMaior?.servicos) ? loja.servicoMaior.servicos : [];
+  if (atuais.some((x) => x.toLowerCase() === nome.toLowerCase())) return loja;
+  return { ...loja, servicoMaior: { ...(loja.servicoMaior || {}), servicos: [...atuais, nome] } };
 }
 
 /** O profissional tocou "Conferi, está certo" no item: some o "a confirmar". */
