@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" width="300" height="300">
+  <title>Foto de exemplo (sem pessoa real)</title>
+  <rect width="300" height="300" fill="#fbe3d4"/>
+  <circle cx="150" cy="118" r="54" fill="#e8a37c"/>
+  <path d="M52 300c8-66 50-104 98-104s90 38 98 104z" fill="#b8460c"/>
+  <path d="M96 104c0-34 24-58 54-58s54 24 54 58z" fill="#e8611a"/>
+  <rect x="88" y="98" width="124" height="12" rx="6" fill="#e8611a"/>
+</svg>

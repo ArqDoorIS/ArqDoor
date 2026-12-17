@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "loja-profissional/loja.schema.json",
+  "title": "Loja do profissional ArqDoor (versão 1)",
+  "description": "Conteúdo da loja: perfil, onde atende, regras e itens. É o contrato que a IA de Proposta preenche com o profissional, item por item. Estrutura e limites aqui; regras de negócio (Falta / a confirmar, preço só dito pelo profissional, taxa fora dos dados) em js/validar.js, que é quem decide se publica. Valores em reais, até 2 casas. Taxa e total NÃO entram: saem do código.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["versao", "perfil", "atendimento", "regras", "itens"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "versao": { "const": 1 },
+    "perfil": {
+      "description": "Vem da conta do profissional, não da IA.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["nome", "artigo", "profissao"],
+      "properties": {
+        "nome": { "type": "string", "minLength": 1, "maxLength": 60, "examples": ["Adilson S."] },
+        "artigo": { "enum": ["o", "a"], "description": "Para os textos: \"O Adilson só recebe...\", \"A Carla avalia...\"." },
+        "primeiroNome": { "type": "string", "maxLength": 30, "description": "Usado nos textos (\"O Adilson só recebe...\"). Se faltar, o código usa a primeira palavra do nome." },
+        "profissao": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "especialidade": { "type": ["string", "null"], "maxLength": 60 },
+        "foto": { "type": ["string", "null"], "description": "https://... ou arquivo de imagem relativo. Sem foto, aparece a inicial." },
+        "banner": { "type": ["string", "null"] }
+      }
+    },
+    "atendimento": {
+      "description": "Zonas separadas. Serviço em casa é obrigatório se há serviço; entrega, se há produto.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "servicoEmCasa": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["horario"],
+          "properties": {
+            "bairros": { "type": "array", "items": { "type": "string", "minLength": 1 }, "maxItems": 30 },
+            "area": { "type": "string", "description": "Alternativa aos bairros, ex.: \"Toda a cidade\"." },
+            "raioKm": { "type": "number", "exclusiveMinimum": 0, "maximum": 500 },
+            "horario": { "type": "string", "minLength": 1, "maxLength": 60 }
+          }
+        },
+        "entregaDeProdutos": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["area", "prazo"],
+          "properties": {
+            "area": { "type": "string", "minLength": 1, "maxLength": 60 },
+            "raioKm": { "type": "number", "exclusiveMinimum": 0, "maximum": 500 },
+            "prazo": { "type": "string", "minLength": 1, "maxLength": 80 }
+          }
+        }
+      }
+    },
+    "regras": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pedidoMinimo", "visita"],
+      "properties": {
+        "pedidoMinimo": { "type": "number", "minimum": 0, "multipleOf": 0.01, "description": "0 = sem mínimo." },
+        "visita": { "type": "number", "minimum": 0, "multipleOf": 0.01, "description": "Visita e deslocamento, uma vez por pedido. 0 = não cobra." }
+      }
+    },
+    "servicoMaior": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": { "exemplos": { "type": "string", "maxLength": 160, "description": "Exemplos do card \"Precisa de algo que não está aqui?\"." } }
+    },
+    "itens": { "type": "array", "minItems": 1, "maxItems": 200, "items": { "$ref": "#/$defs/item" } }
+  },
+  "$defs": {
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "tipo", "categoria", "nome", "descricaoCurta", "preco", "unidade", "opcionais", "conferencia"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}$" },
+        "tipo": { "enum": ["servico", "produto"] },
+        "categoria": { "type": "string", "minLength": 1, "maxLength": 40, "description": "Vira a pílula de filtro." },
+        "nome": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "descricaoCurta": { "type": "string", "minLength": 1, "maxLength": 120, "description": "Aparece no card (2 linhas)." },
+        "descricaoLonga": { "type": ["string", "null"], "maxLength": 1200, "description": "Aparece ao abrir o item; quebras de linha valem." },
+        "preco": { "type": ["number", "null"], "exclusiveMinimum": 0, "maximum": 100000, "multipleOf": 0.01, "description": "Em reais. null = \"Falta: preço\" (não publica). Só o profissional informa." },
+        "unidade": { "enum": ["unidade", "ponto", "metro", "metro_quadrado", "servico", "hora", "diaria"] },
+        "icone": { "enum": ["tomada", "luz", "lustre", "quadro", "chuveiro", "caixa", "fio", "ferramenta"] },
+        "opcionais": { "type": "array", "maxItems": 10, "items": { "$ref": "#/$defs/opcional" } },
+        "conferencia": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["origem", "conferido", "camposSugeridos"],
+          "properties": {
+            "origem": { "enum": ["profissional", "ia"] },
+            "conferido": { "type": "boolean", "description": "Com origem \"ia\", só publica depois de true (o profissional tocou \"Conferi\")." },
+            "camposSugeridos": { "type": "array", "uniqueItems": true, "items": { "enum": ["categoria", "nome", "descricaoCurta", "descricaoLonga", "unidade", "icone", "opcionais"] }, "description": "O que a IA escreveu sem ele dizer. Preço nunca." }
+          }
+        }
+      }
+    },
+    "opcional": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "nome", "preco", "cobranca"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}$" },
+        "nome": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "obs": { "type": ["string", "null"], "maxLength": 60 },
+        "preco": { "type": ["number", "null"], "exclusiveMinimum": 0, "multipleOf": 0.01 },
+        "cobranca": { "enum": ["por_unidade", "por_pedido"] }
+      }
+    }
+  }
+}

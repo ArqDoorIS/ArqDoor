@@ -1,0 +1,65 @@
+{
+  "$schema": "../schema/loja.schema.json",
+  "versao": 1,
+  "perfil": {
+    "nome": "Adilson S.",
+    "primeiroNome": "Adilson",
+    "artigo": "o",
+    "profissao": "Eletricista",
+    "especialidade": "instalações e reparos",
+    "foto": "exemplo/foto-exemplo.svg",
+    "banner": "exemplo/banner-exemplo.svg"
+  },
+  "atendimento": {
+    "servicoEmCasa": { "bairros": ["Centro", "Jardim América", "Vila Nova"], "raioKm": 8, "horario": "Seg a sáb, 8h às 18h" },
+    "entregaDeProdutos": { "area": "Toda a cidade", "raioKm": 20, "prazo": "Junto com o serviço ou em até 1 dia útil" }
+  },
+  "regras": { "pedidoMinimo": 50, "visita": 20 },
+  "servicoMaior": { "exemplos": "Quadro novo, fiação da casa, reforma elétrica." },
+  "itens": [
+    { "id": "tomada", "tipo": "servico", "categoria": "Tomadas", "nome": "Instalar ou trocar tomada", "descricaoCurta": "Tomada comum, com a fiação já no lugar", "preco": 30, "unidade": "unidade", "icone": "tomada",
+      "descricaoLonga": "Instalo a tomada no lugar da antiga ou numa caixinha que já está na parede, com a fiação já passando por ali.\n\nO que está incluído: desligar o circuito, instalar, testar com o aparelho e deixar tudo limpo.\n\nNão incluído: puxar fio novo ou abrir a parede. Para isso, marque o opcional da caixinha ou peça orçamento.",
+      "opcionais": [
+        { "id": "tomada-20a", "nome": "Tomada de 20A", "obs": "(chuveiro, forno)", "preco": 10, "cobranca": "por_unidade" },
+        { "id": "caixinha", "nome": "Caixinha nova embutida na parede", "obs": null, "preco": 15, "cobranca": "por_unidade" }
+      ],
+      "conferencia": { "origem": "profissional", "conferido": true, "camposSugeridos": [] } },
+    { "id": "interruptor", "tipo": "servico", "categoria": "Tomadas", "nome": "Instalar ou trocar interruptor", "descricaoCurta": "Simples ou paralelo", "preco": 30, "unidade": "unidade", "icone": "tomada",
+      "descricaoLonga": "Troca de interruptor simples ou paralelo (o que acende a mesma luz de dois lugares), na caixinha que já existe.\n\nIncluído: desligar o circuito, instalar e testar.",
+      "opcionais": [ { "id": "paralelo", "nome": "Interruptor paralelo (two-way)", "obs": null, "preco": 15, "cobranca": "por_unidade" } ],
+      "conferencia": { "origem": "profissional", "conferido": true, "camposSugeridos": [] } },
+    { "id": "ponto-de-luz", "tipo": "servico", "categoria": "Iluminação", "nome": "Ponto de luz", "descricaoCurta": "Instalar lâmpada ou soquete no teto", "preco": 25, "unidade": "unidade", "icone": "luz",
+      "descricaoLonga": "Instalo o soquete e a lâmpada num ponto do teto que já tem fio.\n\nSe o ponto ainda não existe, marque \"Ponto novo, puxando fio\". Teto alto pede escada grande, que entra como opcional uma vez no pedido.",
+      "opcionais": [
+        { "id": "ponto-novo", "nome": "Ponto novo, puxando fio", "obs": "(até 3 m)", "preco": 40, "cobranca": "por_unidade" },
+        { "id": "teto-alto", "nome": "Teto acima de 3 m", "obs": "(escada grande)", "preco": 20, "cobranca": "por_pedido" }
+      ],
+      "conferencia": { "origem": "profissional", "conferido": true, "camposSugeridos": [] } },
+    { "id": "luminaria", "tipo": "servico", "categoria": "Iluminação", "nome": "Instalar luminária ou lustre", "descricaoCurta": "Peça até 10 kg", "preco": 45, "unidade": "unidade", "icone": "lustre",
+      "descricaoLonga": "Fixo a luminária ou o lustre no teto, ligo e testo. Peças de até 10 kg.\n\nSe a peça vier desmontada na caixa, marque o opcional de montagem.",
+      "opcionais": [ { "id": "montar", "nome": "Montar a luminária antes", "obs": null, "preco": 20, "cobranca": "por_unidade" } ],
+      "conferencia": { "origem": "profissional", "conferido": true, "camposSugeridos": [] } },
+    { "id": "disjuntor", "tipo": "servico", "categoria": "Quadro e disjuntor", "nome": "Trocar disjuntor", "descricaoCurta": "No quadro que já existe", "preco": 40, "unidade": "unidade", "icone": "quadro",
+      "descricaoLonga": "Troco o disjuntor no quadro que já existe, com a mesma amperagem ou a indicada para o circuito.\n\nSe o disjuntor vive desarmando, eu confiro o circuito antes de trocar.",
+      "opcionais": [], "conferencia": { "origem": "profissional", "conferido": true, "camposSugeridos": [] } },
+    { "id": "chuveiro", "tipo": "servico", "categoria": "Chuveiro", "nome": "Instalar ou trocar chuveiro", "descricaoCurta": "Com a fiação certa no lugar", "preco": 60, "unidade": "unidade", "icone": "chuveiro",
+      "descricaoLonga": "Instalo o chuveiro novo ou troco o antigo, conferindo se o fio e o disjuntor aguentam a potência.\n\nSe for só a resistência queimada, marque o opcional.",
+      "opcionais": [ { "id": "resistencia", "nome": "Trocar a resistência", "obs": null, "preco": 20, "cobranca": "por_unidade" } ],
+      "conferencia": { "origem": "profissional", "conferido": true, "camposSugeridos": [] } },
+    { "id": "tomada-10a", "tipo": "produto", "categoria": "Tomadas e interruptores", "nome": "Tomada 10A com espelho", "descricaoCurta": "Branca, padrão novo", "preco": 18, "unidade": "unidade", "icone": "caixa",
+      "descricaoLonga": "Tomada 10A com espelho, branca, padrão brasileiro novo. Serve para a maioria dos aparelhos.",
+      "opcionais": [], "conferencia": { "origem": "profissional", "conferido": true, "camposSugeridos": [] } },
+    { "id": "tomada-20a-produto", "tipo": "produto", "categoria": "Tomadas e interruptores", "nome": "Tomada 20A com espelho", "descricaoCurta": "Branca, padrão novo", "preco": 24, "unidade": "unidade", "icone": "caixa",
+      "descricaoLonga": "Tomada 20A com espelho, branca. Para chuveiro, forno, micro-ondas e aparelhos mais fortes.",
+      "opcionais": [], "conferencia": { "origem": "profissional", "conferido": true, "camposSugeridos": [] } },
+    { "id": "lampada-led", "tipo": "produto", "categoria": "Iluminação", "nome": "Lâmpada LED 9W", "descricaoCurta": "Luz branca, bocal comum", "preco": 12, "unidade": "unidade", "icone": "luz",
+      "descricaoLonga": "Lâmpada LED 9W, luz branca, bocal comum (E27). Equivale a uma lâmpada antiga de 60W.",
+      "opcionais": [], "conferencia": { "origem": "profissional", "conferido": true, "camposSugeridos": [] } },
+    { "id": "disjuntor-20a", "tipo": "produto", "categoria": "Quadro", "nome": "Disjuntor 20A", "descricaoCurta": "Monopolar, padrão DIN", "preco": 35, "unidade": "unidade", "icone": "quadro",
+      "descricaoLonga": "Disjuntor monopolar de 20A, padrão DIN, para o quadro de casa.",
+      "opcionais": [], "conferencia": { "origem": "profissional", "conferido": true, "camposSugeridos": [] } },
+    { "id": "fio-2-5", "tipo": "produto", "categoria": "Fios", "nome": "Fio 2,5 mm", "descricaoCurta": "Vendido por metro", "preco": 4, "unidade": "metro", "icone": "fio",
+      "descricaoLonga": "Fio flexível de 2,5 mm, vendido por metro. É o fio comum das tomadas da casa.",
+      "opcionais": [], "conferencia": { "origem": "profissional", "conferido": true, "camposSugeridos": [] } }
+  ]
+}
