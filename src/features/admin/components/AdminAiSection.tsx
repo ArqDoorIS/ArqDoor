@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { CheckCircle2, FlaskConical, KeyRound, Loader2, Power, Save, Trash2, Zap } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { SectionCard, StatusBadge } from "./AdminPrimitives";
+import { InputSecreto } from "@/components/ui/password-input";
+import { cn } from "@/lib/utils";
 
 /**
  * Chave da IA do assistente de orçamentos do app (Anthropic).
@@ -127,14 +129,15 @@ export function AdminAiSection() {
         <div className="grid gap-3 md:grid-cols-2">
           <label className="block text-sm font-medium text-slate-700">
             Chave da API
-            <input
-              type="password"
+            <InputSecreto
+              oQue="chave"
+              containerClassName="mt-1"
               autoComplete="off"
               spellCheck={false}
               value={chave}
               onChange={(e) => setChave(e.target.value)}
               placeholder={settings?.has_key ? `Gravada: termina em ${settings.key_last4 ?? "????"}. Cole outra para trocar.` : "sk-ant-..."}
-              className={campo}
+              className={cn(campo, "mt-0")}
             />
           </label>
           <label className="block text-sm font-medium text-slate-700">

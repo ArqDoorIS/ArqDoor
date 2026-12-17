@@ -3,6 +3,7 @@ import { useLocation } from "wouter";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
@@ -345,8 +346,7 @@ export default function CompleteProfileModal() {
             <div className="mt-3 grid gap-4 md:grid-cols-2">
               <div>
                 <label className="text-sm">Senha de assinatura</label>
-                <Input
-                  type="password"
+                <PasswordInput
                   value={signaturePassword}
                   onChange={(e) => setSignaturePassword(e.target.value)}
                   className="mt-1"
@@ -355,8 +355,7 @@ export default function CompleteProfileModal() {
               </div>
               <div>
                 <label className="text-sm">Confirmar senha</label>
-                <Input
-                  type="password"
+                <PasswordInput
                   value={signaturePasswordConfirm}
                   onChange={(e) => setSignaturePasswordConfirm(e.target.value)}
                   className="mt-1"

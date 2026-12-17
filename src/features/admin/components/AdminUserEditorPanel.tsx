@@ -2,6 +2,7 @@ import { FormEvent, type ReactNode, useEffect, useMemo, useState } from "react";
 import { BriefcaseBusiness, KeyRound, Loader2, MapPin, Save, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
@@ -312,8 +313,8 @@ export function AdminUserEditorPanel({
       <section className="border-b border-slate-200 pb-7">
         <SectionTitle icon={<KeyRound className="h-4 w-4" />} title="Redefinir senha" />
         <div className="mt-4 grid gap-4 md:grid-cols-2">
-          <Field label="Nova senha"><Input type="password" autoComplete="new-password" value={form.password} onChange={(event) => set("password", event.target.value)} /></Field>
-          <Field label="Confirmar nova senha"><Input type="password" autoComplete="new-password" value={form.passwordConfirmation} onChange={(event) => set("passwordConfirmation", event.target.value)} /></Field>
+          <Field label="Nova senha"><PasswordInput autoComplete="new-password" value={form.password} onChange={(event) => set("password", event.target.value)} /></Field>
+          <Field label="Confirmar nova senha"><PasswordInput autoComplete="new-password" value={form.passwordConfirmation} onChange={(event) => set("passwordConfirmation", event.target.value)} /></Field>
         </div>
       </section>
 

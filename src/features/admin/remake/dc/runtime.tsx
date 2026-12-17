@@ -185,7 +185,8 @@ const NOMES_REACT: Record<string, string> = {
   class: "className", for: "htmlFor", tabindex: "tabIndex", readonly: "readOnly", maxlength: "maxLength",
   minlength: "minLength", colspan: "colSpan", rowspan: "rowSpan", inputmode: "inputMode", autocomplete: "autoComplete",
   autofocus: "autoFocus", spellcheck: "spellCheck", contenteditable: "contentEditable", crossorigin: "crossOrigin",
-  enterkeyhint: "enterKeyHint", "xlink:href": "xlinkHref", "xml:space": "xmlSpace",
+  enterkeyhint: "enterKeyHint", autocapitalize: "autoCapitalize", autocorrect: "autoCorrect",
+  "xlink:href": "xlinkHref", "xml:space": "xmlSpace",
 };
 function nomeReact(nome: string): string {
   if (NOMES_REACT[nome]) return NOMES_REACT[nome];

@@ -6,6 +6,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Textarea } from "@/components/ui/textarea";
 import { formatCEP, formatCpf, formatCnpj, validateCpf, validateCnpj } from "@/lib/utils";
 import {
@@ -1090,8 +1091,7 @@ export default function ProfilePage() {
                   </p>
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-ink">Nova senha</label>
-                    <Input
-                      type="password"
+                    <PasswordInput
                       value={signaturePassword}
                       onChange={(e) => setSignaturePassword(e.target.value)}
                       placeholder="Mínimo 6 caracteres"
@@ -1100,8 +1100,7 @@ export default function ProfilePage() {
                   </div>
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-ink">Confirmar senha</label>
-                    <Input
-                      type="password"
+                    <PasswordInput
                       value={signaturePasswordConfirm}
                       onChange={(e) => setSignaturePasswordConfirm(e.target.value)}
                       placeholder="Repita a senha"

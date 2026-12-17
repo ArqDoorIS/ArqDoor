@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Loader2, FileText, ExternalLink, Eye, EyeOff, ShieldCheck } from "lucide-react";
+import { Loader2, FileText, ExternalLink, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
@@ -26,7 +27,8 @@ type Props = {
 };
 
 
-function PasswordInput({
+/** Campo de senha da assinatura no convite: o componente do site, com o olho. */
+function CampoDeSenha({
   id,
   value,
   onChange,
@@ -37,28 +39,8 @@ function PasswordInput({
   onChange: (v: string) => void;
   autoComplete?: string;
 }) {
-  const [visible, setVisible] = useState(false);
   return (
-    <div className="relative">
-      <Input
-        id={id}
-        type={visible ? "text" : "password"}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder="Sua senha"
-        autoComplete={autoComplete}
-        className="pr-10"
-      />
-      <button
-        type="button"
-        onClick={() => setVisible((v) => !v)}
-        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-muted-foreground p-1"
-        aria-label={visible ? "Ocultar senha" : "Mostrar senha"}
-        tabIndex={-1}
-      >
-        {visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-      </button>
-    </div>
+    <PasswordInput id={id} value={value} onChange={(e) => onChange(e.target.value)} autoComplete={autoComplete} />
   );
 }
 
@@ -270,18 +252,18 @@ export function StepRevisar({ invite, provider, token, pdfUrl, total, onSuccess,
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="sign-password">Senha de assinatura</Label>
-            <PasswordInput id="sign-password" value={password} onChange={setPassword} autoComplete="new-password" />
+            <CampoDeSenha id="sign-password" value={password} onChange={setPassword} autoComplete="new-password" />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="sign-password-2">Repita a senha</Label>
-            <PasswordInput id="sign-password-2" value={confirmacao} onChange={setConfirmacao} autoComplete="new-password" />
+            <CampoDeSenha id="sign-password-2" value={confirmacao} onChange={setConfirmacao} autoComplete="new-password" />
           </div>
         </div>
       ) : (
         <div className="space-y-1.5">
           <Label htmlFor="sign-password">Confirme com a sua senha</Label>
           <p className="text-xs text-muted-foreground">A de assinatura, se você criou uma. Se não, a do login.</p>
-          <PasswordInput id="sign-password" value={password} onChange={setPassword} />
+          <CampoDeSenha id="sign-password" value={password} onChange={setPassword} />
         </div>
       )}
 
