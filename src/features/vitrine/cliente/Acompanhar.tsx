@@ -239,8 +239,8 @@ export function momentosDoPedido(p: PedidoDoCliente): Momento[] {
     else if (e.tipo === "pago") out.push({ h: hora(e.em), titulo: "Pagamento recebido", texto: `${reais(p.total_cobrado ?? 0)} ${p.meio === "pix" ? "por Pix, já com o desconto" : "no cartão"}. O dinheiro fica protegido pela Arqdoor até você liberar.`, fonte: p.meio === "pix" ? "Pix" : "Cartão", cartoes: [{ k: "ok", t: reais(p.total_cobrado ?? 0), s: "Protegido" }, ...(prazo ? [{ k: "alerta", t: "Prazo do aceite", s: `até ${prazo}` }] : [])] });
     else if (e.tipo === "aceito") out.push({ h: hora(e.em), titulo: `${nome} aceitou o pedido`, texto: p.prazo_para_agendar ? `Agora ele escolhe um dos dias que você marcou, com o horário, até ${ddmm(p.prazo_para_agendar)}.` : p.data_escolhida ? `Ficou para ${SEMANA_LONGA[diaDaData(p.data_escolhida.data).getDay()]}, ${ddmm(p.data_escolhida.data + "T12:00:00")}${p.data_escolhida.horario ? `, às ${p.data_escolhida.horario}` : ""}.` : "Ele vai combinar o horário com você.", fonte: nome, cartoes: [{ k: "ok", t: "Aceito", s: ddmm(e.em) }] });
     else if (e.tipo === "data_marcada") { const d = e.dados as { data?: string; horario?: string | null } | undefined; if (d?.data) out.push({ h: hora(e.em), titulo: "Data marcada", texto: `O ${nome} marcou o serviço para ${diaEHora(d.data, d.horario)}.`, fonte: nome, cartoes: [{ k: "ok", t: diaEHora(d.data, d.horario), s: "Data marcada" }] }); }
-    else if (e.tipo === "prazo_agendar_vencido") out.push({ h: hora(e.em), titulo: "A data não foi marcada a tempo", texto: `O ${nome} não marcou a data em 3 dias úteis. O pedido foi cancelado e o dinheiro volta inteiro para você. Estorno automático, em geral em até 2 dias úteis.`, fonte: "Arqdoor", cartoes: [{ k: "alerta", t: "Estorno", s: "automático" }] });
-    else if (e.tipo === "recusado" || e.tipo === "prazo_vencido") out.push({ h: hora(e.em), titulo: e.tipo === "recusado" ? `${nome} não pôde aceitar` : "Sem resposta no prazo", texto: e.tipo === "prazo_vencido" ? `O ${nome} não respondeu em 5 dias. O pedido foi cancelado e o dinheiro volta inteiro para você. Estorno automático, em geral em até 2 dias úteis.` : "O dinheiro volta inteiro para você. Estorno automático, em geral em até 2 dias úteis.", fonte: "Arqdoor", cartoes: [{ k: "alerta", t: "Estorno", s: "automático" }] });
+    else if (e.tipo === "prazo_agendar_vencido") out.push({ h: hora(e.em), titulo: "A data não foi marcada a tempo", texto: `O ${nome} não marcou a data em 3 dias úteis. O pedido foi cancelado e o dinheiro volta inteiro para você. Estorno em geral em até 2 dias úteis.`, fonte: "Arqdoor", cartoes: [{ k: "alerta", t: "Estorno", s: "em até 2 dias úteis" }] });
+    else if (e.tipo === "recusado" || e.tipo === "prazo_vencido") out.push({ h: hora(e.em), titulo: e.tipo === "recusado" ? `${nome} não pôde aceitar` : "Sem resposta no prazo", texto: e.tipo === "prazo_vencido" ? `O ${nome} não respondeu em 5 dias. O pedido foi cancelado e o dinheiro volta inteiro para você. Estorno em geral em até 2 dias úteis.` : "O dinheiro volta inteiro para você. Estorno em geral em até 2 dias úteis.", fonte: "Arqdoor", cartoes: [{ k: "alerta", t: "Estorno", s: "em até 2 dias úteis" }] });
     else if (e.tipo === "servico_feito") { const ate = p.prazo_para_confirmar ?? p.prazo_conferencia_em; out.push({ h: hora(e.em), titulo: "Serviço feito", texto: `O ${nome} marcou o serviço como feito${textoDasFotos(e.dados?.quantidade_de_fotos)}.${ate ? ` Você confere até ${ddmm(ate)} às ${hora(ate)}: se estiver tudo certo, confirme; se não, relate o problema.` : ""}`, fonte: nome, cartoes: ate ? [{ k: "alerta", t: "Você confere", s: `até ${ddmm(ate)}` }] : [] }); }
     else if (e.tipo === "confirmado") out.push({ h: hora(e.em), titulo: "Você confirmou o serviço", texto: `O pagamento foi liberado para o ${nome}.`, fonte: "Você", cartoes: [{ k: "ok", t: "Liberado", s: ddmm(e.em) }] });
     else if (e.tipo === "prazo_para_confirmar_vencido") out.push({ h: hora(e.em), titulo: "Pagamento em liberação", texto: `O prazo para confirmar acabou sem reclamação. A Arqdoor está liberando o pagamento para o ${nome}.`, fonte: "Arqdoor", cartoes: [{ k: "alerta", t: "Em liberação", s: ddmm(e.em) }] });
@@ -250,11 +250,11 @@ export function momentosDoPedido(p: PedidoDoCliente): Momento[] {
     else if (e.tipo === "equipe_liberou") out.push({ h: hora(e.em), titulo: "A Arqdoor liberou o pagamento", texto: `A equipe analisou o relato e liberou o pagamento para o ${nome}.`, fonte: "Arqdoor", cartoes: [{ k: "ok", t: "Liberado", s: ddmm(e.em) }] });
     else if (e.tipo === "equipe_estornou") out.push({ h: hora(e.em), titulo: "A Arqdoor decidiu pelo estorno", texto: "A equipe analisou o relato e o dinheiro volta inteiro para você.", fonte: "Arqdoor", cartoes: [{ k: "alerta", t: "Estorno", s: "em andamento" }] });
     else if (e.tipo === "estorno_registrado") out.push({ h: hora(e.em), titulo: "Estorno feito", texto: `${reais(p.total_cobrado ?? 0)} devolvidos para você.`, fonte: "Arqdoor", cartoes: [{ k: "ok", t: reais(p.total_cobrado ?? 0), s: "Estornado" }] });
-    else if (e.tipo === "cancelado") out.push({ h: hora(e.em), titulo: "Pedido cancelado", texto: p.total_cobrado ? "O dinheiro volta inteiro para você. Estorno automático, em geral em até 2 dias úteis." : "Você cancelou antes de pagar.", fonte: "Você", cartoes: [{ k: "neutro", t: "Cancelado", s: ddmm(e.em) }] });
+    else if (e.tipo === "cancelado") out.push({ h: hora(e.em), titulo: "Pedido cancelado", texto: p.total_cobrado ? "O dinheiro volta inteiro para você. Estorno em geral em até 2 dias úteis." : "Você cancelou antes de pagar.", fonte: "Você", cartoes: [{ k: "neutro", t: "Cancelado", s: ddmm(e.em) }] });
   }
   if (p.status === "pago_aguardando_aceite") {
     const pago = p.historico.find((e) => e.tipo === "pago");
-    out.push({ h: hora(pago?.em ?? p.pago_em), titulo: `Pedido enviado ao ${nome}`, texto: `Ele vê as datas que você marcou e escolhe um horário. Se não responder até ${prazo}, o dinheiro volta inteiro para você. Estorno automático, em geral em até 2 dias úteis.`, fonte: "Arqdoor", cartoes: [{ k: "neutro", t: dias.join(", ").replace(/, ([^,]*)$/, " e $1"), s: "Datas marcadas" }] });
+    out.push({ h: hora(pago?.em ?? p.pago_em), titulo: `Pedido enviado ao ${nome}`, texto: `Ele vê as datas que você marcou e escolhe um horário. Se não responder até ${prazo}, o dinheiro volta inteiro para você. Estorno em geral em até 2 dias úteis.`, fonte: "Arqdoor", cartoes: [{ k: "neutro", t: dias.join(", ").replace(/, ([^,]*)$/, " e $1"), s: "Datas marcadas" }] });
   }
   return out;
 }
@@ -421,7 +421,7 @@ export function TelaDeAcompanhamento({ pedido, link, abaInicial = "pedido", aoCa
                     <T peso="medium" style={{ fontSize: 18, color: K.tinta }}>{reais(p.total_cobrado)}</T>
                   </div>
                 )}
-                <T as="p" style={{ fontSize: 14, lineHeight: "20px", color: K.sub2 }}>{p.total_cobrado != null ? (semResposta && p.status === "estorno_pendente" ? `O ${nome} não respondeu em 5 dias. O valor volta inteiro para você. Estorno automático, em geral em até 2 dias úteis. Guarde este link como comprovante.` : semData && p.status === "estorno_pendente" ? `O ${nome} não marcou a data em 3 dias úteis. O valor volta inteiro para você. Estorno automático, em geral em até 2 dias úteis. Guarde este link como comprovante.` : p.status === "estornado" ? "O valor voltou inteiro para você. Guarde este link como comprovante." : "O valor volta inteiro para você. Estorno automático, em geral em até 2 dias úteis. Guarde este link como comprovante.") : "Nada foi cobrado."}</T>
+                <T as="p" style={{ fontSize: 14, lineHeight: "20px", color: K.sub2 }}>{p.total_cobrado != null ? (semResposta && p.status === "estorno_pendente" ? `O ${nome} não respondeu em 5 dias. O valor volta inteiro para você. Estorno em geral em até 2 dias úteis. Guarde este link como comprovante.` : semData && p.status === "estorno_pendente" ? `O ${nome} não marcou a data em 3 dias úteis. O valor volta inteiro para você. Estorno em geral em até 2 dias úteis. Guarde este link como comprovante.` : p.status === "estornado" ? "O valor voltou inteiro para você. Guarde este link como comprovante." : "O valor volta inteiro para você. Estorno em geral em até 2 dias úteis. Guarde este link como comprovante.") : "Nada foi cobrado."}</T>
               </Cartao>
             ) : (
               <Cartao i={0} style={{ padding: "18px 18px 12px", gap: 12 }} testID="situacao">
@@ -429,7 +429,7 @@ export function TelaDeAcompanhamento({ pedido, link, abaInicial = "pedido", aoCa
                 <T as="p" peso="medium" data-testid="situacao-titulo" style={{ fontSize: 21, lineHeight: "28px", color: K.tinta }}>{sit.titulo}</T>
                 {fase === 2 && prazoDaData && (
                   <AvisoAmbar titulo={`Prazo: até ${prazoDaData}`} testID="aviso-marcar-data">
-                    {`O ${nome} escolhe um dos dias que você marcou, com o horário. Se não marcar até lá, o dinheiro volta inteiro para você. Estorno automático, em geral em até 2 dias úteis.`}
+                    {`O ${nome} escolhe um dos dias que você marcou, com o horário. Se não marcar até lá, o dinheiro volta inteiro para você. Estorno em geral em até 2 dias úteis.`}
                   </AvisoAmbar>
                 )}
                 {semServico && (
@@ -445,7 +445,7 @@ export function TelaDeAcompanhamento({ pedido, link, abaInicial = "pedido", aoCa
                 )}
                 {fase === 1 && prazo && (
                   <AvisoAmbar titulo={`Prazo: até ${prazo}`} testID="aviso-prazo">
-                    {`Se o ${nome} não responder até lá, o dinheiro volta inteiro para você. Estorno automático, em geral em até 2 dias úteis.`}
+                    {`Se o ${nome} não responder até lá, o dinheiro volta inteiro para você. Estorno em geral em até 2 dias úteis.`}
                   </AvisoAmbar>
                 )}
                 {p.status === "servico_feito" && conferePrazo && (
@@ -544,7 +544,7 @@ export function TelaDeAcompanhamento({ pedido, link, abaInicial = "pedido", aoCa
         <div style={{ padding: "0 20px", display: "flex", flexDirection: "column", gap: 14 }}>
           <T as="p" style={{ fontSize: 15, lineHeight: "22px", color: K.sub }}>
             {p.total_cobrado != null
-              ? <>{p.status === "aceito" ? `O ${nome} ainda não marcou a data.` : `O ${nome} ainda não aceitou.`} Cancelando agora, os <T peso="medium" style={{ fontSize: 15, color: K.tinta }}>{reais(p.total_cobrado)}</T> voltam inteiros para você. Estorno automático, em geral em até 2 dias úteis.</>
+              ? <>{p.status === "aceito" ? `O ${nome} ainda não marcou a data.` : `O ${nome} ainda não aceitou.`} Cancelando agora, os <T peso="medium" style={{ fontSize: 15, color: K.tinta }}>{reais(p.total_cobrado)}</T> voltam inteiros para você. Estorno em geral em até 2 dias úteis.</>
               : <>O pedido ainda não foi pago. Cancelando agora, nada é cobrado.</>}
           </T>
           <Botao testID="confirmar-cancelamento" texto={p.total_cobrado != null ? "Cancelar e receber o estorno" : "Cancelar serviço"} desligado={cancelando}
