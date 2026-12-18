@@ -109,7 +109,7 @@ function CartoesDoPedido({ p, i0, cancelado, link, aoAviso }: { p: PedidoDoClien
         )}
         {p.acrescimo_parcelamento > 0 && (
           <div style={{ display: "flex", paddingTop: 4 }}>
-            <T style={{ flex: 1, fontSize: 14, color: K.sub }}>Parcelamento em {p.parcelas}x</T>
+            <T style={{ flex: 1, fontSize: 14, color: K.sub }}>Acréscimo do parcelamento ({p.parcelas}x)</T>
             <T style={{ fontSize: 14, color: K.sub }}>+{reais(p.acrescimo_parcelamento)}</T>
           </div>
         )}
@@ -284,11 +284,11 @@ export function TelaDeAcompanhamento({ pedido, link, abaInicial = "pedido", aoCa
                 <T as="p" peso="medium" data-testid="situacao-titulo" style={{ fontSize: 21, color: K.tinta }}>{tituloCancelado}</T>
                 {p.total_cobrado != null && (
                   <div style={{ display: "flex", alignItems: "center", padding: 14, borderRadius: 12, backgroundColor: K.faixa }}>
-                    <T style={{ flex: 1, fontSize: 15, color: K.tinta }}>{p.status === "estornado" ? "Estorno feito para o seu " : "Estorno enviado para o seu "}{p.meio === "pix" ? "Pix" : "cartão"}</T>
+                    <T style={{ flex: 1, fontSize: 15, color: K.tinta }}>{p.status === "estornado" ? "Estorno feito" : "Estorno solicitado"}</T>
                     <T peso="medium" style={{ fontSize: 18, color: K.tinta }}>{reais(p.total_cobrado)}</T>
                   </div>
                 )}
-                <T as="p" style={{ fontSize: 14, lineHeight: "20px", color: K.sub2 }}>{p.total_cobrado != null ? "O valor volta para a conta que pagou. Guarde este link como comprovante." : "Nada foi cobrado."}</T>
+                <T as="p" style={{ fontSize: 14, lineHeight: "20px", color: K.sub2 }}>{p.total_cobrado != null ? "O valor volta inteiro para você. Guarde este link como comprovante." : "Nada foi cobrado."}</T>
               </Cartao>
             ) : (
               <Cartao i={0} style={{ padding: "18px 18px 12px", gap: 12 }} testID="situacao">
@@ -316,7 +316,7 @@ export function TelaDeAcompanhamento({ pedido, link, abaInicial = "pedido", aoCa
         <div style={{ padding: "0 20px", display: "flex", flexDirection: "column", gap: 14 }}>
           <T as="p" style={{ fontSize: 15, lineHeight: "22px", color: K.sub }}>
             {p.total_cobrado != null
-              ? <>O {nome} ainda não aceitou. Cancelando agora, os <T peso="medium" style={{ fontSize: 15, color: K.tinta }}>{reais(p.total_cobrado)}</T> voltam inteiros para o {p.meio === "pix" ? "Pix" : "cartão"} que pagou.</>
+              ? <>O {nome} ainda não aceitou. Cancelando agora, os <T peso="medium" style={{ fontSize: 15, color: K.tinta }}>{reais(p.total_cobrado)}</T> voltam inteiros para você.</>
               : <>O pedido ainda não foi pago. Cancelando agora, nada é cobrado.</>}
           </T>
           <Botao testID="confirmar-cancelamento" texto={p.total_cobrado != null ? "Cancelar e receber o estorno" : "Cancelar o pedido"} desligado={cancelando}

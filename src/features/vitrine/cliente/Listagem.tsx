@@ -207,7 +207,7 @@ export function Listagem({ titulo, subtitulo, foto, capa, primeiroNome, itens, c
           ))}
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8, padding: `28px 0 ${qtd > 0 ? 40 : 40}px`, color: "#6b625b" }}>
             <SimboloArqDoor largura={34} />
-            <T as="p" style={{ fontSize: 12, textAlign: "center", lineHeight: "18px" }}>Página do {primeiroNome} na Arqdoor<br />O pagamento fica protegido até o serviço ser entregue.</T>
+            <T as="p" style={{ fontSize: 12, textAlign: "center", lineHeight: "18px" }}>Página do {primeiroNome} na Arqdoor</T>
           </div>
         </div>
       </div>

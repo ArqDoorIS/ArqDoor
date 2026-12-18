@@ -127,7 +127,7 @@ function LinhaDaTaxa({ valor }: { valor: number }) {
 }
 
 /** a faixa do total: taxa de serviço, desconto do Pix quando marcado e o total */
-export function BlocoDoTotal({ taxa, desconto = 0, total, i = 0, solto }: { taxa: number; desconto?: number; total: number; i?: number; solto?: boolean }) {
+export function BlocoDoTotal({ taxa, desconto = 0, acrescimo = 0, total, i = 0, solto }: { taxa: number; desconto?: number; acrescimo?: number; total: number; i?: number; solto?: boolean }) {
   const corpo = (
     <div style={{ padding: solto ? 0 : 14, paddingBottom: 0, display: "flex", flexDirection: "column", gap: 8 }}>
       <LinhaDaTaxa valor={taxa} />
@@ -136,6 +136,14 @@ export function BlocoDoTotal({ taxa, desconto = 0, total, i = 0, solto }: { taxa
           <LinhaValor
             esq={<T style={{ fontSize: 15, color: K.verdeTexto }}>Desconto no Pix</T>}
             dir={<T data-testid="desconto-pix" style={{ fontSize: 15, color: K.verdeTexto }}>-{reais(desconto)}</T>}
+          />
+        </Aparece>
+      )}
+      {acrescimo > 0 && (
+        <Aparece>
+          <LinhaValor
+            esq={<T style={{ fontSize: 15, color: K.sub }}>Acréscimo do parcelamento</T>}
+            dir={<T data-testid="acrescimo" style={{ fontSize: 15, color: K.sub }}>{reais(acrescimo)}</T>}
           />
         </Aparece>
       )}
@@ -349,7 +357,15 @@ function SeloDaEconomia({ valor }: { valor: number }) {
   );
 }
 
-export type Metodo = { id: string; meio: "pix" | "cartao"; parcelas: number; total: number; desconto: number; acrescimo: number; rotulo: string; sub?: string };
+/** "1x de R$ 124,82 à vista" ou "3x de R$ 44,73" (na lista, com o total quando há acréscimo) */
+export function rotuloDaParcela(m: Metodo | undefined, comTotal = false) {
+  if (!m) return "";
+  if (m.parcelas <= 1) return `1x de ${reais(m.total)} à vista`;
+  const parcela = m.parcela ?? Math.floor((m.total * 100) / m.parcelas) / 100;
+  return `${m.parcelas}x de ${reais(parcela)}${comTotal ? ` (total ${reais(m.total)})` : ""}`;
+}
+
+export type Metodo = { id: string; meio: "pix" | "cartao"; parcelas: number; parcela?: number; total: number; desconto: number; acrescimo: number; rotulo: string; sub?: string };
 
 export function PassoPagamento({ linhas, resumoDosDias, metodos, metodo, setMetodo, taxa, chegada, primeiroNome, termos }: {
   linhas: LinhaDoPedido[]; resumoDosDias: string; metodos: Metodo[]; metodo: string; setMetodo: (m: string) => void; taxa: number;
@@ -359,6 +375,10 @@ export function PassoPagamento({ linhas, resumoDosDias, metodos, metodo, setMeto
   const pix = metodos.find((m) => m.meio === "pix");
   const n = linhas.reduce((s, l) => s + l.qtd, 0);
   const [aberto, setAberto] = useState(false);
+  const cartoes = metodos.filter((m) => m.meio === "cartao").sort((a, b) => a.parcelas - b.parcelas);
+  const cartao = cartoes[0];
+  const noCartao = atual?.meio === "cartao";
+  const [parcelasAbertas, setParcelasAbertas] = useState(false);
   return (
     <div style={{ padding: 16, display: "flex", flexDirection: "column", gap: 14 }}>
       {chegada && (
@@ -387,7 +407,7 @@ export function PassoPagamento({ linhas, resumoDosDias, metodos, metodo, setMeto
           </Aparece>
         )}
         <div style={{ height: 1, backgroundColor: K.linha3, margin: "0 -14px 12px" }} />
-        <BlocoDoTotal taxa={taxa} desconto={atual?.desconto ?? 0} total={atual?.total ?? 0} solto />
+        <BlocoDoTotal taxa={taxa} desconto={atual?.desconto ?? 0} acrescimo={atual?.acrescimo ?? 0} total={atual?.total ?? 0} solto />
       </Cartao>
       <Entra i={2}><T peso="medium" as="h2" style={{ marginTop: 6, fontSize: 16, color: K.tinta }}>Como você quer pagar?</T></Entra>
       {pix && (
@@ -402,17 +422,45 @@ export function PassoPagamento({ linhas, resumoDosDias, metodos, metodo, setMeto
           </OpcaoDePagamento>
         </Entra>
       )}
-      {metodos.filter((m) => m.meio === "cartao").map((m, k) => (
-        <Entra i={4 + k} key={m.id}>
-          <OpcaoDePagamento on={metodo === m.id} aoTocar={() => setMetodo(m.id)} rotulo={m.rotulo} testID={m.parcelas > 1 ? `meio-${m.parcelas}x` : "meio-cartao"}>
+      {cartao && (
+        <Entra i={4}>
+          <OpcaoDePagamento on={noCartao} aoTocar={() => { if (!noCartao) setMetodo(cartao.id); }} rotulo="Cartão de crédito" testID="meio-cartao">
             <div style={{ flex: 1, display: "flex", flexDirection: "column" }}>
-              <T style={{ fontSize: 16, color: K.tinta }}>{m.rotulo}</T>
-              {m.sub && <T style={{ fontSize: 14, color: K.sub }}>{m.sub}</T>}
+              <T style={{ fontSize: 16, color: K.tinta }}>Cartão de crédito</T>
             </div>
-            {m.parcelas <= 1 && <Bandeiras />}
+            <Bandeiras />
           </OpcaoDePagamento>
+          {/* parcelas (rodada 6): seletor discreto, como o campo "Parcelas" dos checkouts de cartão;
+              1x à vista é o padrão e só aparece até o máximo que o profissional liberou */}
+          {noCartao && cartoes.length > 1 && (
+            <Aparece>
+              <div data-testid="parcelas" style={{ margin: "8px 2px 0", borderRadius: 10, border: `1px solid ${K.linha}`, backgroundColor: "#ffffff", overflow: "hidden" }}>
+                <Toque onPress={() => setParcelasAbertas((v) => !v)} vibra={false} rotulo={`Parcelas: ${rotuloDaParcela(atual)}`} testID="parcelas-abrir" fora={{ width: "100%" }}
+                  style={{ height: 44, padding: "0 12px", flexDirection: "row", alignItems: "center", gap: 8 }}>
+                  <T style={{ fontSize: 14, color: K.sub, flex: "none" }}>Parcelas</T>
+                  <T peso="medium" data-testid="parcela-escolhida" style={{ flex: 1, fontSize: 14, color: K.tinta, textAlign: "right" }}>{rotuloDaParcela(atual)}</T>
+                  <span className="giro" style={{ display: "inline-flex", transform: parcelasAbertas ? "rotate(180deg)" : "none" }}><ChevronDown size={16} color={K.sub} strokeWidth={2} /></span>
+                </Toque>
+                {parcelasAbertas && (
+                  <Aparece style={{ borderTop: `1px solid ${K.linha3}` }}>
+                    {cartoes.map((m) => {
+                      const on = m.id === atual?.id;
+                      return (
+                        <Toque key={m.id} onPress={() => { setMetodo(m.id); setParcelasAbertas(false); }} papel="radio" selecionado={on} vibra={false} rotulo={rotuloDaParcela(m, true)} testID={`parcela-${m.parcelas}x`} fora={{ width: "100%" }}
+                          style={{ minHeight: 44, padding: "8px 12px", flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: on ? K.claro : "#ffffff" }}>
+                          <T peso={on ? "medium" : "regular"} style={{ flex: 1, fontSize: 14, color: K.tinta, textAlign: "left" }}>{rotuloDaParcela(m)}</T>
+                          <T style={{ fontSize: 13, color: K.sub }}>{m.parcelas > 1 ? `total ${reais(m.total)}` : "sem acréscimo"}</T>
+                          {on && <Check size={15} color={K.acao} strokeWidth={2.5} />}
+                        </Toque>
+                      );
+                    })}
+                  </Aparece>
+                )}
+              </div>
+            </Aparece>
+          )}
         </Entra>
-      ))}
+      )}
       <Entra i={6}>
         <T as="p" style={{ fontSize: 14, lineHeight: "20px", color: K.sub }}>Na fatura do cartão aparece <T peso="medium" style={{ fontSize: 14, color: K.tinta }}>ARQDOOR</T>.</T>
       </Entra>

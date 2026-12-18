@@ -82,6 +82,7 @@ export function FolhaDaConta({ aberta, inicio = "celular", aoFechar, aoEntrar }:
   const [cpf, setCpf] = useState("");
   const [email, setEmail] = useState("");
   const [senhaNova, setSenhaNova] = useState("");
+  const [senhaDeNovo, setSenhaDeNovo] = useState("");
   const [verNova, setVerNova] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
@@ -115,6 +116,7 @@ export function FolhaDaConta({ aberta, inicio = "celular", aoFechar, aoEntrar }:
   const forca = forcaDaSenha(senhaNova);
   const criar = async () => {
     if (senhaNova.length < 8) { setErro("A senha para entrar precisa de 8 caracteres ou mais."); return; }
+    if (senhaDeNovo !== senhaNova) { setErro("As duas senhas não são iguais. Digite de novo."); return; }
     setOcupado(true);
     setErro(null);
     try {
@@ -206,6 +208,11 @@ export function FolhaDaConta({ aberta, inicio = "celular", aoFechar, aoEntrar }:
           </div>
           <T peso="medium" style={{ width: 44, textAlign: "right", fontSize: 13, color: forca ? corForca : K.sub }}>{["", "Fraca", "Média", "Boa", "Forte"][forca]}</T>
         </div>
+        {/* rodada 6: confirmar a senha de entrar (o "Digite de novo para confirmar" do v8) */}
+        <Campo testID="conta-senha-confirma" rotulo="Digite de novo para confirmar" value={senhaDeNovo} onChange={(e) => { setErro(null); setSenhaDeNovo(e.target.value); }} type={verNova ? "text" : "password"} autoComplete="new-password" erro={senhaDeNovo.length >= senhaNova.length && senhaDeNovo.length > 0 && senhaDeNovo !== senhaNova} aoEnviar={() => void criar()} />
+        {senhaDeNovo.length > 0 && senhaDeNovo.length >= senhaNova.length && senhaDeNovo !== senhaNova && !erro && (
+          <T as="p" data-testid="senhas-diferentes" style={{ fontSize: 13, color: "#b3261e", marginTop: -6 }}>As senhas não são iguais.</T>
+        )}
         <Erro texto={erro} />
         <Botao testID="conta-criar" texto="Criar conta" onPress={() => void criar()} desligado={ocupado} />
       </div>

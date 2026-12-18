@@ -196,7 +196,7 @@ export default function VitrinePublica() {
     return [
       { id: "pix", meio: "pix", parcelas: 1, total: o.pix.total, desconto: o.pix.desconto_pix, acrescimo: 0, rotulo: "Pix" },
       { id: "cartao", meio: "cartao", parcelas: 1, total: o.cartao.total, desconto: 0, acrescimo: 0, rotulo: "Cartão de crédito" },
-      ...o.parcelado.map((p) => ({ id: `cartao${p.parcelas}`, meio: "cartao" as const, parcelas: p.parcelas, total: p.total, desconto: 0, acrescimo: p.acrescimo, rotulo: `Cartão em ${p.parcelas}x`, sub: `${p.parcelas}x de ${reais(p.parcela)}` })),
+      ...o.parcelado.map((p) => ({ id: `cartao${p.parcelas}`, meio: "cartao" as const, parcelas: p.parcelas, parcela: p.parcela, total: p.total, desconto: 0, acrescimo: p.acrescimo, rotulo: `Cartão em ${p.parcelas}x`, sub: `${p.parcelas}x de ${reais(p.parcela)}` })),
     ];
   }, [pedido]);
   const escolhido = metodos.find((m) => m.id === metodo) ?? metodos[0];
