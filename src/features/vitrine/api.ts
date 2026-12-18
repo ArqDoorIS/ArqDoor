@@ -1,0 +1,96 @@
+/** Chamadas da Vitrine (backend: routers/routerVitrine.js). Valores sempre do servidor. */
+import { apiRequest } from "@/lib/queryClient";
+
+export type ItemPublico = {
+  id: number;
+  nome: string;
+  descricao: string | null;
+  unidade: string;
+  preco_vitrine: number;
+  disponivel: boolean;
+  foto_url: string | null;
+};
+
+export type VitrinePublica = {
+  vitrine: { endereco: string; apresentacao: string | null; parcelas_max: number; taxa_servico: number; itens: ItemPublico[] };
+  profissional: { nome: string; nome_completo: string | null; profissao: string | null; sobre: string | null; foto: string | null; verificado: boolean };
+};
+
+export type Periodo = "manha" | "tarde" | "noite" | "qualquer";
+export type Dia = { data: string; periodo: Periodo; horario?: string };
+export type Endereco = { cep: string; rua: string; numero: string; complemento: string; bairro: string; cidade: string; uf: string };
+
+export type Opcoes = {
+  pix: { total: number; desconto_pix: number };
+  cartao: { total: number };
+  parcelado: { parcelas: number; total: number; parcela: number; ultima: number; acrescimo: number }[];
+};
+
+export type StatusDoPedido = "aguardando_pagamento" | "pago_aguardando_aceite" | "aceito" | "recusado" | "cancelado_cliente" | "estorno_pendente" | "estornado";
+
+export type PedidoDoCliente = {
+  codigo: string;
+  status: StatusDoPedido;
+  itens: { item_id: number; nome: string; unidade: string; quantidade: number; preco_vitrine: number; subtotal: number }[];
+  soma_itens: number;
+  taxa_servico: number;
+  desconto_pix: number;
+  acrescimo_parcelamento: number;
+  total_cobrado: number | null;
+  meio: "pix" | "cartao" | null;
+  parcelas: number;
+  opcoes: Opcoes;
+  datas_do_cliente: Dia[] | null;
+  data_escolhida: Dia | null;
+  endereco: Endereco | null;
+  observacao: string | null;
+  pago_em: string | null;
+  prazo_resposta_em: string | null;
+  aceito_em: string | null;
+  recusado_em: string | null;
+  motivo_recusa: string | null;
+  criado_em: string;
+  profissional: VitrinePublica["profissional"];
+  historico: { tipo: string; autor: string; em: string }[];
+};
+
+export class ErroDaVitrine extends Error {
+  constructor(public status: number, message: string, public codigo?: string) {
+    super(message);
+  }
+}
+
+async function chamar<T>(metodo: string, caminho: string, corpo?: unknown): Promise<T> {
+  const res = await apiRequest(metodo, caminho, corpo);
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ErroDaVitrine(res.status, body?.message || "Não deu certo agora. Tente de novo.", body?.codigo);
+  return body as T;
+}
+
+export const lerVitrine = (endereco: string) => chamar<VitrinePublica>("GET", `/vitrine/publica/${encodeURIComponent(endereco)}`);
+
+export const criarPedido = (endereco: string, corpo: { itens: { id: number; quantidade: number }[]; datas: Dia[]; endereco: Endereco; observacao?: string }) =>
+  chamar<{ pedido: PedidoDoCliente }>("POST", `/vitrine/publica/${encodeURIComponent(endereco)}/pedidos`, corpo).then((b) => b.pedido);
+
+export const lerPedido = (codigo: string) =>
+  chamar<{ papel: "cliente" | "profissional"; pedido: PedidoDoCliente }>("GET", `/vitrine/pedidos/${encodeURIComponent(codigo)}`);
+
+export const escolherPagamento = (codigo: string, meio: "pix" | "cartao", parcelas = 1) =>
+  chamar<{ pedido: PedidoDoCliente; pagamento: { modo: string } }>("POST", `/vitrine/pedidos/${encodeURIComponent(codigo)}/pagamento`, { meio, parcelas });
+
+/** Só fora da produção: marca o pedido como pago sem cobrar nada. */
+export const pagarSimulado = (codigo: string) =>
+  chamar<{ pedido: PedidoDoCliente }>("POST", `/vitrine/pedidos/${encodeURIComponent(codigo)}/pagamento-simulado`).then((b) => b.pedido);
+
+export const cancelarPedido = (codigo: string) =>
+  chamar<{ pedido: PedidoDoCliente }>("POST", `/vitrine/pedidos/${encodeURIComponent(codigo)}/cancelar`).then((b) => b.pedido);
+
+export const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+const DIAS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+export const diaCurto = (iso: string) => {
+  const [a, m, d] = iso.split("-").map(Number);
+  const dt = new Date(a, (m || 1) - 1, d || 1);
+  return `${DIAS[dt.getDay()]}, ${String(d).padStart(2, "0")}/${String(m).padStart(2, "0")}`;
+};
+export const PERIODOS: Record<Periodo, string> = { manha: "Manhã", tarde: "Tarde", noite: "Noite", qualquer: "Qualquer horário" };

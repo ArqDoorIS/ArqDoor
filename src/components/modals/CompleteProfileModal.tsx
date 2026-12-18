@@ -8,6 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import { apiRequest } from "@/lib/queryClient";
+import { ehPaginaDaVitrine } from "@/features/vitrine/rota";
 
 const digitsOnly = (value: string) => value.replace(/\D/g, "");
 
@@ -50,7 +51,7 @@ export default function CompleteProfileModal() {
   // No link do convite a pessoa só quer assinar: a janela espera ela sair dali (abria por
   // cima da folha de assinatura e a senha não chegava ao campo, teste de rotas de 20/11/2026).
   const [local] = useLocation();
-  const shouldOpen = isLoggedIn && needsOnboarding && !!user?.id && !local.startsWith("/convite/");
+  const shouldOpen = isLoggedIn && needsOnboarding && !!user?.id && !local.startsWith("/convite/") && !ehPaginaDaVitrine(local);
   const canSkip = onboardingOptional;
 
   const cleanedCpf = useMemo(() => digitsOnly(cpf), [cpf]);

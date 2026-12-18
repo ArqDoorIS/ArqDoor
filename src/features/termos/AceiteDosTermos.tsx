@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DocumentoDosTermos } from "./DocumentoDosTermos";
 import { aceitarTermos, buscarMinhaSituacao, buscarTermos, ErroDaApi, type VersaoDosTermos } from "./api";
+import { ehPaginaDaVitrine } from "@/features/vitrine/rota";
 
 /**
  * Janela "Os termos de uso mudaram" (20/11/2026). Quem está logado no site e ainda não aceitou
@@ -21,6 +22,7 @@ const ehForaDaJanela = (rota: string) =>
   rota === "/termos-de-uso" ||
   rota === "/excluir-conta" ||
   rota.startsWith("/convite/") ||
+  ehPaginaDaVitrine(rota) ||
   rota === "/admin" ||
   rota.startsWith("/admin/") ||
   (typeof window !== "undefined" && window.location.hostname.startsWith("admin."));
