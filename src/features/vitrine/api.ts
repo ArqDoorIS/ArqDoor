@@ -1,5 +1,5 @@
 /** Chamadas da Vitrine (backend: routers/routerVitrine.js). Valores sempre do servidor. */
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, API_BASE_URL } from "@/lib/queryClient";
 
 export type ItemPublico = {
   id: number;
@@ -71,8 +71,16 @@ export type PedidoDoCliente = {
   problema_em?: string | null;
   criado_em: string;
   profissional: VitrinePublica["profissional"];
-  historico: { tipo: string; autor: string; em: string }[];
+  historico: { tipo: string; autor: string; em: string; dados?: { quantidade_de_fotos?: number } & Record<string, unknown> }[];
+  /** fotos do "Serviço feito": url relativa e assinada (vitrine/fotos/...?ate=&ass=), abre sem login */
+  fotos_do_servico?: { url: string; recebida_em: string }[];
 };
+
+/** Junta a base da API (VITE_API_URL) ao endereço relativo da foto; endereço completo passa direto. */
+export function enderecoDaFoto(url: string, base: string = API_BASE_URL) {
+  if (/^https?:\/\//i.test(url)) return url;
+  return `${base.replace(/\/+$/, "")}/${url.replace(/^\/+/, "")}`;
+}
 
 export class ErroDaVitrine extends Error {
   constructor(public status: number, message: string, public codigo?: string) {

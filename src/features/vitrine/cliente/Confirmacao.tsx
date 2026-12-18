@@ -40,7 +40,7 @@ export function TelaDeConfirmacao({ total, nome, prazo, link, aoAcompanhar, aoAv
         </div>
         <Entra i={4}>
           <AvisoAmbar titulo={`O ${nome} tem até ${prazo} para aceitar`} testID="aviso-prazo">
-            Se ele não responder em 5 dias, o estorno é automático e o dinheiro volta inteiro para você.
+            Se ele não responder em 5 dias, o dinheiro volta inteiro para você. Estorno automático, em geral em até 2 dias úteis.
           </AvisoAmbar>
         </Entra>
         <Cartao i={5} style={{ padding: 14, gap: 12 }}>

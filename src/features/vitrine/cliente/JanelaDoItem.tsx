@@ -73,7 +73,7 @@ export function JanelaDoItem({ item, noCarrinho, escolhidos = [], aberta, aoFech
 export function FolhaComoFunciona({ aberta, aoFechar, nome }: { aberta: boolean; aoFechar: () => void; nome: string }) {
   const linhas = [
     { I: Wallet, t: "Você paga aqui", s: "No Pix ou no cartão, sem baixar nada." },
-    { I: Lock, t: "O dinheiro fica protegido pela Arqdoor", s: `O ${nome} tem 5 dias para aceitar. Se não responder, o estorno é automático e o dinheiro volta inteiro para você.` },
+    { I: Lock, t: "O dinheiro fica protegido pela Arqdoor", s: `O ${nome} tem 5 dias para aceitar. Se não responder, o dinheiro volta inteiro para você. Estorno automático, em geral em até 2 dias úteis.` },
     { I: ShieldCheck, t: `O ${nome} só recebe depois que você confirma o serviço`, s: "O pagamento fica protegido até o serviço ser entregue." },
   ];
   return (
