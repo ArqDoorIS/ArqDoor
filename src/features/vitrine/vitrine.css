@@ -34,3 +34,6 @@
 .cv .vt-passos { display: flex; gap: 6px; font-size: 12px; font-weight: 700; color: var(--textoFraco); }
 .cv .vt-passos b { color: var(--acentoTexto); }
 .cv .vt-info { border: 0; background: var(--afundado); color: var(--textoSuave); width: 18px; height: 18px; border-radius: 50%; font-size: 11px; font-weight: 800; margin-left: 6px; }
+.cv .vt-termos { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; line-height: 18px; padding: 12px 14px; border-radius: var(--rCampo); background: var(--sup); box-shadow: inset 0 0 0 1.5px var(--linha); }
+.cv .vt-termos input { width: 18px; height: 18px; margin-top: 1px; accent-color: var(--acento); flex: none; }
+.cv .vt-termos a { text-decoration: underline; }

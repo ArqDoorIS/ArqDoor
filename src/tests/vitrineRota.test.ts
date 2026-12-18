@@ -35,6 +35,7 @@ describe("endereço da Vitrine", () => {
   it("acompanhamento do pedido", () => {
     expect(ehPedidoDaVitrine("/vitrine/pedido/ab12cd34ef56")).toBe(true);
     expect(ehPaginaDaVitrine("/vitrine/pedido/ab12cd34ef56")).toBe(true);
+    expect(ehPedidoDaVitrine("/pedido-da-vitrine/ab12cd34ef56")).toBe(true);
     expect(ehPaginaDaVitrine("/home")).toBe(false);
   });
 });

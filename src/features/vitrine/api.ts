@@ -75,8 +75,27 @@ export const criarPedido = (endereco: string, corpo: { itens: { id: number; quan
 export const lerPedido = (codigo: string) =>
   chamar<{ papel: "cliente" | "profissional"; pedido: PedidoDoCliente }>("GET", `/vitrine/pedidos/${encodeURIComponent(codigo)}`);
 
-export const escolherPagamento = (codigo: string, meio: "pix" | "cartao", parcelas = 1) =>
-  chamar<{ pedido: PedidoDoCliente; pagamento: { modo: string } }>("POST", `/vitrine/pedidos/${encodeURIComponent(codigo)}/pagamento`, { meio, parcelas });
+export type Cobranca = {
+  /** "pagarme" no staging (Pagar.me de teste); "simulado" só fora da produção, sem a Pagar.me configurada. */
+  modo: "pagarme" | "simulado";
+  situacao?: "pago" | "pendente" | "recusado";
+  pix?: { copia_e_cola: string | null; qr_code_url: string | null; expira_em: string | null } | null;
+};
+
+export const escolherPagamento = (codigo: string, meio: "pix" | "cartao", parcelas = 1, cardToken?: string) =>
+  chamar<{ pedido: PedidoDoCliente; pagamento: Cobranca }>("POST", `/vitrine/pedidos/${encodeURIComponent(codigo)}/pagamento`, {
+    meio,
+    parcelas,
+    ...(cardToken ? { card_token: cardToken } : {}),
+  });
+
+/** "Já paguei": o servidor consulta a Pagar.me (no sandbox, o Pix pendente vira pago). */
+export const conferirPagamento = (codigo: string) =>
+  chamar<{ pedido: PedidoDoCliente; situacao: string }>("POST", `/vitrine/pedidos/${encodeURIComponent(codigo)}/conferir-pagamento`);
+
+/** A Vitrine no perfil do profissional, ou null (sem Vitrine, pausada ou sem item disponível). */
+export const vitrineDoPerfil = (profissionalId: number | string) =>
+  chamar<{ vitrine: VitrinePublica | null }>("GET", `/vitrine/publica/profissional/${encodeURIComponent(String(profissionalId))}`).then((b) => b.vitrine);
 
 /** Só fora da produção: marca o pedido como pago sem cobrar nada. */
 export const pagarSimulado = (codigo: string) =>

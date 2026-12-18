@@ -20,9 +20,12 @@ import { useAuth } from "@/hooks/use-auth";
 import { API_BASE_URL } from "@/lib/queryClient";
 import { StepConta } from "@/features/convite/StepConta";
 import { enderecoDaVitrine } from "@/features/vitrine/rota";
+import { CardForm } from "@/features/payments/components/CardForm";
+import { cartaoDisponivel } from "@/lib/pagarme";
+import { aceitarTermos, buscarMinhaSituacao, type SituacaoDosTermos } from "@/features/termos/api";
 import {
-  ErroDaVitrine, PERIODOS, brl, criarPedido, diaCurto, escolherPagamento, lerVitrine, pagarSimulado,
-  type Dia, type Endereco, type PedidoDoCliente, type Periodo, type VitrinePublica as Dados,
+  ErroDaVitrine, PERIODOS, brl, conferirPagamento, criarPedido, diaCurto, escolherPagamento, lerVitrine, pagarSimulado,
+  type Cobranca, type Dia, type Endereco, type PedidoDoCliente, type Periodo, type VitrinePublica as Dados,
 } from "@/features/vitrine/api";
 
 type Etapa = "vitrine" | "pedido" | "quando" | "pagamento";
@@ -68,6 +71,9 @@ export default function VitrinePublica() {
   const [meio, setMeio] = useState<string>("pix");
   const [ocupado, setOcupado] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
+  const [pix, setPix] = useState<Cobranca["pix"] | null>(null);
+  const [termos, setTermos] = useState<SituacaoDosTermos | null>(null);
+  const [aceitouTermos, setAceitouTermos] = useState(false);
 
   useEffect(() => {
     const meta = document.createElement("meta");
@@ -93,6 +99,12 @@ export default function VitrinePublica() {
 
   useEffect(() => { void carregar(); }, [carregar]);
   useEffect(() => { window.scrollTo({ top: 0 }); }, [etapa]);
+  // Termos de Uso: o estorno automático depende da ressalva deles; quem ainda não aceitou a
+  // versão em vigor marca a caixa antes de pagar (a janela inteira fica fora desta página).
+  useEffect(() => {
+    if (etapa !== "pagamento" || !isLoggedIn) return;
+    buscarMinhaSituacao().then(setTermos).catch(() => setTermos(null));
+  }, [etapa, isLoggedIn]);
 
   const itens = dados?.vitrine.itens ?? [];
   const escolhidos = useMemo(() => itens.filter((i) => (carrinho[i.id] ?? 0) > 0), [itens, carrinho]);
@@ -145,21 +157,52 @@ export default function VitrinePublica() {
     return p ? { meio: "cartao" as const, parcelas: n, total: p.total, desconto: 0, acrescimo: p.acrescimo } : null;
   }, [pedido, meio]);
 
-  const pagar = async () => {
+  const pagarPeloServidor = async (cardToken?: string) => {
     if (!pedido || !opcaoEscolhida) return;
     setOcupado(true);
     setAviso(null);
     try {
-      const r = await escolherPagamento(pedido.codigo, opcaoEscolhida.meio, opcaoEscolhida.parcelas);
-      if (r.pagamento?.modo !== "simulado") throw new Error("Este meio de pagamento ainda não está disponível.");
-      await pagarSimulado(pedido.codigo);
-      navigate(`/vitrine/pedido/${pedido.codigo}?novo=1`);
+      if (termos?.precisa_aceitar) {
+        if (!aceitouTermos) throw new Error("Para pagar, aceite os Termos de Uso.");
+        if (termos.versao_atual) await aceitarTermos(termos.versao_atual);
+        setTermos({ ...termos, precisa_aceitar: false });
+      }
+      const r = await escolherPagamento(pedido.codigo, opcaoEscolhida.meio, opcaoEscolhida.parcelas, cardToken);
+      if (r.pagamento.modo === "simulado") {
+        await pagarSimulado(pedido.codigo);
+        navigate(`/vitrine/pedido/${pedido.codigo}?novo=1`);
+      } else if (r.pagamento.situacao === "pago") {
+        navigate(`/vitrine/pedido/${pedido.codigo}?novo=1`);
+      } else if (r.pagamento.pix) {
+        setPix(r.pagamento.pix);
+      } else {
+        throw new Error("A operadora não confirmou o pagamento. Confira os dados ou tente o Pix.");
+      }
     } catch (e) {
       setAviso(e instanceof Error ? e.message : "Não deu certo agora. Tente de novo.");
     } finally {
       setOcupado(false);
     }
   };
+
+  const jaPaguei = async () => {
+    if (!pedido) return;
+    setOcupado(true);
+    setAviso(null);
+    try {
+      const r = await conferirPagamento(pedido.codigo);
+      if (r.pedido.status === "aguardando_pagamento") setAviso("Ainda não recebemos o Pix. Se já pagou, espere um instante e toque de novo.");
+      else navigate(`/vitrine/pedido/${pedido.codigo}?novo=1`);
+    } catch (e) {
+      setAviso(e instanceof Error ? e.message : "Não deu certo agora. Tente de novo.");
+    } finally {
+      setOcupado(false);
+    }
+  };
+
+  // cartão com a Pagar.me: o formulário vira token no navegador (lib/pagarme.ts); sem a chave
+  // pública (máquina local), segue o botão de sempre e o servidor decide (simulado)
+  const cartaoComFormulario = opcaoEscolhida?.meio === "cartao" && cartaoDisponivel();
 
   // ── telas ─────────────────────────────────────────────────────────────────
   if (tela === "carregando") return <div className="cv"><Topo /><div className="vazio"><Loader2 className="ico" style={{ margin: "40px auto", animation: "spin 1s linear infinite" }} /></div></div>;
@@ -313,17 +356,17 @@ export default function VitrinePublica() {
             <>
               <h1 style={{ margin: "0 4px", fontSize: 22, fontWeight: 800 }}>Pagamento</h1>
               <section style={{ display: "flex", flexDirection: "column", gap: 8 }} data-testid="meios">
-                <button className={`vt-meio${meio === "pix" ? " on" : ""}`} onClick={() => setMeio("pix")} data-testid="meio-pix">
+                <button className={`vt-meio${meio === "pix" ? " on" : ""}`} onClick={() => { setMeio("pix"); setPix(null); }} data-testid="meio-pix">
                   <span className="bolinha" />
                   <span><b>Pix</b><br /><span className="vt-selo">Você economiza {brl(pedido.opcoes.pix.desconto_pix)} no Pix</span></span>
                   <span className="v">{brl(pedido.opcoes.pix.total)}</span>
                 </button>
-                <button className={`vt-meio${meio === "cartao" ? " on" : ""}`} onClick={() => setMeio("cartao")} data-testid="meio-cartao">
+                <button className={`vt-meio${meio === "cartao" ? " on" : ""}`} onClick={() => { setMeio("cartao"); setPix(null); }} data-testid="meio-cartao">
                   <span className="bolinha" /><span><b>Cartão de crédito</b><br /><span className="apoio">à vista</span></span>
                   <span className="v">{brl(pedido.opcoes.cartao.total)}</span>
                 </button>
                 {pedido.opcoes.parcelado.map((p) => (
-                  <button key={p.parcelas} className={`vt-meio${meio === `cartao${p.parcelas}` ? " on" : ""}`} onClick={() => setMeio(`cartao${p.parcelas}`)} data-testid={`meio-${p.parcelas}x`}>
+                  <button key={p.parcelas} className={`vt-meio${meio === `cartao${p.parcelas}` ? " on" : ""}`} onClick={() => { setMeio(`cartao${p.parcelas}`); setPix(null); }} data-testid={`meio-${p.parcelas}x`}>
                     <span className="bolinha" /><span><b>Cartão em {p.parcelas}x</b><br /><span className="apoio">{p.parcelas}x de {brl(p.parcela)}</span></span>
                     <span className="v">{brl(p.total)}</span>
                   </button>
@@ -341,14 +384,48 @@ export default function VitrinePublica() {
                 <div className="vt-linha vt-total"><span>Total</span><span data-testid="total">{brl(opcaoEscolhida.total)}</span></div>
               </section>
               <div className="vt-ambar">Se {pro.nome} não responder em 5 dias, o estorno é automático.</div>
-              {AMBIENTE_DE_TESTE && <div className="nota" data-testid="aviso-simulado"><Info className="ico" style={{ width: 16, height: 16, marginTop: 1 }} /><span><b>Ambiente de teste.</b> O pagamento é simulado: nenhum valor é cobrado.</span></div>}
+              {AMBIENTE_DE_TESTE && (
+                <div className="nota" data-testid="aviso-teste"><Info className="ico" style={{ width: 16, height: 16, marginTop: 1 }} />
+                  <span><b>Ambiente de teste.</b> Pagamento de teste: nenhum valor real é cobrado. Use os cartões de teste da Pagar.me.</span>
+                </div>
+              )}
+              {termos?.precisa_aceitar && (
+                <label className="vt-termos" data-testid="aceite-termos">
+                  <input type="checkbox" checked={aceitouTermos} onChange={(e) => setAceitouTermos(e.target.checked)} />
+                  <span>Li e aceito os <a href="/termos-de-uso" target="_blank" rel="noreferrer">Termos de Uso</a>, inclusive as regras de estorno.</span>
+                </label>
+              )}
               {aviso && <div className="erro">{aviso}</div>}
-              <div style={{ display: "flex", gap: 10 }}>
-                <button className="btn linha" onClick={() => setEtapa("quando")} disabled={ocupado}>Voltar</button>
-                <button className="btn cheio" style={{ flex: 1 }} data-testid="pagar" disabled={ocupado} onClick={() => void pagar()}>
-                  {ocupado ? <Loader2 className="ico" /> : <Check className="ico" />}Pagar {brl(opcaoEscolhida.total)}
-                </button>
-              </div>
+
+              {pix ? (
+                <section className="cartao" style={{ display: "flex", flexDirection: "column", gap: 10, alignItems: "center" }} data-testid="pix">
+                  <div className="rotulo">Pague com Pix</div>
+                  {pix.qr_code_url && <img src={pix.qr_code_url} alt="QR Code do Pix" style={{ width: 200, height: 200 }} />}
+                  {pix.copia_e_cola && (
+                    <button className="btn linha largo" onClick={() => void navigator.clipboard?.writeText(pix.copia_e_cola || "")} data-testid="copiar-pix">Copiar o código do Pix</button>
+                  )}
+                  <div className="apoio" style={{ textAlign: "center" }}>Depois de pagar no app do seu banco, toque em "Já paguei".</div>
+                  <button className="btn cheio largo" data-testid="ja-paguei" disabled={ocupado} onClick={() => void jaPaguei()}>
+                    {ocupado ? <Loader2 className="ico" /> : <Check className="ico" />}Já paguei
+                  </button>
+                </section>
+              ) : cartaoComFormulario ? (
+                <section className="cartao cv-form" data-testid="formulario-cartao">
+                  <CardForm
+                    total={opcaoEscolhida.total}
+                    enviando={ocupado}
+                    onToken={(cartao) => void pagarPeloServidor(cartao.token)}
+                    onUsarPix={() => { setMeio("pix"); setPix(null); }}
+                  />
+                </section>
+              ) : (
+                <div style={{ display: "flex", gap: 10 }}>
+                  <button className="btn linha" onClick={() => setEtapa("quando")} disabled={ocupado}>Voltar</button>
+                  <button className="btn cheio" style={{ flex: 1 }} data-testid="pagar" disabled={ocupado || (!!termos?.precisa_aceitar && !aceitouTermos)} onClick={() => void pagarPeloServidor()}>
+                    {ocupado ? <Loader2 className="ico" /> : <Check className="ico" />}Pagar {brl(opcaoEscolhida.total)}
+                  </button>
+                </div>
+              )}
             </>
           )}
         </div>

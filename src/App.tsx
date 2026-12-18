@@ -111,6 +111,7 @@ function Router() {
         <Route path="/termos-de-uso"><RouteBoundary><TermosDeUso /></RouteBoundary></Route>
         <Route path="/excluir-conta"><RouteBoundary><DeleteAccount /></RouteBoundary></Route>
         <Route path="/vitrine/pedido/:codigo"><RouteBoundary><VitrinePedido /></RouteBoundary></Route>
+        <Route path="/pedido-da-vitrine/:codigo"><RouteBoundary><VitrinePedido /></RouteBoundary></Route>
         <Route><RouteBoundary><VitrineOuNaoEncontrado /></RouteBoundary></Route>
       </Switch>
     </Suspense>
