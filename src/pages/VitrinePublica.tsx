@@ -34,6 +34,7 @@ import { FolhaDaConta } from "@/features/vitrine/cliente/Conta";
 import { FolhaDoPix } from "@/features/vitrine/cliente/Pix";
 import { Folha } from "@/features/vitrine/cliente/Folha";
 import { AvisoRapido, Botao, Erro, K, Rodape, T, Topo, Troca, ValorRolando, useAvisoRapido, useMovimentoReduzido, reais } from "@/features/vitrine/cliente/pecas";
+import { cabeNaParcelaMinima } from "@/features/vitrine/parcelas";
 
 type Etapa = "vitrine" | "pedido" | "quando" | "pagamento";
 const ORDEM: Etapa[] = ["vitrine", "pedido", "quando", "pagamento"];
@@ -196,7 +197,7 @@ export default function VitrinePublica() {
     return [
       { id: "pix", meio: "pix", parcelas: 1, total: o.pix.total, desconto: o.pix.desconto_pix, acrescimo: 0, rotulo: "Pix" },
       { id: "cartao", meio: "cartao", parcelas: 1, total: o.cartao.total, desconto: 0, acrescimo: 0, rotulo: "Cartão de crédito" },
-      ...o.parcelado.map((p) => ({ id: `cartao${p.parcelas}`, meio: "cartao" as const, parcelas: p.parcelas, parcela: p.parcela, total: p.total, desconto: 0, acrescimo: p.acrescimo, rotulo: `Cartão em ${p.parcelas}x`, sub: `${p.parcelas}x de ${reais(p.parcela)}` })),
+      ...o.parcelado.filter(cabeNaParcelaMinima).map((p) => ({ id: `cartao${p.parcelas}`, meio: "cartao" as const, parcelas: p.parcelas, parcela: p.parcela, total: p.total, desconto: 0, acrescimo: p.acrescimo, rotulo: `Cartão em ${p.parcelas}x`, sub: `${p.parcelas}x de ${reais(p.parcela)}` })),
     ];
   }, [pedido]);
   const escolhido = metodos.find((m) => m.id === metodo) ?? metodos[0];

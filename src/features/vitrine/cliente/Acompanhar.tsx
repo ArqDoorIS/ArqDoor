@@ -116,18 +116,12 @@ function CartoesDoPedido({ p, i0, cancelado, link, aoAviso }: { p: PedidoDoClien
         ))}
         <div style={{ display: "flex", paddingTop: 10 }}>
           <T style={{ flex: 1, fontSize: 14, color: K.sub }}>Taxa de serviço</T>
-          <T style={{ fontSize: 14, color: K.sub }}>{reais(p.taxa_servico)}</T>
+          <T style={{ fontSize: 14, color: K.sub }}>{reais(Math.round((p.taxa_servico + (p.acrescimo_parcelamento || 0)) * 100) / 100)}</T>
         </div>
         {p.desconto_pix > 0 && (
           <div style={{ display: "flex", paddingTop: 4 }}>
             <T style={{ flex: 1, fontSize: 14, color: K.verdeTexto }}>Desconto no Pix</T>
             <T style={{ fontSize: 14, color: K.verdeTexto }}>-{reais(p.desconto_pix)}</T>
-          </div>
-        )}
-        {p.acrescimo_parcelamento > 0 && (
-          <div style={{ display: "flex", paddingTop: 4 }}>
-            <T style={{ flex: 1, fontSize: 14, color: K.sub }}>Acréscimo do parcelamento ({p.parcelas}x)</T>
-            <T style={{ fontSize: 14, color: K.sub }}>+{reais(p.acrescimo_parcelamento)}</T>
           </div>
         )}
         <div style={{ display: "flex", alignItems: "center", paddingTop: 8 }}>

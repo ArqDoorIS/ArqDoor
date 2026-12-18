@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Check, ChevronDown, Info, Plus } from "lucide-react";
 import { IconeDoItem, IconeLuz, IconeTomada, LogoPix, SimboloArqDoor, tipoDoItem } from "./icones";
 import { Aparece, AvisoAmbar, Campo, Cartao, Entra, Esqueleto, K, T, Toque, ValorRolando, reais } from "./pecas";
+import { valorDaParcela } from "../parcelas";
 
 export const SOBRE_A_TAXA = "Cobre o repasse ao profissional e a tarifa do meio de pagamento. É cobrada uma vez por pedido.";
 
@@ -126,24 +127,21 @@ function LinhaDaTaxa({ valor }: { valor: number }) {
   );
 }
 
-/** a faixa do total: taxa de serviço, desconto do Pix quando marcado e o total */
-export function BlocoDoTotal({ taxa, desconto = 0, acrescimo = 0, total, i = 0, solto }: { taxa: number; desconto?: number; acrescimo?: number; total: number; i?: number; solto?: boolean }) {
+/**
+ * a faixa do total: taxa de serviço, desconto do Pix quando marcado e o total.
+ * No cartão parcelado não há linha à parte (pedido do Rafael, 18/12/2026: nada que sugira
+ * acréscimo): o custo do meio entra na taxa de serviço, que já "cobre a tarifa do meio de
+ * pagamento", e a conta da faixa continua fechando com o total.
+ */
+export function BlocoDoTotal({ taxa, desconto = 0, custoDoMeio = 0, total, i = 0, solto }: { taxa: number; desconto?: number; custoDoMeio?: number; total: number; i?: number; solto?: boolean }) {
   const corpo = (
     <div style={{ padding: solto ? 0 : 14, paddingBottom: 0, display: "flex", flexDirection: "column", gap: 8 }}>
-      <LinhaDaTaxa valor={taxa} />
+      <LinhaDaTaxa valor={Math.round((taxa + custoDoMeio) * 100) / 100} />
       {desconto > 0 && (
         <Aparece>
           <LinhaValor
             esq={<T style={{ fontSize: 15, color: K.verdeTexto }}>Desconto no Pix</T>}
             dir={<T data-testid="desconto-pix" style={{ fontSize: 15, color: K.verdeTexto }}>-{reais(desconto)}</T>}
-          />
-        </Aparece>
-      )}
-      {acrescimo > 0 && (
-        <Aparece>
-          <LinhaValor
-            esq={<T style={{ fontSize: 15, color: K.sub }}>Acréscimo do parcelamento</T>}
-            dir={<T data-testid="acrescimo" style={{ fontSize: 15, color: K.sub }}>{reais(acrescimo)}</T>}
           />
         </Aparece>
       )}
@@ -357,13 +355,18 @@ function SeloDaEconomia({ valor }: { valor: number }) {
   );
 }
 
-/** "1x de R$ 124,82 à vista" ou "3x de R$ 44,73" (na lista, com o total quando há acréscimo) */
-export function rotuloDaParcela(m: Metodo | undefined, comTotal = false) {
+/**
+ * Cada opção diz só "Nx de R$ X" (pedido do Rafael, 18/12/2026), inclusive o 1x.
+ * O total de cada opção fica à parte, discreto, na lista aberta (Decreto 5.903/2006, art. 3º,
+ * parágrafo único, I, e art. 9º, IV: no parcelado o total a pagar tem de aparecer).
+ */
+export function rotuloDaParcela(m: Metodo | undefined) {
   if (!m) return "";
-  if (m.parcelas <= 1) return `1x de ${reais(m.total)} à vista`;
-  const parcela = m.parcela ?? Math.floor((m.total * 100) / m.parcelas) / 100;
-  return `${m.parcelas}x de ${reais(parcela)}${comTotal ? ` (total ${reais(m.total)})` : ""}`;
+  return `${m.parcelas}x de ${reais(valorDaParcela(m.total, m.parcelas, m.parcela))}`;
 }
+
+/** o total da opção, em letra pequena e cinza dentro da lista aberta */
+export const totalDaOpcao = (m: Metodo) => `total ${reais(m.total)}`;
 
 export type Metodo = { id: string; meio: "pix" | "cartao"; parcelas: number; parcela?: number; total: number; desconto: number; acrescimo: number; rotulo: string; sub?: string };
 
@@ -407,7 +410,7 @@ export function PassoPagamento({ linhas, resumoDosDias, metodos, metodo, setMeto
           </Aparece>
         )}
         <div style={{ height: 1, backgroundColor: K.linha3, margin: "0 -14px 12px" }} />
-        <BlocoDoTotal taxa={taxa} desconto={atual?.desconto ?? 0} acrescimo={atual?.acrescimo ?? 0} total={atual?.total ?? 0} solto />
+        <BlocoDoTotal taxa={taxa} desconto={atual?.desconto ?? 0} custoDoMeio={atual?.acrescimo ?? 0} total={atual?.total ?? 0} solto />
       </Cartao>
       <Entra i={2}><T peso="medium" as="h2" style={{ marginTop: 6, fontSize: 16, color: K.tinta }}>Como você quer pagar?</T></Entra>
       {pix && (
@@ -446,10 +449,10 @@ export function PassoPagamento({ linhas, resumoDosDias, metodos, metodo, setMeto
                     {cartoes.map((m) => {
                       const on = m.id === atual?.id;
                       return (
-                        <Toque key={m.id} onPress={() => { setMetodo(m.id); setParcelasAbertas(false); }} papel="radio" selecionado={on} vibra={false} rotulo={rotuloDaParcela(m, true)} testID={`parcela-${m.parcelas}x`} fora={{ width: "100%" }}
+                        <Toque key={m.id} onPress={() => { setMetodo(m.id); setParcelasAbertas(false); }} papel="radio" selecionado={on} vibra={false} rotulo={`${rotuloDaParcela(m)}, ${totalDaOpcao(m)}`} testID={`parcela-${m.parcelas}x`} fora={{ width: "100%" }}
                           style={{ minHeight: 44, padding: "8px 12px", flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: on ? K.claro : "#ffffff" }}>
                           <T peso={on ? "medium" : "regular"} style={{ flex: 1, fontSize: 14, color: K.tinta, textAlign: "left" }}>{rotuloDaParcela(m)}</T>
-                          <T style={{ fontSize: 13, color: K.sub }}>{m.parcelas > 1 ? `total ${reais(m.total)}` : "sem acréscimo"}</T>
+                          <T data-testid={`total-${m.parcelas}x`} style={{ fontSize: 12, color: K.sub2 }}>{totalDaOpcao(m)}</T>
                           {on && <Check size={15} color={K.acao} strokeWidth={2.5} />}
                         </Toque>
                       );
