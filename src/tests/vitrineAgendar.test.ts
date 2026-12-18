@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dataMarcada, diaEHora, faseDoPedido, momentosDoPedido } from "@/features/vitrine/cliente/Acompanhar";
+import { dataMarcada, diaEHora, faseDoPedido, linhaDoTempo, momentosDoPedido } from "@/features/vitrine/cliente/Acompanhar";
 import type { PedidoDoCliente, StatusDoPedido } from "@/features/vitrine/api";
 
 const pedido = (status: StatusDoPedido, extra: Partial<PedidoDoCliente> = {}, historico: PedidoDoCliente["historico"] = []): PedidoDoCliente => ({
@@ -59,5 +59,15 @@ describe("Vitrine: aceitar = marcar a data", () => {
     expect(m).toMatchObject({ titulo: "Pagamento liberado", fonte: "Arqdoor" });
     expect(m.texto).toBe("Passaram 3 dias da data marcada sem confirmação nem relato de problema, então o pagamento foi liberado para o Adilson.");
     expect(m.texto).not.toMatch(/acréscimo|juros/i);
+  });
+
+  it("linha do tempo da não manifestação: rótulo próprio, sem Serviço feito nem Você libera", () => {
+    const fases = ["Pagamento recebido", "Adilson aceitou o pedido", "Data marcada", "Serviço feito", "Você libera o pagamento"].map((t) => ({ t, meta: "" }));
+    const p = pedido("confirmado", { confirmado_por: "nao_manifestacao", confirmado_em: "2026-12-22T12:05:00Z" });
+    const l = linhaDoTempo(p, fases, 5);
+    expect(l.fases.map((f) => f.t)).toEqual(["Pagamento recebido", "Adilson aceitou o pedido", "Data marcada", "Liberado: 3 dias sem manifestação"]);
+    expect(l.fases[3].meta).toBe("22/12");
+    expect(l.atual).toBe(4);
+    expect(linhaDoTempo(pedido("confirmado", { confirmado_por: "cliente" }), fases, 5)).toEqual({ fases, atual: 5 });
   });
 });

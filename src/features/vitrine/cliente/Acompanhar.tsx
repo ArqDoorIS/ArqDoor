@@ -69,6 +69,16 @@ export function faseDoPedido(p: PedidoDoCliente) {
   return 1;
 }
 
+/**
+ * Linha do tempo na não manifestação (rodada 15b): o serviço não foi marcado como feito e o
+ * cliente não liberou, então essas duas etapas saem e entra uma própria, já concluída.
+ */
+export function linhaDoTempo(p: PedidoDoCliente, fases: { t: string; meta: string }[], fase: number) {
+  if (p.confirmado_por !== "nao_manifestacao") return { fases, atual: fase };
+  const linha = [...fases.slice(0, 3), { t: "Liberado: 3 dias sem manifestação", meta: ddmm(p.confirmado_em) }];
+  return { fases: linha, atual: linha.length };
+}
+
 function Ponto({ i, atual }: { i: number; atual: number }) {
   const feito = i < atual;
   const agora = i === atual;
@@ -458,7 +468,7 @@ export function TelaDeAcompanhamento({ pedido, link, abaInicial = "pedido", aoCa
                   </div>
                 )}
                 <div style={{ height: 1, backgroundColor: K.linha3 }} />
-                <LinhaDoTempo atual={fase} fases={fases} />
+                <LinhaDoTempo {...linhaDoTempo(p, fases, fase)} />
               </Cartao>
             )}
             <CartoesDoPedido p={p} i0={1} cancelado={cancelado} link={link} aoAviso={aoAviso} />
