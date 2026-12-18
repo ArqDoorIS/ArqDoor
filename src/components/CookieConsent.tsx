@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Button } from "@/components/ui/button";
 import { X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { useLocation } from "wouter";
+import { ehPaginaDaVitrine } from "@/features/vitrine/rota";
 
 const CookieConsent = () => {
   const [isVisible, setIsVisible] = useState(false);
@@ -24,6 +26,31 @@ const CookieConsent = () => {
     localStorage.setItem('arqdoor_cookie_consent', 'false');
     setIsVisible(false);
   };
+
+  const [location] = useLocation();
+
+  // Nas páginas da Vitrine (17/12/2026) o aviso é uma faixa curta acima da barra do carrinho:
+  // o cheio cobria o "Ver pedido" na primeira visita.
+  if (ehPaginaDaVitrine(location)) {
+    return (
+      <AnimatePresence>
+        {isVisible && (
+          <motion.div
+            initial={{ y: 40, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: 40, opacity: 0 }}
+            data-testid="cookies-vitrine"
+            className="fixed left-3 right-3 z-40 mx-auto max-w-[620px] rounded-2xl bg-background border shadow-lg px-3 py-2 flex items-center gap-2 text-xs"
+            style={{ bottom: "calc(88px + env(safe-area-inset-bottom))" }}
+          >
+            <span className="flex-1 text-muted-foreground">Usamos só cookies essenciais (sessão e preferências).</span>
+            <Button size="sm" variant="outline" onClick={handleDecline}>Recusar</Button>
+            <Button size="sm" onClick={handleAccept}>Aceitar</Button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    );
+  }
 
   return (
     <AnimatePresence>

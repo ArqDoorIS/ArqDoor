@@ -10,6 +10,7 @@ import CookieConsent from "@/components/CookieConsent";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { TempoReal } from "@/components/TempoReal";
 import { setResumeRoute } from "@/lib/utils";
+import { ehPaginaDaVitrine, enderecoDaVitrine } from "@/features/vitrine/rota";
 
 // `/termos-de-uso` é público: a ficha da Play e o rodapé apontam para lá, e quem não está
 // logado caía no login antes de ver o documento (spec 2026-11-site-ganhos-rapidos).
@@ -51,6 +52,17 @@ const ResetPasswordPage = lazy(() => import("@/pages/ResetPasswordPage"));
 const TermosDeUso = lazy(() => import("@/pages/TermosDeUso"));
 const DeleteAccount = lazy(() => import("@/pages/DeleteAccount"));
 const ReferralLanding = lazy(() => import("@/pages/ReferralLanding"));
+const VitrinePublica = lazy(() => import("@/pages/VitrinePublica"));
+const VitrinePedido = lazy(() => import("@/pages/VitrinePedido"));
+
+/**
+ * Última rota: a Vitrine do profissional (/<nome>-<código>, 17/12/2026) ou o "não encontrado".
+ * Só caminhos no formato exato da Vitrine abrem a página dela (features/vitrine/rota.ts).
+ */
+function VitrineOuNaoEncontrado() {
+  const [location] = useLocation();
+  return enderecoDaVitrine(location) ? <VitrinePublica /> : <NotFound />;
+}
 
 function RouteLoading() {
   return (
@@ -98,7 +110,9 @@ function Router() {
         <Route path="/nova-senha"><RouteBoundary><ResetPasswordPage /></RouteBoundary></Route>
         <Route path="/termos-de-uso"><RouteBoundary><TermosDeUso /></RouteBoundary></Route>
         <Route path="/excluir-conta"><RouteBoundary><DeleteAccount /></RouteBoundary></Route>
-        <Route><RouteBoundary><NotFound /></RouteBoundary></Route>
+        <Route path="/vitrine/pedido/:codigo"><RouteBoundary><VitrinePedido /></RouteBoundary></Route>
+        <Route path="/pedido-da-vitrine/:codigo"><RouteBoundary><VitrinePedido /></RouteBoundary></Route>
+        <Route><RouteBoundary><VitrineOuNaoEncontrado /></RouteBoundary></Route>
       </Switch>
     </Suspense>
   );
@@ -108,7 +122,8 @@ function AppContent() {
   const { isLoggedIn, isInitialized } = useAuth();
 
   // o link do pedido (10/12/2026) usa o mesmo topo próprio, sem a navbar do site
-  const isInvitePublic = location.startsWith("/convite/") || location.startsWith("/pedido-convite/");
+  // a Vitrine do profissional (17/12/2026) também: link público com topo próprio
+  const isInvitePublic = location.startsWith("/convite/") || location.startsWith("/pedido-convite/") || ehPaginaDaVitrine(location);
   // Sem o segundo termo, a raiz do host do painel cairia no LandingLayout e apareceria
   // com a navbar do site em volta do admin.
   const isAdminRoute =

@@ -12,6 +12,7 @@ import { ProviderHeaderCard } from "./components/ProviderHeaderCard";
 import { ProviderInfoCard } from "./components/ProviderInfoCard";
 import { TrustCard } from "./components/TrustCard";
 import { ProviderServicesSection } from "./components/ProviderServicesSection";
+import { VitrineNoPerfil } from "@/features/vitrine/VitrineNoPerfil";
 import { ProviderPortfolioSection } from "./components/ProviderPortfolioSection";
 import { ProviderRatingsSection } from "./components/ProviderRatingsSection";
 import { setConversationStartIntent } from "@/lib/utils";
@@ -323,6 +324,7 @@ export default function ProviderProfilePage() {
           </div>
 
           <div className="space-y-6">
+            <VitrineNoPerfil userId={Number(user.id)} />
             <ProviderServicesSection services={services} loading={loadingExtra} user={user} />
             <ProviderPortfolioSection
               portfolio={portfolio}
