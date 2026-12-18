@@ -15,6 +15,7 @@
  * (escopo em rascunhos/cto/specs/2026-12-18-senha-de-aprovacao-escopo.md, à espera do Rafael).
  */
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Bookmark, Check, ClipboardList, History } from "lucide-react";
 import { enderecoDaFoto, type Dia, type MotivoDoProblema, type PedidoDoCliente } from "@/features/vitrine/api";
 import { Folha } from "./Folha";
@@ -178,12 +179,14 @@ function FotosDoServico({ fotos }: { fotos: { url: string; recebida_em: string }
           </Toque>
         ))}
       </div>
-      {aberta != null && (
+      {/* portal: o cartão anima com transform e prenderia o position fixed dentro dele */}
+      {aberta != null && createPortal(
         <div data-testid="foto-grande" role="dialog" aria-modal="true" aria-label={`Foto ${aberta + 1} de ${urls.length}`} onClick={() => setAberta(null)}
-          style={{ position: "fixed", inset: 0, zIndex: 60, backgroundColor: "rgba(0,0,0,0.92)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: 16, gap: 12 }}>
+          style={{ position: "fixed", inset: 0, zIndex: 60, fontFamily: "Poppins, sans-serif", backgroundColor: "rgba(0,0,0,0.92)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: 16, gap: 12 }}>
           <img src={urls[aberta]} alt={`Foto ${aberta + 1} do serviço`} style={{ maxWidth: "100%", maxHeight: "80vh", objectFit: "contain", borderRadius: 8 }} />
           <T style={{ fontSize: 14, color: "#fff" }}>{`Foto ${aberta + 1} de ${urls.length} · toque para fechar`}</T>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );
