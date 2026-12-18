@@ -25,7 +25,12 @@ export type LinhaDaFila = {
 /** Repasse liberado que passou do prazo de 2 dias úteis. */
 export const repasseAtrasado = (l: Pick<LinhaDaFila, "status" | "repasse_previsto_ate">, agora: Date = new Date()) =>
   l.status === "confirmado" && Boolean(l.repasse_previsto_ate) && new Date(l.repasse_previsto_ate!).getTime() < agora.getTime();
-type Fila = { estornos_pendentes: LinhaDaFila[]; problemas: LinhaDaFila[]; em_liberacao?: LinhaDaFila[]; repasses_liberados: LinhaDaFila[] };
+/** Pagamento em dobro (H5, 18/12/2026 18h41): outra tentativa paga com o pedido já pago. */
+export type CasoEmDobro = {
+  codigo: string; status: string; cliente: Pessoa; profissional: Pessoa; total_cobrado: number; meio: string | null; pago_em: string | null;
+  order: string; cobranca: string | null; valor: number | null; desde: string | null; dias_esperando: number | null;
+};
+type Fila = { estornos_pendentes: LinhaDaFila[]; problemas: LinhaDaFila[]; pagamentos_em_dobro?: CasoEmDobro[]; em_liberacao?: LinhaDaFila[]; repasses_liberados: LinhaDaFila[] };
 
 export const brl = (v?: number | null) => `R$ ${Number(v ?? 0).toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, ".")}`;
 const quando = (iso?: string | null) => (iso ? new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }) : "-");
@@ -188,6 +193,40 @@ export function ItemDaFila({ l, aoMudar }: { l: LinhaDaFila; aoMudar: () => void
   );
 }
 
+/** "Estorno da cobrança em dobro registrado": só grava o evento; o estorno é feito na Pagar.me. */
+export function ItemEmDobro({ c, aoMudar }: { c: CasoEmDobro; aoMudar: () => void }) {
+  const [erro, setErro] = useState<string | null>(null);
+  const [indo, setIndo] = useState(false);
+  const registrar = async () => {
+    if (!window.confirm(`Registrar que a segunda cobrança (${c.cobranca || c.order}) foi estornada na Pagar.me?\n\nO pedido não muda; o caso sai da fila.`)) return;
+    setErro(null); setIndo(true);
+    try { await apiRequest("POST", `/admin/vitrine/pedidos/${encodeURIComponent(c.codigo)}/estorno-em-dobro`, { order: c.order }).then(ler); aoMudar(); }
+    catch (e) { setErro((e as Error).message); } finally { setIndo(false); }
+  };
+  return (
+    <article className="rounded-2xl border border-slate-200 p-4" data-testid={`dobro-${c.codigo}`}>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-semibold text-rose-800">Pagamento em dobro</span>
+        <span className="font-mono text-sm text-slate-600">{c.codigo}</span>
+        <span className="ml-auto text-lg font-semibold text-slate-900">{c.valor != null ? brl(c.valor) : "valor não informado"}</span>
+      </div>
+      <p className="mt-1 text-sm text-slate-600">
+        Segunda cobrança paga: <span className="font-mono text-slate-800">{c.cobranca || "-"}</span> (Order <span className="font-mono text-slate-800">{c.order}</span>), recebida {quando(c.desde)}.
+        {" "}O pedido segue como está ({c.status}); estorne essa cobrança na Pagar.me.
+      </p>
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        <Contato papel="Cliente" p={c.cliente} />
+        <Contato papel="Profissional" p={c.profissional} />
+      </div>
+      <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-slate-50 p-3">
+        <p className="flex-1 text-sm text-slate-600">Depois de estornar na Pagar.me, registre aqui.</p>
+        <button type="button" disabled={indo} onClick={() => void registrar()} className="rounded-lg bg-slate-900 px-3 py-2 text-sm font-medium text-white disabled:opacity-40" data-testid={`registrar-dobro-${c.codigo}`}>Estorno da cobrança em dobro registrado</button>
+        {erro && <p className="w-full text-sm text-rose-700">{erro}</p>}
+      </div>
+    </article>
+  );
+}
+
 export function FilaDaVitrine() {
   const { dado, erro, deNovo, carregando } = useApi<{ data: Fila }>("/admin/vitrine/fila");
   if (erro) return <Erro msg={erro} />;
@@ -197,6 +236,12 @@ export function FilaDaVitrine() {
   return (
     <div className="space-y-5" data-testid="fila-da-vitrine">
       <p className="text-sm text-slate-600">Do mais antigo para o mais novo. Ao registrar, use o ID da transação na Pagar.me.</p>
+      {(f.pagamentos_em_dobro?.length ?? 0) > 0 && (
+        <section>
+          <h3 className="mb-2 text-base font-semibold text-slate-900">Pagamento em dobro: estornar a segunda cobrança <span className="text-slate-500">({f.pagamentos_em_dobro!.length})</span></h3>
+          <div className="space-y-3">{f.pagamentos_em_dobro!.map((c) => <ItemEmDobro key={`${c.codigo}-${c.order}`} c={c} aoMudar={deNovo} />)}</div>
+        </section>
+      )}
       {grupos.map(([titulo, linhas]) => (
         <section key={titulo}>
           <h3 className="mb-2 text-base font-semibold text-slate-900">{titulo} <span className="text-slate-500">({linhas.length})</span></h3>
