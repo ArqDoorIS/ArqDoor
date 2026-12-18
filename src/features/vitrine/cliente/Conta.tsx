@@ -123,7 +123,15 @@ export function FolhaDaConta({ aberta, inicio = "celular", aoFechar, aoEntrar }:
         gender: "Prefiro não dizer", type: "contratante", password: senhaNova, confirmPassword: senhaNova,
       });
       const body = await res.json().catch(() => null);
-      if (res.status === 409) { setErro(body?.message || "E-mail ou CPF já cadastrado. Entre com a sua conta."); return; }
+      if (res.status === 409) {
+        // o servidor diz qual campo já tem conta; a mensagem geral dele ("Erro ao validar usuario") não ajuda
+        const campo = body?.error?.details?.[0]?.field;
+        const msg = campo === "cpf" ? "Este CPF já tem conta na Arqdoor. Entre com o celular dessa conta ou confira o CPF."
+          : campo === "email" ? "Este e-mail já tem conta na Arqdoor. Use outro e-mail ou entre com essa conta."
+          : campo === "phone" ? "Este celular já tem conta na Arqdoor. Volte e entre com a senha."
+          : body?.error?.details?.[0]?.message || "E-mail ou CPF já cadastrado. Entre com a sua conta.";
+        ir(campo === "phone" ? "celular" : "dados"); setErro(msg); return;
+      }
       if (!res.ok || body?.success === false) { setErro(body?.error?.details?.[0]?.message || body?.message || "Revise os dados e tente de novo."); return; }
       const ok = await login({ email: email.trim().toLowerCase(), password: senhaNova, silencioso: true });
       if (ok) aoEntrar("cadastro", nome.trim().split(/\s+/)[0] || null);
