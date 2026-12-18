@@ -17,7 +17,8 @@ export type VitrinePublica = {
 };
 
 export type Periodo = "manha" | "tarde" | "noite" | "qualquer";
-export type Dia = { data: string; periodo: Periodo; horario?: string };
+/** `faixas`: as janelas de 2 horas que o cliente marcou no dia (ex.: "8h às 12h, 15h às 17h") */
+export type Dia = { data: string; periodo: Periodo; horario?: string; faixas?: string };
 export type Endereco = { cep: string; rua: string; numero: string; complemento: string; bairro: string; cidade: string; uf: string };
 
 export type Opcoes = {
@@ -31,7 +32,7 @@ export type StatusDoPedido = "aguardando_pagamento" | "pago_aguardando_aceite" |
 export type PedidoDoCliente = {
   codigo: string;
   status: StatusDoPedido;
-  itens: { item_id: number; nome: string; unidade: string; quantidade: number; preco_vitrine: number; subtotal: number }[];
+  itens: { item_id: number; nome: string; detalhe?: string | null; unidade: string; quantidade: number; preco_vitrine: number; subtotal: number }[];
   soma_itens: number;
   taxa_servico: number;
   desconto_pix: number;
@@ -66,6 +67,10 @@ async function chamar<T>(metodo: string, caminho: string, corpo?: unknown): Prom
   if (!res.ok) throw new ErroDaVitrine(res.status, body?.message || "Não deu certo agora. Tente de novo.", body?.codigo);
   return body as T;
 }
+
+/** Conta pelo celular (checkout da Vitrine): se já existe e o primeiro nome. */
+export const identificarCelular = (celular: string) =>
+  chamar<{ tem_conta: boolean; nome: string | null }>("POST", "/vitrine/conta/celular", { celular });
 
 export const lerVitrine = (endereco: string) => chamar<VitrinePublica>("GET", `/vitrine/publica/${encodeURIComponent(endereco)}`);
 

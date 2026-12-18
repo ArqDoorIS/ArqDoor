@@ -2,8 +2,12 @@ export interface LogFunc {
   (message?: any, ...optionalParams: any[]): void
 }
 export interface LoginInterface {
-  email: string;
+  email?: string;
   password: string;
+  /** Vitrine (17/12/2026): entra pelo celular em vez do e-mail (rota /vitrine/conta/entrar) */
+  celular?: string;
+  /** sem o aviso "Login realizado" (a Vitrine mostra o próprio aviso verde) */
+  silencioso?: boolean;
 }
 export interface GoogleLoginPayload {
   idToken?: string;

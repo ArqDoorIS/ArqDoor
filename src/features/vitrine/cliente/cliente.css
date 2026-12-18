@@ -1,0 +1,124 @@
+/*
+ * Vitrine do cliente no site (rodada 3, 17/12/2026): porte das telas aprovadas.
+ * Listagem: Claude Design cd30236c (V2 da v3, marca opção 2 da v4, v5b).
+ * Checkout, conta, Pix, confirmação e acompanhamento: versão programada do app
+ * (arqdoor-mobile, local/cardapio-checkout-2026-12-17, 171a6fb, src/features/cardapio-checkout).
+ * As animações são as mesmas do app (Reanimated), em CSS: mesmas durações e curvas.
+ * Tudo dentro de .vc; com "reduzir movimento" (ou ?parado) vai direto ao estado final.
+ */
+@font-face { font-family: "Poppins"; font-weight: 400; font-display: swap; src: url("./fontes/Poppins_400Regular.ttf") format("truetype"); }
+@font-face { font-family: "Poppins"; font-weight: 500; font-display: swap; src: url("./fontes/Poppins_500Medium.ttf") format("truetype"); }
+@font-face { font-family: "Poppins"; font-weight: 600; font-display: swap; src: url("./fontes/Poppins_600SemiBold.ttf") format("truetype"); }
+
+.vc {
+  --sai: cubic-bezier(0.33, 1, 0.68, 1); /* Easing.out(Easing.cubic) */
+  --mola: cubic-bezier(0.22, 1.12, 0.36, 1); /* withSpring damping 24, stiffness 260 */
+  font-family: Poppins, Helvetica, Arial, sans-serif;
+  color: #1f1b18;
+  background: #f4f1ee;
+  min-height: 100vh;
+  min-height: 100dvh;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+.vc *, .vc *::before, .vc *::after { box-sizing: border-box; }
+.vc p, .vc h1, .vc h2, .vc h3 { margin: 0; }
+.vc button { font-family: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; text-align: inherit; font-size: inherit; }
+.vc button:disabled { cursor: default; }
+.vc input { font-family: inherit; }
+.vc a { color: #b8460c; }
+.vc :focus-visible { outline: 2px solid #e8611a; outline-offset: 2px; }
+.vc .num { font-variant-numeric: tabular-nums; }
+
+/* coluna de celular: no computador a página fica centralizada em 480 px */
+.vc .vc-coluna { position: relative; max-width: 480px; margin: 0 auto; min-height: 100vh; min-height: 100dvh; background: #f4f1ee; display: flex; flex-direction: column; }
+.vc .vc-rola { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.vc .vc-fixo { position: sticky; bottom: 0; z-index: 5; }
+.vc .vc-topo-fixo { position: sticky; top: 0; z-index: 5; }
+.vc .vc-sem-barra { scrollbar-width: none; }
+.vc .vc-sem-barra::-webkit-scrollbar { display: none; }
+
+/* Toque: escala 0,97 em 100 ms */
+.vc .toque { display: block; }
+.vc .toque:active:not(:disabled) > .toque-in, .vc .toque.apertado > .toque-in { transform: scale(0.97); }
+.vc .toque > .toque-in { transition: transform 100ms linear; }
+
+/* entra subindo 10 px e aparecendo, 260 ms; atraso de 40 ms por item */
+@keyframes vc-entra { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.vc .entra { animation: vc-entra 260ms var(--sai) both; }
+/* troca de passo: desliza 24 px e aparece, 220 ms */
+@keyframes vc-troca-d { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+@keyframes vc-troca-e { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: none; } }
+.vc .troca-1 { animation: vc-troca-d 220ms var(--sai) both; }
+.vc .troca--1 { animation: vc-troca-e 220ms var(--sai) both; }
+/* aparece em 250 ms */
+@keyframes vc-aparece { from { opacity: 0; } to { opacity: 1; } }
+.vc .aparece { animation: vc-aparece 250ms var(--sai) both; }
+/* pulinho do valor que muda: -4 px em 90 ms e volta em 110 ms */
+@keyframes vc-pulinho { 0% { transform: none; } 45% { transform: translateY(-4px); } 100% { transform: none; } }
+.vc .pulinho { animation: vc-pulinho 200ms linear; }
+/* tremida de erro: 6 px, 3 vezes, 300 ms */
+@keyframes vc-tremida { 0%,100% { transform: none; } 10%,42%,74% { transform: translateX(6px); } 26%,58%,90% { transform: translateX(-6px); } }
+.vc .tremida { animation: vc-tremida 300ms linear; }
+/* pulso único: 1 → 1,08 → 1 */
+@keyframes vc-pulso { 0% { transform: scale(1); } 39% { transform: scale(1.08); } 100% { transform: scale(1); } }
+.vc .pulso { animation: vc-pulso 360ms var(--sai) 260ms; }
+/* caixa do PIN que recebe um dígito: 1,1 em 90 ms e volta em 140 ms */
+@keyframes vc-caixa { 0% { transform: scale(1); } 39% { transform: scale(1.1); } 100% { transform: scale(1); } }
+.vc .caixa-pulso { animation: vc-caixa 230ms var(--sai); }
+/* check que entra com mola de 0,6 a 1 */
+@keyframes vc-mola { 0% { transform: scale(0.6); } 55% { transform: scale(1.12); } 80% { transform: scale(0.97); } 100% { transform: scale(1); } }
+.vc .check-mola { display: inline-flex; overflow: visible; transition: width 90ms linear, opacity 90ms linear; }
+.vc .check-mola.on > span { animation: vc-mola 320ms linear both; }
+/* esqueleto: brilho que corre da esquerda para a direita em 900 ms */
+@keyframes vc-brilho { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+.vc .esqueleto { position: relative; overflow: hidden; background: #efe9e3; }
+.vc .esqueleto::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(250,247,244,0), rgba(250,247,244,1), rgba(250,247,244,0)); animation: vc-brilho 900ms linear infinite; }
+/* marcado: fundo e borda em 150 ms */
+.vc .marcavel { transition: background-color 150ms linear, border-color 150ms linear, border-width 150ms linear; }
+.vc .giro { transition: transform 200ms var(--sai); }
+/* barra do topo que enche em 300 ms */
+.vc .barra-enche { transition: width 300ms var(--sai); }
+
+/* folha que sobe de baixo: véu em 200 ms, folha com mola; fecha em 240 ms */
+.vc .veu { position: absolute; inset: 0; background: rgba(31,27,24,0.5); transition: opacity 200ms linear; }
+.vc .folha { transition: transform 420ms var(--mola); will-change: transform; }
+.vc .folha.fechando { transition: transform 240ms var(--sai); }
+.vc .folha.arrastando { transition: none; }
+
+/* aviso rápido que desce do topo */
+.vc .aviso-rapido { transition: opacity 220ms var(--sai), transform 220ms var(--sai); }
+
+/* confirmação: círculo com pop, traço do check em 400 ms, fundo verde em 500 ms */
+@keyframes vc-pop { 0% { opacity: 0; transform: scale(0.5); } 38% { opacity: 1; } 65% { transform: scale(1.08); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes vc-traco { from { width: 0; } to { width: 34px; } }
+.vc .circulo-ok { animation: vc-pop 400ms var(--sai) both; }
+.vc .traco-ok { width: 34px; animation: vc-traco 400ms var(--sai) 220ms both; }
+.vc .fundo-ok { animation: vc-aparece 500ms var(--sai) both; }
+
+/* acompanhamento: ponto que dá pop, halo que pulsa a cada 2 s, linha que enche em 500 ms */
+@keyframes vc-ponto { 0% { transform: scale(0.4); } 56% { transform: scale(1.18); } 100% { transform: scale(1); } }
+.vc .ponto-pop { animation: vc-ponto 320ms var(--sai) both; }
+@keyframes vc-halo { from { opacity: 0.45; transform: scale(1); } to { opacity: 0; transform: scale(1.9); } }
+.vc .halo { animation: vc-halo 2000ms cubic-bezier(0.5, 1, 0.89, 1) 500ms infinite both; }
+@keyframes vc-linha { from { height: 0; } }
+.vc .linha-enche { animation: vc-linha 500ms var(--sai) 150ms both; }
+/* lente do seletor Pedido · Histórico: mola de 250 ms */
+.vc .lente { transition: left 250ms cubic-bezier(0.25, 1.15, 0.4, 1), width 250ms cubic-bezier(0.25, 1.15, 0.4, 1); }
+
+/* item da Vitrine: linha inteira toca e abre a janela do item */
+.vc .vt-linha-item { transition: background-color 150ms linear; }
+.vc .vt-linha-item:active { background-color: #faf5f1; }
+.vc .clamp2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* janela do item: no computador, janela centralizada de 390 px */
+@media (min-width: 640px) {
+  .vc .janela-item.centro { left: 50% !important; top: 50% !important; bottom: auto !important; margin-left: 0 !important; width: 390px !important; max-height: calc(100vh - 48px) !important; transform: translate(-50%, -50%) !important; border-radius: 22px !important; transition: opacity 200ms linear, transform 260ms var(--sai) !important; }
+  .vc .janela-item.centro.fechado { transform: translate(-50%, -46%) !important; opacity: 0; }
+  .vc .janela-item.centro .alca { visibility: hidden; height: 0 !important; margin: 4px auto !important; }
+}
+
+.vc.parado *, .vc.parado *::before, .vc.parado *::after { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .vc *, .vc *::before, .vc *::after { animation: none !important; transition: none !important; }
+}

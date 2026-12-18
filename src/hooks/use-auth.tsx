@@ -92,7 +92,11 @@ export const login = async (
       email: data.email?.trim().toLowerCase() || "",
       password: data.password || "",
     };
-    const validate = await apiRequest("POST", "/auth/login", sanitized);
+    // Vitrine: o cliente entra pelo celular (o servidor acha a conta e faz o mesmo login)
+    const validate = data.celular
+      ? await apiRequest("POST", "/vitrine/conta/entrar", { celular: data.celular.replace(/\D/g, ""), password: sanitized.password })
+      : await apiRequest("POST", "/auth/login", sanitized);
+    if (!validate.ok && data.silencioso) return false;
     if (!validate.ok) {
       // Tenta extrair mensagem do backend (formato { error: { message }, message }).
       // Antes só 401 mostrava toast - qualquer outro erro (403, 500, etc) caía
@@ -125,11 +129,13 @@ export const login = async (
     const needsOnboarding = !payload.perfil_completo;
     setNeedsOnboarding(needsOnboarding);
     setOnboardingOptional(needsOnboarding);
-    toast({
-      title: "Login realizado",
-      description: "Seja bem vindo!",
-      variant: "default",
-    });
+    if (!data.silencioso) {
+      toast({
+        title: "Login realizado",
+        description: "Seja bem vindo!",
+        variant: "default",
+      });
+    }
     if (payload?.id) {
       const freshProfile = await fetchUserProfile(payload.id);
       if (freshProfile) {
