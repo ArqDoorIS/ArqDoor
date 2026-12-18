@@ -64,19 +64,27 @@ export function faseDoPedido(p: PedidoDoCliente) {
   if (p.status === "pago_aguardando_aceite") return 1;
   if (p.status === "aceito") return dataMarcada(p) ? 3 : 2;
   if (p.status === "problema_relatado" && p.problema?.data_passou_sem_servico_feito) return 3;
-  if (p.status === "servico_feito" || p.status === "problema_relatado") return 4;
+  if (p.status === "servico_feito" || p.status === "problema_relatado" || p.status === "em_liberacao") return 4;
   if (CONFIRMADOS.has(p.status)) return 5;
   return 1;
 }
 
 /**
- * Linha do tempo na não manifestação (rodada 15b): o serviço não foi marcado como feito e o
- * cliente não liberou, então essas duas etapas saem e entra uma própria, já concluída.
+ * Linha do tempo quando o prazo para confirmar vence (revisão de prazos, 18/12/2026 18h02): a última
+ * etapa vira "Pagamento em liberação" (agora) e, depois que a equipe libera, "Liberado · cliente não
+ * se manifestou" (feita). Sem "Serviço feito", essa etapa sai também.
  */
 export function linhaDoTempo(p: PedidoDoCliente, fases: { t: string; meta: string }[], fase: number) {
-  if (p.confirmado_por !== "nao_manifestacao") return { fases, atual: fase };
-  const linha = [...fases.slice(0, 3), { t: "Liberado: 3 dias sem manifestação", meta: ddmm(p.confirmado_em) }];
-  return { fases: linha, atual: linha.length };
+  const liberado = p.confirmado_por === "nao_manifestacao";
+  if (!liberado && p.status !== "em_liberacao") return { fases, atual: fase };
+  const antes = p.servico_feito_em ? fases.slice(0, 4) : fases.slice(0, 3);
+  const linha = [...antes, liberado ? { t: "Liberado · cliente não se manifestou", meta: ddmm(p.confirmado_em) } : { t: "Pagamento em liberação", meta: "" }];
+  return { fases: linha, atual: liberado ? linha.length : linha.length - 1 };
+}
+
+/** O prazo do cliente, sem explicar a regra geral (revisão de prazos, item 6). */
+export function textoDoPrazo(p: PedidoDoCliente) {
+  return p.janela_de_confirmacao === "3d" ? "Como o valor é acima de R$ 500, você tem 3 dias para confirmar" : "Você tem 24 horas para confirmar";
 }
 
 function Ponto({ i, atual }: { i: number; atual: number }) {
@@ -185,7 +193,7 @@ export function textoDasFotos(n?: number) {
 }
 
 /** status em que o cliente vê as fotos do serviço feito (Rafael, 18/12/2026) */
-export const COM_FOTOS = new Set(["servico_feito", "problema_relatado", "confirmado", "repassado"]);
+export const COM_FOTOS = new Set(["servico_feito", "problema_relatado", "em_liberacao", "confirmado", "repassado"]);
 
 /** Grade de miniaturas; tocar abre a foto grande (img comum, endereço assinado, sem login). */
 function FotosDoServico({ fotos }: { fotos: { url: string; recebida_em: string }[] }) {
@@ -233,9 +241,10 @@ export function momentosDoPedido(p: PedidoDoCliente): Momento[] {
     else if (e.tipo === "data_marcada") { const d = e.dados as { data?: string; horario?: string | null } | undefined; if (d?.data) out.push({ h: hora(e.em), titulo: "Data marcada", texto: `O ${nome} marcou o serviço para ${diaEHora(d.data, d.horario)}.`, fonte: nome, cartoes: [{ k: "ok", t: diaEHora(d.data, d.horario), s: "Data marcada" }] }); }
     else if (e.tipo === "prazo_agendar_vencido") out.push({ h: hora(e.em), titulo: "A data não foi marcada a tempo", texto: `O ${nome} não marcou a data em 3 dias úteis. O pedido foi cancelado e o dinheiro volta inteiro para você. Estorno automático, em geral em até 2 dias úteis.`, fonte: "Arqdoor", cartoes: [{ k: "alerta", t: "Estorno", s: "automático" }] });
     else if (e.tipo === "recusado" || e.tipo === "prazo_vencido") out.push({ h: hora(e.em), titulo: e.tipo === "recusado" ? `${nome} não pôde aceitar` : "Sem resposta no prazo", texto: e.tipo === "prazo_vencido" ? `O ${nome} não respondeu em 5 dias. O pedido foi cancelado e o dinheiro volta inteiro para você. Estorno automático, em geral em até 2 dias úteis.` : "O dinheiro volta inteiro para você. Estorno automático, em geral em até 2 dias úteis.", fonte: "Arqdoor", cartoes: [{ k: "alerta", t: "Estorno", s: "automático" }] });
-    else if (e.tipo === "servico_feito") out.push({ h: hora(e.em), titulo: "Serviço feito", texto: `O ${nome} marcou o serviço como feito${textoDasFotos(e.dados?.quantidade_de_fotos)}. Você confere até ${ddmm(p.prazo_conferencia_em)}: se estiver tudo certo, confirme; se não, relate o problema.`, fonte: nome, cartoes: [{ k: "alerta", t: "Você confere", s: `até ${ddmm(p.prazo_conferencia_em)}` }] });
+    else if (e.tipo === "servico_feito") { const ate = p.prazo_para_confirmar ?? p.prazo_conferencia_em; out.push({ h: hora(e.em), titulo: "Serviço feito", texto: `O ${nome} marcou o serviço como feito${textoDasFotos(e.dados?.quantidade_de_fotos)}.${ate ? ` Você confere até ${ddmm(ate)} às ${hora(ate)}: se estiver tudo certo, confirme; se não, relate o problema.` : ""}`, fonte: nome, cartoes: ate ? [{ k: "alerta", t: "Você confere", s: `até ${ddmm(ate)}` }] : [] }); }
     else if (e.tipo === "confirmado") out.push({ h: hora(e.em), titulo: "Você confirmou o serviço", texto: `O pagamento foi liberado para o ${nome}.`, fonte: "Você", cartoes: [{ k: "ok", t: "Liberado", s: ddmm(e.em) }] });
-    else if (e.tipo === "nao_manifestacao") out.push({ h: hora(e.em), titulo: "Pagamento liberado", texto: `Passaram 3 dias da data marcada sem confirmação nem relato de problema, então o pagamento foi liberado para o ${nome}.`, fonte: "Arqdoor", cartoes: [{ k: "ok", t: "Liberado", s: "3 dias depois da data" }] });
+    else if (e.tipo === "prazo_para_confirmar_vencido") out.push({ h: hora(e.em), titulo: "Pagamento em liberação", texto: `O prazo para confirmar acabou sem reclamação. A Arqdoor está liberando o pagamento para o ${nome}.`, fonte: "Arqdoor", cartoes: [{ k: "alerta", t: "Em liberação", s: ddmm(e.em) }] });
+    else if (e.tipo === "nao_manifestacao") out.push({ h: hora(e.em), titulo: "Liberado · cliente não se manifestou", texto: `A Arqdoor liberou o pagamento para o ${nome}.`, fonte: "Arqdoor", cartoes: [{ k: "ok", t: "Liberado", s: ddmm(e.em) }] });
     else if (e.tipo === "confirmado_automatico") out.push({ h: hora(e.em), titulo: "Pagamento liberado", texto: `O prazo de conferência acabou sem relato de problema, então o pagamento foi liberado para o ${nome}.`, fonte: "Arqdoor", cartoes: [{ k: "ok", t: "Confirmado", s: "no fim do prazo" }] });
     else if (e.tipo === "problema_relatado") out.push({ h: hora(e.em), titulo: "Você relatou um problema", texto: `${MOTIVOS.find((m) => m.id === p.problema?.motivo)?.t ?? "Problema no serviço"}. O pagamento fica guardado enquanto a Arqdoor fala com você e com o ${nome}.`, fonte: "Você", cartoes: [{ k: "alerta", t: "Com a Arqdoor", s: "pagamento guardado" }] });
     else if (e.tipo === "equipe_liberou") out.push({ h: hora(e.em), titulo: "A Arqdoor liberou o pagamento", texto: `A equipe analisou o relato e liberou o pagamento para o ${nome}.`, fonte: "Arqdoor", cartoes: [{ k: "ok", t: "Liberado", s: ddmm(e.em) }] });
@@ -338,7 +347,9 @@ export function TelaDeAcompanhamento({ pedido, link, abaInicial = "pedido", aoCa
   const [folha, setFolha] = useState<"confirmar" | "relatar" | null>(folhaInicial);
   const [motivo, setMotivo] = useState<MotivoDoProblema | null>(null);
   const [texto, setTexto] = useState("");
-  const conferePrazo = ddmm(p.prazo_conferencia_em);
+  const prazoDoCliente = p.prazo_para_confirmar ?? p.prazo_conferencia_em ?? null;
+  const conferePrazo = ddmm(prazoDoCliente);
+  const ateQuando = prazoDoCliente ? `${ddmm(prazoDoCliente)} às ${hora(prazoDoCliente)}` : "";
   const confirmado = CONFIRMADOS.has(p.status);
   const cancelado = CANCELADOS.has(p.status);
   const fase = faseDoPedido(p);
@@ -353,9 +364,11 @@ export function TelaDeAcompanhamento({ pedido, link, abaInicial = "pedido", aoCa
         ? { cab: "Serviço feito", titulo: `Confira o serviço do ${nome}` }
         : p.status === "problema_relatado"
           ? { cab: "Problema relatado", titulo: "A Arqdoor está cuidando do seu relato" }
+          : p.status === "em_liberacao"
+            ? { cab: "Pagamento em liberação", titulo: "Pagamento em liberação" }
           : confirmado
             ? p.confirmado_por === "nao_manifestacao"
-              ? { cab: "Pagamento liberado", titulo: `Pagamento liberado ao ${nome}` }
+              ? { cab: "Liberado", titulo: "Liberado · cliente não se manifestou" }
               : { cab: "Confirmado", titulo: "Serviço confirmado" }
             : marcada
               ? { cab: "Data marcada", titulo: `Data marcada: ${diaEHora(marcada.data, marcada.horario)}` }
@@ -363,15 +376,17 @@ export function TelaDeAcompanhamento({ pedido, link, abaInicial = "pedido", aoCa
                 ? { cab: "Aguardando a data", titulo: `Aguardando o ${nome} marcar a data` }
                 : { cab: "Aceito", titulo: dt ? `${nome} aceitou: ${SEMANA_LONGA[dt.getDay()]}, ${String(dt.getDate()).padStart(2, "0")}/${String(dt.getMonth() + 1).padStart(2, "0")}${p.data_escolhida?.horario ? `, às ${p.data_escolhida.horario}` : ""}` : `${nome} aceitou o pedido` };
   const prazoDaData = ddmm(p.prazo_para_agendar);
-  const semServico = p.status === "aceito" && Boolean(p.data_passou);
+  // "Liberar" e "Reclamar" no dia e horário marcados (sem "Serviço feito"); o backend decide
+  const semServico = p.status === "aceito" && Boolean(p.pode_liberar_ou_reclamar ?? p.data_passou);
   const fases = [
     { t: "Pagamento recebido", meta: fase >= 1 && p.pago_em ? `${ddmm(p.pago_em)} às ${hora(p.pago_em)}` : "" },
     { t: fase > 1 ? `${nome} aceitou o pedido` : `${nome} aceitar o pedido`, meta: fase === 1 && prazo ? `até ${prazo}` : fase > 1 ? ddmm(p.aceito_em) : "" },
     { t: fase > 2 ? "Data marcada" : `${nome} marcar a data`, meta: fase === 2 && prazoDaData ? `até ${prazoDaData}` : fase > 2 && marcada ? diaEHora(marcada.data, marcada.horario) : "" },
     { t: "Serviço feito", meta: fase >= 4 ? ddmm(p.servico_feito_em) : "" },
-    { t: "Você libera o pagamento", meta: p.status === "servico_feito" && conferePrazo ? `até ${conferePrazo}` : confirmado ? ddmm(p.confirmado_em) : "" },
+    { t: "Você libera o pagamento", meta: (p.status === "servico_feito" || semServico) && conferePrazo ? `até ${conferePrazo}` : confirmado ? ddmm(p.confirmado_em) : "" },
   ];
-  const podeCancelar = !cancelado && (p.status === "pago_aguardando_aceite" || p.status === "aguardando_pagamento");
+  // "Cancelar serviço" sem data marcada (antes do aceite ou aceito sem data); o backend decide
+  const podeCancelar = !cancelado && (p.pode_cancelar ?? (p.status === "pago_aguardando_aceite" || p.status === "aguardando_pagamento"));
   const semResposta = p.historico.some((e) => e.tipo === "prazo_vencido");
   const semData = p.historico.some((e) => e.tipo === "prazo_agendar_vencido");
   const tituloCancelado = p.status === "recusado" || p.motivo_recusa ? "Pedido recusado" : semResposta ? `O ${nome} não respondeu a tempo` : semData ? `O ${nome} não marcou a data a tempo` : "Pedido cancelado";
@@ -418,8 +433,8 @@ export function TelaDeAcompanhamento({ pedido, link, abaInicial = "pedido", aoCa
                   </AvisoAmbar>
                 )}
                 {semServico && (
-                  <AvisoAmbar titulo="A data marcada passou" testID="aviso-data-passou">
-                    {`O ${nome} ainda não marcou o serviço como feito. Se ele fez o serviço, confirme e o pagamento é liberado para ele. Se não apareceu ou não fez, relate um problema: a Arqdoor fala com vocês dois e, se for o caso, o dinheiro volta para você.${p.prazo_nao_manifestacao ? ` Sem confirmação nem relato até ${ddmm(p.prazo_nao_manifestacao)} às ${hora(p.prazo_nao_manifestacao)}, o pagamento é liberado para o ${nome}.` : ""}`}
+                  <AvisoAmbar titulo={textoDoPrazo(p)} testID="aviso-data-passou">
+                    {`Se o ${nome} fez o serviço, confirme e o pagamento é liberado para ele. Se não apareceu ou não fez, relate um problema: a Arqdoor fala com vocês dois e, se for o caso, o dinheiro volta para você.${ateQuando ? ` Prazo: até ${ateQuando}.` : ""}`}
                   </AvisoAmbar>
                 )}
                 {semServico && (aoRelatar || aoConfirmar) && (
@@ -434,8 +449,13 @@ export function TelaDeAcompanhamento({ pedido, link, abaInicial = "pedido", aoCa
                   </AvisoAmbar>
                 )}
                 {p.status === "servico_feito" && conferePrazo && (
-                  <AvisoAmbar titulo={`Você confere até ${conferePrazo}`} testID="aviso-conferencia">
-                    {`Se estiver tudo certo, confirme e o pagamento é liberado para o ${nome}. Teve problema? Relate até essa data. Sem resposta, o pagamento é liberado sozinho.`}
+                  <AvisoAmbar titulo={textoDoPrazo(p)} testID="aviso-conferencia">
+                    {`Se estiver tudo certo, confirme e o pagamento é liberado para o ${nome}. Teve problema? Relate até ${ateQuando}.`}
+                  </AvisoAmbar>
+                )}
+                {p.status === "em_liberacao" && (
+                  <AvisoAmbar titulo="Pagamento em liberação" testID="aviso-em-liberacao">
+                    {`O prazo para confirmar acabou sem reclamação. A Arqdoor está liberando o pagamento para o ${nome}.`}
                   </AvisoAmbar>
                 )}
                 {/* como no contrato (fase em revisão: aviso do prazo e, logo abaixo, "Reclamar" e
@@ -458,7 +478,7 @@ export function TelaDeAcompanhamento({ pedido, link, abaInicial = "pedido", aoCa
                     <Check size={20} color={K.verde} strokeWidth={2.4} style={{ flex: "none", marginTop: 1 }} />
                     <T as="p" style={{ fontSize: 14.5, lineHeight: "21px", color: K.verdeTexto }}>
                       {p.confirmado_por === "nao_manifestacao"
-                        ? `Passaram 3 dias da data marcada sem confirmação nem relato de problema, e o pagamento foi liberado para o ${nome} em ${ddmm(p.confirmado_em)}.`
+                        ? `O prazo para confirmar acabou sem reclamação, e a Arqdoor liberou o pagamento para o ${nome} em ${ddmm(p.confirmado_em)}.`
                         : p.confirmado_por === "automatico"
                         ? `O prazo de conferência acabou em ${ddmm(p.confirmado_em)} sem relato de problema, e o pagamento foi liberado para o ${nome}.`
                         : p.confirmado_por === "equipe"
@@ -478,7 +498,7 @@ export function TelaDeAcompanhamento({ pedido, link, abaInicial = "pedido", aoCa
         )}
       </div>
       {podeCancelar && aba === "pedido" && (
-        <Rodape><Botao testID="cancelar-pedido" texto="Cancelar pedido" tipo="secundario" onPress={() => setCancelar(true)} /></Rodape>
+        <Rodape><Botao testID="cancelar-pedido" texto="Cancelar serviço" tipo="secundario" onPress={() => setCancelar(true)} /></Rodape>
       )}
       <Folha aberta={folha === "confirmar"} aoFechar={() => setFolha(null)} titulo="Confirmar o serviço" testID="folha-confirmar">
         <div style={{ padding: "0 20px", display: "flex", flexDirection: "column", gap: 14 }}>
@@ -520,16 +540,16 @@ export function TelaDeAcompanhamento({ pedido, link, abaInicial = "pedido", aoCa
             onPress={() => { if (motivo) void aoRelatar?.(motivo, texto.trim()).then((ok) => { if (ok) { vibrar("sucesso"); setFolha(null); } }); }} />
         </div>
       </Folha>
-      <Folha aberta={cancelar} aoFechar={() => setCancelar(false)} titulo="Cancelar o pedido" testID="folha-cancelar">
+      <Folha aberta={cancelar} aoFechar={() => setCancelar(false)} titulo="Cancelar serviço" testID="folha-cancelar">
         <div style={{ padding: "0 20px", display: "flex", flexDirection: "column", gap: 14 }}>
           <T as="p" style={{ fontSize: 15, lineHeight: "22px", color: K.sub }}>
             {p.total_cobrado != null
-              ? <>O {nome} ainda não aceitou. Cancelando agora, os <T peso="medium" style={{ fontSize: 15, color: K.tinta }}>{reais(p.total_cobrado)}</T> voltam inteiros para você. Estorno automático, em geral em até 2 dias úteis.</>
+              ? <>{p.status === "aceito" ? `O ${nome} ainda não marcou a data.` : `O ${nome} ainda não aceitou.`} Cancelando agora, os <T peso="medium" style={{ fontSize: 15, color: K.tinta }}>{reais(p.total_cobrado)}</T> voltam inteiros para você. Estorno automático, em geral em até 2 dias úteis.</>
               : <>O pedido ainda não foi pago. Cancelando agora, nada é cobrado.</>}
           </T>
-          <Botao testID="confirmar-cancelamento" texto={p.total_cobrado != null ? "Cancelar e receber o estorno" : "Cancelar o pedido"} desligado={cancelando}
+          <Botao testID="confirmar-cancelamento" texto={p.total_cobrado != null ? "Cancelar e receber o estorno" : "Cancelar serviço"} desligado={cancelando}
             onPress={() => { void aoCancelar().then((ok) => { if (ok) { vibrar("sucesso"); setCancelar(false); } }); }} />
-          <Botao texto="Manter o pedido" tipo="secundario" altura={48} onPress={() => { setCancelar(false); aoAviso("Pedido mantido"); }} />
+          <Botao texto="Manter o serviço" tipo="secundario" altura={48} onPress={() => { setCancelar(false); aoAviso("Serviço mantido"); }} />
         </div>
       </Folha>
     </div>

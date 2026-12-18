@@ -11,14 +11,15 @@ import { Carregando, Erro, ler, useApi } from "../analise/comum";
 type Pessoa = { id: number; nome: string | null; nome_completo?: string | null; email?: string | null; telefone?: string | null };
 type Evento = { tipo: string; autor: string; em: string; dados?: Record<string, unknown> };
 export type LinhaDaFila = {
-  codigo: string; status: "estorno_pendente" | "problema_relatado" | "confirmado";
+  codigo: string; status: "estorno_pendente" | "problema_relatado" | "em_liberacao" | "confirmado";
   cliente: Pessoa; profissional: Pessoa; total_cobrado: number; valor_profissional: number; valor?: number;
   meio: string | null; parcelas?: number; pago_em: string | null; desde: string | null; dias_esperando: number | null;
   motivo?: string; confirmado_por?: string; problema?: { motivo: string; texto: string | null } | null;
   data_passou_sem_servico_feito?: boolean; data_agendada?: string | null; horario_agendado?: string | null;
   historico?: Evento[]; fotos_do_servico?: { url: string; recebida_em: string }[];
+  prazo_para_confirmar?: string | null; janela_de_confirmacao?: "24h" | "3d"; foto_pendente?: boolean;
 };
-type Fila = { estornos_pendentes: LinhaDaFila[]; problemas: LinhaDaFila[]; repasses_liberados: LinhaDaFila[] };
+type Fila = { estornos_pendentes: LinhaDaFila[]; problemas: LinhaDaFila[]; em_liberacao?: LinhaDaFila[]; repasses_liberados: LinhaDaFila[] };
 
 export const brl = (v?: number | null) => `R$ ${Number(v ?? 0).toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, ".")}`;
 const quando = (iso?: string | null) => (iso ? new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }) : "-");
@@ -36,6 +37,8 @@ const EVENTO: Record<string, string> = {
   prazo_vencido: "Sem resposta em 5 dias", prazo_agendar_vencido: "Sem data em 3 dias úteis", servico_feito: "Serviço feito", confirmado: "Cliente confirmou",
   confirmado_automatico: "Confirmado no fim do prazo", problema_relatado: "Problema relatado", equipe_liberou: "Equipe liberou", equipe_estornou: "Equipe mandou estornar",
   repasse_registrado: "Repasse registrado", estorno_registrado: "Estorno registrado",
+  prazo_para_confirmar_vencido: "Prazo para confirmar vencido: em liberação", nao_manifestacao: "Equipe liberou: cliente não se manifestou",
+  foto_enviada_apos_liberacao: "Foto enviada depois do prazo",
 };
 
 function Contato({ papel, p }: { papel: string; p: Pessoa }) {
@@ -104,21 +107,42 @@ function DecidirProblema({ codigo, aoFeito }: { codigo: string; aoFeito: () => v
   );
 }
 
+/** Pagamento em liberação (18/12/2026 18h02): o prazo venceu sem resposta; só a equipe libera. */
+function Liberar({ codigo, aoFeito }: { codigo: string; aoFeito: () => void }) {
+  const [erro, setErro] = useState<string | null>(null);
+  const [indo, setIndo] = useState(false);
+  const liberar = async () => {
+    if (!window.confirm("Liberar o pagamento para o profissional?\n\nO cliente não se manifestou no prazo. O pedido vai para os repasses liberados.")) return;
+    setErro(null); setIndo(true);
+    try { await apiRequest("POST", `/admin/vitrine/pedidos/${encodeURIComponent(codigo)}/liberar`).then(ler); aoFeito(); }
+    catch (e) { setErro((e as Error).message); } finally { setIndo(false); }
+  };
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-slate-50 p-3">
+      <p className="flex-1 text-sm text-slate-600">O cliente não confirmou nem reclamou no prazo.</p>
+      <button type="button" disabled={indo} onClick={() => void liberar()} className="rounded-lg bg-emerald-600 px-3 py-2 text-sm font-medium text-white disabled:opacity-40" data-testid={`liberar-${codigo}`}>Liberar</button>
+      {erro && <p className="w-full text-sm text-rose-700">{erro}</p>}
+    </div>
+  );
+}
+
 export function ItemDaFila({ l, aoMudar }: { l: LinhaDaFila; aoMudar: () => void }) {
-  const tipo = l.status === "estorno_pendente" ? "Estorno pendente" : l.status === "problema_relatado" ? "Problema relatado" : "Repasse liberado";
-  const cor = l.status === "estorno_pendente" ? "bg-rose-100 text-rose-800" : l.status === "problema_relatado" ? "bg-amber-100 text-amber-900" : "bg-emerald-100 text-emerald-800";
-  const valor = l.status === "confirmado" ? l.valor_profissional : l.total_cobrado;
+  const tipo = l.status === "estorno_pendente" ? "Estorno pendente" : l.status === "problema_relatado" ? "Problema relatado" : l.status === "em_liberacao" ? "Pagamento em liberação" : "Repasse liberado";
+  const cor = l.status === "estorno_pendente" ? "bg-rose-100 text-rose-800" : l.status === "problema_relatado" || l.status === "em_liberacao" ? "bg-amber-100 text-amber-900" : "bg-emerald-100 text-emerald-800";
+  const valor = l.status === "confirmado" || l.status === "em_liberacao" ? l.valor_profissional : l.total_cobrado;
   return (
     <article className="rounded-2xl border border-slate-200 p-4" data-testid={`fila-${l.codigo}`}>
       <div className="flex flex-wrap items-center gap-2">
         <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${cor}`}>{tipo}</span>
         {l.data_passou_sem_servico_feito && <span className="rounded-full bg-orange-100 px-2.5 py-0.5 text-xs font-semibold text-orange-900">Data passou sem serviço feito</span>}
+        {l.foto_pendente && <span className="rounded-full bg-orange-100 px-2.5 py-0.5 text-xs font-semibold text-orange-900">Foto pendente</span>}
         <span className="font-mono text-sm text-slate-600">{l.codigo}</span>
         <span className="ml-auto text-lg font-semibold text-slate-900">{brl(valor)}</span>
       </div>
       <p className="mt-1 text-sm text-slate-600">
         {l.status === "estorno_pendente" && <>{MOTIVO_DO_ESTORNO[l.motivo ?? ""] ?? l.motivo}. Devolver ao cliente o total cobrado. </>}
-        {l.status === "confirmado" && <>Pagar ao profissional ({l.confirmado_por === "cliente" ? "o cliente confirmou" : l.confirmado_por === "equipe" ? "a equipe liberou" : "confirmado no fim do prazo"}). </>}
+        {l.status === "confirmado" && <>Pagar ao profissional ({l.confirmado_por === "cliente" ? "o cliente confirmou" : l.confirmado_por === "equipe" ? "a equipe liberou" : l.confirmado_por === "nao_manifestacao" ? "cliente não se manifestou" : "confirmado no fim do prazo"}). </>}
+        {l.status === "em_liberacao" && <>Prazo para confirmar ({l.janela_de_confirmacao === "3d" ? "3 dias" : "24 h"}) venceu em {quando(l.prazo_para_confirmar)} sem resposta do cliente. </>}
         {l.status === "problema_relatado" && <>{MOTIVO_DO_PROBLEMA[l.problema?.motivo ?? ""] ?? "Problema"}{l.problema?.texto ? `: "${l.problema.texto.replace(/[.!?]+$/, "")}"` : ""}. </>}
         {l.meio === "pix" ? "Pix" : l.parcelas && l.parcelas > 1 ? `Cartão em ${l.parcelas}x` : "Cartão"}, pago {quando(l.pago_em)}
         {l.data_agendada ? `, data marcada ${l.data_agendada.split("-").reverse().slice(0, 2).join("/")}${l.horario_agendado ? ` às ${l.horario_agendado}` : ""}` : ""}
@@ -128,7 +152,7 @@ export function ItemDaFila({ l, aoMudar }: { l: LinhaDaFila; aoMudar: () => void
         <Contato papel="Cliente" p={l.cliente} />
         <Contato papel="Profissional" p={l.profissional} />
       </div>
-      {l.status === "problema_relatado" && (l.fotos_do_servico?.length ?? 0) > 0 && (
+      {(l.status === "problema_relatado" || l.status === "em_liberacao") && (l.fotos_do_servico?.length ?? 0) > 0 && (
         <div className="mt-3" data-testid={`fotos-${l.codigo}`}>
           <p className="text-xs text-slate-500">Fotos do serviço ({l.fotos_do_servico!.length})</p>
           <div className="mt-1 flex flex-wrap gap-2">
@@ -151,6 +175,7 @@ export function ItemDaFila({ l, aoMudar }: { l: LinhaDaFila; aoMudar: () => void
       {l.status === "estorno_pendente" && <Registro codigo={l.codigo} tipo="estorno" aoFeito={aoMudar} />}
       {l.status === "confirmado" && <Registro codigo={l.codigo} tipo="repasse" aoFeito={aoMudar} />}
       {l.status === "problema_relatado" && <DecidirProblema codigo={l.codigo} aoFeito={aoMudar} />}
+      {l.status === "em_liberacao" && <Liberar codigo={l.codigo} aoFeito={aoMudar} />}
     </article>
   );
 }
@@ -160,7 +185,7 @@ export function FilaDaVitrine() {
   if (erro) return <Erro msg={erro} />;
   if (carregando || !dado) return <Carregando />;
   const f = dado.data;
-  const grupos: [string, LinhaDaFila[]][] = [["Estornos pendentes", f.estornos_pendentes], ["Problemas relatados", f.problemas], ["Repasses liberados", f.repasses_liberados]];
+  const grupos: [string, LinhaDaFila[]][] = [["Estornos pendentes", f.estornos_pendentes], ["Problemas relatados", f.problemas], ["Pagamento em liberação", f.em_liberacao ?? []], ["Repasses liberados", f.repasses_liberados]];
   return (
     <div className="space-y-5" data-testid="fila-da-vitrine">
       <p className="text-sm text-slate-600">Do mais antigo para o mais novo. Ao registrar, use o ID da transação na Pagar.me.</p>

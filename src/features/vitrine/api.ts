@@ -37,7 +37,7 @@ export type Opcoes = {
 export type StatusDoPedido =
   | "aguardando_pagamento" | "pago_aguardando_aceite" | "aceito" | "recusado" | "cancelado_cliente" | "estorno_pendente" | "estornado"
   // depois do aceite (18/12/2026): conferência do cliente em 3 dias
-  | "servico_feito" | "confirmado" | "problema_relatado" | "repassado";
+  | "servico_feito" | "em_liberacao" | "confirmado" | "problema_relatado" | "repassado";
 
 /** motivos do "relatar problema", os mesmos da contestação da visita */
 export type MotivoDoProblema = "nao_apareceu" | "nao_executado" | "problemas" | "outro";
@@ -66,18 +66,23 @@ export type PedidoDoCliente = {
   servico_feito_em?: string | null;
   prazo_conferencia_em?: string | null;
   confirmado_em?: string | null;
-  /** nao_manifestacao: 3 dias depois da data marcada sem confirmação nem relato, liberado sozinho */
+  /** nao_manifestacao: o prazo para confirmar venceu (em_liberacao) e a equipe liberou no painel */
   confirmado_por?: "cliente" | "automatico" | "equipe" | "nao_manifestacao" | null;
-  /** liberado sem foto e sem a confirmação do cliente */
+  /** em liberação, ou liberado pela equipe sem a confirmação do cliente, e sem foto */
   foto_pendente?: boolean;
-  /** aceito com data marcada: até quando confirmar ou relatar antes da liberação por não manifestação */
-  prazo_nao_manifestacao?: string | null;
+  /** revisão de prazos (18/12/2026 18h02): dia e horário marcados mais 24 h (total até R$ 500) ou 3 dias */
+  prazo_para_confirmar?: string | null;
+  janela_de_confirmacao?: "24h" | "3d";
+  /** sem data marcada: "Cancelar serviço" pede o estorno direto */
+  pode_cancelar?: boolean;
+  /** "Liberar" e "Reclamar": do dia e horário marcados até o fim do prazo para confirmar */
+  pode_liberar_ou_reclamar?: boolean;
   problema?: { motivo: MotivoDoProblema; texto: string | null; data_passou_sem_servico_feito?: boolean } | null;
   /** aceitar = marcar a data (18/12/2026): um dos dias do cliente com o horário, em até 3 dias úteis */
   data_agendada?: string | null;
   horario_agendado?: string | null;
   prazo_para_agendar?: string | null;
-  /** aceito, passaram 24 h do dia e do horário marcados e não veio "Serviço feito": o cliente pode relatar (regra no backend) */
+  /** aceito e chegou o dia e o horário marcados, sem "Serviço feito" (regra no backend) */
   data_passou?: boolean;
   problema_em?: string | null;
   criado_em: string;

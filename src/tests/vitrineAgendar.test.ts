@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dataMarcada, diaEHora, faseDoPedido, linhaDoTempo, momentosDoPedido } from "@/features/vitrine/cliente/Acompanhar";
+import { dataMarcada, diaEHora, faseDoPedido, linhaDoTempo, momentosDoPedido, textoDoPrazo } from "@/features/vitrine/cliente/Acompanhar";
 import type { PedidoDoCliente, StatusDoPedido } from "@/features/vitrine/api";
 
 const pedido = (status: StatusDoPedido, extra: Partial<PedidoDoCliente> = {}, historico: PedidoDoCliente["historico"] = []): PedidoDoCliente => ({
@@ -50,24 +50,36 @@ describe("Vitrine: aceitar = marcar a data", () => {
     expect(marcada[0]).toMatchObject({ titulo: "Data marcada", texto: "O Adilson marcou o serviço para sáb, 19/12 às 9h." });
   });
 
-  it("não manifestação: momento próprio no histórico e fase final", () => {
+  it("prazo vencido e liberação pela equipe: momentos próprios no histórico e fase final", () => {
     const p = pedido("confirmado", { data_agendada: "2026-12-19", horario_agendado: "09:00", confirmado_por: "nao_manifestacao", confirmado_em: "2026-12-22T12:05:00Z", foto_pendente: true }, [
-      { tipo: "nao_manifestacao", autor: "sistema", em: "2026-12-22T12:05:00Z" },
+      { tipo: "prazo_para_confirmar_vencido", autor: "sistema", em: "2026-12-20T12:01:00Z" },
+      { tipo: "nao_manifestacao", autor: "equipe", em: "2026-12-22T12:05:00Z" },
     ]);
     expect(faseDoPedido(p)).toBe(5);
-    const [m] = momentosDoPedido(p);
-    expect(m).toMatchObject({ titulo: "Pagamento liberado", fonte: "Arqdoor" });
-    expect(m.texto).toBe("Passaram 3 dias da data marcada sem confirmação nem relato de problema, então o pagamento foi liberado para o Adilson.");
-    expect(m.texto).not.toMatch(/acréscimo|juros/i);
+    const [vencido, liberado] = momentosDoPedido(p);
+    expect(vencido).toMatchObject({ titulo: "Pagamento em liberação", fonte: "Arqdoor" });
+    expect(liberado).toMatchObject({ titulo: "Liberado · cliente não se manifestou", texto: "A Arqdoor liberou o pagamento para o Adilson.", fonte: "Arqdoor" });
+    expect(faseDoPedido(pedido("em_liberacao"))).toBe(4);
   });
 
-  it("linha do tempo da não manifestação: rótulo próprio, sem Serviço feito nem Você libera", () => {
+  it("linha do tempo: Pagamento em liberação (agora) e depois Liberado · cliente não se manifestou", () => {
     const fases = ["Pagamento recebido", "Adilson aceitou o pedido", "Data marcada", "Serviço feito", "Você libera o pagamento"].map((t) => ({ t, meta: "" }));
+    const em = linhaDoTempo(pedido("em_liberacao"), fases, 4);
+    expect(em.fases.map((f) => f.t)).toEqual(["Pagamento recebido", "Adilson aceitou o pedido", "Data marcada", "Pagamento em liberação"]);
+    expect(em.atual).toBe(3);
     const p = pedido("confirmado", { confirmado_por: "nao_manifestacao", confirmado_em: "2026-12-22T12:05:00Z" });
     const l = linhaDoTempo(p, fases, 5);
-    expect(l.fases.map((f) => f.t)).toEqual(["Pagamento recebido", "Adilson aceitou o pedido", "Data marcada", "Liberado: 3 dias sem manifestação"]);
+    expect(l.fases.map((f) => f.t)).toEqual(["Pagamento recebido", "Adilson aceitou o pedido", "Data marcada", "Liberado · cliente não se manifestou"]);
     expect(l.fases[3].meta).toBe("22/12");
     expect(l.atual).toBe(4);
+    // com "Serviço feito" antes do prazo vencer, a etapa fica
+    const comFeito = linhaDoTempo(pedido("em_liberacao", { servico_feito_em: "2026-12-19T15:00:00Z" }), fases, 4);
+    expect(comFeito.fases.map((f) => f.t)).toEqual(["Pagamento recebido", "Adilson aceitou o pedido", "Data marcada", "Serviço feito", "Pagamento em liberação"]);
     expect(linhaDoTempo(pedido("confirmado", { confirmado_por: "cliente" }), fases, 5)).toEqual({ fases, atual: 5 });
+  });
+
+  it("o cliente vê só o próprio prazo", () => {
+    expect(textoDoPrazo(pedido("aceito", { janela_de_confirmacao: "24h" }))).toBe("Você tem 24 horas para confirmar");
+    expect(textoDoPrazo(pedido("aceito", { janela_de_confirmacao: "3d" }))).toBe("Como o valor é acima de R$ 500, você tem 3 dias para confirmar");
   });
 });
