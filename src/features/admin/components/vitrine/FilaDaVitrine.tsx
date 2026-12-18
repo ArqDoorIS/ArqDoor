@@ -119,10 +119,10 @@ export function ItemDaFila({ l, aoMudar }: { l: LinhaDaFila; aoMudar: () => void
       <p className="mt-1 text-sm text-slate-600">
         {l.status === "estorno_pendente" && <>{MOTIVO_DO_ESTORNO[l.motivo ?? ""] ?? l.motivo}. Devolver ao cliente o total cobrado. </>}
         {l.status === "confirmado" && <>Pagar ao profissional ({l.confirmado_por === "cliente" ? "o cliente confirmou" : l.confirmado_por === "equipe" ? "a equipe liberou" : "confirmado no fim do prazo"}). </>}
-        {l.status === "problema_relatado" && <>{MOTIVO_DO_PROBLEMA[l.problema?.motivo ?? ""] ?? "Problema"}{l.problema?.texto ? `: "${l.problema.texto}"` : ""}. </>}
+        {l.status === "problema_relatado" && <>{MOTIVO_DO_PROBLEMA[l.problema?.motivo ?? ""] ?? "Problema"}{l.problema?.texto ? `: "${l.problema.texto.replace(/[.!?]+$/, "")}"` : ""}. </>}
         {l.meio === "pix" ? "Pix" : l.parcelas && l.parcelas > 1 ? `Cartão em ${l.parcelas}x` : "Cartão"}, pago {quando(l.pago_em)}
         {l.data_agendada ? `, data marcada ${l.data_agendada.split("-").reverse().slice(0, 2).join("/")}${l.horario_agendado ? ` às ${l.horario_agendado}` : ""}` : ""}
-        {l.dias_esperando != null ? `. Esperando há ${l.dias_esperando} ${l.dias_esperando === 1 ? "dia" : "dias"}.` : "."}
+        {l.dias_esperando != null ? (l.dias_esperando === 0 ? ". Esperando desde hoje." : `. Esperando há ${l.dias_esperando} ${l.dias_esperando === 1 ? "dia" : "dias"}.`) : "."}
       </p>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <Contato papel="Cliente" p={l.cliente} />
@@ -163,7 +163,7 @@ export function FilaDaVitrine() {
   const grupos: [string, LinhaDaFila[]][] = [["Estornos pendentes", f.estornos_pendentes], ["Problemas relatados", f.problemas], ["Repasses liberados", f.repasses_liberados]];
   return (
     <div className="space-y-5" data-testid="fila-da-vitrine">
-      <p className="text-sm text-slate-600">Do mais antigo para o mais novo. O estorno e o repasse são feitos no painel da Pagar.me; aqui fica o registro, com o ID da transação.</p>
+      <p className="text-sm text-slate-600">Do mais antigo para o mais novo. Ao registrar, use o ID da transação na Pagar.me.</p>
       {grupos.map(([titulo, linhas]) => (
         <section key={titulo}>
           <h3 className="mb-2 text-base font-semibold text-slate-900">{titulo} <span className="text-slate-500">({linhas.length})</span></h3>
