@@ -93,7 +93,7 @@ function CartoesDoPedido({ p, i0, cancelado, link, aoAviso }: { p: PedidoDoClien
         {p.itens.map((it) => (
           <div key={it.item_id} style={{ display: "flex", gap: 10, padding: "10px 0", borderBottom: `1px solid ${K.linha3}` }}>
             <span style={{ minWidth: 30, height: 26, padding: "0 6px", borderRadius: 6, backgroundColor: K.fundo, display: "flex", alignItems: "center", justifyContent: "center", flex: "none" }}><T peso="medium" style={{ fontSize: 12.5, color: K.tinta }}>{it.quantidade}×</T></span>
-            <div style={{ flex: 1, minWidth: 0 }}><T as="p" style={{ fontSize: 15, color: K.tinta }}>{it.nome}</T>{it.detalhe ? <T as="p" style={{ fontSize: 13, color: K.sub2 }}>{it.detalhe}</T> : null}</div>
+            <div style={{ flex: 1, minWidth: 0 }}><T as="p" style={{ fontSize: 15, color: K.tinta }}>{it.nome}</T>{it.opcionais?.length ? <T as="p" style={{ fontSize: 13, color: K.sub2 }}>com {it.opcionais.map((o) => o.nome.toLowerCase()).join(", ")}</T> : it.detalhe ? <T as="p" style={{ fontSize: 13, color: K.sub2 }}>{it.detalhe}</T> : null}</div>
             <T peso="medium" style={{ fontSize: 15, color: K.tinta }}>{reais(it.subtotal)}</T>
           </div>
         ))}

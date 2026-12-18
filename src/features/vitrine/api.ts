@@ -9,10 +9,16 @@ export type ItemPublico = {
   preco_vitrine: number;
   disponivel: boolean;
   foto_url: string | null;
+  /** seção e aba da listagem (null = "Serviços") */
+  categoria?: string | null;
+  /** o cliente escolhe na janela do item; cada um soma ao preço por unidade */
+  opcionais?: OpcionalPublico[];
 };
 
+export type OpcionalPublico = { id: number; nome: string; preco_vitrine: number };
+
 export type VitrinePublica = {
-  vitrine: { endereco: string; apresentacao: string | null; parcelas_max: number; taxa_servico: number; itens: ItemPublico[] };
+  vitrine: { endereco: string; apresentacao: string | null; parcelas_max: number; taxa_servico: number; area?: string | null; horario?: string | null; itens: ItemPublico[] };
   profissional: { nome: string; nome_completo: string | null; profissao: string | null; sobre: string | null; foto: string | null; verificado: boolean };
 };
 
@@ -32,7 +38,7 @@ export type StatusDoPedido = "aguardando_pagamento" | "pago_aguardando_aceite" |
 export type PedidoDoCliente = {
   codigo: string;
   status: StatusDoPedido;
-  itens: { item_id: number; nome: string; detalhe?: string | null; unidade: string; quantidade: number; preco_vitrine: number; subtotal: number }[];
+  itens: { item_id: number; nome: string; detalhe?: string | null; unidade: string; quantidade: number; preco_vitrine: number; subtotal: number; opcionais?: OpcionalPublico[] }[];
   soma_itens: number;
   taxa_servico: number;
   desconto_pix: number;
@@ -74,7 +80,7 @@ export const identificarCelular = (celular: string) =>
 
 export const lerVitrine = (endereco: string) => chamar<VitrinePublica>("GET", `/vitrine/publica/${encodeURIComponent(endereco)}`);
 
-export const criarPedido = (endereco: string, corpo: { itens: { id: number; quantidade: number }[]; datas: Dia[]; endereco: Endereco; observacao?: string }) =>
+export const criarPedido = (endereco: string, corpo: { itens: { id: number; quantidade: number; opcionais?: number[] }[]; datas: Dia[]; endereco: Endereco; observacao?: string }) =>
   chamar<{ pedido: PedidoDoCliente }>("POST", `/vitrine/publica/${encodeURIComponent(endereco)}/pedidos`, corpo).then((b) => b.pedido);
 
 export const lerPedido = (codigo: string) =>

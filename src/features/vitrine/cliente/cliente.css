@@ -122,3 +122,5 @@
 @media (prefers-reduced-motion: reduce) {
   .vc *, .vc *::before, .vc *::after { animation: none !important; transition: none !important; }
 }
+.vc .vt-abas { scrollbar-width: none; }
+.vc .vt-abas::-webkit-scrollbar { display: none; }

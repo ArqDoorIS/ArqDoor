@@ -24,7 +24,7 @@ import {
   ErroDaVitrine, conferirPagamento, criarPedido, escolherPagamento, lerVitrine, pagarSimulado,
   type Cobranca, type PedidoDoCliente, type VitrinePublica as Dados,
 } from "@/features/vitrine/api";
-import { Listagem, nomeDoCabecalho, type ItemDaLista } from "@/features/vitrine/cliente/Listagem";
+import { Listagem, linhaDosOpcionais, nomeDoCabecalho, unitarioCom, type ItemDaLista } from "@/features/vitrine/cliente/Listagem";
 import { FolhaComoFunciona, JanelaDoItem } from "@/features/vitrine/cliente/JanelaDoItem";
 import {
   LinhaDosMarcados, LinhaProtegido, PassoPagamento, PassoPedido, PassoQuando, datasParaOServidor, proximosDias,
@@ -76,6 +76,8 @@ export default function VitrinePublica() {
   const [etapa, setEtapa] = useState<Etapa>("vitrine");
   const [dir, setDir] = useState<1 | -1>(1);
   const [carrinho, setCarrinho] = useState<Record<number, number>>({});
+  // opcionais marcados na janela do item, por item (rodada 4)
+  const [escolhas, setEscolhas] = useState<Record<number, number[]>>({});
   const [itemAberto, setItemAberto] = useState<number | null>(null);
   const [comoFunciona, setComoFunciona] = useState(false);
   const dias = useMemo(() => proximosDias(), []);
@@ -123,7 +125,11 @@ export default function VitrinePublica() {
 
   const itens: ItemDaLista[] = useMemo(() => (dados?.vitrine.itens ?? []).map((i) => ({ ...i, foto: urlDaFoto(i.foto_url) })), [dados]);
   const escolhidos = itens.filter((i) => (carrinho[i.id] ?? 0) > 0);
-  const linhas: LinhaDoPedido[] = escolhidos.map((i) => ({ id: i.id, nome: i.nome, detalhe: detalhe(i.descricao), unitario: i.preco_vitrine, qtd: carrinho[i.id], foto: i.foto }));
+  const linhas: LinhaDoPedido[] = escolhidos.map((i) => ({
+    id: i.id, nome: i.nome, foto: i.foto, qtd: carrinho[i.id],
+    detalhe: linhaDosOpcionais(carrinho[i.id], i, escolhas[i.id]) ?? detalhe(i.descricao),
+    unitario: unitarioCom(i, escolhas[i.id]),
+  }));
   const soma = Math.round(linhas.reduce((s, l) => s + l.unitario * l.qtd, 0) * 100) / 100;
   const qtd = linhas.reduce((s, l) => s + l.qtd, 0);
   const taxa = qtd > 0 ? dados?.vitrine.taxa_servico ?? 0 : 0;
@@ -136,8 +142,15 @@ export default function VitrinePublica() {
   useEffect(() => {
     if (tela !== "pronta" || !dados) return;
     const busca = new URLSearchParams(window.location.search);
-    const montado = (busca.get("carrinho") || "").split(",").map((par) => par.split(":").map(Number)).filter(([id, n]) => itens.some((i) => i.id === id && i.disponivel) && n > 0);
-    if (montado.length) setCarrinho(Object.fromEntries(montado));
+    // ?carrinho=<id>:<qtd>[:<opcional>+<opcional>],...
+    const montado = (busca.get("carrinho") || "").split(",").map((par) => par.split(":")).map(([id, n, o]) => [Number(id), Number(n), (o || "").split("+").filter(Boolean).map(Number)] as const)
+      .filter(([id, n]) => itens.some((i) => i.id === id && i.disponivel) && n > 0);
+    if (montado.length) {
+      setCarrinho(Object.fromEntries(montado.map(([id, n]) => [id, n])));
+      setEscolhas(Object.fromEntries(montado.map(([id, , o]) => [id, o])));
+    }
+    const item = Number(busca.get("item"));
+    if (item && itens.some((i) => i.id === item)) setItemAberto(item);
     const t = busca.get("tela");
     if (!t) return;
     if (t === "quando") {
@@ -154,7 +167,7 @@ export default function VitrinePublica() {
     setOcupado(true); setErro(null);
     try {
       const novo = await criarPedido(endereco, {
-        itens: escolhidos.map((i) => ({ id: i.id, quantidade: carrinho[i.id] })),
+        itens: escolhidos.map((i) => ({ id: i.id, quantidade: carrinho[i.id], ...(escolhas[i.id]?.length ? { opcionais: escolhas[i.id] } : {}) })),
         datas: datasParaOServidor(dias, marcados),
         endereco: { cep: local.cep, rua: local.rua || local.bairro || local.cidade, numero: local.numero, complemento: local.complemento, bairro: local.bairro, cidade: local.cidade, uf: local.uf },
       });
@@ -244,7 +257,8 @@ export default function VitrinePublica() {
         {etapa === "vitrine" ? (
           <Listagem
             titulo={nomeDoCabecalho(pro.nome, pro.nome_completo, pro.profissao)} foto={urlDaFoto(pro.foto)} capa={capa} primeiroNome={pro.nome}
-            itens={itens} carrinho={carrinho} aoMudar={mudar} aoAbrirItem={setItemAberto} aoComoFunciona={() => setComoFunciona(true)}
+            subtitulo={[dados?.vitrine.area, dados?.vitrine.horario].filter(Boolean).join(" · ") || null}
+            itens={itens} carrinho={carrinho} escolhas={escolhas} aoMudar={mudar} aoAbrirItem={setItemAberto} aoComoFunciona={() => setComoFunciona(true)}
             aoVerCarrinho={() => ir("pedido")} qtd={qtd} soma={soma}
           />
         ) : (
@@ -282,8 +296,8 @@ export default function VitrinePublica() {
         )}
       </div>
 
-      <JanelaDoItem item={item} aberta={item != null} noCarrinho={item ? carrinho[item.id] ?? 0 : 0} aoFechar={() => setItemAberto(null)}
-        aoSalvar={(n) => { if (item) mudar(item.id, n); setItemAberto(null); }} />
+      <JanelaDoItem item={item} aberta={item != null} noCarrinho={item ? carrinho[item.id] ?? 0 : 0} escolhidos={item ? escolhas[item.id] ?? [] : []} aoFechar={() => setItemAberto(null)}
+        aoSalvar={(n, opc) => { if (item) { setEscolhas((e) => ({ ...e, [item.id]: n > 0 ? opc : [] })); mudar(item.id, n); } setItemAberto(null); }} />
       <FolhaComoFunciona aberta={comoFunciona} aoFechar={() => setComoFunciona(false)} nome={pro.nome} />
       <FolhaDaConta aberta={conta} aoFechar={() => setConta(false)} aoEntrar={(como, nome) => { setChegada({ como, nome }); setConta(false); void montarPedido(); }} />
       <FolhaDoPix aberta={pix != null} total={escolhido?.total ?? 0} pix={pix ?? null} aoFechar={() => setPix(null)} aoConferir={(m) => void conferir(m)} aoAviso={mostrar} conferindo={conferindo} />
