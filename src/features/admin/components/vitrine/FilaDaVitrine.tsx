@@ -18,7 +18,13 @@ export type LinhaDaFila = {
   data_passou_sem_servico_feito?: boolean; data_agendada?: string | null; horario_agendado?: string | null;
   historico?: Evento[]; fotos_do_servico?: { url: string; recebida_em: string }[];
   prazo_para_confirmar?: string | null; janela_de_confirmacao?: "24h" | "3d"; foto_pendente?: boolean;
+  /** confirmado_em mais 2 dias úteis (18/12/2026 18h39); null sem confirmação */
+  repasse_previsto_ate?: string | null;
 };
+
+/** Repasse liberado que passou do prazo de 2 dias úteis. */
+export const repasseAtrasado = (l: Pick<LinhaDaFila, "status" | "repasse_previsto_ate">, agora: Date = new Date()) =>
+  l.status === "confirmado" && Boolean(l.repasse_previsto_ate) && new Date(l.repasse_previsto_ate!).getTime() < agora.getTime();
 type Fila = { estornos_pendentes: LinhaDaFila[]; problemas: LinhaDaFila[]; em_liberacao?: LinhaDaFila[]; repasses_liberados: LinhaDaFila[] };
 
 export const brl = (v?: number | null) => `R$ ${Number(v ?? 0).toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, ".")}`;
@@ -130,18 +136,20 @@ export function ItemDaFila({ l, aoMudar }: { l: LinhaDaFila; aoMudar: () => void
   const tipo = l.status === "estorno_pendente" ? "Estorno pendente" : l.status === "problema_relatado" ? "Problema relatado" : l.status === "em_liberacao" ? "Pagamento em liberação" : "Repasse liberado";
   const cor = l.status === "estorno_pendente" ? "bg-rose-100 text-rose-800" : l.status === "problema_relatado" || l.status === "em_liberacao" ? "bg-amber-100 text-amber-900" : "bg-emerald-100 text-emerald-800";
   const valor = l.status === "confirmado" || l.status === "em_liberacao" ? l.valor_profissional : l.total_cobrado;
+  const atrasado = repasseAtrasado(l);
   return (
     <article className="rounded-2xl border border-slate-200 p-4" data-testid={`fila-${l.codigo}`}>
       <div className="flex flex-wrap items-center gap-2">
         <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${cor}`}>{tipo}</span>
         {l.data_passou_sem_servico_feito && <span className="rounded-full bg-orange-100 px-2.5 py-0.5 text-xs font-semibold text-orange-900">Data passou sem serviço feito</span>}
+        {atrasado && <span className="rounded-full bg-rose-600 px-2.5 py-0.5 text-xs font-semibold text-white" data-testid={`repasse-atrasado-${l.codigo}`}>Repasse atrasado</span>}
         {l.foto_pendente && <span className="rounded-full bg-orange-100 px-2.5 py-0.5 text-xs font-semibold text-orange-900">Foto pendente</span>}
         <span className="font-mono text-sm text-slate-600">{l.codigo}</span>
         <span className="ml-auto text-lg font-semibold text-slate-900">{brl(valor)}</span>
       </div>
       <p className="mt-1 text-sm text-slate-600">
         {l.status === "estorno_pendente" && <>{MOTIVO_DO_ESTORNO[l.motivo ?? ""] ?? l.motivo}. Devolver ao cliente o total cobrado. </>}
-        {l.status === "confirmado" && <>Pagar ao profissional ({l.confirmado_por === "cliente" ? "o cliente confirmou" : l.confirmado_por === "equipe" ? "a equipe liberou" : l.confirmado_por === "nao_manifestacao" ? "cliente não se manifestou" : "confirmado no fim do prazo"}). </>}
+        {l.status === "confirmado" && <>Pagar ao profissional ({l.confirmado_por === "cliente" ? "o cliente confirmou" : l.confirmado_por === "equipe" ? "a equipe liberou" : l.confirmado_por === "nao_manifestacao" ? "cliente não se manifestou" : "confirmado no fim do prazo"}). {l.repasse_previsto_ate && <span className={atrasado ? "font-semibold text-rose-700" : "font-medium text-slate-800"} data-testid={`prazo-repasse-${l.codigo}`}>{atrasado ? `Prazo do repasse vencido em ${quando(l.repasse_previsto_ate)}.` : `Repassar até ${quando(l.repasse_previsto_ate)}.`}</span>} </>}
         {l.status === "em_liberacao" && <>Prazo para confirmar ({l.janela_de_confirmacao === "3d" ? "3 dias" : "24 h"}) venceu em {quando(l.prazo_para_confirmar)} sem resposta do cliente. </>}
         {l.status === "problema_relatado" && <>{MOTIVO_DO_PROBLEMA[l.problema?.motivo ?? ""] ?? "Problema"}{l.problema?.texto ? `: "${l.problema.texto.replace(/[.!?]+$/, "")}"` : ""}. </>}
         {l.meio === "pix" ? "Pix" : l.parcelas && l.parcelas > 1 ? `Cartão em ${l.parcelas}x` : "Cartão"}, pago {quando(l.pago_em)}
