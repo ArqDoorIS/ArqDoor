@@ -1,0 +1,175 @@
+/**
+ * Fila da Vitrine no painel (18/12/2026, decisão do Rafael: ele cuida da fila pelo admin).
+ * GET /admin/vitrine/fila e os registros de estorno, repasse e decisão do problema. Como na visita
+ * e na fase, aqui fica só o REGISTRO do que foi feito à mão na Pagar.me: nada chama a Pagar.me.
+ */
+import { useState } from "react";
+import { apiRequest } from "@/lib/queryClient";
+import { enderecoDaFoto } from "@/features/vitrine/api";
+import { Carregando, Erro, ler, useApi } from "../analise/comum";
+
+type Pessoa = { id: number; nome: string | null; nome_completo?: string | null; email?: string | null; telefone?: string | null };
+type Evento = { tipo: string; autor: string; em: string; dados?: Record<string, unknown> };
+export type LinhaDaFila = {
+  codigo: string; status: "estorno_pendente" | "problema_relatado" | "confirmado";
+  cliente: Pessoa; profissional: Pessoa; total_cobrado: number; valor_profissional: number; valor?: number;
+  meio: string | null; parcelas?: number; pago_em: string | null; desde: string | null; dias_esperando: number | null;
+  motivo?: string; confirmado_por?: string; problema?: { motivo: string; texto: string | null } | null;
+  data_passou_sem_servico_feito?: boolean; data_agendada?: string | null; horario_agendado?: string | null;
+  historico?: Evento[]; fotos_do_servico?: { url: string; recebida_em: string }[];
+};
+type Fila = { estornos_pendentes: LinhaDaFila[]; problemas: LinhaDaFila[]; repasses_liberados: LinhaDaFila[] };
+
+export const brl = (v?: number | null) => `R$ ${Number(v ?? 0).toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, ".")}`;
+const quando = (iso?: string | null) => (iso ? new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }) : "-");
+
+export const MOTIVO_DO_ESTORNO: Record<string, string> = {
+  recusado: "Recusado pelo profissional",
+  cancelado_cliente: "Cancelado pelo cliente",
+  problema_relatado: "Problema relatado: a equipe decidiu estornar",
+  prazo_de_resposta: "Sem resposta do profissional em 5 dias",
+  prazo_para_agendar: "Sem data marcada em 3 dias úteis",
+};
+const MOTIVO_DO_PROBLEMA: Record<string, string> = { nao_apareceu: "Não apareceu", nao_executado: "Não fez o serviço", problemas: "Serviço com problemas", outro: "Outro" };
+const EVENTO: Record<string, string> = {
+  criado: "Pedido montado", pago: "Pago", aceito: "Aceito", data_marcada: "Data marcada", recusado: "Recusado", cancelado: "Cancelado pelo cliente",
+  prazo_vencido: "Sem resposta em 5 dias", prazo_agendar_vencido: "Sem data em 3 dias úteis", servico_feito: "Serviço feito", confirmado: "Cliente confirmou",
+  confirmado_automatico: "Confirmado no fim do prazo", problema_relatado: "Problema relatado", equipe_liberou: "Equipe liberou", equipe_estornou: "Equipe mandou estornar",
+  repasse_registrado: "Repasse registrado", estorno_registrado: "Estorno registrado",
+};
+
+function Contato({ papel, p }: { papel: string; p: Pessoa }) {
+  return (
+    <div className="min-w-0 text-sm">
+      <p className="text-xs text-slate-500">{papel}</p>
+      <p className="font-medium text-slate-900">{p.nome_completo || p.nome || `#${p.id}`}</p>
+      {p.telefone && <a className="block text-slate-700 underline" href={`tel:${p.telefone}`}>{p.telefone}</a>}
+      {p.email && <a className="block truncate text-slate-700 underline" href={`mailto:${p.email}`}>{p.email}</a>}
+    </div>
+  );
+}
+
+/** Registro do que foi feito à mão na Pagar.me: ID da operação, quando e um motivo opcional. */
+function Registro({ codigo, tipo, aoFeito }: { codigo: string; tipo: "estorno" | "repasse"; aoFeito: () => void }) {
+  const [id, setId] = useState("");
+  const [feito, setFeito] = useState(() => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16));
+  const [motivo, setMotivo] = useState("");
+  const [erro, setErro] = useState<string | null>(null);
+  const [indo, setIndo] = useState(false);
+  const enviar = async () => {
+    setErro(null); setIndo(true);
+    try {
+      await apiRequest("POST", `/admin/vitrine/pedidos/${encodeURIComponent(codigo)}/${tipo}`, { pagarme_operacao_id: id.trim(), feito_em: new Date(feito).toISOString(), motivo: motivo.trim() || undefined }).then(ler);
+      aoFeito();
+    } catch (e) { setErro((e as Error).message); } finally { setIndo(false); }
+  };
+  return (
+    <div className="mt-3 grid gap-2 rounded-xl bg-slate-50 p-3 sm:grid-cols-[1fr_auto_1fr_auto]" data-testid={`registro-${tipo}-${codigo}`}>
+      <label className="text-xs text-slate-600">ID da transação na Pagar.me
+        <input value={id} onChange={(e) => setId(e.target.value)} placeholder="ex.: or_AbC123 ou ch_..." className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm" data-testid={`id-pagarme-${codigo}`} />
+      </label>
+      <label className="text-xs text-slate-600">Feito em
+        <input type="datetime-local" value={feito} onChange={(e) => setFeito(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm" />
+      </label>
+      <label className="text-xs text-slate-600">Observação (opcional)
+        <input value={motivo} onChange={(e) => setMotivo(e.target.value.slice(0, 1000))} className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm" />
+      </label>
+      <button type="button" disabled={indo || id.trim().length < 6} onClick={() => void enviar()} className="self-end rounded-lg bg-slate-900 px-3 py-2 text-sm font-medium text-white disabled:opacity-40">
+        {tipo === "estorno" ? "Registrar estorno" : "Registrar repasse"}
+      </button>
+      {erro && <p className="text-sm text-rose-700 sm:col-span-4">{erro}</p>}
+    </div>
+  );
+}
+
+function DecidirProblema({ codigo, aoFeito }: { codigo: string; aoFeito: () => void }) {
+  const [motivo, setMotivo] = useState("");
+  const [erro, setErro] = useState<string | null>(null);
+  const decidir = async (desfecho: "liberar" | "estornar") => {
+    const texto = desfecho === "liberar" ? "Liberar o pagamento para o profissional?\n\nO pedido vai para os repasses liberados." : "Mandar estornar?\n\nO pedido vai para os estornos pendentes; o estorno em si é feito na Pagar.me.";
+    if (!window.confirm(texto)) return;
+    setErro(null);
+    try { await apiRequest("POST", `/admin/vitrine/pedidos/${encodeURIComponent(codigo)}/problema`, { desfecho, motivo: motivo.trim() || undefined }).then(ler); aoFeito(); }
+    catch (e) { setErro((e as Error).message); }
+  };
+  return (
+    <div className="mt-3 flex flex-wrap items-end gap-2 rounded-xl bg-slate-50 p-3">
+      <label className="min-w-[220px] flex-1 text-xs text-slate-600">O que a equipe decidiu e por quê
+        <input value={motivo} onChange={(e) => setMotivo(e.target.value.slice(0, 1000))} className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm" />
+      </label>
+      <button type="button" onClick={() => void decidir("estornar")} className="rounded-lg bg-rose-600 px-3 py-2 text-sm font-medium text-white">Estornar ao cliente</button>
+      <button type="button" onClick={() => void decidir("liberar")} className="rounded-lg bg-emerald-600 px-3 py-2 text-sm font-medium text-white">Liberar ao profissional</button>
+      {erro && <p className="w-full text-sm text-rose-700">{erro}</p>}
+    </div>
+  );
+}
+
+export function ItemDaFila({ l, aoMudar }: { l: LinhaDaFila; aoMudar: () => void }) {
+  const tipo = l.status === "estorno_pendente" ? "Estorno pendente" : l.status === "problema_relatado" ? "Problema relatado" : "Repasse liberado";
+  const cor = l.status === "estorno_pendente" ? "bg-rose-100 text-rose-800" : l.status === "problema_relatado" ? "bg-amber-100 text-amber-900" : "bg-emerald-100 text-emerald-800";
+  const valor = l.status === "confirmado" ? l.valor_profissional : l.total_cobrado;
+  return (
+    <article className="rounded-2xl border border-slate-200 p-4" data-testid={`fila-${l.codigo}`}>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${cor}`}>{tipo}</span>
+        {l.data_passou_sem_servico_feito && <span className="rounded-full bg-orange-100 px-2.5 py-0.5 text-xs font-semibold text-orange-900">Data passou sem serviço feito</span>}
+        <span className="font-mono text-sm text-slate-600">{l.codigo}</span>
+        <span className="ml-auto text-lg font-semibold text-slate-900">{brl(valor)}</span>
+      </div>
+      <p className="mt-1 text-sm text-slate-600">
+        {l.status === "estorno_pendente" && <>{MOTIVO_DO_ESTORNO[l.motivo ?? ""] ?? l.motivo}. Devolver ao cliente o total cobrado. </>}
+        {l.status === "confirmado" && <>Pagar ao profissional ({l.confirmado_por === "cliente" ? "o cliente confirmou" : l.confirmado_por === "equipe" ? "a equipe liberou" : "confirmado no fim do prazo"}). </>}
+        {l.status === "problema_relatado" && <>{MOTIVO_DO_PROBLEMA[l.problema?.motivo ?? ""] ?? "Problema"}{l.problema?.texto ? `: "${l.problema.texto}"` : ""}. </>}
+        {l.meio === "pix" ? "Pix" : l.parcelas && l.parcelas > 1 ? `Cartão em ${l.parcelas}x` : "Cartão"}, pago {quando(l.pago_em)}
+        {l.data_agendada ? `, data marcada ${l.data_agendada.split("-").reverse().slice(0, 2).join("/")}${l.horario_agendado ? ` às ${l.horario_agendado}` : ""}` : ""}
+        {l.dias_esperando != null ? `. Esperando há ${l.dias_esperando} ${l.dias_esperando === 1 ? "dia" : "dias"}.` : "."}
+      </p>
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        <Contato papel="Cliente" p={l.cliente} />
+        <Contato papel="Profissional" p={l.profissional} />
+      </div>
+      {l.status === "problema_relatado" && (l.fotos_do_servico?.length ?? 0) > 0 && (
+        <div className="mt-3" data-testid={`fotos-${l.codigo}`}>
+          <p className="text-xs text-slate-500">Fotos do serviço ({l.fotos_do_servico!.length})</p>
+          <div className="mt-1 flex flex-wrap gap-2">
+            {l.fotos_do_servico!.map((f, i) => (
+              <a key={f.url} href={enderecoDaFoto(f.url)} target="_blank" rel="noreferrer" title={`Recebida em ${quando(f.recebida_em)}`}>
+                <img src={enderecoDaFoto(f.url)} alt={`Foto ${i + 1} do serviço`} className="h-24 w-24 rounded-lg object-cover" />
+              </a>
+            ))}
+          </div>
+        </div>
+      )}
+      {(l.historico?.length ?? 0) > 0 && (
+        <details className="mt-3">
+          <summary className="cursor-pointer text-sm font-medium text-slate-700">Histórico ({l.historico!.length})</summary>
+          <ol className="mt-2 space-y-1 text-sm text-slate-700">
+            {l.historico!.map((e, i) => <li key={i}><span className="text-slate-500">{quando(e.em)}</span> {EVENTO[e.tipo] ?? e.tipo}</li>)}
+          </ol>
+        </details>
+      )}
+      {l.status === "estorno_pendente" && <Registro codigo={l.codigo} tipo="estorno" aoFeito={aoMudar} />}
+      {l.status === "confirmado" && <Registro codigo={l.codigo} tipo="repasse" aoFeito={aoMudar} />}
+      {l.status === "problema_relatado" && <DecidirProblema codigo={l.codigo} aoFeito={aoMudar} />}
+    </article>
+  );
+}
+
+export function FilaDaVitrine() {
+  const { dado, erro, deNovo, carregando } = useApi<{ data: Fila }>("/admin/vitrine/fila");
+  if (erro) return <Erro msg={erro} />;
+  if (carregando || !dado) return <Carregando />;
+  const f = dado.data;
+  const grupos: [string, LinhaDaFila[]][] = [["Estornos pendentes", f.estornos_pendentes], ["Problemas relatados", f.problemas], ["Repasses liberados", f.repasses_liberados]];
+  return (
+    <div className="space-y-5" data-testid="fila-da-vitrine">
+      <p className="text-sm text-slate-600">Do mais antigo para o mais novo. O estorno e o repasse são feitos no painel da Pagar.me; aqui fica o registro, com o ID da transação.</p>
+      {grupos.map(([titulo, linhas]) => (
+        <section key={titulo}>
+          <h3 className="mb-2 text-base font-semibold text-slate-900">{titulo} <span className="text-slate-500">({linhas.length})</span></h3>
+          {linhas.length === 0 ? <p className="text-sm text-slate-500">Nada esperando.</p> : <div className="space-y-3">{linhas.map((l) => <ItemDaFila key={l.codigo} l={l} aoMudar={deNovo} />)}</div>}
+        </section>
+      ))}
+    </div>
+  );
+}

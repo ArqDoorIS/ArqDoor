@@ -83,7 +83,9 @@ export type PedidoDoAntigo =
   | { tipo: "atendimento"; userId: number }
   | { tipo: "notificacoes" }
   | { tipo: "pesquisas" }
-  | { tipo: "analise" };
+  | { tipo: "analise" }
+  | { tipo: "vitrineFila" }
+  | { tipo: "vitrineFotos" };
 
 export function rotaBloqueada(metodo: string, caminho: string): string | null {
   const m = metodo.toUpperCase();

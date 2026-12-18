@@ -48,8 +48,9 @@ const TELAS_SEM_DADOS: Record<string, [string, string]> = {
  */
 const QUADROS_DA_TELA: Record<string, [Exclude<PedidoDoAntigo["tipo"], "contrato" | "atendimento">, string, Papel[]?][]> = {
   visao: [["analise", "Análise"]],
-  negocios: [["transferencias", "Transferências"], ["publicacoes", "Publicações"]],
-  financeiro: [["transferencias", "Transferências"], ["taxa", "Taxa da plataforma"], ["indicacoes", "Indicações"]],
+  // Vitrine (18/12/2026): a fila de estornos, problemas e repasses e as fotos de auditoria, só o dono
+  negocios: [["transferencias", "Transferências"], ["publicacoes", "Publicações"], ["vitrineFila", "Fila da Vitrine"], ["vitrineFotos", "Fotos de auditoria"]],
+  financeiro: [["transferencias", "Transferências"], ["taxa", "Taxa da plataforma"], ["indicacoes", "Indicações"], ["vitrineFila", "Fila da Vitrine"]],
   pessoas: [["punicoes", "Punições"], ["contaDeTeste", "Nova conta de teste"], ["notificacoes", "Notificações"], ["pesquisas", "Pesquisas", ["owner", "reviewer"]]],
   sistema: [["impulsionamento", "Impulsionamento"], ["algoritmo", "Regras do algoritmo"]],
   ia: [["iaChave", "Chave e limites da IA"]],

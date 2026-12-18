@@ -41,13 +41,31 @@ export const MOTIVOS: { id: MotivoDoProblema; t: string }[] = [
   { id: "outro", t: "Outro motivo" },
 ];
 
-/** fase da linha do tempo: 0 pagar, 1 aceitar, 2 serviço, 3 liberar, 4 tudo feito */
+/**
+ * A data que o profissional marcou. Pedido aceito antes de 18/12/2026 (sem prazo_para_agendar)
+ * já vinha com o dia em data_escolhida.
+ */
+export function dataMarcada(p: PedidoDoCliente): { data: string; horario: string | null } | null {
+  if (p.data_agendada) return { data: p.data_agendada, horario: p.horario_agendado ?? null };
+  if (!p.prazo_para_agendar && p.data_escolhida && p.aceito_em) return { data: p.data_escolhida.data, horario: p.data_escolhida.horario ?? null };
+  return null;
+}
+
+/** "sex, 19/12 às 9h" */
+export function diaEHora(data: string, horario?: string | null) {
+  const d = diaDaData(data);
+  const [hh, mm] = String(horario || "").split(":");
+  return `${SEMANA_CURTA[d.getDay()].toLowerCase()}, ${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}${horario ? ` às ${Number(hh)}h${mm && mm !== "00" ? mm : ""}` : ""}`;
+}
+
+/** fase da linha do tempo: 0 pagar, 1 aceitar, 2 marcar a data, 3 serviço, 4 liberar, 5 tudo feito */
 export function faseDoPedido(p: PedidoDoCliente) {
   if (p.status === "aguardando_pagamento") return 0;
   if (p.status === "pago_aguardando_aceite") return 1;
-  if (p.status === "aceito") return 2;
-  if (p.status === "servico_feito" || p.status === "problema_relatado") return 3;
-  if (CONFIRMADOS.has(p.status)) return 4;
+  if (p.status === "aceito") return dataMarcada(p) ? 3 : 2;
+  if (p.status === "problema_relatado" && p.problema?.data_passou_sem_servico_feito) return 3;
+  if (p.status === "servico_feito" || p.status === "problema_relatado") return 4;
+  if (CONFIRMADOS.has(p.status)) return 5;
   return 1;
 }
 
@@ -201,7 +219,9 @@ export function momentosDoPedido(p: PedidoDoCliente): Momento[] {
   for (const e of p.historico) {
     if (e.tipo === "criado") out.push({ h: hora(e.em), titulo: "Pedido montado", texto: `${n} ${n === 1 ? "serviço" : "serviços"} da Vitrine do ${nome}, com as datas em que tem alguém em casa.`, fonte: "Você", cartoes: [{ k: "acao", t: `${n} ${n === 1 ? "serviço" : "serviços"}`, s: reais(p.soma_itens) }] });
     else if (e.tipo === "pago") out.push({ h: hora(e.em), titulo: "Pagamento recebido", texto: `${reais(p.total_cobrado ?? 0)} ${p.meio === "pix" ? "por Pix, já com o desconto" : "no cartão"}. O dinheiro fica protegido pela Arqdoor até você liberar.`, fonte: p.meio === "pix" ? "Pix" : "Cartão", cartoes: [{ k: "ok", t: reais(p.total_cobrado ?? 0), s: "Protegido" }, ...(prazo ? [{ k: "alerta", t: "Prazo do aceite", s: `até ${prazo}` }] : [])] });
-    else if (e.tipo === "aceito") out.push({ h: hora(e.em), titulo: `${nome} aceitou o pedido`, texto: p.data_escolhida ? `Ficou para ${SEMANA_LONGA[diaDaData(p.data_escolhida.data).getDay()]}, ${ddmm(p.data_escolhida.data + "T12:00:00")}${p.data_escolhida.horario ? `, às ${p.data_escolhida.horario}` : ""}.` : "Ele vai combinar o horário com você.", fonte: nome, cartoes: [{ k: "ok", t: "Aceito", s: ddmm(e.em) }] });
+    else if (e.tipo === "aceito") out.push({ h: hora(e.em), titulo: `${nome} aceitou o pedido`, texto: p.prazo_para_agendar ? `Agora ele escolhe um dos dias que você marcou, com o horário, até ${ddmm(p.prazo_para_agendar)}.` : p.data_escolhida ? `Ficou para ${SEMANA_LONGA[diaDaData(p.data_escolhida.data).getDay()]}, ${ddmm(p.data_escolhida.data + "T12:00:00")}${p.data_escolhida.horario ? `, às ${p.data_escolhida.horario}` : ""}.` : "Ele vai combinar o horário com você.", fonte: nome, cartoes: [{ k: "ok", t: "Aceito", s: ddmm(e.em) }] });
+    else if (e.tipo === "data_marcada") { const d = e.dados as { data?: string; horario?: string | null } | undefined; if (d?.data) out.push({ h: hora(e.em), titulo: "Data marcada", texto: `O ${nome} marcou o serviço para ${diaEHora(d.data, d.horario)}.`, fonte: nome, cartoes: [{ k: "ok", t: diaEHora(d.data, d.horario), s: "Data marcada" }] }); }
+    else if (e.tipo === "prazo_agendar_vencido") out.push({ h: hora(e.em), titulo: "A data não foi marcada a tempo", texto: `O ${nome} não marcou a data em 3 dias úteis. O pedido foi cancelado e o dinheiro volta inteiro para você. Estorno automático, em geral em até 2 dias úteis.`, fonte: "Arqdoor", cartoes: [{ k: "alerta", t: "Estorno", s: "automático" }] });
     else if (e.tipo === "recusado" || e.tipo === "prazo_vencido") out.push({ h: hora(e.em), titulo: e.tipo === "recusado" ? `${nome} não pôde aceitar` : "Sem resposta no prazo", texto: e.tipo === "prazo_vencido" ? `O ${nome} não respondeu em 5 dias. O pedido foi cancelado e o dinheiro volta inteiro para você. Estorno automático, em geral em até 2 dias úteis.` : "O dinheiro volta inteiro para você. Estorno automático, em geral em até 2 dias úteis.", fonte: "Arqdoor", cartoes: [{ k: "alerta", t: "Estorno", s: "automático" }] });
     else if (e.tipo === "servico_feito") out.push({ h: hora(e.em), titulo: "Serviço feito", texto: `O ${nome} marcou o serviço como feito${textoDasFotos(e.dados?.quantidade_de_fotos)}. Você confere até ${ddmm(p.prazo_conferencia_em)}: se estiver tudo certo, confirme; se não, relate o problema.`, fonte: nome, cartoes: [{ k: "alerta", t: "Você confere", s: `até ${ddmm(p.prazo_conferencia_em)}` }] });
     else if (e.tipo === "confirmado") out.push({ h: hora(e.em), titulo: "Você confirmou o serviço", texto: `O pagamento foi liberado para o ${nome}.`, fonte: "Você", cartoes: [{ k: "ok", t: "Liberado", s: ddmm(e.em) }] });
@@ -313,6 +333,7 @@ export function TelaDeAcompanhamento({ pedido, link, abaInicial = "pedido", aoCa
   const fase = faseDoPedido(p);
   const prazo = ddmm(p.prazo_resposta_em);
   const dt = p.data_escolhida ? diaDaData(p.data_escolhida.data) : null;
+  const marcada = dataMarcada(p);
   const sit = fase === 0
     ? { cab: "Falta pagar", titulo: "O pagamento ainda não entrou" }
     : fase === 1
@@ -323,16 +344,24 @@ export function TelaDeAcompanhamento({ pedido, link, abaInicial = "pedido", aoCa
           ? { cab: "Problema relatado", titulo: "A Arqdoor está cuidando do seu relato" }
           : confirmado
             ? { cab: "Confirmado", titulo: "Serviço confirmado" }
-            : { cab: "Aceito", titulo: dt ? `${nome} aceitou: ${SEMANA_LONGA[dt.getDay()]}, ${String(dt.getDate()).padStart(2, "0")}/${String(dt.getMonth() + 1).padStart(2, "0")}${p.data_escolhida?.horario ? `, às ${p.data_escolhida.horario}` : ""}` : `${nome} aceitou o pedido` };
+            : marcada
+              ? { cab: "Data marcada", titulo: `Data marcada: ${diaEHora(marcada.data, marcada.horario)}` }
+              : p.prazo_para_agendar
+                ? { cab: "Aguardando a data", titulo: `Aguardando o ${nome} marcar a data` }
+                : { cab: "Aceito", titulo: dt ? `${nome} aceitou: ${SEMANA_LONGA[dt.getDay()]}, ${String(dt.getDate()).padStart(2, "0")}/${String(dt.getMonth() + 1).padStart(2, "0")}${p.data_escolhida?.horario ? `, às ${p.data_escolhida.horario}` : ""}` : `${nome} aceitou o pedido` };
+  const prazoDaData = ddmm(p.prazo_para_agendar);
+  const semServico = p.status === "aceito" && Boolean(p.data_passou);
   const fases = [
     { t: "Pagamento recebido", meta: fase >= 1 && p.pago_em ? `${ddmm(p.pago_em)} às ${hora(p.pago_em)}` : "" },
     { t: fase > 1 ? `${nome} aceitou o pedido` : `${nome} aceitar o pedido`, meta: fase === 1 && prazo ? `até ${prazo}` : fase > 1 ? ddmm(p.aceito_em) : "" },
-    { t: "Serviço feito", meta: fase >= 3 ? ddmm(p.servico_feito_em) : "" },
+    { t: fase > 2 ? "Data marcada" : `${nome} marcar a data`, meta: fase === 2 && prazoDaData ? `até ${prazoDaData}` : fase > 2 && marcada ? diaEHora(marcada.data, marcada.horario) : "" },
+    { t: "Serviço feito", meta: fase >= 4 ? ddmm(p.servico_feito_em) : "" },
     { t: "Você libera o pagamento", meta: p.status === "servico_feito" && conferePrazo ? `até ${conferePrazo}` : confirmado ? ddmm(p.confirmado_em) : "" },
   ];
   const podeCancelar = !cancelado && (p.status === "pago_aguardando_aceite" || p.status === "aguardando_pagamento");
   const semResposta = p.historico.some((e) => e.tipo === "prazo_vencido");
-  const tituloCancelado = p.status === "recusado" || p.motivo_recusa ? "Pedido recusado" : semResposta ? `O ${nome} não respondeu a tempo` : "Pedido cancelado";
+  const semData = p.historico.some((e) => e.tipo === "prazo_agendar_vencido");
+  const tituloCancelado = p.status === "recusado" || p.motivo_recusa ? "Pedido recusado" : semResposta ? `O ${nome} não respondeu a tempo` : semData ? `O ${nome} não marcou a data a tempo` : "Pedido cancelado";
   return (
     <div data-testid="acompanhar" style={{ flex: 1, display: "flex", flexDirection: "column", backgroundColor: K.fundo }}>
       <div className="vc-topo-fixo" style={{ backgroundColor: "#fff", borderBottom: `1px solid ${K.linha3}` }}>
@@ -342,7 +371,7 @@ export function TelaDeAcompanhamento({ pedido, link, abaInicial = "pedido", aoCa
             : <span aria-hidden style={{ width: 44, height: 44, borderRadius: 22, background: "#f1ece7", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18, fontWeight: 500, flex: "none" }}>{nome.slice(0, 1).toUpperCase()}</span>}
           <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
             <T as="h1" peso="medium" style={{ fontSize: 17, color: K.tinta }}>Seu pedido com o {nome}</T>
-            <T data-testid="situacao-cab" style={{ fontSize: 14, color: K.sub }}>{cancelado ? (p.status === "recusado" ? "Recusado" : semResposta ? "Sem resposta" : "Cancelado") : sit.cab}</T>
+            <T data-testid="situacao-cab" style={{ fontSize: 14, color: K.sub }}>{cancelado ? (p.status === "recusado" ? "Recusado" : semResposta ? "Sem resposta" : semData ? "Sem data marcada" : "Cancelado") : sit.cab}</T>
           </div>
           <span aria-label="Arqdoor" style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: K.fundo, display: "flex", alignItems: "center", justifyContent: "center", flex: "none" }}>
             <SimboloArqDoor largura={24} cor="#e8611a" />
@@ -364,12 +393,27 @@ export function TelaDeAcompanhamento({ pedido, link, abaInicial = "pedido", aoCa
                     <T peso="medium" style={{ fontSize: 18, color: K.tinta }}>{reais(p.total_cobrado)}</T>
                   </div>
                 )}
-                <T as="p" style={{ fontSize: 14, lineHeight: "20px", color: K.sub2 }}>{p.total_cobrado != null ? (semResposta && p.status === "estorno_pendente" ? `O ${nome} não respondeu em 5 dias. O valor volta inteiro para você. Estorno automático, em geral em até 2 dias úteis. Guarde este link como comprovante.` : p.status === "estornado" ? "O valor voltou inteiro para você. Guarde este link como comprovante." : "O valor volta inteiro para você. Estorno automático, em geral em até 2 dias úteis. Guarde este link como comprovante.") : "Nada foi cobrado."}</T>
+                <T as="p" style={{ fontSize: 14, lineHeight: "20px", color: K.sub2 }}>{p.total_cobrado != null ? (semResposta && p.status === "estorno_pendente" ? `O ${nome} não respondeu em 5 dias. O valor volta inteiro para você. Estorno automático, em geral em até 2 dias úteis. Guarde este link como comprovante.` : semData && p.status === "estorno_pendente" ? `O ${nome} não marcou a data em 3 dias úteis. O valor volta inteiro para você. Estorno automático, em geral em até 2 dias úteis. Guarde este link como comprovante.` : p.status === "estornado" ? "O valor voltou inteiro para você. Guarde este link como comprovante." : "O valor volta inteiro para você. Estorno automático, em geral em até 2 dias úteis. Guarde este link como comprovante.") : "Nada foi cobrado."}</T>
               </Cartao>
             ) : (
               <Cartao i={0} style={{ padding: "18px 18px 12px", gap: 12 }} testID="situacao">
                 <T style={{ fontSize: 13, color: K.sub2 }}>Situação</T>
                 <T as="p" peso="medium" data-testid="situacao-titulo" style={{ fontSize: 21, lineHeight: "28px", color: K.tinta }}>{sit.titulo}</T>
+                {fase === 2 && prazoDaData && (
+                  <AvisoAmbar titulo={`Prazo: até ${prazoDaData}`} testID="aviso-marcar-data">
+                    {`O ${nome} escolhe um dos dias que você marcou, com o horário. Se não marcar até lá, o dinheiro volta inteiro para você. Estorno automático, em geral em até 2 dias úteis.`}
+                  </AvisoAmbar>
+                )}
+                {semServico && (
+                  <AvisoAmbar titulo="A data marcada passou" testID="aviso-data-passou">
+                    {`O ${nome} ainda não marcou o serviço como feito. Se ele não apareceu ou não fez o serviço, relate um problema: a Arqdoor fala com vocês dois e, se for o caso, o dinheiro volta para você.`}
+                  </AvisoAmbar>
+                )}
+                {semServico && aoRelatar && (
+                  <div data-testid="acoes-data-passou" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                    <Botao testID="relatar-problema" texto="Relatar um problema" tipo="secundario" altura={48} onPress={() => setFolha("relatar")} />
+                  </div>
+                )}
                 {fase === 1 && prazo && (
                   <AvisoAmbar titulo={`Prazo: até ${prazo}`} testID="aviso-prazo">
                     {`Se o ${nome} não responder até lá, o dinheiro volta inteiro para você. Estorno automático, em geral em até 2 dias úteis.`}

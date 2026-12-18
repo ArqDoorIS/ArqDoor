@@ -13,11 +13,12 @@ const pedido = (status: StatusDoPedido, historico: { tipo: string; em: string }[
 
 describe("Vitrine: conferência do cliente em 3 dias", () => {
   it("linha do tempo: serviço feito e problema ficam na etapa de liberar; confirmado fecha tudo", () => {
-    expect(faseDoPedido(pedido("aceito"))).toBe(2);
-    expect(faseDoPedido(pedido("servico_feito"))).toBe(3);
-    expect(faseDoPedido(pedido("problema_relatado"))).toBe(3);
-    expect(faseDoPedido(pedido("confirmado"))).toBe(4);
-    expect(faseDoPedido(pedido("repassado"))).toBe(4);
+    // 18/12/2026: etapa nova "marcar a data" entre o aceite e o serviço
+    expect(faseDoPedido(pedido("aceito", [], { data_escolhida: { data: "2026-12-19", periodo: "manha", horario: "09:00" } as PedidoDoCliente["data_escolhida"] }))).toBe(3);
+    expect(faseDoPedido(pedido("servico_feito"))).toBe(4);
+    expect(faseDoPedido(pedido("problema_relatado"))).toBe(4);
+    expect(faseDoPedido(pedido("confirmado"))).toBe(5);
+    expect(faseDoPedido(pedido("repassado"))).toBe(5);
   });
   it("confirmado não é cancelado, e estorno continua sendo", () => {
     expect(CONFIRMADOS.has("confirmado")).toBe(true);
