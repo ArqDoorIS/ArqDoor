@@ -225,6 +225,7 @@ export function momentosDoPedido(p: PedidoDoCliente): Momento[] {
     else if (e.tipo === "recusado" || e.tipo === "prazo_vencido") out.push({ h: hora(e.em), titulo: e.tipo === "recusado" ? `${nome} não pôde aceitar` : "Sem resposta no prazo", texto: e.tipo === "prazo_vencido" ? `O ${nome} não respondeu em 5 dias. O pedido foi cancelado e o dinheiro volta inteiro para você. Estorno automático, em geral em até 2 dias úteis.` : "O dinheiro volta inteiro para você. Estorno automático, em geral em até 2 dias úteis.", fonte: "Arqdoor", cartoes: [{ k: "alerta", t: "Estorno", s: "automático" }] });
     else if (e.tipo === "servico_feito") out.push({ h: hora(e.em), titulo: "Serviço feito", texto: `O ${nome} marcou o serviço como feito${textoDasFotos(e.dados?.quantidade_de_fotos)}. Você confere até ${ddmm(p.prazo_conferencia_em)}: se estiver tudo certo, confirme; se não, relate o problema.`, fonte: nome, cartoes: [{ k: "alerta", t: "Você confere", s: `até ${ddmm(p.prazo_conferencia_em)}` }] });
     else if (e.tipo === "confirmado") out.push({ h: hora(e.em), titulo: "Você confirmou o serviço", texto: `O pagamento foi liberado para o ${nome}.`, fonte: "Você", cartoes: [{ k: "ok", t: "Liberado", s: ddmm(e.em) }] });
+    else if (e.tipo === "nao_manifestacao") out.push({ h: hora(e.em), titulo: "Pagamento liberado", texto: `Passaram 3 dias da data marcada sem confirmação nem relato de problema, então o pagamento foi liberado para o ${nome}.`, fonte: "Arqdoor", cartoes: [{ k: "ok", t: "Liberado", s: "3 dias depois da data" }] });
     else if (e.tipo === "confirmado_automatico") out.push({ h: hora(e.em), titulo: "Pagamento liberado", texto: `O prazo de conferência acabou sem relato de problema, então o pagamento foi liberado para o ${nome}.`, fonte: "Arqdoor", cartoes: [{ k: "ok", t: "Confirmado", s: "no fim do prazo" }] });
     else if (e.tipo === "problema_relatado") out.push({ h: hora(e.em), titulo: "Você relatou um problema", texto: `${MOTIVOS.find((m) => m.id === p.problema?.motivo)?.t ?? "Problema no serviço"}. O pagamento fica guardado enquanto a Arqdoor fala com você e com o ${nome}.`, fonte: "Você", cartoes: [{ k: "alerta", t: "Com a Arqdoor", s: "pagamento guardado" }] });
     else if (e.tipo === "equipe_liberou") out.push({ h: hora(e.em), titulo: "A Arqdoor liberou o pagamento", texto: `A equipe analisou o relato e liberou o pagamento para o ${nome}.`, fonte: "Arqdoor", cartoes: [{ k: "ok", t: "Liberado", s: ddmm(e.em) }] });
@@ -343,7 +344,9 @@ export function TelaDeAcompanhamento({ pedido, link, abaInicial = "pedido", aoCa
         : p.status === "problema_relatado"
           ? { cab: "Problema relatado", titulo: "A Arqdoor está cuidando do seu relato" }
           : confirmado
-            ? { cab: "Confirmado", titulo: "Serviço confirmado" }
+            ? p.confirmado_por === "nao_manifestacao"
+              ? { cab: "Pagamento liberado", titulo: `Pagamento liberado ao ${nome}` }
+              : { cab: "Confirmado", titulo: "Serviço confirmado" }
             : marcada
               ? { cab: "Data marcada", titulo: `Data marcada: ${diaEHora(marcada.data, marcada.horario)}` }
               : p.prazo_para_agendar
@@ -406,12 +409,13 @@ export function TelaDeAcompanhamento({ pedido, link, abaInicial = "pedido", aoCa
                 )}
                 {semServico && (
                   <AvisoAmbar titulo="A data marcada passou" testID="aviso-data-passou">
-                    {`O ${nome} ainda não marcou o serviço como feito. Se ele não apareceu ou não fez o serviço, relate um problema: a Arqdoor fala com vocês dois e, se for o caso, o dinheiro volta para você.`}
+                    {`O ${nome} ainda não marcou o serviço como feito. Se ele fez o serviço, confirme e o pagamento é liberado para ele. Se não apareceu ou não fez, relate um problema: a Arqdoor fala com vocês dois e, se for o caso, o dinheiro volta para você.${p.prazo_nao_manifestacao ? ` Sem confirmação nem relato até ${ddmm(p.prazo_nao_manifestacao)} às ${hora(p.prazo_nao_manifestacao)}, o pagamento é liberado para o ${nome}.` : ""}`}
                   </AvisoAmbar>
                 )}
-                {semServico && aoRelatar && (
+                {semServico && (aoRelatar || aoConfirmar) && (
                   <div data-testid="acoes-data-passou" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                    <Botao testID="relatar-problema" texto="Relatar um problema" tipo="secundario" altura={48} onPress={() => setFolha("relatar")} />
+                    {aoConfirmar && <Botao testID="confirmar-servico" texto="Confirmar o serviço" altura={48} onPress={() => setFolha("confirmar")} />}
+                    {aoRelatar && <Botao testID="relatar-problema" texto="Relatar um problema" tipo="secundario" altura={48} onPress={() => setFolha("relatar")} />}
                   </div>
                 )}
                 {fase === 1 && prazo && (
@@ -443,7 +447,9 @@ export function TelaDeAcompanhamento({ pedido, link, abaInicial = "pedido", aoCa
                   <div data-testid="aviso-confirmado" style={{ display: "flex", gap: 12, padding: 14, borderRadius: 12, backgroundColor: K.verdeFundo }}>
                     <Check size={20} color={K.verde} strokeWidth={2.4} style={{ flex: "none", marginTop: 1 }} />
                     <T as="p" style={{ fontSize: 14.5, lineHeight: "21px", color: K.verdeTexto }}>
-                      {p.confirmado_por === "automatico"
+                      {p.confirmado_por === "nao_manifestacao"
+                        ? `Passaram 3 dias da data marcada sem confirmação nem relato de problema, e o pagamento foi liberado para o ${nome} em ${ddmm(p.confirmado_em)}.`
+                        : p.confirmado_por === "automatico"
                         ? `O prazo de conferência acabou em ${ddmm(p.confirmado_em)} sem relato de problema, e o pagamento foi liberado para o ${nome}.`
                         : p.confirmado_por === "equipe"
                           ? `A Arqdoor analisou o relato e liberou o pagamento para o ${nome} em ${ddmm(p.confirmado_em)}.`

@@ -66,7 +66,12 @@ export type PedidoDoCliente = {
   servico_feito_em?: string | null;
   prazo_conferencia_em?: string | null;
   confirmado_em?: string | null;
-  confirmado_por?: "cliente" | "automatico" | "equipe" | null;
+  /** nao_manifestacao: 3 dias depois da data marcada sem confirmação nem relato, liberado sozinho */
+  confirmado_por?: "cliente" | "automatico" | "equipe" | "nao_manifestacao" | null;
+  /** liberado sem foto e sem a confirmação do cliente */
+  foto_pendente?: boolean;
+  /** aceito com data marcada: até quando confirmar ou relatar antes da liberação por não manifestação */
+  prazo_nao_manifestacao?: string | null;
   problema?: { motivo: MotivoDoProblema; texto: string | null; data_passou_sem_servico_feito?: boolean } | null;
   /** aceitar = marcar a data (18/12/2026): um dos dias do cliente com o horário, em até 3 dias úteis */
   data_agendada?: string | null;

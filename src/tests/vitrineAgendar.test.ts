@@ -49,4 +49,15 @@ describe("Vitrine: aceitar = marcar a data", () => {
     ]));
     expect(marcada[0]).toMatchObject({ titulo: "Data marcada", texto: "O Adilson marcou o serviço para sáb, 19/12 às 9h." });
   });
+
+  it("não manifestação: momento próprio no histórico e fase final", () => {
+    const p = pedido("confirmado", { data_agendada: "2026-12-19", horario_agendado: "09:00", confirmado_por: "nao_manifestacao", confirmado_em: "2026-12-22T12:05:00Z", foto_pendente: true }, [
+      { tipo: "nao_manifestacao", autor: "sistema", em: "2026-12-22T12:05:00Z" },
+    ]);
+    expect(faseDoPedido(p)).toBe(5);
+    const [m] = momentosDoPedido(p);
+    expect(m).toMatchObject({ titulo: "Pagamento liberado", fonte: "Arqdoor" });
+    expect(m.texto).toBe("Passaram 3 dias da data marcada sem confirmação nem relato de problema, então o pagamento foi liberado para o Adilson.");
+    expect(m.texto).not.toMatch(/acréscimo|juros/i);
+  });
 });
