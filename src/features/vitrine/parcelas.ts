@@ -1,6 +1,6 @@
 /**
  * Parcela mínima da Vitrine (pedido do Rafael, 18/12/2026): a opção Nx só aparece se cada
- * parcela for de pelo menos este valor, em reais. R$ 10 é PROVISÓRIO (o CFO confirma).
+ * parcela for de pelo menos este valor, em reais. R$ 10 decidido pelo Rafael em 18/12/2026.
  * O servidor aplica a mesma regra (PARCELA_MINIMA_CENTAVOS em precoDaVitrine.js); aqui é a
  * segunda trava, para a tela nunca mostrar uma opção que o servidor recusaria.
  */
