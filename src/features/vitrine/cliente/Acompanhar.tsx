@@ -4,13 +4,19 @@
  * Histórico com a lente que desliza (mola de 250 ms); fases ligadas por uma linha estilo
  * rastreio; histórico no formato dos "momentos do dia". Os dados são do pedido de verdade.
  *
- * Fora, por ainda não existirem no servidor: as fases "Serviço feito" e "Você libera o
- * pagamento" ficam como próximos passos (sem estado próprio na Vitrine) e o cancelamento não
- * pede a senha de aprovação (ela ainda não existe).
+ * Depois do aceite (18/12/2026, decisão do Rafael: confirmação do cliente em 3 dias): o profissional
+ * marca "serviço feito", o cliente confere até a data (confirmar ou relatar problema) e, sem ação,
+ * o pagamento é liberado sozinho. O design aprovado (ProtoC7Acompanhar) só tem o estado "aguardando
+ * o aceite": as telas de conferir, confirmar, relatar e confirmado foram montadas com as peças do
+ * v8 (cartão de situação, aviso âmbar, linha do tempo, folha e botões do rodapé) e estão marcadas
+ * "sem tela aprovada" nos prints.
+ *
+ * Fora, por ainda não existir no servidor: confirmar e cancelar não pedem a senha de aprovação
+ * (escopo em rascunhos/cto/specs/2026-12-18-senha-de-aprovacao-escopo.md, à espera do Rafael).
  */
 import { useEffect, useRef, useState } from "react";
 import { Bookmark, Check, ClipboardList, History } from "lucide-react";
-import type { Dia, PedidoDoCliente } from "@/features/vitrine/api";
+import type { Dia, MotivoDoProblema, PedidoDoCliente } from "@/features/vitrine/api";
 import { Folha } from "./Folha";
 import { SimboloArqDoor } from "./icones";
 import { AvisoAmbar, Botao, Cartao, Entra, K, Rodape, T, Toque, reais, useMovimentoReduzido, vibrar } from "./pecas";
@@ -25,11 +31,22 @@ const PERIODO: Record<string, string> = { manha: "8h às 12h", tarde: "13h às 1
 
 export const CANCELADOS = new Set(["cancelado_cliente", "estorno_pendente", "estornado", "recusado"]);
 
-/** fase da linha do tempo: 0 pagar, 1 aceitar, 2 serviço, 3 liberar */
+export const CONFIRMADOS = new Set(["confirmado", "repassado"]);
+
+export const MOTIVOS: { id: MotivoDoProblema; t: string }[] = [
+  { id: "nao_apareceu", t: "O profissional não apareceu" },
+  { id: "nao_executado", t: "O serviço não foi feito" },
+  { id: "problemas", t: "Foi feito, mas com problema" },
+  { id: "outro", t: "Outro motivo" },
+];
+
+/** fase da linha do tempo: 0 pagar, 1 aceitar, 2 serviço, 3 liberar, 4 tudo feito */
 export function faseDoPedido(p: PedidoDoCliente) {
   if (p.status === "aguardando_pagamento") return 0;
   if (p.status === "pago_aguardando_aceite") return 1;
   if (p.status === "aceito") return 2;
+  if (p.status === "servico_feito" || p.status === "problema_relatado") return 3;
+  if (CONFIRMADOS.has(p.status)) return 4;
   return 1;
 }
 
@@ -53,7 +70,7 @@ function LinhaDoTempo({ atual, fases }: { atual: number; fases: { t: string; met
   return (
     <div role="list" style={{ position: "relative", paddingTop: 4 }}>
       <div style={{ position: "absolute", left: 11, top: 4 + LINHA / 2, width: 2, height: (fases.length - 1) * LINHA, backgroundColor: "#e3ddd7", borderRadius: 1 }} />
-      <div className="linha-enche" style={{ position: "absolute", left: 11, top: 4 + LINHA / 2, width: 2, height: atual * LINHA, backgroundColor: K.verde, borderRadius: 1 }} />
+      <div className="linha-enche" style={{ position: "absolute", left: 11, top: 4 + LINHA / 2, width: 2, height: Math.min(atual, fases.length - 1) * LINHA, backgroundColor: K.verde, borderRadius: 1 }} />
       {fases.map((f, i) => (
         <div role="listitem" key={f.t} aria-label={`${f.t}${i < atual ? ", feito" : i === atual ? ", agora" : ""}${f.meta ? `, ${f.meta}` : ""}`} style={{ position: "relative", height: LINHA, display: "flex", alignItems: "center", gap: 14 }}>
           <Ponto i={i} atual={atual} />
@@ -147,7 +164,14 @@ export function momentosDoPedido(p: PedidoDoCliente): Momento[] {
     if (e.tipo === "criado") out.push({ h: hora(e.em), titulo: "Pedido montado", texto: `${n} ${n === 1 ? "serviço" : "serviços"} da Vitrine do ${nome}, com as datas em que tem alguém em casa.`, fonte: "Você", cartoes: [{ k: "acao", t: `${n} ${n === 1 ? "serviço" : "serviços"}`, s: reais(p.soma_itens) }] });
     else if (e.tipo === "pago") out.push({ h: hora(e.em), titulo: "Pagamento recebido", texto: `${reais(p.total_cobrado ?? 0)} ${p.meio === "pix" ? "por Pix, já com o desconto" : "no cartão"}. O dinheiro fica protegido pela Arqdoor até você liberar.`, fonte: p.meio === "pix" ? "Pix" : "Cartão", cartoes: [{ k: "ok", t: reais(p.total_cobrado ?? 0), s: "Protegido" }, ...(prazo ? [{ k: "alerta", t: "Prazo do aceite", s: `até ${prazo}` }] : [])] });
     else if (e.tipo === "aceito") out.push({ h: hora(e.em), titulo: `${nome} aceitou o pedido`, texto: p.data_escolhida ? `Ficou para ${SEMANA_LONGA[diaDaData(p.data_escolhida.data).getDay()]}, ${ddmm(p.data_escolhida.data + "T12:00:00")}${p.data_escolhida.horario ? `, às ${p.data_escolhida.horario}` : ""}.` : "Ele vai combinar o horário com você.", fonte: nome, cartoes: [{ k: "ok", t: "Aceito", s: ddmm(e.em) }] });
-    else if (e.tipo === "recusado" || e.tipo === "prazo_vencido") out.push({ h: hora(e.em), titulo: e.tipo === "recusado" ? `${nome} não pôde aceitar` : "Sem resposta no prazo", texto: "O estorno é automático e o dinheiro volta inteiro para você.", fonte: "Arqdoor", cartoes: [{ k: "alerta", t: "Estorno", s: "automático" }] });
+    else if (e.tipo === "recusado" || e.tipo === "prazo_vencido") out.push({ h: hora(e.em), titulo: e.tipo === "recusado" ? `${nome} não pôde aceitar` : "Sem resposta no prazo", texto: e.tipo === "prazo_vencido" ? `O ${nome} não respondeu em 5 dias. O pedido foi cancelado e o dinheiro volta inteiro para você.` : "O estorno é automático e o dinheiro volta inteiro para você.", fonte: "Arqdoor", cartoes: [{ k: "alerta", t: "Estorno", s: "automático" }] });
+    else if (e.tipo === "servico_feito") out.push({ h: hora(e.em), titulo: "Serviço feito", texto: `O ${nome} marcou o serviço como feito. Você confere até ${ddmm(p.prazo_conferencia_em)}: se estiver tudo certo, confirme; se não, relate o problema.`, fonte: nome, cartoes: [{ k: "alerta", t: "Você confere", s: `até ${ddmm(p.prazo_conferencia_em)}` }] });
+    else if (e.tipo === "confirmado") out.push({ h: hora(e.em), titulo: "Você confirmou o serviço", texto: `O pagamento foi liberado para o ${nome}.`, fonte: "Você", cartoes: [{ k: "ok", t: "Liberado", s: ddmm(e.em) }] });
+    else if (e.tipo === "confirmado_automatico") out.push({ h: hora(e.em), titulo: "Pagamento liberado", texto: `O prazo de conferência acabou sem relato de problema, então o pagamento foi liberado para o ${nome}.`, fonte: "Arqdoor", cartoes: [{ k: "ok", t: "Confirmado", s: "no fim do prazo" }] });
+    else if (e.tipo === "problema_relatado") out.push({ h: hora(e.em), titulo: "Você relatou um problema", texto: `${MOTIVOS.find((m) => m.id === p.problema?.motivo)?.t ?? "Problema no serviço"}. O pagamento fica guardado enquanto a Arqdoor fala com você e com o ${nome}.`, fonte: "Você", cartoes: [{ k: "alerta", t: "Com a Arqdoor", s: "pagamento guardado" }] });
+    else if (e.tipo === "equipe_liberou") out.push({ h: hora(e.em), titulo: "A Arqdoor liberou o pagamento", texto: `A equipe analisou o relato e liberou o pagamento para o ${nome}.`, fonte: "Arqdoor", cartoes: [{ k: "ok", t: "Liberado", s: ddmm(e.em) }] });
+    else if (e.tipo === "equipe_estornou") out.push({ h: hora(e.em), titulo: "A Arqdoor decidiu pelo estorno", texto: "A equipe analisou o relato e o dinheiro volta inteiro para você.", fonte: "Arqdoor", cartoes: [{ k: "alerta", t: "Estorno", s: "em andamento" }] });
+    else if (e.tipo === "estorno_registrado") out.push({ h: hora(e.em), titulo: "Estorno feito", texto: `${reais(p.total_cobrado ?? 0)} devolvidos para você.`, fonte: "Arqdoor", cartoes: [{ k: "ok", t: reais(p.total_cobrado ?? 0), s: "Estornado" }] });
     else if (e.tipo === "cancelado") out.push({ h: hora(e.em), titulo: "Pedido cancelado", texto: p.total_cobrado ? "O estorno é automático e o dinheiro volta inteiro para você." : "Você cancelou antes de pagar.", fonte: "Você", cartoes: [{ k: "neutro", t: "Cancelado", s: ddmm(e.em) }] });
   }
   if (p.status === "pago_aguardando_aceite") {
@@ -197,7 +221,7 @@ function Historico({ p }: { p: PedidoDoCliente }) {
         ))}
       </div>
       <Entra i={6} style={{ margin: "18px 20px 0" }}>
-        <T as="p" style={{ fontSize: 13, lineHeight: "19px", color: K.sub2 }}>O {p.profissional.nome} registra os próximos momentos pelo app dele: aceite, chegada, fotos do serviço pronto.</T>
+        <T as="p" style={{ fontSize: 13, lineHeight: "19px", color: K.sub2 }}>{CONFIRMADOS.has(p.status) || CANCELADOS.has(p.status) ? "Guarde o link deste pedido como comprovante." : `O ${p.profissional.nome} registra os próximos momentos pelo app dele: aceite e serviço feito.`}</T>
       </Entra>
     </div>
   );
@@ -232,14 +256,21 @@ function Segmentado({ ativa, aoTrocar }: { ativa: "pedido" | "historico"; aoTroc
   );
 }
 
-export function TelaDeAcompanhamento({ pedido, link, abaInicial = "pedido", aoCancelar, aoAviso, cancelando }: {
-  pedido: PedidoDoCliente; link: string; abaInicial?: "pedido" | "historico"; aoCancelar: () => Promise<boolean>; aoAviso: (t: string) => void; cancelando?: boolean;
+export function TelaDeAcompanhamento({ pedido, link, abaInicial = "pedido", aoCancelar, aoConfirmar, aoRelatar, aoAviso, cancelando, ocupado, folhaInicial = null }: {
+  pedido: PedidoDoCliente; link: string; abaInicial?: "pedido" | "historico"; aoCancelar: () => Promise<boolean>;
+  aoConfirmar?: () => Promise<boolean>; aoRelatar?: (motivo: MotivoDoProblema, texto: string) => Promise<boolean>;
+  aoAviso: (t: string) => void; cancelando?: boolean; ocupado?: boolean; folhaInicial?: "confirmar" | "relatar" | null;
 }) {
   useMovimentoReduzido();
   const p = pedido;
   const nome = p.profissional.nome;
   const [aba, setAba] = useState<"pedido" | "historico">(abaInicial);
   const [cancelar, setCancelar] = useState(false);
+  const [folha, setFolha] = useState<"confirmar" | "relatar" | null>(folhaInicial);
+  const [motivo, setMotivo] = useState<MotivoDoProblema | null>(null);
+  const [texto, setTexto] = useState("");
+  const conferePrazo = ddmm(p.prazo_conferencia_em);
+  const confirmado = CONFIRMADOS.has(p.status);
   const cancelado = CANCELADOS.has(p.status);
   const fase = faseDoPedido(p);
   const prazo = ddmm(p.prazo_resposta_em);
@@ -248,15 +279,22 @@ export function TelaDeAcompanhamento({ pedido, link, abaInicial = "pedido", aoCa
     ? { cab: "Falta pagar", titulo: "O pagamento ainda não entrou" }
     : fase === 1
       ? { cab: "Aguardando o aceite", titulo: `Aguardando o ${nome} aceitar` }
-      : { cab: "Aceito", titulo: dt ? `${nome} aceitou: ${SEMANA_LONGA[dt.getDay()]}, ${String(dt.getDate()).padStart(2, "0")}/${String(dt.getMonth() + 1).padStart(2, "0")}${p.data_escolhida?.horario ? `, às ${p.data_escolhida.horario}` : ""}` : `${nome} aceitou o pedido` };
+      : p.status === "servico_feito"
+        ? { cab: "Serviço feito", titulo: `Confira o serviço do ${nome}` }
+        : p.status === "problema_relatado"
+          ? { cab: "Problema relatado", titulo: "A Arqdoor está cuidando do seu relato" }
+          : confirmado
+            ? { cab: "Confirmado", titulo: "Serviço confirmado" }
+            : { cab: "Aceito", titulo: dt ? `${nome} aceitou: ${SEMANA_LONGA[dt.getDay()]}, ${String(dt.getDate()).padStart(2, "0")}/${String(dt.getMonth() + 1).padStart(2, "0")}${p.data_escolhida?.horario ? `, às ${p.data_escolhida.horario}` : ""}` : `${nome} aceitou o pedido` };
   const fases = [
     { t: "Pagamento recebido", meta: fase >= 1 && p.pago_em ? `${ddmm(p.pago_em)} às ${hora(p.pago_em)}` : "" },
     { t: `${nome} aceitar o pedido`, meta: fase === 1 && prazo ? `até ${prazo}` : fase > 1 ? ddmm(p.aceito_em) : "" },
-    { t: "Serviço feito", meta: "" },
-    { t: "Você libera o pagamento", meta: "" },
+    { t: "Serviço feito", meta: fase >= 3 ? ddmm(p.servico_feito_em) : "" },
+    { t: "Você libera o pagamento", meta: p.status === "servico_feito" && conferePrazo ? `até ${conferePrazo}` : confirmado ? ddmm(p.confirmado_em) : "" },
   ];
   const podeCancelar = !cancelado && (p.status === "pago_aguardando_aceite" || p.status === "aguardando_pagamento");
-  const tituloCancelado = p.status === "recusado" || p.motivo_recusa ? "Pedido recusado" : "Pedido cancelado";
+  const semResposta = p.historico.some((e) => e.tipo === "prazo_vencido");
+  const tituloCancelado = p.status === "recusado" || p.motivo_recusa ? "Pedido recusado" : semResposta ? `O ${nome} não respondeu a tempo` : "Pedido cancelado";
   return (
     <div data-testid="acompanhar" style={{ flex: 1, display: "flex", flexDirection: "column", backgroundColor: K.fundo }}>
       <div className="vc-topo-fixo" style={{ backgroundColor: "#fff", borderBottom: `1px solid ${K.linha3}` }}>
@@ -266,7 +304,7 @@ export function TelaDeAcompanhamento({ pedido, link, abaInicial = "pedido", aoCa
             : <span aria-hidden style={{ width: 44, height: 44, borderRadius: 22, background: "#f1ece7", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18, fontWeight: 500, flex: "none" }}>{nome.slice(0, 1).toUpperCase()}</span>}
           <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
             <T as="h1" peso="medium" style={{ fontSize: 17, color: K.tinta }}>Seu pedido com o {nome}</T>
-            <T data-testid="situacao-cab" style={{ fontSize: 14, color: K.sub }}>{cancelado ? (p.status === "recusado" ? "Recusado" : "Cancelado") : sit.cab}</T>
+            <T data-testid="situacao-cab" style={{ fontSize: 14, color: K.sub }}>{cancelado ? (p.status === "recusado" ? "Recusado" : semResposta ? "Sem resposta" : "Cancelado") : sit.cab}</T>
           </div>
           <span aria-label="Arqdoor" style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: K.fundo, display: "flex", alignItems: "center", justifyContent: "center", flex: "none" }}>
             <SimboloArqDoor largura={24} cor="#e8611a" />
@@ -288,7 +326,7 @@ export function TelaDeAcompanhamento({ pedido, link, abaInicial = "pedido", aoCa
                     <T peso="medium" style={{ fontSize: 18, color: K.tinta }}>{reais(p.total_cobrado)}</T>
                   </div>
                 )}
-                <T as="p" style={{ fontSize: 14, lineHeight: "20px", color: K.sub2 }}>{p.total_cobrado != null ? "O valor volta inteiro para você. Guarde este link como comprovante." : "Nada foi cobrado."}</T>
+                <T as="p" style={{ fontSize: 14, lineHeight: "20px", color: K.sub2 }}>{p.total_cobrado != null ? (semResposta && p.status === "estorno_pendente" ? `O ${nome} não respondeu em 5 dias. A equipe da Arqdoor faz o estorno e o valor volta inteiro para você. Guarde este link como comprovante.` : "O valor volta inteiro para você. Guarde este link como comprovante.") : "Nada foi cobrado."}</T>
               </Cartao>
             ) : (
               <Cartao i={0} style={{ padding: "18px 18px 12px", gap: 12 }} testID="situacao">
@@ -298,6 +336,28 @@ export function TelaDeAcompanhamento({ pedido, link, abaInicial = "pedido", aoCa
                   <AvisoAmbar titulo={`Prazo: até ${prazo}`} testID="aviso-prazo">
                     {`Se o ${nome} não responder até lá, o estorno é automático e o dinheiro volta inteiro para você.`}
                   </AvisoAmbar>
+                )}
+                {p.status === "servico_feito" && conferePrazo && (
+                  <AvisoAmbar titulo={`Você confere até ${conferePrazo}`} testID="aviso-conferencia">
+                    {`Se estiver tudo certo, confirme e o pagamento é liberado para o ${nome}. Teve problema? Relate até essa data. Sem resposta, o pagamento é liberado sozinho.`}
+                  </AvisoAmbar>
+                )}
+                {p.status === "problema_relatado" && (
+                  <AvisoAmbar titulo="Pagamento guardado" testID="aviso-problema">
+                    {`Recebemos seu relato${p.problema_em ? ` em ${ddmm(p.problema_em)}` : ""}: ${(MOTIVOS.find((m) => m.id === p.problema?.motivo)?.t ?? "problema no serviço").toLowerCase()}. A equipe fala com você e com o ${nome} e o dinheiro só sai depois disso.`}
+                  </AvisoAmbar>
+                )}
+                {confirmado && (
+                  <div data-testid="aviso-confirmado" style={{ display: "flex", gap: 12, padding: 14, borderRadius: 12, backgroundColor: K.verdeFundo }}>
+                    <Check size={20} color={K.verde} strokeWidth={2.4} style={{ flex: "none", marginTop: 1 }} />
+                    <T as="p" style={{ fontSize: 14.5, lineHeight: "21px", color: K.verdeTexto }}>
+                      {p.confirmado_por === "automatico"
+                        ? `O prazo de conferência acabou em ${ddmm(p.confirmado_em)} sem relato de problema, e o pagamento foi liberado para o ${nome}.`
+                        : p.confirmado_por === "equipe"
+                          ? `A Arqdoor analisou o relato e liberou o pagamento para o ${nome} em ${ddmm(p.confirmado_em)}.`
+                          : `Você confirmou em ${ddmm(p.confirmado_em)} e o pagamento foi liberado para o ${nome}.`}
+                    </T>
+                  </div>
                 )}
                 <div style={{ height: 1, backgroundColor: K.linha3 }} />
                 <LinhaDoTempo atual={fase} fases={fases} />
@@ -312,6 +372,54 @@ export function TelaDeAcompanhamento({ pedido, link, abaInicial = "pedido", aoCa
       {podeCancelar && aba === "pedido" && (
         <Rodape><Botao testID="cancelar-pedido" texto="Cancelar pedido" tipo="secundario" onPress={() => setCancelar(true)} /></Rodape>
       )}
+      {p.status === "servico_feito" && aba === "pedido" && aoConfirmar && (
+        <Rodape>
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            <Botao testID="confirmar-servico" texto="Confirmar o serviço" onPress={() => setFolha("confirmar")} />
+            <Botao testID="relatar-problema" texto="Relatar um problema" tipo="secundario" altura={48} onPress={() => setFolha("relatar")} />
+          </div>
+        </Rodape>
+      )}
+      <Folha aberta={folha === "confirmar"} aoFechar={() => setFolha(null)} titulo="Confirmar o serviço" testID="folha-confirmar">
+        <div style={{ padding: "0 20px", display: "flex", flexDirection: "column", gap: 14 }}>
+          <T as="p" style={{ fontSize: 15, lineHeight: "22px", color: K.sub }}>
+            Confirme só se o {nome} fez o serviço como combinado. O pagamento é liberado para ele e o pedido termina aqui.
+          </T>
+          <div style={{ display: "flex", alignItems: "center", padding: 14, borderRadius: 12, backgroundColor: K.faixa }}>
+            <T style={{ flex: 1, fontSize: 15, color: K.tinta }}>Você pagou</T>
+            <T peso="medium" style={{ fontSize: 18, color: K.tinta }}>{reais(p.total_cobrado ?? 0)}</T>
+          </div>
+          <Botao testID="confirmar-e-liberar" texto="Confirmar e liberar o pagamento" desligado={ocupado}
+            onPress={() => { void aoConfirmar?.().then((ok) => { if (ok) { vibrar("sucesso"); setFolha(null); } }); }} />
+          <Botao texto="Ainda não" tipo="secundario" altura={48} onPress={() => setFolha(null)} />
+        </div>
+      </Folha>
+      <Folha aberta={folha === "relatar"} aoFechar={() => setFolha(null)} titulo="Relatar um problema" testID="folha-relatar">
+        <div style={{ padding: "0 20px", display: "flex", flexDirection: "column", gap: 10 }}>
+          <T as="p" style={{ fontSize: 15, lineHeight: "22px", color: K.sub }}>
+            O pagamento fica guardado e a equipe da Arqdoor fala com você e com o {nome}. O que aconteceu?
+          </T>
+          <div role="radiogroup" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            {MOTIVOS.map((m) => {
+              const on = motivo === m.id;
+              return (
+                <Toque key={m.id} testID={`motivo-${m.id}`} papel="radio" selecionado={on} onPress={() => setMotivo(m.id)}
+                  style={{ minHeight: 52, padding: "0 14px", borderRadius: 12, border: on ? `1.5px solid ${K.borda}` : `1px solid ${K.linha2}`, backgroundColor: on ? K.claro : "#fff", flexDirection: "row", alignItems: "center", gap: 12 }}>
+                  <span style={{ width: 20, height: 20, borderRadius: 10, border: on ? `6px solid ${K.borda}` : `1.5px solid ${K.linha2}`, flex: "none", backgroundColor: "#fff" }} />
+                  <T peso={on ? "medium" : "regular"} style={{ fontSize: 15, color: K.tinta }}>{m.t}</T>
+                </Toque>
+              );
+            })}
+          </div>
+          {motivo && (
+            <textarea data-testid="texto-do-problema" value={texto} onChange={(e) => setTexto(e.target.value.slice(0, 1000))} rows={3}
+              placeholder={motivo === "outro" ? "Conte o que aconteceu" : "Quer contar mais? (opcional)"}
+              style={{ width: "100%", padding: 12, borderRadius: 12, border: `1px solid ${K.linha2}`, fontSize: 15, fontFamily: "inherit", color: K.tinta, resize: "none" }} />
+          )}
+          <Botao testID="enviar-problema" texto="Enviar para a Arqdoor" desligado={ocupado || !motivo || (motivo === "outro" && !texto.trim())}
+            onPress={() => { if (motivo) void aoRelatar?.(motivo, texto.trim()).then((ok) => { if (ok) { vibrar("sucesso"); setFolha(null); } }); }} />
+        </div>
+      </Folha>
       <Folha aberta={cancelar} aoFechar={() => setCancelar(false)} titulo="Cancelar o pedido" testID="folha-cancelar">
         <div style={{ padding: "0 20px", display: "flex", flexDirection: "column", gap: 14 }}>
           <T as="p" style={{ fontSize: 15, lineHeight: "22px", color: K.sub }}>

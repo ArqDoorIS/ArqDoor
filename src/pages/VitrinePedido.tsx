@@ -10,7 +10,7 @@ import { useLocation, useParams, useSearch } from "wouter";
 
 import "@/features/vitrine/cliente/cliente.css";
 import { useAuth } from "@/hooks/use-auth";
-import { ErroDaVitrine, cancelarPedido, lerPedido, type PedidoDoCliente } from "@/features/vitrine/api";
+import { ErroDaVitrine, cancelarPedido, confirmarServico, lerPedido, relatarProblema, type MotivoDoProblema, type PedidoDoCliente } from "@/features/vitrine/api";
 import { TelaDeConfirmacao } from "@/features/vitrine/cliente/Confirmacao";
 import { TelaDeAcompanhamento } from "@/features/vitrine/cliente/Acompanhar";
 import { FolhaDaConta } from "@/features/vitrine/cliente/Conta";
@@ -72,6 +72,22 @@ export default function VitrinePedido() {
     } finally { setCancelando(false); }
   };
 
+  const comEspera = async (fazer: () => Promise<PedidoDoCliente>, aviso: string) => {
+    setCancelando(true);
+    try {
+      setPedido(comFoto(await fazer()));
+      mostrar(aviso);
+      return true;
+    } catch (e) {
+      mostrar(e instanceof Error ? e.message : "Não deu certo agora.");
+      // o pedido pode ter mudado (prazo vencido, a equipe decidiu): mostra o estado de agora
+      void carregar();
+      return false;
+    } finally { setCancelando(false); }
+  };
+  const confirmar = () => (pedido ? comEspera(() => confirmarServico(pedido.codigo), "Serviço confirmado") : Promise.resolve(false));
+  const relatar = (motivo: MotivoDoProblema, texto: string) => (pedido ? comEspera(() => relatarProblema(pedido.codigo, motivo, texto), "Relato enviado") : Promise.resolve(false));
+
   const link = `${window.location.host.replace(/^www\./, "")}/vitrine/pedido/${codigo}`;
 
   if (tela === "carregando") return <Carregando />;
@@ -93,7 +109,7 @@ export default function VitrinePedido() {
           <TelaDeConfirmacao total={pedido.total_cobrado} nome={pedido.profissional.nome} prazo={ddmm(pedido.prazo_resposta_em)} link={link}
             aoAviso={mostrar} aoAcompanhar={() => { setConfirmacao(false); window.scrollTo({ top: 0 }); navigate(`/vitrine/pedido/${codigo}`, { replace: true }); }} />
         ) : (
-          <TelaDeAcompanhamento pedido={pedido} link={link} abaInicial={busca.get("aba") === "historico" ? "historico" : "pedido"} aoCancelar={cancelar} aoAviso={mostrar} cancelando={cancelando} />
+          <TelaDeAcompanhamento pedido={pedido} link={link} abaInicial={busca.get("aba") === "historico" ? "historico" : "pedido"} aoCancelar={cancelar} aoConfirmar={confirmar} aoRelatar={relatar} aoAviso={mostrar} cancelando={cancelando} ocupado={cancelando} />
         )}
       </div>
       <AvisoRapido texto={aviso.t} aberto={aviso.on} />

@@ -33,7 +33,13 @@ export type Opcoes = {
   parcelado: { parcelas: number; total: number; parcela: number; ultima: number; acrescimo: number }[];
 };
 
-export type StatusDoPedido = "aguardando_pagamento" | "pago_aguardando_aceite" | "aceito" | "recusado" | "cancelado_cliente" | "estorno_pendente" | "estornado";
+export type StatusDoPedido =
+  | "aguardando_pagamento" | "pago_aguardando_aceite" | "aceito" | "recusado" | "cancelado_cliente" | "estorno_pendente" | "estornado"
+  // depois do aceite (18/12/2026): conferência do cliente em 3 dias
+  | "servico_feito" | "confirmado" | "problema_relatado" | "repassado";
+
+/** motivos do "relatar problema", os mesmos da contestação da visita */
+export type MotivoDoProblema = "nao_apareceu" | "nao_executado" | "problemas" | "outro";
 
 export type PedidoDoCliente = {
   codigo: string;
@@ -56,6 +62,12 @@ export type PedidoDoCliente = {
   aceito_em: string | null;
   recusado_em: string | null;
   motivo_recusa: string | null;
+  servico_feito_em?: string | null;
+  prazo_conferencia_em?: string | null;
+  confirmado_em?: string | null;
+  confirmado_por?: "cliente" | "automatico" | "equipe" | null;
+  problema?: { motivo: MotivoDoProblema; texto: string | null } | null;
+  problema_em?: string | null;
   criado_em: string;
   profissional: VitrinePublica["profissional"];
   historico: { tipo: string; autor: string; em: string }[];
@@ -114,6 +126,12 @@ export const pagarSimulado = (codigo: string) =>
 
 export const cancelarPedido = (codigo: string) =>
   chamar<{ pedido: PedidoDoCliente }>("POST", `/vitrine/pedidos/${encodeURIComponent(codigo)}/cancelar`).then((b) => b.pedido);
+
+export const confirmarServico = (codigo: string) =>
+  chamar<{ pedido: PedidoDoCliente }>("POST", `/vitrine/pedidos/${encodeURIComponent(codigo)}/confirmar`).then((b) => b.pedido);
+
+export const relatarProblema = (codigo: string, motivo: MotivoDoProblema, texto?: string) =>
+  chamar<{ pedido: PedidoDoCliente }>("POST", `/vitrine/pedidos/${encodeURIComponent(codigo)}/relatar-problema`, { motivo, texto }).then((b) => b.pedido);
 
 export const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
