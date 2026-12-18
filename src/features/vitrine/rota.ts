@@ -7,7 +7,8 @@
  * letra (backend: services/vitrine/linkDaVitrine.js). Nenhuma rota do site tem esse formato;
  * o teste src/tests/vitrineRota.test.ts falha se uma rota nova casar com ele.
  */
-const RE_ENDERECO = /^\/([a-z]{2,20}(?:-[a-z]{1,20}){0,2})-([2-9a-hjkmnp-z]{6})\/?$/;
+// o nome é o do perfil inteiro, até 6 palavras (ajuste 7 do Rafael, 18/12/2026); o código decide
+const RE_ENDERECO = /^\/([a-z]{2,20}(?:-[a-z]{1,20}){0,5})-([2-9a-hjkmnp-z]{6})\/?$/;
 
 /** O endereço da Vitrine ("adilson-7k2m9x") se o caminho for de uma, senão null. */
 export function enderecoDaVitrine(caminho: string): string | null {

@@ -8,7 +8,12 @@ import { join } from "node:path";
 import { ehPaginaDaVitrine, ehPedidoDaVitrine, enderecoDaVitrine } from "@/features/vitrine/rota";
 
 describe("endereço da Vitrine", () => {
-  it("reconhece nome-código, com até 3 palavras no nome", () => {
+  it("reconhece nome-código, com o nome do perfil inteiro (até 6 palavras) e o link antigo", () => {
+    expect(enderecoDaVitrine("/adilson-souza-gz4jr5")).toBe("adilson-souza-gz4jr5");
+    expect(enderecoDaVitrine("/adilson-gz4jr5")).toBe("adilson-gz4jr5");
+    expect(enderecoDaVitrine("/maria-da-conceicao-silva-santos-gz4jr5")).toBe("maria-da-conceicao-silva-santos-gz4jr5");
+    expect(enderecoDaVitrine("/ana-beatriz-maria-de-souza-lima-gz4jr5")).toBe("ana-beatriz-maria-de-souza-lima-gz4jr5");
+    expect(enderecoDaVitrine("/aa-bb-cc-dd-ee-ff-gg-gz4jr5")).toBeNull();
     expect(enderecoDaVitrine("/adilson-7k2m9x")).toBe("adilson-7k2m9x");
     expect(enderecoDaVitrine("/adilson-eletricista-7k2m9x")).toBe("adilson-eletricista-7k2m9x");
     expect(enderecoDaVitrine("/Adilson-7K2M9X/")).toBe("adilson-7k2m9x");

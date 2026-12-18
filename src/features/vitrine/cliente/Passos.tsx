@@ -133,10 +133,14 @@ function LinhaDaTaxa({ valor }: { valor: number }) {
  * acréscimo): o custo do meio entra na taxa de serviço, que já "cobre a tarifa do meio de
  * pagamento", e a conta da faixa continua fechando com o total.
  */
-export function BlocoDoTotal({ taxa, desconto = 0, custoDoMeio = 0, total, i = 0, solto }: { taxa: number; desconto?: number; custoDoMeio?: number; total: number; i?: number; solto?: boolean }) {
+/**
+ * Taxa de serviço fixa por pedido (R$ 4,82), em qualquer meio (18/12/2026). O custo do parcelado
+ * vem embutido nas parcelas, como no Mercado Livre: no parcelado só o Total muda.
+ */
+export function BlocoDoTotal({ taxa, desconto = 0, total, i = 0, solto }: { taxa: number; desconto?: number; total: number; i?: number; solto?: boolean }) {
   const corpo = (
     <div style={{ padding: solto ? 0 : 14, paddingBottom: 0, display: "flex", flexDirection: "column", gap: 8 }}>
-      <LinhaDaTaxa valor={Math.round((taxa + custoDoMeio) * 100) / 100} />
+      <LinhaDaTaxa valor={taxa} />
       {desconto > 0 && (
         <Aparece>
           <LinhaValor
@@ -368,7 +372,7 @@ export function rotuloDaParcela(m: Metodo | undefined) {
 /** o total da opção, em letra pequena e cinza dentro da lista aberta */
 export const totalDaOpcao = (m: Metodo) => `total ${reais(m.total)}`;
 
-export type Metodo = { id: string; meio: "pix" | "cartao"; parcelas: number; parcela?: number; total: number; desconto: number; acrescimo: number; rotulo: string; sub?: string };
+export type Metodo = { id: string; meio: "pix" | "cartao"; parcelas: number; parcela?: number; total: number; desconto: number; rotulo: string; sub?: string };
 
 export function PassoPagamento({ linhas, resumoDosDias, metodos, metodo, setMetodo, taxa, chegada, primeiroNome, termos }: {
   linhas: LinhaDoPedido[]; resumoDosDias: string; metodos: Metodo[]; metodo: string; setMetodo: (m: string) => void; taxa: number;
@@ -410,7 +414,7 @@ export function PassoPagamento({ linhas, resumoDosDias, metodos, metodo, setMeto
           </Aparece>
         )}
         <div style={{ height: 1, backgroundColor: K.linha3, margin: "0 -14px 12px" }} />
-        <BlocoDoTotal taxa={taxa} desconto={atual?.desconto ?? 0} custoDoMeio={atual?.acrescimo ?? 0} total={atual?.total ?? 0} solto />
+        <BlocoDoTotal taxa={taxa} desconto={atual?.desconto ?? 0} total={atual?.total ?? 0} solto />
       </Cartao>
       <Entra i={2}><T peso="medium" as="h2" style={{ marginTop: 6, fontSize: 16, color: K.tinta }}>Como você quer pagar?</T></Entra>
       {pix && (

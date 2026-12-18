@@ -116,7 +116,8 @@ function CartoesDoPedido({ p, i0, cancelado, link, aoAviso }: { p: PedidoDoClien
         ))}
         <div style={{ display: "flex", paddingTop: 10 }}>
           <T style={{ flex: 1, fontSize: 14, color: K.sub }}>Taxa de serviço</T>
-          <T style={{ fontSize: 14, color: K.sub }}>{reais(Math.round((p.taxa_servico + (p.acrescimo_parcelamento || 0)) * 100) / 100)}</T>
+          {/* taxa fixa; o custo do parcelado já está no total pago (18/12/2026) */}
+          <T style={{ fontSize: 14, color: K.sub }}>{reais(p.taxa_servico)}</T>
         </div>
         {p.desconto_pix > 0 && (
           <div style={{ display: "flex", paddingTop: 4 }}>
@@ -336,6 +337,15 @@ export function TelaDeAcompanhamento({ pedido, link, abaInicial = "pedido", aoCa
                     {`Se estiver tudo certo, confirme e o pagamento é liberado para o ${nome}. Teve problema? Relate até essa data. Sem resposta, o pagamento é liberado sozinho.`}
                   </AvisoAmbar>
                 )}
+                {/* como no contrato (fase em revisão: aviso do prazo e, logo abaixo, "Reclamar" e
+                    "Aprovar entrega" no mesmo cartão), pedido do Rafael de 18/12/2026 16:42; o relato
+                    só avisa a equipe, que decide se repassa */}
+                {p.status === "servico_feito" && aoConfirmar && (
+                  <div data-testid="acoes-da-conferencia" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                    <Botao testID="confirmar-servico" texto="Confirmar o serviço" altura={48} onPress={() => setFolha("confirmar")} />
+                    <Botao testID="relatar-problema" texto="Relatar um problema" tipo="secundario" altura={48} onPress={() => setFolha("relatar")} />
+                  </div>
+                )}
                 {p.status === "problema_relatado" && (
                   <AvisoAmbar titulo="Pagamento guardado" testID="aviso-problema">
                     {`Recebemos seu relato${p.problema_em ? ` em ${ddmm(p.problema_em)}` : ""}: ${(MOTIVOS.find((m) => m.id === p.problema?.motivo)?.t ?? "problema no serviço").toLowerCase()}. A equipe fala com você e com o ${nome} e o dinheiro só sai depois disso.`}
@@ -365,14 +375,6 @@ export function TelaDeAcompanhamento({ pedido, link, abaInicial = "pedido", aoCa
       </div>
       {podeCancelar && aba === "pedido" && (
         <Rodape><Botao testID="cancelar-pedido" texto="Cancelar pedido" tipo="secundario" onPress={() => setCancelar(true)} /></Rodape>
-      )}
-      {p.status === "servico_feito" && aba === "pedido" && aoConfirmar && (
-        <Rodape>
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            <Botao testID="confirmar-servico" texto="Confirmar o serviço" onPress={() => setFolha("confirmar")} />
-            <Botao testID="relatar-problema" texto="Relatar um problema" tipo="secundario" altura={48} onPress={() => setFolha("relatar")} />
-          </div>
-        </Rodape>
       )}
       <Folha aberta={folha === "confirmar"} aoFechar={() => setFolha(null)} titulo="Confirmar o serviço" testID="folha-confirmar">
         <div style={{ padding: "0 20px", display: "flex", flexDirection: "column", gap: 14 }}>

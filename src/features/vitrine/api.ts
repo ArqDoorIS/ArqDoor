@@ -30,7 +30,8 @@ export type Endereco = { cep: string; rua: string; numero: string; complemento: 
 export type Opcoes = {
   pix: { total: number; desconto_pix: number };
   cartao: { total: number };
-  parcelado: { parcelas: number; total: number; parcela: number; ultima: number; acrescimo: number }[];
+  // parcela = a mostrada ("Nx de R$ X"); menor = a menor possível (igual à mostrada na divisão exata)
+  parcelado: { parcelas: number; total: number; parcela: number; menor?: number; ultima: number; acrescimo: number }[];
 };
 
 export type StatusDoPedido =
