@@ -369,10 +369,24 @@ export function rotuloDaParcela(m: Metodo | undefined) {
   return `${m.parcelas}x de ${reais(valorDaParcela(m.total, m.parcelas, m.parcela))}`;
 }
 
-/** o total da opção, em letra pequena e cinza dentro da lista aberta */
-export const totalDaOpcao = (m: Metodo) => `total ${reais(m.total)}`;
+/**
+ * O total da opção, entre parênteses ao lado da parcela na lista aberta: "3x de R$ X (total R$ Y)"
+ * (Rafael, 18/12/2026 17:35; Decreto 5.903/2006, art. 3º, parágrafo único, I). No 1x a parcela já é
+ * o total, então não repete.
+ */
+export const totalDaOpcao = (m: Metodo) => (m.parcelas > 1 ? `(total ${reais(m.total)})` : "");
 
 export type Metodo = { id: string; meio: "pix" | "cartao"; parcelas: number; parcela?: number; total: number; desconto: number; rotulo: string; sub?: string };
+
+/**
+ * "Em até Nx" na opção do cartão (opção B, Rafael, 18/12/2026 17:35). N é o máximo do profissional
+ * (parcelas_max) já limitado pelo piso de R$ 10 neste carrinho: o servidor só manda as opções que
+ * cabem, então N é a maior delas. Nada se for só à vista.
+ */
+export const linhaDoParcelamento = (metodos: Metodo[]) => {
+  const max = Math.max(0, ...metodos.filter((m) => m.meio === "cartao").map((m) => m.parcelas));
+  return max > 1 ? `Em até ${max}x` : null;
+};
 
 export function PassoPagamento({ linhas, resumoDosDias, metodos, metodo, setMetodo, taxa, chegada, primeiroNome, termos }: {
   linhas: LinhaDoPedido[]; resumoDosDias: string; metodos: Metodo[]; metodo: string; setMetodo: (m: string) => void; taxa: number;
@@ -434,6 +448,8 @@ export function PassoPagamento({ linhas, resumoDosDias, metodos, metodo, setMeto
           <OpcaoDePagamento on={noCartao} aoTocar={() => { if (!noCartao) setMetodo(cartao.id); }} rotulo="Cartão de crédito" testID="meio-cartao">
             <div style={{ flex: 1, display: "flex", flexDirection: "column" }}>
               <T style={{ fontSize: 16, color: K.tinta }}>Cartão de crédito</T>
+              {/* mesma linha de apoio do Pix ("Aprovado na hora"), só quando há parcelas */}
+              {linhaDoParcelamento(metodos) && <T data-testid="linha-parcelamento" style={{ fontSize: 14, color: K.sub }}>{linhaDoParcelamento(metodos)}</T>}
             </div>
             <Bandeiras />
           </OpcaoDePagamento>
@@ -453,10 +469,12 @@ export function PassoPagamento({ linhas, resumoDosDias, metodos, metodo, setMeto
                     {cartoes.map((m) => {
                       const on = m.id === atual?.id;
                       return (
-                        <Toque key={m.id} onPress={() => { setMetodo(m.id); setParcelasAbertas(false); }} papel="radio" selecionado={on} vibra={false} rotulo={`${rotuloDaParcela(m)}, ${totalDaOpcao(m)}`} testID={`parcela-${m.parcelas}x`} fora={{ width: "100%" }}
+                        <Toque key={m.id} onPress={() => { setMetodo(m.id); setParcelasAbertas(false); }} papel="radio" selecionado={on} vibra={false} rotulo={`${rotuloDaParcela(m)} ${totalDaOpcao(m)}`.trim()} testID={`parcela-${m.parcelas}x`} fora={{ width: "100%" }}
                           style={{ minHeight: 44, padding: "8px 12px", flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: on ? K.claro : "#ffffff" }}>
-                          <T peso={on ? "medium" : "regular"} style={{ flex: 1, fontSize: 14, color: K.tinta, textAlign: "left" }}>{rotuloDaParcela(m)}</T>
-                          <T data-testid={`total-${m.parcelas}x`} style={{ fontSize: 12, color: K.sub2 }}>{totalDaOpcao(m)}</T>
+                          <T peso={on ? "medium" : "regular"} style={{ flex: 1, fontSize: 14, color: K.tinta, textAlign: "left" }}>
+                            {rotuloDaParcela(m)}
+                            {m.parcelas > 1 && <> <T data-testid={`total-${m.parcelas}x`} style={{ fontSize: 14, color: K.sub }}>{totalDaOpcao(m)}</T></>}
+                          </T>
                           {on && <Check size={15} color={K.acao} strokeWidth={2.5} />}
                         </Toque>
                       );

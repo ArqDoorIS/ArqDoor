@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { rotuloDaParcela, totalDaOpcao, type Metodo } from "@/features/vitrine/cliente/Passos";
+import { linhaDoParcelamento, rotuloDaParcela, totalDaOpcao, type Metodo } from "@/features/vitrine/cliente/Passos";
 import { DIVISAO_EXATA, PARCELA_MINIMA, cabeNaParcelaMinima, dividirEmParcelas, valorDaParcela } from "@/features/vitrine/parcelas";
 
 const m = (parcelas: number, total: number, parcela?: number): Metodo => ({ id: `c${parcelas}`, meio: "cartao", parcelas, parcela, total, desconto: 0, rotulo: "" });
@@ -13,7 +13,11 @@ describe("Vitrine: rótulo das parcelas (18/12/2026, nada que sugira acréscimo)
     expect(plano(rotuloDaParcela(m(3, 30.21)))).toBe("3x de R$ 10,07");
   });
   it("usa a parcela do servidor e o rótulo não leva o total", () => expect(plano(rotuloDaParcela(m(3, 30.22, 10.07)))).toBe("3x de R$ 10,07"));
-  it("o total fica à parte, para a lista aberta", () => expect(plano(totalDaOpcao(m(3, 30.22, 10.07)))).toBe("total R$ 30,22"));
+  it("na lista: 3x de R$ X (total R$ Y); no 1x não repete o total", () => {
+    expect(plano(`${rotuloDaParcela(m(3, 30.21, 10.07))} ${totalDaOpcao(m(3, 30.21, 10.07))}`)).toBe("3x de R$ 10,07 (total R$ 30,21)");
+    expect(plano(`${rotuloDaParcela(m(2, 30.22, 15.11))} ${totalDaOpcao(m(2, 30.22, 15.11))}`)).toBe("2x de R$ 15,11 (total R$ 30,22)");
+    expect(totalDaOpcao(m(1, 29.82))).toBe("");
+  });
   it("nenhum rótulo fala em acréscimo, juros ou à vista", () => {
     for (const x of [m(1, 29.82), m(2, 30.22), m(3, 30.22, 10.07)]) expect(`${rotuloDaParcela(x)} ${totalDaOpcao(x)}`).not.toMatch(/acr[ée]scimo|juros|à vista|sem /i);
   });
@@ -62,4 +66,10 @@ describe("Vitrine: centavos do parcelado (Rafael, 18/12/2026 15:36), mesma regra
     expect(cabeNaParcelaMinima(m(3, 30.21))).toBe(true);
     expect(cabeNaParcelaMinima(m(4, 30.2))).toBe(false);
   });
+});
+
+describe("Vitrine: \"Em até Nx\" na opção do cartão (opção B, 18/12/2026 17:35)", () => {
+  const pix: Metodo = { id: "pix", meio: "pix", parcelas: 1, total: 29.2, desconto: 0.62, rotulo: "Pix" };
+  it("N é a maior opção oferecida (máximo do profissional limitado pelo piso)", () => expect(linhaDoParcelamento([pix, m(1, 29.82), m(2, 30.22, 15.11), m(3, 30.21, 10.07)])).toBe("Em até 3x"));
+  it("só à vista: nenhuma linha", () => expect(linhaDoParcelamento([pix, m(1, 29.82)])).toBeNull());
 });
