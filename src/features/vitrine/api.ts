@@ -72,7 +72,7 @@ export type PedidoDoCliente = {
   data_agendada?: string | null;
   horario_agendado?: string | null;
   prazo_para_agendar?: string | null;
-  /** aceito, a data marcada passou e não veio "Serviço feito": o cliente pode relatar */
+  /** aceito, passaram 24 h do dia e do horário marcados e não veio "Serviço feito": o cliente pode relatar (regra no backend) */
   data_passou?: boolean;
   problema_em?: string | null;
   criado_em: string;
