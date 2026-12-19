@@ -1,11 +1,11 @@
 /**
  * Ilustrações do "Como funciona" da página do link do pedido (19/12/2026). Desenho plano, na
- * paleta da página (areia, laranja #CF450C, tinta), sem foto e sem texto dentro.
+ * paleta da página (areia, laranja, tinta), sem foto e sem texto dentro.
  */
-const L = "#CF450C";
-const LS = "#F7C9AE";
-const T = "#3A332E";
-const B = "#FFFFFF";
+const L = "var(--laranja)";
+const LS = "var(--ilusSuave)";
+const T = "var(--tinta2)";
+const B = "white";
 
 /** 1. Aceitar e conversar: celular com balões de conversa. */
 export function IlustracaoConversa() {

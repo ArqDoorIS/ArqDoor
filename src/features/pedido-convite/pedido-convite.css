@@ -11,7 +11,7 @@
 
 .pc {
   --tinta: #1A1714; --tinta2: #3A332E; --sub: #6B645E; --sub2: #8A8079; --linha2: #E6DED6;
-  --laranja: #CF450C; --laranjaTexto: #B8400E; --laranjaSuave: #FBE3D4; --areia: #F5F1ED;
+  --laranja: #CF450C; --laranjaTexto: #B8400E; --laranjaSuave: #FBE3D4; --areia: #F5F1ED; --ilusSuave: #F7C9AE;
   --sombraC: 0 0 0 1px rgba(40, 20, 5, .08);
   font-family: "PoppinsPC", system-ui, sans-serif; font-weight: 400; font-size: 14px; line-height: 1.45;
 }
