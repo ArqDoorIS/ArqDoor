@@ -9,15 +9,15 @@
  * Visual de 19/12/2026 (Rafael): ticket laranja, título fora, "Como funciona" ilustrado acima.
  * Estética do app (features/convite/web/convite.css), como a página do convite de proposta.
  */
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useParams } from "wouter";
-import { AlertTriangle, Check, Clock, Download, FileText, Images, Loader2, Lock, Smartphone, Tag, UserX, Users } from "lucide-react";
+import { AlertTriangle, Check, CheckCircle2, ChevronRight, ClipboardList, Clock, Download, FileText, Images, Loader2, Lock, Smartphone, Tag, UserX, Users, X } from "lucide-react";
 
 import "@/features/convite/web/convite.css";
 import "@/features/pedido-convite/pedido-convite.css";
 import { IlustracaoConversa, IlustracaoPagamento, IlustracaoProposta } from "@/features/pedido-convite/Ilustracoes";
 import icone from "@/features/convite/web/icone.png";
-import { apiRequest } from "@/lib/queryClient";
+import { API_BASE_URL, apiRequest } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
 import { StepConta } from "@/features/convite/StepConta";
 import { linkDoApp } from "@/lib/invite-app-link";
@@ -58,6 +58,7 @@ export default function PedidoConvitePublic() {
   const [aceitando, setAceitando] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
   const [aceite, setAceite] = useState<{ nome: string | null; contaNova: boolean } | null>(null);
+  const [visor, setVisor] = useState(false);
 
   const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
   const iphone = ehIphone(ua, typeof navigator !== "undefined" ? navigator.maxTouchPoints : 0);
@@ -161,7 +162,9 @@ export default function PedidoConvitePublic() {
   const dono = dados.papel === "dono";
   const dias = diasDesde(dados.pedido.publicado_em);
   const cidade = dados.pedido.local;
-  const ilustracoes = [IlustracaoConversa, IlustracaoProposta, IlustracaoPagamento];
+  const fotos = Math.max(0, Number(dados.pedido.fotos) || 0);
+  const urlsDasFotos = Array.from({ length: Math.min(fotos, 6) }, (_, i) => `${API_BASE_URL}/demands/convite-link/${encodeURIComponent(token)}/fotos/${i}`);
+  const paragrafos = (dados.pedido.descricao || "").split(/\n+/).map((t) => t.trim()).filter(Boolean);
   return (
     <div className="cv pc" data-testid="pedido-convite">
       <div className="pc-faixa"><div className="in">
@@ -175,20 +178,6 @@ export default function PedidoConvitePublic() {
           <p>{dono ? TEXTOS.dono : TEXTOS.sub}</p>
         </div>
 
-        <div className="pc-secao">{TEXTOS.comoFuncionaTitulo}</div>
-        <div className="pc-passos">
-          {TEXTOS.passos.map((p, i) => {
-            const Ilustracao = ilustracoes[i];
-            return (
-              <div key={i} className="pc-passo">
-                <Ilustracao />
-                <div><div className="n">PASSO {i + 1}</div><div className="t">{p.t}</div><div className="s">{p.s}</div></div>
-              </div>
-            );
-          })}
-        </div>
-
-        <div className="pc-secao">{TEXTOS.oPedido}</div>
         <section className="pc-ticket" data-testid="pedido-convite-hero">
           <div className="corpo">
             <div className="cima">
@@ -200,16 +189,46 @@ export default function PedidoConvitePublic() {
               {dados.pedido.bairro && <div className="campo"><div className="r">{TEXTOS.bairro}</div><div className="v">{dados.pedido.bairro}</div></div>}
               {cidade && <div className="campo"><div className="r">{TEXTOS.cidade}</div><div className="v">{cidade}</div></div>}
               {dias != null && <div className="campo"><div className="r">{TEXTOS.publicadoRotulo}</div><div className="v">{TEXTOS.publicado(dias).replace(/^Publicado /, "").replace(/^h/, "H")}</div></div>}
-              {dados.pedido.fotos > 0 && <div className="campo"><div className="r">{TEXTOS.fotosRotulo}</div><div className="v">{dados.pedido.fotos}</div></div>}
+              {fotos > 0 && <div className="campo"><div className="r">{TEXTOS.fotosRotulo}</div><div className="v">{fotos}</div></div>}
             </div>
           </div>
           {dados.pedido.urgente && <span className="urgente">{TEXTOS.urgente}</span>}
         </section>
 
-        <div className="pc-cartao" data-testid="pedido-convite-resumo">
-          <div className="tx">{dados.pedido.descricao || TEXTOS.semDescricao}</div>
-          {dados.pedido.pontos.length > 0 && <ul>{dados.pedido.pontos.map((p, i) => <li key={i}>{p}</li>)}</ul>}
-          {dados.pedido.fotos > 0 && <div className="fotos"><Images size={15} />{TEXTOS.fotos(dados.pedido.fotos)}</div>}
+        <div className="pc-secao">{TEXTOS.comoFuncionaTitulo}</div>
+        <ComoFunciona />
+
+        <div className="pc-secao">{TEXTOS.oPedido}</div>
+        <div className="pc-cartao" data-testid="pedido-convite-resumo" style={{ marginTop: 0, gap: 14 }}>
+          <div className="pc-bloco">
+            <span className="ic"><ClipboardList size={18} /></span>
+            <div className="f1">
+              <div className="rot">{TEXTOS.oQuePrecisa}</div>
+              <div className="tx">{paragrafos.length ? paragrafos.map((t, i) => <p key={i}>{t}</p>) : <p>{TEXTOS.semDescricao}</p>}</div>
+            </div>
+          </div>
+          {dados.pedido.pontos.length > 0 && (
+            <div className="pc-bloco">
+              <span className="ic"><CheckCircle2 size={18} /></span>
+              <div className="f1">
+                <div className="rot">{TEXTOS.pontosTitulo}</div>
+                <div className="pc-chips">{dados.pedido.pontos.map((p, i) => <span key={i} className="pc-chip"><Check size={13} />{p}</span>)}</div>
+              </div>
+            </div>
+          )}
+          {fotos > 0 && (
+            <div className="pc-bloco">
+              <span className="ic"><Images size={18} /></span>
+              <div className="f1">
+                <div className="rot">{TEXTOS.fotosTitulo}</div>
+                <button type="button" className="pc-fotos-bt" data-testid="ver-fotos" onClick={() => setVisor(true)}>
+                  <span className="pc-miniaturas">{urlsDasFotos.slice(0, 3).map((u, i) => <img key={i} src={u} alt="" referrerPolicy="no-referrer" loading="lazy" />)}</span>
+                  <span style={{ flex: 1, minWidth: 0 }}><span className="t" style={{ display: "block" }}>{TEXTOS.verFotos(fotos)}</span><span className="s" style={{ display: "block" }}>{TEXTOS.fotosApoio}</span></span>
+                  <ChevronRight size={18} color="var(--sub2)" />
+                </button>
+              </div>
+            </div>
+          )}
           <div className="privado"><Lock size={13} />{TEXTOS.privado}</div>
         </div>
 
@@ -242,6 +261,8 @@ export default function PedidoConvitePublic() {
         ))}
       </main>
 
+      {visor && urlsDasFotos.length > 0 && <VisorDeFotos urls={urlsDasFotos} fechar={() => setVisor(false)} />}
+
       {folhaAberta && (
         <FolhaBase titulo={TEXTOS.contaTitulo} fechar={() => setFolhaAberta(false)}>
           <div className="cv-form">
@@ -249,6 +270,55 @@ export default function PedidoConvitePublic() {
           </div>
         </FolhaBase>
       )}
+    </div>
+  );
+}
+
+/** "Como funciona" em carrossel (19/12/2026, 14h04): um passo por vez, com os pontinhos. */
+function ComoFunciona() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [atual, setAtual] = useState(0);
+  const ilustracoes = [IlustracaoConversa, IlustracaoProposta, IlustracaoPagamento];
+  const aoRolar = () => {
+    const el = ref.current;
+    if (!el || !el.firstElementChild) return;
+    const passo = (el.firstElementChild as HTMLElement).offsetWidth + 10;
+    setAtual(Math.max(0, Math.min(TEXTOS.passos.length - 1, Math.round(el.scrollLeft / passo))));
+  };
+  return (
+    <div data-testid="pedido-convite-como-funciona">
+      <div className="pc-carrossel" ref={ref} onScroll={aoRolar}>
+        {TEXTOS.passos.map((p, i) => {
+          const Ilustracao = ilustracoes[i];
+          return (
+            <div key={i} className="pc-passo">
+              <Ilustracao />
+              <div><div className="n">PASSO {i + 1}</div><div className="t">{p.t}</div><div className="s">{p.s}</div></div>
+            </div>
+          );
+        })}
+      </div>
+      <div className="pc-pontinhos" aria-hidden="true">{TEXTOS.passos.map((_, i) => <span key={i} className={i === atual ? "on" : ""} />)}</div>
+    </div>
+  );
+}
+
+/** Fotos do pedido em tela cheia; cada foto vem pelo código do link, nunca pelo caminho do arquivo. */
+function VisorDeFotos({ urls, fechar }: { urls: string[]; fechar: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [atual, setAtual] = useState(0);
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && fechar();
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [fechar]);
+  return (
+    <div className="pc-visor" role="dialog" aria-modal="true" aria-label={TEXTOS.fotosTitulo} data-testid="visor-de-fotos">
+      <div className="barra"><span>{TEXTOS.fotoDe(atual + 1, urls.length)}</span><button type="button" onClick={fechar} aria-label={TEXTOS.fecharFotos}><X size={20} /></button></div>
+      <div className="palco" ref={ref} onScroll={() => { const el = ref.current; if (el) setAtual(Math.round(el.scrollLeft / Math.max(1, el.clientWidth))); }}>
+        {urls.map((u, i) => <figure key={i}><img src={u} alt={TEXTOS.fotoDe(i + 1, urls.length)} referrerPolicy="no-referrer" onContextMenu={(e) => e.preventDefault()} /></figure>)}
+      </div>
+      <div className="rodape">{TEXTOS.fotosApoio}</div>
     </div>
   );
 }

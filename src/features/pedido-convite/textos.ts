@@ -35,6 +35,14 @@ export const TEXTOS = {
   publicadoRotulo: "Publicado",
   fotosRotulo: "Fotos",
   privado: "Endereço e contato do cliente aparecem depois que você aceitar.",
+  /** Ajustes de 19/12/2026, 14h04: pedido organizado e fotos antes do aceite. */
+  oQuePrecisa: "O que precisa ser feito",
+  pontosTitulo: "Pontos importantes",
+  fotosTitulo: "Fotos do pedido",
+  verFotos: (n: number) => (n === 1 ? "Ver a foto" : `Ver as ${n} fotos`),
+  fotosApoio: "Só quem tem este link vê as fotos.",
+  fotoDe: (i: number, n: number) => `Foto ${i} de ${n}`,
+  fecharFotos: "Fechar",
   baixarOApp: "Baixar o app",
   comoFunciona: [
     "Você aceita e conversa com o cliente pelo app.",

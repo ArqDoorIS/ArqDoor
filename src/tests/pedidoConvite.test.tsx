@@ -66,11 +66,16 @@ describe("antes de aceitar", () => {
     expect(screen.getByTestId("pedido-convite-hero")).toHaveTextContent("Piso e revestimento");
     expect(screen.getByTestId("pedido-convite-hero")).toHaveTextContent("Bela Vista");
     expect(screen.getByText(/São Paulo - SP/)).toBeInTheDocument();
-    expect(screen.getByText("3 fotos: você vê depois de aceitar")).toBeInTheDocument();
+    // fotos antes do aceite (19/12/2026): só pelo código do link, nunca o caminho do arquivo
+    expect(screen.getByTestId("ver-fotos")).toHaveTextContent("Ver as 3 fotos");
+    fireEvent.click(screen.getByTestId("ver-fotos"));
+    expect(screen.getByTestId("visor-de-fotos")).toBeInTheDocument();
     expect(screen.getByTestId("aceitar-pedido")).toHaveTextContent("Aceitar o pedido");
     expect(screen.getByText("Aceitar não obriga você a mandar proposta.")).toBeInTheDocument();
     expect(screen.queryByText(/recusar/i)).toBeNull();
-    expect(screen.queryAllByRole("img").filter((i) => !String(i.getAttribute("src")).includes("icone"))).toHaveLength(0);
+    const fotos = screen.queryAllByRole("img", { hidden: true }).map((i) => String(i.getAttribute("src"))).filter((src) => !src.includes("icone"));
+    expect(fotos.length).toBeGreaterThan(0);
+    for (const src of fotos) expect(src).toMatch(/\/demands\/convite-link\/tok\/fotos\/\d$/);
   });
 
   it("sem conta: o toque abre a folha da conta de profissional, sem CPF", async () => {
