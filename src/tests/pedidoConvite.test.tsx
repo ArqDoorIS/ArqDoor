@@ -103,7 +103,7 @@ describe("aceitar", () => {
     render(<PedidoConvitePublic />);
     fireEvent.click(await screen.findByTestId("aceitar-pedido"));
     expect(await screen.findByText("Pronto, você aceitou o pedido de Ana")).toBeInTheDocument();
-    expect(screen.getByText(/Baixe e entre com a sua conta/)).toBeInTheDocument();
+    expect(screen.getByText(/já está na sua conta. Baixe o app e entre com a sua conta/)).toBeInTheDocument();
     expect(screen.getByTestId("baixar-o-app").getAttribute("href")).toContain("play.google.com");
     // sem saída para seguir no site
     expect(screen.queryByText(/continuar no site/i)).toBeNull();

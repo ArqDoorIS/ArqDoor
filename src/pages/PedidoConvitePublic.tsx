@@ -326,19 +326,30 @@ function VisorDeFotos({ urls, fechar }: { urls: string[]; fechar: () => void }) 
 /** Passo 3, obrigatório: o resto (conversa e proposta) é no app. Sem botão para seguir no site. */
 function BaixarOApp({ jaAceitouAntes, nome, contaNova, abrirNoApp, iphone }: { jaAceitouAntes: boolean; nome: string | null; contaNova: boolean; abrirNoApp: string | null; iphone: boolean }) {
   return (
-    <div className="cv" data-testid="pedido-convite-baixar">
-      <Topo />
-      <div className="vazio">
-        <div className="bola"><Check className="ico" style={{ width: 30, height: 30 }} /></div>
-        <h1>{jaAceitouAntes ? TEXTOS.jaAceitouTitulo : TEXTOS.baixarTitulo(nome)}</h1>
-        <p>{jaAceitouAntes ? TEXTOS.jaAceitou(nome) : contaNova ? TEXTOS.baixarCorpoNovo(nome) : TEXTOS.baixarCorpoExistente(nome)}</p>
-        {iphone ? (
-          <div className="nota"><Smartphone className="ico" style={{ width: 16, height: 16, marginTop: 1 }} /><span>{TEXTOS.iphoneDepoisDoAceite}</span></div>
-        ) : (
-          <a className="btn cheio largo" href={PLAY} target="_blank" rel="noreferrer" data-testid="baixar-o-app">{TEXTOS.baixarBotao}</a>
-        )}
-        {abrirNoApp && <a className="btn linha largo" href={abrirNoApp} data-testid="abrir-no-app">{TEXTOS.jaTemAppAbrir}</a>}
-      </div>
+    <div className="cv pc" data-testid="pedido-convite-baixar">
+      <div className="pc-faixa"><div className="in">
+        <a className="pc-marca" href="/"><img src={icone} alt="" />ArqDoor</a>
+      </div></div>
+      <main className="pc-col">
+        <div className="pc-feito"><Check size={30} /></div>
+        <div className="pc-cab" style={{ textAlign: "center" }}>
+          <h1>{jaAceitouAntes ? TEXTOS.jaAceitouTitulo : TEXTOS.baixarTitulo(nome)}</h1>
+          <p style={{ fontSize: 14 }}>{jaAceitouAntes ? TEXTOS.jaAceitou(nome) : contaNova ? TEXTOS.baixarCorpoNovo(nome) : TEXTOS.baixarCorpoExistente(nome)}</p>
+        </div>
+        <div className="pc-cartao pc-passos-final">
+          {TEXTOS.baixarPassos.map((t, i) => (
+            <div key={i} className="linha"><span className="num">{i + 1}</span><span>{t}</span></div>
+          ))}
+        </div>
+        <div className="pc-acao">
+          {iphone ? (
+            <div className="nota"><Smartphone className="ico" style={{ width: 16, height: 16, marginTop: 1 }} /><span>{TEXTOS.iphoneDepoisDoAceite}</span></div>
+          ) : (
+            <a className="pc-btl" href={PLAY} target="_blank" rel="noreferrer" data-testid="baixar-o-app"><Download size={18} />{TEXTOS.baixarBotao}</a>
+          )}
+          {abrirNoApp && <a className="pc-nota" href={abrirNoApp} data-testid="abrir-no-app">{TEXTOS.jaTemAppAbrir}</a>}
+        </div>
+      </main>
     </div>
   );
 }

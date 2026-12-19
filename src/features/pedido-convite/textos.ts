@@ -62,10 +62,17 @@ export const TEXTOS = {
   contaSub: "Crie a sua conta de profissional ou entre com a que você já tem.",
 
   baixarTitulo: (nome: string | null) => (nome ? `Pronto, você aceitou o pedido de ${nome}` : "Pronto, você aceitou o pedido"),
+  // 19/12/2026 (Rafael): dizer com todas as letras que o pedido já está na conta dele
   baixarCorpoNovo: (nome: string | null) =>
-    `A conversa com ${nome || "o cliente"} e a sua proposta ficam no app ArqDoor. Baixe e entre com o e-mail que você acabou de cadastrar.`,
+    `O pedido${nome ? ` de ${nome}` : ""} já está na sua conta. Baixe o app e entre com o e-mail que você acabou de cadastrar.`,
   baixarCorpoExistente: (nome: string | null) =>
-    `A conversa com ${nome || "o cliente"} e a sua proposta ficam no app ArqDoor. Baixe e entre com a sua conta.`,
+    `O pedido${nome ? ` de ${nome}` : ""} já está na sua conta. Baixe o app e entre com a sua conta.`,
+  baixarPassos: [
+    "Baixe o app ArqDoor",
+    "Entre com a mesma conta",
+    "Em Pedidos, toque em \"Aceito por link\": o chat com o cliente abre direto",
+    "A IA já deixou um rascunho da proposta para você ajustar",
+  ],
   baixarBotao: "Baixar o app",
   jaTemAppAbrir: "Já tem o app? Abrir no app",
 

@@ -111,3 +111,10 @@
 .pc .pc-btl:active { transform: scale(.98); }
 .pc .pc-btl[disabled] { opacity: .6; }
 .pc .pc-nota { text-align: center; font-size: 12.5px; color: var(--sub); }
+
+/* tela final: o pedido já está na conta, baixar o app (19/12/2026) */
+.pc .pc-feito { width: 64px; height: 64px; border-radius: 50%; margin: 28px auto 0; background: #E6F4EA; color: #1E6B3A; display: flex; align-items: center; justify-content: center; }
+.pc .pc-passos-final { margin-top: 18px; gap: 12px; }
+.pc .pc-passos-final .linha { display: flex; gap: 12px; align-items: flex-start; font-size: 14px; color: var(--tinta2); }
+.pc .pc-passos-final .num { width: 24px; height: 24px; border-radius: 50%; background: var(--laranja); color: #fff; font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center; flex: none; }
+.pc a.pc-btl { text-decoration: none; color: #fff; }
