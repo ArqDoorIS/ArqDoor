@@ -51,5 +51,9 @@ describe("Vitrine: texto do estorno (Rafael, 18/12/2026 17:04: estimativa, nunca
       expect(m[0].texto).toContain(ESTIMATIVA);
       expect(m[0].texto).not.toMatch(/garant/i);
     }
+  });  it("estorno decidido pela equipe depois de problema relatado também traz a estimativa (6d, 18/12/2026)", () => {
+    const m = momentosDoPedido(pedido("estorno_pendente", [{ tipo: "equipe_estornou", em: "2026-12-23T15:01:00Z" }]));
+    expect(m[0].texto).toContain("em geral em até 2 dias úteis");
+    expect(m[0].cartoes?.[0]).toMatchObject({ t: "Estorno", s: "em andamento" });
   });
 });
