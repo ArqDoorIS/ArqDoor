@@ -16,7 +16,7 @@ import { IconeDoItem, SimboloArqDoor } from "./icones";
 import { K, T, Toque, reais } from "./pecas";
 
 export type OpcionalDaLista = { id: number; nome: string; preco_vitrine: number };
-export type ItemDaLista = { id: number; nome: string; descricao: string | null; unidade: string; preco_vitrine: number; disponivel: boolean; foto: string | null; categoria?: string | null; opcionais?: OpcionalDaLista[] };
+export type ItemDaLista = { id: number; nome: string; descricao: string | null; unidade: string; preco_vitrine: number; disponivel: boolean; foto: string | null; categoria?: string | null; icone?: string | null; opcionais?: OpcionalDaLista[] };
 
 /** Itens em seções, na ordem em que cada categoria aparece pela primeira vez. */
 export function secoesDaLista(itens: ItemDaLista[]): { nome: string; itens: ItemDaLista[] }[] {
@@ -80,7 +80,7 @@ export function FotoOuIcone({ item, tam = 72, raio = 8 }: { item: ItemDaLista; t
   if (item.foto) return <img src={item.foto} alt={`Foto de ${item.nome.toLowerCase()}`} style={{ flex: "none", width: tam, height: tam, borderRadius: raio, objectFit: "cover", display: "block" }} />;
   return (
     <div style={{ flex: "none", width: tam, height: tam, borderRadius: raio, background: "#f1ece7", color: "#5c534c", display: "flex", alignItems: "center", justifyContent: "center" }}>
-      <IconeDoItem nome={item.nome} />
+      <IconeDoItem nome={item.nome} icone={item.icone} />
     </div>
   );
 }

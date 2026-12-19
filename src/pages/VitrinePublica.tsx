@@ -145,7 +145,7 @@ export default function VitrinePublica() {
   }, [endereco, chaveDoCarrinho]); // eslint-disable-line react-hooks/exhaustive-deps
   const cotado = cotacao?.chave === chaveDoCarrinho ? cotacao.c : null;
   const linhas: LinhaDoPedido[] = escolhidos.map((i) => ({
-    id: i.id, nome: i.nome, foto: i.foto, qtd: carrinho[i.id],
+    id: i.id, nome: i.nome, foto: i.foto, icone: i.icone, qtd: carrinho[i.id],
     detalhe: linhaDosOpcionais(carrinho[i.id], i, escolhas[i.id]) ?? detalhe(i.descricao),
     unitario: pedido?.itens.find((c) => c.item_id === i.id)?.preco_vitrine ?? cotado?.itens.find((c) => c.id === i.id)?.preco_vitrine ?? unitarioCom(i, escolhas[i.id]),
   }));

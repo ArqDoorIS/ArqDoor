@@ -3,7 +3,8 @@
  * components/estetica/SimboloArqDoor.tsx), o logo do Pix, a tomada do checkout e os ícones dos
  * itens sem foto (os do Claude Design, marca opção 2 da v4).
  */
-import type { ReactNode } from "react";
+import { createElement, type ReactNode } from "react";
+import { iconeDoItem, iconePeloNome } from "./pacote-de-icones";
 import { K } from "./pecas";
 
 const CAIXA = { x: 4, y: 4, w: 732, h: 392 } as const;
@@ -52,24 +53,14 @@ export function IconeLuz({ cor = K.tinta }: { cor?: string }) {
   return <Traco tam={24} larg={1.8} cor={cor}><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" /><path d="M9 18h6" /><path d="M10 22h4" /></Traco>;
 }
 
-/** Ícone do item sem foto, pelo nome (os desenhos da v4); sem palavra conhecida, a chave. */
-export function tipoDoItem(nome: string): "interruptor" | "tomada" | "luz" | "pendente" | "chuveiro" | "geral" {
-  const n = nome.toLowerCase();
-  if (n.includes("interruptor")) return "interruptor";
-  if (n.includes("pendente")) return "pendente";
-  if (n.includes("chuveiro")) return "chuveiro";
-  if (/luz|lumin|l[aâ]mpada|plafon|ilumina/.test(n)) return "luz";
-  if (n.includes("tomada") || n.includes("fio") || /el[eé]tric/.test(n)) return "tomada";
-  return "geral";
-}
+/** Ícone do item sem foto: o que a IA escolheu do pacote (pacote-de-icones.ts, igual ao do app) ou, sem escolha, pelo nome (Rafael, 19/12/2026, 13h19). */
+export const tipoDoItem = iconePeloNome;
 
-export function IconeDoItem({ nome, tam = 26 }: { nome: string; tam?: number }) {
-  switch (tipoDoItem(nome)) {
-    case "interruptor": return <Traco tam={tam}><rect x="4" y="4" width="16" height="16" rx="4" /><rect x="9" y="7" width="6" height="10" rx="2" /></Traco>;
-    case "tomada": return <Traco tam={tam}><path d="M3 12h5a3 3 0 0 0 3-3V5" /><path d="M21 12h-5a3 3 0 0 0-3 3v4" /><circle cx="11" cy="4" r="1" /><circle cx="13" cy="20" r="1" /></Traco>;
-    case "pendente": return <Traco tam={tam}><path d="M12 3v6" /><path d="M6 15a6 6 0 0 1 12 0z" /><path d="M10 18a2 2 0 0 0 4 0" /></Traco>;
-    case "luz": return <Traco tam={tam}><path d="M12 3v6" /><path d="M6 15a6 6 0 0 1 12 0z" /><path d="M10 18a2 2 0 0 0 4 0" /></Traco>;
-    case "chuveiro": return <Traco tam={tam}><path d="M5 20V8a4 4 0 0 1 4-4h2a4 4 0 0 1 4 4" /><path d="M12 9h6" /><path d="M13 13v1M15 13v1M17 13v1M14 16v1M16 16v1" /></Traco>;
-    default: return <Traco tam={tam}><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" /></Traco>;
-  }
+export function IconeDoItem({ nome, icone, tam = 26 }: { nome: string; icone?: string | null; tam?: number }) {
+  const { nos } = iconeDoItem({ nome, icone });
+  return (
+    <svg aria-hidden="true" width={tam} height={tam} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
+      {nos.map(([tag, a], k) => createElement(tag, { key: `${tag}-${k}`, ...a }))}
+    </svg>
+  );
 }

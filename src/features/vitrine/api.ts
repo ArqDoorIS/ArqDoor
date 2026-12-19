@@ -11,6 +11,8 @@ export type ItemPublico = {
   foto_url: string | null;
   /** seção e aba da listagem (null = "Serviços") */
   categoria?: string | null;
+  /** chave do pacote de ícones escolhida pela IA (null = pelo nome) */
+  icone?: string | null;
   /** o cliente escolhe na janela do item; cada um soma ao preço por unidade */
   opcionais?: OpcionalPublico[];
 };

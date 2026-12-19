@@ -11,7 +11,7 @@ import { valorDaParcela } from "../parcelas";
 
 export const SOBRE_A_TAXA = "Cobre o repasse ao profissional e a tarifa do meio de pagamento. É cobrada uma vez por pedido.";
 
-export type LinhaDoPedido = { id: number; nome: string; detalhe: string | null; unitario: number; qtd: number; foto: string | null };
+export type LinhaDoPedido = { id: number; nome: string; detalhe: string | null; unitario: number; qtd: number; foto: string | null; icone?: string | null };
 
 /* ---------- datas: os próximos 6 dias (sem domingo) e as janelas de 2 horas ---------- */
 
@@ -158,8 +158,8 @@ export function BlocoDoTotal({ taxa, desconto = 0, total, i = 0, solto }: { taxa
 
 function IconeDaLinha({ l }: { l: LinhaDoPedido }) {
   // como no checkout aprovado (171a6fb): ícone de traço, sem a foto da listagem
-  const tipo = tipoDoItem(l.nome);
-  return <div style={{ width: 52, height: 52, borderRadius: 12, backgroundColor: K.fundo, display: "flex", alignItems: "center", justifyContent: "center", flex: "none", color: K.tinta }}>{tipo === "tomada" ? <IconeTomada /> : tipo === "luz" ? <IconeLuz /> : <IconeDoItem nome={l.nome} tam={24} />}</div>;
+  const tipo = l.icone || tipoDoItem(l.nome);
+  return <div style={{ width: 52, height: 52, borderRadius: 12, backgroundColor: K.fundo, display: "flex", alignItems: "center", justifyContent: "center", flex: "none", color: K.tinta }}>{tipo === "tomada" ? <IconeTomada /> : tipo === "luz" ? <IconeLuz /> : <IconeDoItem nome={l.nome} icone={l.icone} tam={24} />}</div>;
 }
 
 function ContadorDoPasso({ n, aoMudar, nome }: { n: number; aoMudar: (n: number) => void; nome: string }) {
