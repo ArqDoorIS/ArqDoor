@@ -21,8 +21,8 @@ import { CardForm } from "@/features/payments/components/CardForm";
 import { cartaoDisponivel } from "@/lib/pagarme";
 import { aceitarTermos, buscarMinhaSituacao, type SituacaoDosTermos } from "@/features/termos/api";
 import {
-  ErroDaVitrine, conferirPagamento, criarPedido, escolherPagamento, lerVitrine, pagarSimulado,
-  type Cobranca, type PedidoDoCliente, type VitrinePublica as Dados,
+  ErroDaVitrine, conferirPagamento, cotarCarrinho, criarPedido, escolherPagamento, lerVitrine, pagarSimulado,
+  type Cobranca, type Cotacao, type PedidoDoCliente, type VitrinePublica as Dados,
 } from "@/features/vitrine/api";
 import { Listagem, linhaDosOpcionais, nomeDoCabecalho, unitarioCom, type ItemDaLista } from "@/features/vitrine/cliente/Listagem";
 import { FolhaComoFunciona, JanelaDoItem } from "@/features/vitrine/cliente/JanelaDoItem";
@@ -126,15 +126,34 @@ export default function VitrinePublica() {
 
   const itens: ItemDaLista[] = useMemo(() => (dados?.vitrine.itens ?? []).map((i) => ({ ...i, foto: urlDaFoto(i.foto_url) })), [dados]);
   const escolhidos = itens.filter((i) => (carrinho[i.id] ?? 0) > 0);
+  /*
+   * Custos fixos dentro do preço (19/12/2026): o preço da lista e da janela é o do item sozinho; no
+   * carrinho, o servidor divide os custos fixos do pedido entre as unidades e cada preço desce. Os
+   * números do carrinho vêm da cotação; enquanto ela não chega, vale o preço da lista (nunca menor).
+   */
+  const chaveDoCarrinho = escolhidos.map((i) => `${i.id}:${carrinho[i.id]}:${(escolhas[i.id] ?? []).join("+")}`).join(",");
+  const [cotacao, setCotacao] = useState<{ chave: string; c: Cotacao } | null>(null);
+  useEffect(() => {
+    if (!endereco || !chaveDoCarrinho) return;
+    let vivo = true;
+    const t = setTimeout(() => {
+      cotarCarrinho(endereco, escolhidos.map((i) => ({ id: i.id, quantidade: carrinho[i.id], ...(escolhas[i.id]?.length ? { opcionais: escolhas[i.id] } : {}) })))
+        .then((c) => { if (vivo) setCotacao({ chave: chaveDoCarrinho, c }); })
+        .catch(() => undefined);
+    }, 200);
+    return () => { vivo = false; clearTimeout(t); };
+  }, [endereco, chaveDoCarrinho]); // eslint-disable-line react-hooks/exhaustive-deps
+  const cotado = cotacao?.chave === chaveDoCarrinho ? cotacao.c : null;
   const linhas: LinhaDoPedido[] = escolhidos.map((i) => ({
     id: i.id, nome: i.nome, foto: i.foto, qtd: carrinho[i.id],
     detalhe: linhaDosOpcionais(carrinho[i.id], i, escolhas[i.id]) ?? detalhe(i.descricao),
-    unitario: unitarioCom(i, escolhas[i.id]),
+    unitario: pedido?.itens.find((c) => c.item_id === i.id)?.preco_vitrine ?? cotado?.itens.find((c) => c.id === i.id)?.preco_vitrine ?? unitarioCom(i, escolhas[i.id]),
   }));
-  const soma = Math.round(linhas.reduce((s, l) => s + l.unitario * l.qtd, 0) * 100) / 100;
   const qtd = linhas.reduce((s, l) => s + l.qtd, 0);
-  const taxa = qtd > 0 ? dados?.vitrine.taxa_servico ?? 0 : 0;
-  const total = Math.round((soma + taxa) * 100) / 100;
+  const soma = cotado ? cotado.soma_itens : Math.round(linhas.reduce((s, l) => s + l.unitario * l.qtd, 0) * 100) / 100;
+  // a linha "Taxa de serviço" só existe na regra antiga (o servidor manda 0 desde 19/12/2026)
+  const taxa = qtd > 0 ? (cotado ? cotado.taxa_servico : dados?.vitrine.taxa_servico ?? 0) : 0;
+  const total = cotado ? cotado.total : Math.round((soma + taxa) * 100) / 100;
 
   const ir = (e: Etapa) => { setErro(null); setDir(ORDEM.indexOf(e) >= ORDEM.indexOf(etapa) ? 1 : -1); setEtapa(e); };
   const mudar = (id: number, n: number) => { setPedido(null); setCarrinho((c) => ({ ...c, [id]: Math.max(0, Math.min(99, n)) })); };

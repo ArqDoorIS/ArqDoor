@@ -128,19 +128,16 @@ function LinhaDaTaxa({ valor }: { valor: number }) {
 }
 
 /**
- * a faixa do total: taxa de serviço, desconto do Pix quando marcado e o total.
- * No cartão parcelado não há linha à parte (pedido do Rafael, 18/12/2026: nada que sugira
- * acréscimo): o custo do meio entra na taxa de serviço, que já "cobre a tarifa do meio de
- * pagamento", e a conta da faixa continua fechando com o total.
- */
-/**
- * Taxa de serviço fixa por pedido (R$ 4,82), em qualquer meio (18/12/2026). O custo do parcelado
- * vem embutido nas parcelas, como no Mercado Livre: no parcelado só o Total muda.
+ * a faixa do total: desconto do Pix quando marcado e o total.
+ * Sem linha de taxa (Rafael, 19/12/2026): o repasse ao profissional e a tarifa do cartão já estão
+ * no preço dos itens. A linha "Taxa de serviço" só aparece em pedido antigo, com taxa maior que zero.
+ * No cartão parcelado não há linha à parte (18/12/2026: nada que sugira acréscimo): o custo do
+ * parcelado vem embutido nas parcelas, como no Mercado Livre, e só o Total muda.
  */
 export function BlocoDoTotal({ taxa, desconto = 0, total, i = 0, solto }: { taxa: number; desconto?: number; total: number; i?: number; solto?: boolean }) {
   const corpo = (
     <div style={{ padding: solto ? 0 : 14, paddingBottom: 0, display: "flex", flexDirection: "column", gap: 8 }}>
-      <LinhaDaTaxa valor={taxa} />
+      {taxa > 0 && <LinhaDaTaxa valor={taxa} />}
       {desconto > 0 && (
         <Aparece>
           <LinhaValor

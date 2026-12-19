@@ -117,6 +117,21 @@ export const identificarCelular = (celular: string) =>
 
 export const lerVitrine = (endereco: string) => chamar<VitrinePublica>("GET", `/vitrine/publica/${encodeURIComponent(endereco)}`);
 
+/**
+ * Cotação do carrinho sem login (19/12/2026): os custos fixos do pedido (repasse e fixo do cartão)
+ * entram uma vez, divididos entre as unidades dos itens, então o preço de cada item depende do
+ * carrinho inteiro. O site mostra estes números enquanto o cliente monta o pedido.
+ */
+export type Cotacao = {
+  itens: { id: number; quantidade: number; preco_vitrine: number; subtotal: number; opcionais: { id: number; preco_vitrine: number }[] }[];
+  soma_itens: number;
+  taxa_servico: number;
+  total: number;
+  opcoes: Opcoes;
+};
+export const cotarCarrinho = (endereco: string, itens: { id: number; quantidade: number; opcionais?: number[] }[]) =>
+  chamar<Cotacao>("POST", `/vitrine/publica/${encodeURIComponent(endereco)}/cotacao`, { itens });
+
 export const criarPedido = (endereco: string, corpo: { itens: { id: number; quantidade: number; opcionais?: number[] }[]; datas: Dia[]; endereco: Endereco; observacao?: string }) =>
   chamar<{ pedido: PedidoDoCliente }>("POST", `/vitrine/publica/${encodeURIComponent(endereco)}/pedidos`, corpo).then((b) => b.pedido);
 

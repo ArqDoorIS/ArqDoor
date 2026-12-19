@@ -151,11 +151,13 @@ function CartoesDoPedido({ p, i0, cancelado, link, aoAviso }: { p: PedidoDoClien
             <T peso="medium" style={{ fontSize: 15, color: K.tinta }}>{reais(it.subtotal)}</T>
           </div>
         ))}
-        <div style={{ display: "flex", paddingTop: 10 }}>
-          <T style={{ flex: 1, fontSize: 14, color: K.sub }}>Taxa de serviço</T>
-          {/* taxa fixa; o custo do parcelado já está no total pago (18/12/2026) */}
-          <T style={{ fontSize: 14, color: K.sub }}>{reais(p.taxa_servico)}</T>
-        </div>
+        {/* taxa de serviço só em pedido antigo; desde 19/12/2026 o repasse e a tarifa do cartão vão no preço dos itens */}
+        {p.taxa_servico > 0 && (
+          <div style={{ display: "flex", paddingTop: 10 }}>
+            <T style={{ flex: 1, fontSize: 14, color: K.sub }}>Taxa de serviço</T>
+            <T style={{ fontSize: 14, color: K.sub }}>{reais(p.taxa_servico)}</T>
+          </div>
+        )}
         {p.desconto_pix > 0 && (
           <div style={{ display: "flex", paddingTop: 4 }}>
             <T style={{ flex: 1, fontSize: 14, color: K.verdeTexto }}>Desconto no Pix</T>

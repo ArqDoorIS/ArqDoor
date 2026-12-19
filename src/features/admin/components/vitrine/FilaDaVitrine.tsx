@@ -18,8 +18,10 @@ export type LinhaDaFila = {
   data_passou_sem_servico_feito?: boolean; data_agendada?: string | null; horario_agendado?: string | null;
   historico?: Evento[]; fotos_do_servico?: { url: string; recebida_em: string }[];
   prazo_para_confirmar?: string | null; janela_de_confirmacao?: "24h" | "3d"; foto_pendente?: boolean;
-  /** confirmado_em mais 2 dias úteis (18/12/2026 18h39); null sem confirmação */
+  /** 2 dias úteis depois de o valor ficar disponível (19/12/2026); no cartão, o da 1ª parcela; null sem confirmação */
   repasse_previsto_ate?: string | null;
+  /** no cartão, um repasse por parcela, mês a mês (sem antecipação); no Pix, um só */
+  repasses_previstos?: { parcela: number; disponivel_em: string; ate: string }[];
 };
 
 /** Repasse liberado que passou do prazo de 2 dias úteis. */
@@ -154,7 +156,7 @@ export function ItemDaFila({ l, aoMudar }: { l: LinhaDaFila; aoMudar: () => void
       </div>
       <p className="mt-1 text-sm text-slate-600">
         {l.status === "estorno_pendente" && <>{MOTIVO_DO_ESTORNO[l.motivo ?? ""] ?? l.motivo}. Devolver ao cliente o total cobrado. </>}
-        {l.status === "confirmado" && <>Pagar ao profissional ({l.confirmado_por === "cliente" ? "o cliente confirmou" : l.confirmado_por === "equipe" ? "a equipe liberou" : l.confirmado_por === "nao_manifestacao" ? "cliente não se manifestou" : "confirmado no fim do prazo"}). {l.repasse_previsto_ate && <span className={atrasado ? "font-semibold text-rose-700" : "font-medium text-slate-800"} data-testid={`prazo-repasse-${l.codigo}`}>{atrasado ? `Prazo do repasse vencido em ${quando(l.repasse_previsto_ate)}.` : `Repassar até ${quando(l.repasse_previsto_ate)}.`}</span>} </>}
+        {l.status === "confirmado" && <>Pagar ao profissional ({l.confirmado_por === "cliente" ? "o cliente confirmou" : l.confirmado_por === "equipe" ? "a equipe liberou" : l.confirmado_por === "nao_manifestacao" ? "cliente não se manifestou" : "confirmado no fim do prazo"}). {l.repasse_previsto_ate && <span className={atrasado ? "font-semibold text-rose-700" : "font-medium text-slate-800"} data-testid={`prazo-repasse-${l.codigo}`}>{atrasado ? `Prazo do repasse vencido em ${quando(l.repasse_previsto_ate)}.` : `Repassar até ${quando(l.repasse_previsto_ate)}.`}</span>} {(l.repasses_previstos?.length ?? 0) > 1 && <span data-testid={`parcelas-repasse-${l.codigo}`}>Cartão em {l.repasses_previstos!.length}x, mês a mês: {l.repasses_previstos!.map((r) => `${r.parcela}ª até ${quando(r.ate)}`).join(" · ")}. </span>}</>}
         {l.status === "em_liberacao" && <>Prazo para confirmar ({l.janela_de_confirmacao === "3d" ? "3 dias" : "24 h"}) venceu em {quando(l.prazo_para_confirmar)} sem resposta do cliente. </>}
         {l.status === "problema_relatado" && <>{MOTIVO_DO_PROBLEMA[l.problema?.motivo ?? ""] ?? "Problema"}{l.problema?.texto ? `: "${l.problema.texto.replace(/[.!?]+$/, "")}"` : ""}. </>}
         {l.meio === "pix" ? "Pix" : l.parcelas && l.parcelas > 1 ? `Cartão em ${l.parcelas}x` : "Cartão"}, pago {quando(l.pago_em)}
