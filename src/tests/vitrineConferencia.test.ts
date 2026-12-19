@@ -44,7 +44,7 @@ describe("Vitrine: conferência do cliente em 3 dias", () => {
 });
 
 describe("Vitrine: texto do estorno (Rafael, 18/12/2026 17:04: estimativa, nunca garantia)", () => {
-  const ESTIMATIVA = "Estorno em geral em até 2 dias úteis.";
+  const ESTIMATIVA = "Estorno automático, em geral em até 2 dias úteis.";
   it("sem resposta, recusado e cancelado pelo cliente trazem a estimativa no histórico", () => {
     for (const tipo of ["prazo_vencido", "recusado", "cancelado"]) {
       const m = momentosDoPedido(pedido("estorno_pendente", [{ tipo, em: "2026-12-23T15:01:00Z" }]));

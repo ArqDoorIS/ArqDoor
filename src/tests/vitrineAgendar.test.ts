@@ -43,7 +43,7 @@ describe("Vitrine: aceitar = marcar a data", () => {
     const m = momentosDoPedido(p);
     expect(m[0].texto).toBe("Agora ele escolhe um dos dias que você marcou, com o horário, até 23/12.");
     expect(m[1].titulo).toBe("A data não foi marcada a tempo");
-    expect(m[1].texto).toContain("Estorno em geral em até 2 dias úteis.");
+    expect(m[1].texto).toContain("Estorno automático, em geral em até 2 dias úteis.");
     const marcada = momentosDoPedido(pedido("aceito", { data_agendada: "2026-12-19", horario_agendado: "09:00" }, [
       { tipo: "data_marcada", autor: "profissional", em: "2026-12-18T17:00:00Z", dados: { data: "2026-12-19", horario: "09:00" } },
     ]));
