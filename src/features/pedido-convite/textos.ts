@@ -22,6 +22,20 @@ export const TEXTOS = {
   titulo: "Um cliente mandou um pedido para você",
   sub: "Veja o resumo. O endereço e a conversa com o cliente aparecem depois que você aceitar.",
   comoFuncionaTitulo: "Como funciona na ArqDoor",
+  /** Visual de 19/12/2026: cada passo com ilustração (título curto e uma linha de apoio). */
+  passos: [
+    { t: "Você aceita e conversa com o cliente", s: "Tudo pelo app, sem passar o seu número." },
+    { t: "A IA monta a proposta com você", s: "Fases, valores e prazos, prontos em minutos." },
+    { t: "Você recebe a cada parte pronta", s: "O cliente paga antes, com pagamento protegido." },
+  ],
+  oPedido: "O pedido",
+  tipoPadrao: "Serviço",
+  bairro: "Bairro",
+  cidade: "Cidade",
+  publicadoRotulo: "Publicado",
+  fotosRotulo: "Fotos",
+  privado: "Endereço e contato do cliente aparecem depois que você aceitar.",
+  baixarOApp: "Baixar o app",
   comoFunciona: [
     "Você aceita e conversa com o cliente pelo app.",
     "A IA monta a proposta com você.",

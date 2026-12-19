@@ -39,7 +39,7 @@ const leitura = (extra: object = {}) => ({
   data: {
     estado: "ativo",
     papel: "visitante",
-    pedido: { titulo: "Troca do piso da sala", descricao: "Piso de 20 m2. Me liga no [telefone].", pontos: ["Piso vinílico"], local: "São Paulo - SP", urgente: false, fotos: 3, publicado_em: new Date().toISOString() },
+    pedido: { titulo: "Troca do piso da sala", descricao: "Piso de 20 m2. Me liga no [telefone].", pontos: ["Piso vinílico"], local: "São Paulo - SP", bairro: "Bela Vista", servico: "Piso e revestimento", urgente: false, fotos: 3, publicado_em: new Date().toISOString() },
     ...extra,
   },
 });
@@ -60,8 +60,11 @@ afterAll(() => usarUa(uaAntes));
 describe("antes de aceitar", () => {
   it("mostra o resumo sem nome do cliente, a cidade, a contagem de fotos e um botão só", async () => {
     render(<PedidoConvitePublic />);
-    expect(await screen.findByText("Um cliente mandou um pedido para você")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 1, name: "Troca do piso da sala" })).toBeInTheDocument();
+    // visual de 19/12/2026: o título da página fica fora do ticket; o ticket traz serviço, título e bairro
+    expect(await screen.findByRole("heading", { level: 1, name: "Um cliente mandou um pedido para você" })).toBeInTheDocument();
+    expect(screen.getByTestId("pedido-convite-hero")).toHaveTextContent("Troca do piso da sala");
+    expect(screen.getByTestId("pedido-convite-hero")).toHaveTextContent("Piso e revestimento");
+    expect(screen.getByTestId("pedido-convite-hero")).toHaveTextContent("Bela Vista");
     expect(screen.getByText(/São Paulo - SP/)).toBeInTheDocument();
     expect(screen.getByText("3 fotos: você vê depois de aceitar")).toBeInTheDocument();
     expect(screen.getByTestId("aceitar-pedido")).toHaveTextContent("Aceitar o pedido");
