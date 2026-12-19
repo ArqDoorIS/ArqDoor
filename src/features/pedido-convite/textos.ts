@@ -22,6 +22,28 @@ export const TEXTOS = {
   titulo: "Um cliente mandou um pedido para você",
   sub: "Veja o resumo. O endereço e a conversa com o cliente aparecem depois que você aceitar.",
   comoFuncionaTitulo: "Como funciona na ArqDoor",
+  /** Visual de 19/12/2026: cada passo com ilustração (título curto e uma linha de apoio). */
+  passos: [
+    { t: "Você aceita e conversa com o cliente", s: "Tudo pelo app, sem passar o seu número." },
+    { t: "A IA monta a proposta com você", s: "Fases, valores e prazos, prontos em minutos." },
+    { t: "Você recebe a cada parte pronta", s: "O cliente paga antes, com pagamento protegido." },
+  ],
+  oPedido: "O pedido",
+  tipoPadrao: "Serviço",
+  bairro: "Bairro",
+  cidade: "Cidade",
+  publicadoRotulo: "Publicado",
+  fotosRotulo: "Fotos",
+  privado: "Endereço e contato do cliente aparecem depois que você aceitar.",
+  /** Ajustes de 19/12/2026, 14h04: pedido organizado e fotos antes do aceite. */
+  oQuePrecisa: "O que precisa ser feito",
+  pontosTitulo: "Pontos importantes",
+  fotosTitulo: "Fotos do pedido",
+  verFotos: (n: number) => (n === 1 ? "Ver a foto" : `Ver as ${n} fotos`),
+  fotosApoio: "Só quem tem este link vê as fotos.",
+  fotoDe: (i: number, n: number) => `Foto ${i} de ${n}`,
+  fecharFotos: "Fechar",
+  baixarOApp: "Baixar o app",
   comoFunciona: [
     "Você aceita e conversa com o cliente pelo app.",
     "A IA monta a proposta com você.",
@@ -40,10 +62,17 @@ export const TEXTOS = {
   contaSub: "Crie a sua conta de profissional ou entre com a que você já tem.",
 
   baixarTitulo: (nome: string | null) => (nome ? `Pronto, você aceitou o pedido de ${nome}` : "Pronto, você aceitou o pedido"),
+  // 19/12/2026 (Rafael): dizer com todas as letras que o pedido já está na conta dele
   baixarCorpoNovo: (nome: string | null) =>
-    `A conversa com ${nome || "o cliente"} e a sua proposta ficam no app ArqDoor. Baixe e entre com o e-mail que você acabou de cadastrar.`,
+    `O pedido${nome ? ` de ${nome}` : ""} já está na sua conta. Baixe o app e entre com o e-mail que você acabou de cadastrar.`,
   baixarCorpoExistente: (nome: string | null) =>
-    `A conversa com ${nome || "o cliente"} e a sua proposta ficam no app ArqDoor. Baixe e entre com a sua conta.`,
+    `O pedido${nome ? ` de ${nome}` : ""} já está na sua conta. Baixe o app e entre com a sua conta.`,
+  baixarPassos: [
+    "Baixe o app ArqDoor",
+    "Entre com a mesma conta",
+    "Em Pedidos, toque em \"Aceito por link\": o chat com o cliente abre direto",
+    "A IA já deixou um rascunho da proposta para você ajustar",
+  ],
   baixarBotao: "Baixar o app",
   jaTemAppAbrir: "Já tem o app? Abrir no app",
 
