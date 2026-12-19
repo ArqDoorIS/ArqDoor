@@ -1,0 +1,378 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "loja-profissional/item-da-ia.schema.json",
+  "title": "Resposta da IA de Proposta ao montar a loja (um turno)",
+  "description": "Formato que a IA devolve a cada fala, no modo estrito (pedirEstruturado do back-end): todo objeto com additionalProperties false e todos os campos em required; o que não se sabe vai como null. Sem limites de texto ou número aqui (o modo estrito ignora): quem confere é js/validar.js (conferirRespostaDaIA e aplicarRespostaDaIA). Preço, pedido mínimo e visita só entram se o profissional disse; taxa e total nunca aparecem. A IA não sugere preço (nem do catálogo interno, nem do SINAPI, nem de conhecimento geral), não fala da taxa e chama a loja de \"loja\", nunca de \"catálogo\".",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "fala",
+    "pergunta",
+    "item",
+    "dadosDaLoja",
+    "orcamento"
+  ],
+  "properties": {
+    "fala": {
+      "type": "string",
+      "description": "O que a IA diz ao profissional neste turno."
+    },
+    "pergunta": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Resumo curto da próxima pergunta (para o app mostrar como atalho), ou null."
+    },
+    "item": {
+      "description": "O item que está sendo montado ou atualizado neste turno, ou null.",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "tipo",
+            "categoria",
+            "nome",
+            "descricaoCurta",
+            "descricaoLonga",
+            "preco",
+            "unidade",
+            "icone",
+            "opcionais",
+            "ditoPeloProfissional"
+          ],
+          "properties": {
+            "id": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "null para item novo (o código cria o id); o id do rascunho para atualizar um item."
+            },
+            "tipo": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "servico",
+                    "produto"
+                  ]
+                }
+              ]
+            },
+            "categoria": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "nome": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "descricaoCurta": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "descricaoLonga": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "preco": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "Em reais. Só quando o profissional disse o valor (e então 'preco' está em ditoPeloProfissional). Nunca estimar."
+            },
+            "unidade": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "unidade",
+                    "ponto",
+                    "metro",
+                    "metro_quadrado",
+                    "servico",
+                    "hora",
+                    "diaria"
+                  ]
+                }
+              ]
+            },
+            "icone": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "tomada",
+                    "luz",
+                    "lustre",
+                    "quadro",
+                    "chuveiro",
+                    "caixa",
+                    "fio",
+                    "ferramenta"
+                  ]
+                }
+              ]
+            },
+            "opcionais": {
+              "description": "A lista inteira de opcionais do item (substitui a anterior), ou null para não mexer.",
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "id",
+                      "nome",
+                      "obs",
+                      "preco",
+                      "precoDito",
+                      "cobranca"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "nome": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "obs": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "preco": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "precoDito": {
+                        "type": "boolean",
+                        "description": "true só se o profissional disse o preço deste opcional."
+                      },
+                      "cobranca": {
+                        "anyOf": [
+                          {
+                            "type": "null"
+                          },
+                          {
+                            "type": "string",
+                            "enum": [
+                              "por_unidade",
+                              "por_pedido"
+                            ]
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              ]
+            },
+            "ditoPeloProfissional": {
+              "type": "array",
+              "description": "Campos que o profissional disse com as próprias palavras. O resto é sugestão da IA e fica marcado para ele conferir.",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "tipo",
+                  "categoria",
+                  "nome",
+                  "descricaoCurta",
+                  "descricaoLonga",
+                  "preco",
+                  "unidade",
+                  "icone",
+                  "opcionais"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "dadosDaLoja": {
+      "description": "Zonas e regras que o profissional informou neste turno, ou null.",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "servicoEmCasa",
+            "entregaDeProdutos",
+            "pedidoMinimo",
+            "visita",
+            "ditoPeloProfissional"
+          ],
+          "properties": {
+            "servicoEmCasa": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "bairros",
+                    "area",
+                    "raioKm",
+                    "horario"
+                  ],
+                  "properties": {
+                    "bairros": {
+                      "type": [
+                        "array",
+                        "null"
+                      ],
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "area": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "raioKm": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "horario": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              ]
+            },
+            "entregaDeProdutos": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "area",
+                    "raioKm",
+                    "prazo"
+                  ],
+                  "properties": {
+                    "area": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "raioKm": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "prazo": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              ]
+            },
+            "pedidoMinimo": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "visita": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "ditoPeloProfissional": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "servicoEmCasa",
+                  "entregaDeProdutos",
+                  "pedidoMinimo",
+                  "visita"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "orcamento": {
+      "description": "Quando o profissional diz \"depende\" ou \"tem que ver\": o serviço vai para o card \"Pedir orçamento\", sem preço. Senão, null.",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "servico"
+          ],
+          "properties": {
+            "servico": {
+              "type": "string"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

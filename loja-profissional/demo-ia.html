@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Montar a loja com a IA · demonstração · ArqDoor</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="css/loja.css">
+<style>
+.demo{max-width:440px;margin:0 auto;min-height:100vh;background:var(--bg);padding:16px 16px 120px;display:flex;flex-direction:column;gap:14px}
+.demo h1{margin:0;font-size:19px;font-weight:500}
+.demo .sub{margin:0;font-size:12px;color:var(--ink3);line-height:1.45}
+.chat{display:flex;flex-direction:column;gap:10px}
+.bal{max-width:88%;padding:10px 14px;border-radius:16px;font-size:13px;line-height:1.45}
+.bal.eu{align-self:flex-end;background:var(--ink);color:#fff;border-bottom-right-radius:4px}
+.bal.ia{align-self:flex-start;background:#fff;border:1px solid var(--line);border-bottom-left-radius:4px}
+.bal details{margin-top:6px;font-size:11px;color:var(--ink3)}
+.bal pre{white-space:pre-wrap;word-break:break-word;font-size:10.5px;margin:6px 0 0}
+.rasc{display:flex;flex-direction:column;gap:10px}
+.it{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.it.ok{border-color:#a5d6a7}
+.it b{font-weight:500;font-size:14px}
+.it .lin{font-size:12px;color:var(--ink3)}
+.chips2{display:flex;gap:6px;flex-wrap:wrap}
+.chip-f{padding:2px 8px;border-radius:999px;font-size:11px;font-weight:500}
+.chip-f.falta{background:#fdecea;color:#a12a1a}
+.chip-f.a_confirmar{background:#fff4e5;color:#8a4b00}
+.chip-f.invalido{background:#fdecea;color:#a12a1a}
+.chip-f.pronto{background:#e3f3e6;color:var(--ok)}
+.btn{height:40px;padding:0 16px;border-radius:999px;border:1.5px solid var(--deep);background:#fff;color:var(--deep);font-size:13px;font-weight:500;cursor:pointer;align-self:flex-start}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.rodape{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:440px;background:#fff;border-radius:22px 22px 0 0;box-shadow:0 -8px 24px rgba(31,27,24,.12);padding:12px 16px calc(16px + env(safe-area-inset-bottom));display:flex;gap:8px}
+.rodape .cta{flex:1;height:46px;font-size:14px}
+.status{font-size:12px;color:var(--ink3);margin:0}
+</style>
+</head>
+<body>
+<div class="demo">
+  <div>
+    <h1>Montar a loja com a IA</h1>
+    <p class="sub">Demonstração com falas fixas: nenhuma IA é chamada e nada é salvo fora deste navegador. O preço só entra quando o profissional diz; o que a IA escreveu fica marcado até ele conferir.</p>
+  </div>
+  <div class="chat" id="chat"></div>
+  <p class="eyebrow">Rascunho da loja</p>
+  <p class="status" id="status"></p>
+  <div class="rasc" id="rasc"></div>
+</div>
+<div class="rodape">
+  <button type="button" class="cta" id="proximo">Próxima fala</button>
+  <button type="button" class="cta" id="previa" style="background:#fff;color:var(--deep);border:1.5px solid var(--deep)">Ver prévia</button>
+  <button type="button" class="cta" id="publicar" disabled>Publicar</button>
+</div>
+<script type="module" src="js/demo-ia.js"></script>
+</body>
+</html>
