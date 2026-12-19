@@ -18,7 +18,7 @@ export type ItemPublico = {
 export type OpcionalPublico = { id: number; nome: string; preco_vitrine: number };
 
 export type VitrinePublica = {
-  vitrine: { endereco: string; apresentacao: string | null; parcelas_max: number; taxa_servico: number; area?: string | null; horario?: string | null; itens: ItemPublico[] };
+  vitrine: { endereco: string; apresentacao: string | null; parcelas_max: number; parcela_minima?: number; taxa_servico: number; area?: string | null; horario?: string | null; itens: ItemPublico[] };
   profissional: { nome: string; nome_completo: string | null; profissao: string | null; sobre: string | null; foto: string | null; verificado: boolean };
 };
 

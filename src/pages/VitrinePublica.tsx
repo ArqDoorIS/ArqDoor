@@ -216,9 +216,10 @@ export default function VitrinePublica() {
     return [
       { id: "pix", meio: "pix", parcelas: 1, total: o.pix.total, desconto: o.pix.desconto_pix, rotulo: "Pix" },
       { id: "cartao", meio: "cartao", parcelas: 1, total: o.cartao.total, desconto: 0, rotulo: "Cartão de crédito" },
-      ...o.parcelado.filter(cabeNaParcelaMinima).map((p) => ({ id: `cartao${p.parcelas}`, meio: "cartao" as const, parcelas: p.parcelas, parcela: p.parcela, total: p.total, desconto: 0, rotulo: `Cartão em ${p.parcelas}x`, sub: `${p.parcelas}x de ${reais(p.parcela)}` })),
+      // parcela mínima do profissional (Rafael, 19/12/2026 12h25): o servidor já corta; aqui é a mesma regra de reserva
+      ...o.parcelado.filter((p) => cabeNaParcelaMinima(p, dados?.vitrine.parcela_minima)).map((p) => ({ id: `cartao${p.parcelas}`, meio: "cartao" as const, parcelas: p.parcelas, parcela: p.parcela, total: p.total, desconto: 0, rotulo: `Cartão em ${p.parcelas}x`, sub: `${p.parcelas}x de ${reais(p.parcela)}` })),
     ];
-  }, [pedido]);
+  }, [pedido, dados]);
   const escolhido = metodos.find((m) => m.id === metodo) ?? metodos[0];
 
   const irParaOPedido = (codigo: string) => navigate(`/vitrine/pedido/${codigo}?novo=1`);
