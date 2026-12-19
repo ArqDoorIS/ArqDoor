@@ -39,7 +39,7 @@ const leitura = (extra: object = {}) => ({
   data: {
     estado: "ativo",
     papel: "visitante",
-    pedido: { titulo: "Troca do piso da sala", descricao: "Piso de 20 m2. Me liga no [telefone].", pontos: ["Piso vinílico"], local: "São Paulo - SP", urgente: false, fotos: 3, publicado_em: new Date().toISOString() },
+    pedido: { titulo: "Troca do piso da sala", descricao: "Piso de 20 m2. Me liga no [telefone].", pontos: ["Piso vinílico"], local: "São Paulo - SP", bairro: "Bela Vista", servico: "Piso e revestimento", urgente: false, fotos: 3, publicado_em: new Date().toISOString() },
     ...extra,
   },
 });
@@ -60,14 +60,22 @@ afterAll(() => usarUa(uaAntes));
 describe("antes de aceitar", () => {
   it("mostra o resumo sem nome do cliente, a cidade, a contagem de fotos e um botão só", async () => {
     render(<PedidoConvitePublic />);
-    expect(await screen.findByText("Um cliente mandou um pedido para você")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 1, name: "Troca do piso da sala" })).toBeInTheDocument();
+    // visual de 19/12/2026: o título da página fica fora do ticket; o ticket traz serviço, título e bairro
+    expect(await screen.findByRole("heading", { level: 1, name: "Um cliente mandou um pedido para você" })).toBeInTheDocument();
+    expect(screen.getByTestId("pedido-convite-hero")).toHaveTextContent("Troca do piso da sala");
+    expect(screen.getByTestId("pedido-convite-hero")).toHaveTextContent("Piso e revestimento");
+    expect(screen.getByTestId("pedido-convite-hero")).toHaveTextContent("Bela Vista");
     expect(screen.getByText(/São Paulo - SP/)).toBeInTheDocument();
-    expect(screen.getByText("3 fotos: você vê depois de aceitar")).toBeInTheDocument();
+    // fotos antes do aceite (19/12/2026): só pelo código do link, nunca o caminho do arquivo
+    expect(screen.getByTestId("ver-fotos")).toHaveTextContent("Ver as 3 fotos");
+    fireEvent.click(screen.getByTestId("ver-fotos"));
+    expect(screen.getByTestId("visor-de-fotos")).toBeInTheDocument();
     expect(screen.getByTestId("aceitar-pedido")).toHaveTextContent("Aceitar o pedido");
     expect(screen.getByText("Aceitar não obriga você a mandar proposta.")).toBeInTheDocument();
     expect(screen.queryByText(/recusar/i)).toBeNull();
-    expect(screen.queryAllByRole("img").filter((i) => !String(i.getAttribute("src")).includes("icone"))).toHaveLength(0);
+    const fotos = screen.queryAllByRole("img", { hidden: true }).map((i) => String(i.getAttribute("src"))).filter((src) => !src.includes("icone"));
+    expect(fotos.length).toBeGreaterThan(0);
+    for (const src of fotos) expect(src).toMatch(/\/demands\/convite-link\/tok\/fotos\/\d$/);
   });
 
   it("sem conta: o toque abre a folha da conta de profissional, sem CPF", async () => {
@@ -95,7 +103,7 @@ describe("aceitar", () => {
     render(<PedidoConvitePublic />);
     fireEvent.click(await screen.findByTestId("aceitar-pedido"));
     expect(await screen.findByText("Pronto, você aceitou o pedido de Ana")).toBeInTheDocument();
-    expect(screen.getByText(/Baixe e entre com a sua conta/)).toBeInTheDocument();
+    expect(screen.getByText(/já está na sua conta. Baixe o app e entre com a sua conta/)).toBeInTheDocument();
     expect(screen.getByTestId("baixar-o-app").getAttribute("href")).toContain("play.google.com");
     // sem saída para seguir no site
     expect(screen.queryByText(/continuar no site/i)).toBeNull();

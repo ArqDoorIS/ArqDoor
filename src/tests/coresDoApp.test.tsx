@@ -66,7 +66,9 @@ describe('telas logadas', () => {
   });
 
   it('nenhuma cor fixa fora dos logotipos e do ponto de presença', () => {
-    const permitidos = /(AuthForms|StepConta|PresencaDot|Navbar)\.tsx$/;
+    // A Vitrine pública (features/vitrine/cliente) é o porte tela a tela do design aprovado no app
+    // (arqdoor-mobile 171a6fb, rodada 3 de 17/12/2026): as cores vêm de lá, uma a uma, e não são tela logada.
+    const permitidos = /(AuthForms|StepConta|PresencaDot|Navbar)\.tsx$|^src\/features\/vitrine\/cliente\//;
     const achados = todos
       .filter((arquivo) => !permitidos.test(arquivo) && !arquivo.endsWith('brazilianBanks.ts'))
       .flatMap((arquivo) => (ler(arquivo).match(/#[0-9a-fA-F]{6}\b/g) ?? []).map((cor) => `${arquivo}: ${cor}`));

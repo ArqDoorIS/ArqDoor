@@ -55,6 +55,8 @@ import { SupportPanel } from "../components/AdminUsersSection";
 import { AdminNotificacoesSection } from "../components/AdminNotificacoesSection";
 import { AdminPesquisasSection } from "../components/AdminPesquisasSection";
 import { AdminAnaliseSection } from "../components/AdminAnaliseSection";
+import { FilaDaVitrine } from "../components/vitrine/FilaDaVitrine";
+import { FotosDeAuditoria } from "../components/vitrine/FotosDeAuditoria";
 import { CLIENT_MESSAGE_PAGE_SIZE } from "../constants";
 import { paginateClientSide } from "../utils";
 import type { AdminDirectConversation, AdminOperationalTicket, AdminUserOperationsOverview, DashboardData } from "../types";
@@ -77,6 +79,8 @@ const TITULO: Record<PedidoDoAntigo["tipo"], string> = {
   notificacoes: "Notificações",
   pesquisas: "Pesquisas",
   analise: "Análise",
+  vitrineFila: "Fila da Vitrine",
+  vitrineFotos: "Fotos de auditoria da Vitrine",
 };
 
 /**
@@ -89,7 +93,7 @@ const RELER_AO_FECHAR = new Set<PedidoDoAntigo["tipo"]>(["punicoes", "impulsiona
 const LARGO = new Set<PedidoDoAntigo["tipo"]>(["analise"]);
 
 /** Quadros que mexem em dinheiro: só neles vale o aviso do repasse feito na Pagar.me. */
-const DE_DINHEIRO = new Set<PedidoDoAntigo["tipo"]>(["contrato", "transferencias", "indicacoes", "taxa", "visitas"]);
+const DE_DINHEIRO = new Set<PedidoDoAntigo["tipo"]>(["contrato", "transferencias", "indicacoes", "taxa", "visitas", "vitrineFila"]);
 
 /**
  * Atendimento: a conversa da ArqDoor com a pessoa, como na aba Usuários do painel antigo
@@ -273,6 +277,8 @@ export function AcoesDoPainelAntigo({ pedido, fechar: fecharQuadro, aoMudar }: {
         {pedido.tipo === "notificacoes" && <AdminNotificacoesSection />}
         {pedido.tipo === "pesquisas" && <AdminPesquisasSection />}
         {pedido.tipo === "analise" && <AdminAnaliseSection />}
+        {pedido.tipo === "vitrineFila" && <FilaDaVitrine />}
+        {pedido.tipo === "vitrineFotos" && <FotosDeAuditoria />}
       </div>
     </div>,
     document.body,

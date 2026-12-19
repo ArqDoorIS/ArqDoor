@@ -39,8 +39,8 @@ describe("barra do painel antigo no painel novo", () => {
     expect(rotulos(quadrosDaBarra("pessoas", null, "owner", true))).toEqual(["Punições", "Nova conta de teste", "Notificações", "Pesquisas"]);
     expect(rotulos(quadrosDaBarra("sistema", null, "owner", true))).toEqual(["Impulsionamento", "Regras do algoritmo"]);
     expect(rotulos(quadrosDaBarra("ia", null, "owner", true))).toEqual(["Chave e limites da IA"]);
-    expect(rotulos(quadrosDaBarra("negocios", null, "owner", true))).toEqual(["Transferências", "Publicações"]);
-    expect(rotulos(quadrosDaBarra("financeiro", null, "owner", true))).toEqual(["Transferências", "Taxa da plataforma", "Indicações"]);
+    expect(rotulos(quadrosDaBarra("negocios", null, "owner", true))).toEqual(["Transferências", "Publicações", "Fila da Vitrine", "Fotos de auditoria"]);
+    expect(rotulos(quadrosDaBarra("financeiro", null, "owner", true))).toEqual(["Transferências", "Taxa da plataforma", "Indicações", "Fila da Vitrine"]);
     expect(quadrosDaBarra("visao", null, "owner", true)).toEqual([{ pedido: { tipo: "analise" }, rotulo: "Análise" }]);
     expect(quadrosDaBarra("online", null, "owner", true)).toEqual([]);
   });

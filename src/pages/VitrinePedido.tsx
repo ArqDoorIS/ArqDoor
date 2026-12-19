@@ -1,57 +1,52 @@
 /**
- * Acompanhamento do pedido da Vitrine pelo cliente (arqdoor.com/vitrine/pedido/<código>,
- * 17/12/2026). Mostra a situação, o histórico, o dia combinado e o que foi pago. Antes do aceite,
- * o cliente pode cancelar (pago: o estorno é automático para ele; por dentro, a equipe estorna).
+ * Pedido da Vitrine pelo cliente (arqdoor.com/vitrine/pedido/<código>). Rodada 3 (17/12/2026):
+ * logo depois de pagar (`?novo=1`) mostra a confirmação aprovada; depois, o acompanhamento com
+ * as abas Pedido e Histórico (features/vitrine/cliente/Confirmacao.tsx e Acompanhar.tsx).
+ * Sem sessão, abre a conta em folha (o mesmo login pelo celular do checkout).
+ * `?aba=historico` e `?parado` existem só para os prints lado a lado.
  */
 import { useCallback, useEffect, useState } from "react";
-import { useParams, useSearch } from "wouter";
-import { CalendarDays, Check, Clock, Loader2, MapPin, RotateCcw, XCircle } from "lucide-react";
+import { useLocation, useParams, useSearch } from "wouter";
 
-import "@/features/convite/web/convite.css";
-import "@/features/vitrine/vitrine.css";
+import "@/features/vitrine/cliente/cliente.css";
 import { useAuth } from "@/hooks/use-auth";
-import { StepConta } from "@/features/convite/StepConta";
-import { ErroDaVitrine, PERIODOS, brl, cancelarPedido, diaCurto, lerPedido, type PedidoDoCliente } from "@/features/vitrine/api";
-import { Folha, Topo, Vazio } from "@/pages/VitrinePublica";
+import { ErroDaVitrine, cancelarPedido, confirmarServico, lerPedido, relatarProblema, type MotivoDoProblema, type PedidoDoCliente } from "@/features/vitrine/api";
+import { TelaDeConfirmacao } from "@/features/vitrine/cliente/Confirmacao";
+import { TelaDeAcompanhamento } from "@/features/vitrine/cliente/Acompanhar";
+import { FolhaDaConta } from "@/features/vitrine/cliente/Conta";
+import { AvisoRapido, Botao, useAvisoRapido, useMovimentoReduzido } from "@/features/vitrine/cliente/pecas";
+import { Carregando, PaginaVazia, urlDaFoto } from "@/pages/VitrinePublica";
+
+/** a foto do profissional vem como caminho do upload; aqui vira o endereço completo */
+const comFoto = (p: PedidoDoCliente): PedidoDoCliente => ({ ...p, profissional: { ...p.profissional, foto: urlDaFoto(p.profissional.foto) } });
 
 type Tela = "carregando" | "erro" | "nao_encontrado" | "entrar" | "pronto";
-
-const SITUACAO: Record<string, { titulo: string; texto: (nome: string, prazo: string) => string; icone: "ok" | "espera" | "volta" | "fim" }> = {
-  aguardando_pagamento: { titulo: "Falta pagar", texto: () => "O pedido ainda não foi pago. Volte à Vitrine para concluir.", icone: "espera" },
-  pago_aguardando_aceite: { titulo: "Pago, aguardando o profissional", texto: (n, p) => `${n} tem até ${p} para aceitar. Se não responder, o estorno é automático.`, icone: "espera" },
-  aceito: { titulo: "Pedido aceito", texto: (n) => `${n} confirmou o serviço. Ele vai entrar em contato pelo telefone da sua conta.`, icone: "ok" },
-  estorno_pendente: { titulo: "Estorno a caminho", texto: () => "O pedido não seguiu. O estorno do seu pagamento é automático.", icone: "volta" },
-  estornado: { titulo: "Estorno feito", texto: () => "O valor foi devolvido pelo mesmo meio de pagamento.", icone: "volta" },
-  cancelado_cliente: { titulo: "Pedido cancelado", texto: () => "Você cancelou este pedido antes de pagar.", icone: "fim" },
-  recusado: { titulo: "Pedido recusado", texto: () => "O profissional não pôde aceitar.", icone: "fim" },
-};
-
-const EVENTO: Record<string, string> = {
-  criado: "Pedido feito",
-  pago: "Pagamento confirmado",
-  aceito: "Aceito pelo profissional",
-  recusado: "O profissional não pôde aceitar · estorno pedido",
-  cancelado: "Cancelado por você",
-  prazo_vencido: "Sem resposta no prazo · estorno pedido",
-};
-
-const dataHora = (iso?: string | null) => (iso ? new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "");
-const dataCurta = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) : "");
+const ddmm = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" }) : "");
 
 export default function VitrinePedido() {
   const { codigo = "" } = useParams<{ codigo: string }>();
-  const novo = new URLSearchParams(useSearch()).get("novo") === "1";
-  const { user, isLoggedIn, isInitialized } = useAuth();
+  const busca = new URLSearchParams(useSearch());
+  const [, navigate] = useLocation();
+  const parado = useMovimentoReduzido();
+  const { isLoggedIn, isInitialized } = useAuth();
   const [tela, setTela] = useState<Tela>("carregando");
   const [pedido, setPedido] = useState<PedidoDoCliente | null>(null);
+  const [confirmacao, setConfirmacao] = useState(busca.get("novo") === "1");
   const [cancelando, setCancelando] = useState(false);
-  const [aviso, setAviso] = useState<string | null>(null);
+  const { aviso, mostrar } = useAvisoRapido();
+
+  useEffect(() => {
+    const meta = document.createElement("meta");
+    meta.name = "robots"; meta.content = "noindex, nofollow";
+    document.head.appendChild(meta);
+    return () => meta.remove();
+  }, []);
 
   const carregar = useCallback(async () => {
     try {
       const r = await lerPedido(codigo);
       if (r.papel !== "cliente") { setTela("nao_encontrado"); return; }
-      setPedido(r.pedido);
+      setPedido(comFoto(r.pedido));
       setTela("pronto");
     } catch (e) {
       if (e instanceof ErroDaVitrine && e.status === 401) { setTela("entrar"); return; }
@@ -66,94 +61,58 @@ export default function VitrinePedido() {
   }, [carregar, isInitialized, isLoggedIn]);
 
   const cancelar = async () => {
-    if (!pedido || !window.confirm("Cancelar o pedido? Se você já pagou, o estorno é automático.")) return;
+    if (!pedido) return false;
     setCancelando(true);
-    setAviso(null);
     try {
-      setPedido(await cancelarPedido(pedido.codigo));
+      setPedido(comFoto(await cancelarPedido(pedido.codigo)));
+      return true;
     } catch (e) {
-      setAviso(e instanceof Error ? e.message : "Não deu certo agora.");
-    } finally {
-      setCancelando(false);
-    }
+      mostrar(e instanceof Error ? e.message : "Não deu certo agora.");
+      return false;
+    } finally { setCancelando(false); }
   };
 
-  if (tela === "carregando") return <div className="cv"><Topo /><div className="vazio"><Loader2 className="ico" style={{ margin: "40px auto", animation: "spin 1s linear infinite" }} /></div></div>;
-  if (tela === "nao_encontrado") return <Vazio titulo="Pedido não encontrado" texto="Confira se você entrou com a conta que fez o pedido." />;
-  if (tela === "erro") return <Vazio titulo="Não deu para abrir agora" texto="Confira a internet e tente de novo." acao={<button className="btn cheio largo" onClick={() => { setTela("carregando"); void carregar(); }}>Tentar de novo</button>} />;
+  const comEspera = async (fazer: () => Promise<PedidoDoCliente>, aviso: string) => {
+    setCancelando(true);
+    try {
+      setPedido(comFoto(await fazer()));
+      mostrar(aviso);
+      return true;
+    } catch (e) {
+      mostrar(e instanceof Error ? e.message : "Não deu certo agora.");
+      // o pedido pode ter mudado (prazo vencido, a equipe decidiu): mostra o estado de agora
+      void carregar();
+      return false;
+    } finally { setCancelando(false); }
+  };
+  const confirmar = () => (pedido ? comEspera(() => confirmarServico(pedido.codigo), "Serviço confirmado") : Promise.resolve(false));
+  const relatar = (motivo: MotivoDoProblema, texto: string) => (pedido ? comEspera(() => relatarProblema(pedido.codigo, motivo, texto), "Relato enviado") : Promise.resolve(false));
+
+  const link = `${window.location.host.replace(/^www\./, "")}/vitrine/pedido/${codigo}`;
+
+  if (tela === "carregando") return <Carregando />;
   if (tela === "entrar") {
     return (
-      <div className="cv">
-        <Topo />
-        <Folha titulo="Entre na sua conta" fechar={() => undefined}>
-          <div className="cv-form"><StepConta user={user} titulo="Entre na sua conta" subtitulo="Use a conta com que você fez o pedido." onSuccess={() => { setTela("carregando"); void carregar(); }} /></div>
-        </Folha>
+      <div className={`vc${parado ? " parado" : ""}`}>
+        <PaginaVazia titulo="Entre para ver o pedido" texto="O pedido fica na conta de quem pediu. Entre com o seu celular." acao={<div style={{ width: "100%", maxWidth: 320 }}><Botao texto="Entrar" onPress={() => setTela("carregando")} /></div>} />
+        <FolhaDaConta aberta inicio="celular" aoFechar={() => navigate("/")} aoEntrar={() => { setTela("carregando"); void carregar(); }} />
       </div>
     );
   }
-  if (!pedido) return null;
-
-  const nome = pedido.profissional.nome;
-  const s = SITUACAO[pedido.status] ?? { titulo: pedido.status, texto: () => "", icone: "espera" as const };
-  const Icone = s.icone === "ok" ? Check : s.icone === "volta" ? RotateCcw : s.icone === "fim" ? XCircle : Clock;
-  const podeCancelar = pedido.status === "aguardando_pagamento" || pedido.status === "pago_aguardando_aceite";
+  if (tela === "nao_encontrado") return <PaginaVazia titulo="Pedido não encontrado" texto="Confira o link ou entre com a conta que fez o pedido." />;
+  if (tela === "erro" || !pedido) return <PaginaVazia titulo="Não deu para abrir agora" texto="Confira a internet e tente de novo." acao={<div style={{ width: "100%", maxWidth: 320 }}><Botao texto="Tentar de novo" onPress={() => { setTela("carregando"); void carregar(); }} /></div>} />;
 
   return (
-    <div className="cv" data-testid="vitrine-pedido">
-      <Topo />
-      <main className="pagina" style={{ maxWidth: 640 }}>
-        <div className="col" style={{ gap: 14 }}>
-          {novo && pedido.status === "pago_aguardando_aceite" && (
-            <section className="hero" data-testid="pedido-confirmado">
-              <div className="de">Pagamento confirmado</div>
-              <h1>Pedido enviado para {nome}</h1>
-              <div className="meta"><span>Total {brl(pedido.total_cobrado ?? 0)}</span><span>Pedido {pedido.codigo}</span></div>
-            </section>
-          )}
-          <section className="cartao" style={{ display: "flex", gap: 12, alignItems: "flex-start" }} data-testid="situacao">
-            <Icone className="ico" style={{ width: 22, height: 22, color: "var(--acento)" }} />
-            <div>
-              <div style={{ fontWeight: 800, fontSize: 16 }} data-testid="situacao-titulo">{s.titulo}</div>
-              <div className="apoio" style={{ fontSize: 13.5 }}>{s.texto(nome, dataCurta(pedido.prazo_resposta_em))}</div>
-            </div>
-          </section>
-
-          {pedido.status === "aceito" && pedido.data_escolhida && (
-            <section className="cartao" style={{ display: "flex", gap: 10, alignItems: "center" }}>
-              <CalendarDays className="ico" />
-              <b>{diaCurto(pedido.data_escolhida.data)}{pedido.data_escolhida.horario ? ` às ${pedido.data_escolhida.horario}` : ` · ${PERIODOS[pedido.data_escolhida.periodo]}`}</b>
-            </section>
-          )}
-
-          <section className="cartao">
-            <div className="rotulo" style={{ marginBottom: 10 }}>O pedido</div>
-            {pedido.itens.map((i, n) => <div key={n} className="vt-linha"><span>{i.quantidade} × {i.nome}</span><span>{brl(i.subtotal)}</span></div>)}
-            <div className="vt-linha"><span>Taxa de serviço</span><span>{brl(pedido.taxa_servico)}</span></div>
-            {pedido.desconto_pix > 0 && <div className="vt-linha verde"><span>Desconto no Pix</span><span>-{brl(pedido.desconto_pix)}</span></div>}
-            {pedido.acrescimo_parcelamento > 0 && <div className="vt-linha"><span>Acréscimo do parcelamento</span><span>+{brl(pedido.acrescimo_parcelamento)}</span></div>}
-            {pedido.total_cobrado != null && (
-              <div className="vt-linha vt-total"><span>{pedido.meio === "pix" ? "Pago no Pix" : pedido.parcelas > 1 ? `Cartão em ${pedido.parcelas}x` : "Cartão de crédito"}</span><span>{brl(pedido.total_cobrado)}</span></div>
-            )}
-            {pedido.endereco && (
-              <div className="apoio" style={{ marginTop: 10, display: "flex", gap: 6 }}><MapPin className="ico" style={{ width: 14, height: 14 }} />{pedido.endereco.rua}, {pedido.endereco.numero} · {pedido.endereco.cidade}</div>
-            )}
-          </section>
-
-          <section className="cartao" data-testid="historico">
-            <div className="rotulo" style={{ marginBottom: 10 }}>Histórico</div>
-            {pedido.historico.map((e, n) => (
-              <div key={n} className="vt-linha"><span>{EVENTO[e.tipo] ?? e.tipo}</span><span className="apoio">{dataHora(e.em)}</span></div>
-            ))}
-          </section>
-
-          {aviso && <div className="erro">{aviso}</div>}
-          {podeCancelar && (
-            <button className="btn linha largo" data-testid="cancelar" disabled={cancelando} onClick={() => void cancelar()}>
-              {cancelando ? <Loader2 className="ico" /> : null}Cancelar pedido
-            </button>
-          )}
-        </div>
-      </main>
+    <div className={`vc${parado ? " parado" : ""}`} data-testid="vitrine-pedido">
+      <div className="vc-coluna">
+        {confirmacao && pedido.total_cobrado != null ? (
+          <TelaDeConfirmacao total={pedido.total_cobrado} nome={pedido.profissional.nome} prazo={ddmm(pedido.prazo_resposta_em)} link={link}
+            aoAviso={mostrar} aoAcompanhar={() => { setConfirmacao(false); window.scrollTo({ top: 0 }); navigate(`/vitrine/pedido/${codigo}`, { replace: true }); }} />
+        ) : (
+          <TelaDeAcompanhamento pedido={pedido} link={link} abaInicial={busca.get("aba") === "historico" ? "historico" : "pedido"} aoCancelar={cancelar} aoConfirmar={confirmar} aoRelatar={relatar} aoAviso={mostrar} cancelando={cancelando} ocupado={cancelando} />
+        )}
+      </div>
+      <AvisoRapido texto={aviso.t} aberto={aviso.on} />
     </div>
   );
 }

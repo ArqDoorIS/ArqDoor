@@ -1,0 +1,120 @@
+/*
+ * Página do link do pedido, visual de 19/12/2026 (pedido do Rafael): a mesma estética do link
+ * da proposta novo (modelo final, ~/arqdoor-web-modelo-final, mf.css): Poppins 400/500/600,
+ * fundo areia, cartões brancos com contorno de 1 px, laranja #CF450C. O pedido vira um ticket
+ * laranja com o básico; o título fica fora, em negrito. "Como funciona" com ilustrações, acima
+ * do pedido. Tudo dentro de .pc (por cima de .cv, que segue valendo para a folha da conta).
+ */
+@font-face { font-family: "PoppinsPC"; font-weight: 400; font-display: swap; src: url("./fontes/Poppins_400Regular.ttf") format("truetype"); }
+@font-face { font-family: "PoppinsPC"; font-weight: 500; font-display: swap; src: url("./fontes/Poppins_500Medium.ttf") format("truetype"); }
+@font-face { font-family: "PoppinsPC"; font-weight: 600; font-display: swap; src: url("./fontes/Poppins_600SemiBold.ttf") format("truetype"); }
+
+.pc {
+  --tinta: #1A1714; --tinta2: #3A332E; --sub: #6B645E; --sub2: #8A8079; --linha2: #E6DED6;
+  --laranja: #CF450C; --laranjaTexto: #B8400E; --laranjaSuave: #FBE3D4; --areia: #F5F1ED; --ilusSuave: #F7C9AE;
+  --sombraC: 0 0 0 1px rgba(40, 20, 5, .08);
+  font-family: "PoppinsPC", system-ui, sans-serif; font-weight: 400; font-size: 14px; line-height: 1.45;
+}
+.pc b, .pc strong { font-weight: 600; }
+.pc .pc-col { max-width: 440px; margin: 0 auto; padding: 0 0 40px; }
+
+/* faixa do navegador: marca e baixar o app */
+.pc .pc-faixa { position: sticky; top: 0; z-index: 30; background: rgba(245, 241, 237, .92); backdrop-filter: blur(10px); }
+.pc .pc-faixa .in { max-width: 440px; margin: 0 auto; display: flex; align-items: center; gap: 10px; padding: 10px 16px; }
+.pc .pc-marca { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; color: var(--tinta); }
+.pc .pc-marca img { width: 28px; height: 28px; border-radius: 8px; }
+.pc .pc-esp { flex: 1; }
+.pc .pc-baixar { height: 34px; padding: 0 14px; border-radius: 12px; background: var(--laranja); color: #fff; font-weight: 600; font-size: 12.5px; display: inline-flex; align-items: center; gap: 6px; }
+
+/* cabeçalho: título fora do ticket */
+.pc .pc-cab { padding: 14px 20px 0; }
+.pc .pc-cab h1 { margin: 0; font-size: 23px; line-height: 1.22; font-weight: 600; letter-spacing: -.3px; color: var(--tinta); }
+.pc .pc-cab p { margin: 6px 0 0; font-size: 13px; color: var(--sub); }
+
+.pc .pc-secao { display: flex; align-items: center; gap: 8px; padding: 24px 20px 10px; font-size: 16px; font-weight: 600; color: var(--tinta); }
+.pc .pc-cab + .pc-ticket { margin-top: 16px; }
+
+/* como funciona em carrossel (19/12/2026, 14h04) */
+.pc .pc-carrossel { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 0 20px 4px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.pc .pc-carrossel::-webkit-scrollbar { display: none; }
+.pc .pc-carrossel .pc-passo { flex: 0 0 84%; scroll-snap-align: center; }
+.pc .pc-pontinhos { display: flex; justify-content: center; gap: 6px; padding-top: 10px; }
+.pc .pc-pontinhos span { width: 6px; height: 6px; border-radius: 3px; background: #D9CFC6; transition: width .2s, background .2s; }
+.pc .pc-pontinhos span.on { width: 18px; background: var(--laranja); }
+
+/* o pedido organizado */
+.pc .pc-bloco { display: flex; gap: 12px; align-items: flex-start; }
+.pc .pc-bloco + .pc-bloco { padding-top: 14px; border-top: 1px solid #EFE8E1; }
+.pc .pc-bloco .ic { width: 36px; height: 36px; border-radius: 12px; background: var(--areia); color: var(--tinta); display: flex; align-items: center; justify-content: center; flex: none; }
+.pc .pc-bloco .f1 { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.pc .pc-cartao .pc-bloco .rot { font-size: 13.5px; font-weight: 600; color: var(--tinta); letter-spacing: 0; }
+.pc .pc-bloco .tx { font-size: 13.5px; color: var(--tinta2); line-height: 1.55; }
+.pc .pc-bloco .tx p { margin: 0; }
+.pc .pc-bloco .tx p + p { margin-top: 6px; }
+.pc .pc-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.pc .pc-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 5px 11px 5px 8px; border-radius: 12px; background: var(--laranjaFundo, #FFF8F3); box-shadow: 0 0 0 1px #F6D9C6; font-size: 12.5px; font-weight: 500; color: var(--tinta2); line-height: 1.3; }
+.pc .pc-chip svg { color: var(--laranja); flex: none; }
+.pc .pc-fotos-bt { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 12px 8px 8px; border: 0; border-radius: 16px; background: var(--areia); color: var(--tinta); text-align: left; }
+.pc .pc-miniaturas { display: flex; flex: none; }
+.pc .pc-miniaturas img, .pc .pc-miniaturas span { width: 44px; height: 44px; border-radius: 11px; object-fit: cover; background: #E6DED6; box-shadow: 0 0 0 2px var(--areia); }
+.pc .pc-miniaturas > * + * { margin-left: -14px; }
+.pc .pc-fotos-bt .t { font-size: 14px; font-weight: 600; }
+.pc .pc-fotos-bt .s { font-size: 11.5px; color: var(--sub); }
+
+/* visor das fotos */
+.pc-visor { position: fixed; inset: 0; z-index: 80; background: rgba(15, 11, 8, .98); display: flex; flex-direction: column; font-family: "PoppinsPC", system-ui, sans-serif; color: #fff; }
+.pc-visor .barra { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; font-size: 13px; }
+.pc-visor .barra button { width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .14); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.pc-visor .palco { flex: 1; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.pc-visor .palco::-webkit-scrollbar { display: none; }
+.pc-visor .palco figure { flex: 0 0 100%; margin: 0; scroll-snap-align: center; display: flex; align-items: center; justify-content: center; padding: 0 12px; }
+.pc-visor .palco img { max-width: 100%; max-height: 78vh; border-radius: 14px; object-fit: contain; }
+.pc-visor .rodape { padding: 12px 16px 22px; text-align: center; font-size: 12px; opacity: .7; }
+
+/* como funciona: 3 passos com ilustração */
+.pc .pc-passos { margin: 0 20px; display: flex; flex-direction: column; gap: 8px; }
+.pc .pc-passo { display: flex; align-items: center; gap: 14px; padding: 10px 14px 10px 10px; border-radius: 20px; background: #fff; box-shadow: var(--sombraC); }
+.pc .pc-passo svg { width: 72px; height: 72px; flex: none; border-radius: 16px; background: var(--areia); }
+.pc .pc-passo .n { font-size: 11.5px; font-weight: 600; color: var(--laranjaTexto); letter-spacing: .2px; }
+.pc .pc-passo .t { font-size: 14.5px; font-weight: 500; color: var(--tinta); line-height: 1.3; margin-top: 1px; }
+.pc .pc-passo .s { font-size: 12.5px; color: var(--sub); line-height: 1.4; margin-top: 2px; }
+
+/* o ticket */
+.pc .pc-ticket { position: relative; margin: 0 20px; color: #fff; }
+.pc .pc-ticket .corpo { background: linear-gradient(135deg, #E2642A 0%, #D6521A 55%, #CA4710 100%); border-radius: 22px; box-shadow: 0 10px 24px rgba(207, 69, 12, .22); overflow: hidden; }
+.pc .pc-ticket .cima { padding: 18px 20px 16px; display: flex; flex-direction: column; gap: 8px; }
+.pc .pc-ticket .corte { position: relative; height: 0; }
+.pc .pc-ticket .corte::before, .pc .pc-ticket .corte::after { content: ""; position: absolute; top: -12px; width: 24px; height: 24px; border-radius: 50%; background: var(--areia); }
+.pc .pc-ticket .corte::before { left: -12px; }
+.pc .pc-ticket .corte::after { right: -12px; }
+.pc .pc-ticket .tipo { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; background: rgba(255, 255, 255, .2); font-size: 12px; font-weight: 600; }
+.pc .pc-ticket .titulo { font-size: 18px; font-weight: 600; line-height: 1.25; letter-spacing: -.2px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.pc .pc-ticket .picote { margin: 0 22px; border-top: 2px dashed rgba(255, 255, 255, .45); }
+.pc .pc-ticket .baixo { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; padding: 16px 20px 18px; }
+.pc .pc-ticket .campo .r { font-size: 11px; opacity: .78; letter-spacing: .2px; }
+.pc .pc-ticket .campo .v { font-size: 14px; font-weight: 600; line-height: 1.3; margin-top: 1px; }
+.pc .pc-ticket .urgente { position: absolute; top: 14px; right: 16px; height: 24px; padding: 0 10px; border-radius: 999px; background: #fff; color: var(--laranjaTexto); font-size: 11.5px; font-weight: 600; display: inline-flex; align-items: center; }
+
+/* o pedido por extenso */
+.pc .pc-cartao { margin: 12px 20px 0; padding: 16px; border-radius: 24px; background: #fff; box-shadow: var(--sombraC); display: flex; flex-direction: column; gap: 10px; }
+.pc .pc-cartao .rot { font-size: 12px; font-weight: 600; color: var(--sub2); letter-spacing: .2px; }
+.pc .pc-cartao .tx { font-size: 14px; color: var(--tinta2); white-space: pre-line; }
+.pc .pc-cartao ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.pc .pc-cartao li { display: flex; gap: 8px; align-items: flex-start; font-size: 13.5px; color: var(--tinta2); }
+.pc .pc-cartao li::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--laranja); margin-top: 7px; flex: none; }
+.pc .pc-cartao .fotos { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--sub); }
+.pc .pc-cartao .privado { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--sub2); padding-top: 10px; border-top: 1px solid #EFE8E1; }
+
+/* ação */
+.pc .pc-acao { margin: 18px 20px 0; display: flex; flex-direction: column; gap: 8px; }
+.pc .pc-btl { width: 100%; min-height: 54px; border: 0; border-radius: 18px; background: var(--laranja); color: #fff; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 15.5px; font-weight: 600; box-shadow: 0 6px 16px rgba(207, 69, 12, .25); transition: transform .15s; }
+.pc .pc-btl:active { transform: scale(.98); }
+.pc .pc-btl[disabled] { opacity: .6; }
+.pc .pc-nota { text-align: center; font-size: 12.5px; color: var(--sub); }
+
+/* tela final: o pedido já está na conta, baixar o app (19/12/2026) */
+.pc .pc-feito { width: 64px; height: 64px; border-radius: 50%; margin: 28px auto 0; background: #E6F4EA; color: #1E6B3A; display: flex; align-items: center; justify-content: center; }
+.pc .pc-passos-final { margin-top: 18px; gap: 12px; }
+.pc .pc-passos-final .linha { display: flex; gap: 12px; align-items: flex-start; font-size: 14px; color: var(--tinta2); }
+.pc .pc-passos-final .num { width: 24px; height: 24px; border-radius: 50%; background: var(--laranja); color: #fff; font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center; flex: none; }
+.pc a.pc-btl { text-decoration: none; color: #fff; }
